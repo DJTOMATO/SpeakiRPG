@@ -791,7 +791,7 @@ window.addEventListener("keydown", e => {
 		if (e.key === "7") newEffect = "bw";
 		if (e.key === "8") newEffect = "sepia";
 		if (e.key === "9") newEffect = "morning";
-		if (e.key === "0") newEffect = "dusk"; // Ctrl + 0 -> Dusk
+		if (e.key === "5") newEffect = "dusk"; // Ctrl + 5 -> Dusk
 		
 		if (newEffect !== null) {
 			e.preventDefault();
