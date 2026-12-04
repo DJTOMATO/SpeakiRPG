@@ -99,6 +99,64 @@ function setHideVerboseChat(enabled) {
 	if (window.localStorage) localStorage.setItem("spkmod-hide-verbose-chat", String(lunHideVerboseChat));
 }
 
+// "Show Coordinates": the small box bottom right with X Y Z (+ chunk in the voxel world); the work is done by spkmodShowCoords in chunkkeep.js (end of this file)
+var lunShowCoords = (window.localStorage && localStorage.getItem("spkmod-show-coords")) === "true";
+
+function setShowCoords(enabled) {
+	lunShowCoords = !!enabled;
+	if (window.localStorage) localStorage.setItem("spkmod-show-coords", String(lunShowCoords));
+	if (typeof lunPanelElements !== "undefined" && lunPanelElements.showCoordsToggleInput) lunPanelElements.showCoordsToggleInput.checked = lunShowCoords;
+	document.querySelectorAll(".spkmod-showcoords-row input[type='checkbox']").forEach(b => { b.checked = lunShowCoords; });
+	if (typeof window.spkmodShowCoords === "function") window.spkmodShowCoords(lunShowCoords);
+}
+
+if (lunShowCoords) {                                                                               // saved as on: switch it on as soon as the script is there (waits up to 60 s)
+	let coordTries = 0;
+	const coordIv = setInterval(() => {
+		if (typeof window.spkmodShowCoords === "function") { clearInterval(coordIv); window.spkmodShowCoords(true); }
+		else if (++coordTries > 60) clearInterval(coordIv);
+	}, 1000);
+}
+
+// "Show Chunk Border": vertical 4x4 grid walls on the borders between chunks (voxel world); the work is done by spkmodChunkBorder at the end of this file
+var lunShowChunkBorder = (window.localStorage && localStorage.getItem("spkmod-show-chunk-border")) === "true";
+
+function setShowChunkBorder(enabled) {
+	lunShowChunkBorder = !!enabled;
+	if (window.localStorage) localStorage.setItem("spkmod-show-chunk-border", String(lunShowChunkBorder));
+	if (typeof lunPanelElements !== "undefined" && lunPanelElements.showChunkBorderToggleInput) lunPanelElements.showChunkBorderToggleInput.checked = lunShowChunkBorder;
+	document.querySelectorAll(".spkmod-chunkborder-row input[type='checkbox']").forEach(b => { b.checked = lunShowChunkBorder; });
+	if (typeof window.spkmodChunkBorder === "function") window.spkmodChunkBorder(lunShowChunkBorder);
+}
+
+if (lunShowChunkBorder) {                                                                          // saved as on: switch it on as soon as the script is there (waits up to 60 s)
+	let borderTries = 0;
+	const borderIv = setInterval(() => {
+		if (typeof window.spkmodChunkBorder === "function") { clearInterval(borderIv); window.spkmodChunkBorder(true); }
+		else if (++borderTries > 60) clearInterval(borderIv);
+	}, 1000);
+}
+
+// "Keep Chunks Loaded" (voxel / mining mode): the work is done by chunkkeep.js (window.spkmodChunkKeep, at the end of this file); this is only the saved setting + the switch
+var lunKeepChunks = (window.localStorage && localStorage.getItem("spkmod-keep-chunks")) === "true";
+
+function setKeepChunks(enabled) {
+	lunKeepChunks = !!enabled;
+	if (window.localStorage) localStorage.setItem("spkmod-keep-chunks", String(lunKeepChunks));
+	if (typeof lunPanelElements !== "undefined" && lunPanelElements.keepChunksToggleInput) lunPanelElements.keepChunksToggleInput.checked = lunKeepChunks;   // keep the mod panel checkbox in sync
+	document.querySelectorAll(".spkmod-keepchunks-row input[type='checkbox']").forEach(b => { b.checked = lunKeepChunks; });                                  // ... and the one in the game's menu
+	if (typeof window.spkmodChunkKeep === "function") window.spkmodChunkKeep(lunKeepChunks);
+	else if (lunKeepChunks && typeof chatLog === "function") chatLog("Keep Chunks Loaded: chunkkeep.js is not loaded");
+}
+
+if (lunKeepChunks) {                                                                               // saved as on: switch it on as soon as chunkkeep.js is there (waits up to 60 s)
+	let keepTries = 0;
+	const keepIv = setInterval(() => {
+		if (typeof window.spkmodChunkKeep === "function") { clearInterval(keepIv); window.spkmodChunkKeep(true); }
+		else if (++keepTries > 60) clearInterval(keepIv);
+	}, 1000);
+}
+
 var lunTranslateEnabled = (window.localStorage && localStorage.getItem("spkmod-translate-enabled")) === "true";
 var lunTranslateTarget = (window.localStorage && localStorage.getItem("spkmod-translate-target")) || "en";
 
