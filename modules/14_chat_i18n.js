@@ -870,7 +870,7 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.filterToggleLabel) setText(lunPanelElements.filterToggleLabel, t("filterToggleLabel"));
 	if (lunPanelElements.verboseChatToggleLabel) setText(lunPanelElements.verboseChatToggleLabel, t("hideVerboseChatToggleLabel") || "Hide Mod Chat Messages");
 	if (lunPanelElements.showCoordsToggleLabel) setText(lunPanelElements.showCoordsToggleLabel, tCustom("showCoordsToggleLabel", "Show Coordinates"));
-	if (lunPanelElements.keepChunksToggleLabel) setText(lunPanelElements.keepChunksToggleLabel, tCustom("keepChunksToggleLabel", "Keep Chunks Loaded (Speakicraft)"));
+	if (lunPanelElements.keepChunksToggleLabel) setText(lunPanelElements.keepChunksToggleLabel, tCustom("keepChunksToggleLabel", "Keep Chunks Loaded (SpeakiCraft)"));
 	if (lunPanelElements.showChunkBorderToggleLabel) setText(lunPanelElements.showChunkBorderToggleLabel, tCustom("showChunkBorderToggleLabel", "Show Chunk Border (SpeakiCraft)"));
 	if (lunPanelElements.resolutionOverrideLabel && typeof lunResolutionOverrideLabel === "function") setText(lunPanelElements.resolutionOverrideLabel, lunResolutionOverrideLabel());
 	if (lunPanelElements.gmChatToggleLabel) setText(lunPanelElements.gmChatToggleLabel, t("gmChatToggleLabel"));
