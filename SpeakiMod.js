@@ -3981,6 +3981,46 @@ function hookNativeMuteCheckbox() {
 	}
 }
 
+// Extra toggles in the menus of the GAME itself (not only in the mod panel): "Keep Chunks Loaded" and "Show Coordinates".
+//  - normal world: the game's settings menu (O): a copy of its "Mute all" row (same look) is added below that row while the menu is open
+//  - voxel world: the settings panel of the voxel HUD (miningHost.hud.settingsPanel, div.panel.panelSettings): a copy of its last checkbox row ("Smooth camera rotation")
+// Called from the 500 ms interval below; the game rebuilds the normal menu every time it opens, the voxel panel only when the HUD is rebuilt - the rows are simply added again (never twice).
+function spkmodExtraToggles() {
+	return [
+		{ cls: "spkmod-keepchunks-row", key: "keepChunksToggleLabel", fb: "Keep Chunks Loaded", get: () => lunKeepChunks, set: v => setKeepChunks(v) },
+		{ cls: "spkmod-showcoords-row", key: "showCoordsToggleLabel", fb: "Show Coordinates", get: () => lunShowCoords, set: v => setShowCoords(v) },
+		{ cls: "spkmod-chunkborder-row", key: "showChunkBorderToggleLabel", fb: "Show Chunk Border", get: () => lunShowChunkBorder, set: v => setShowChunkBorder(v) }
+	];
+}
+function spkmodAddToggleRows(parent, tpl, anchor, voxel) {
+	for (const t of spkmodExtraToggles()) {
+		const existing = parent.querySelector(":scope > ." + t.cls);
+		if (existing) { anchor = existing; continue; }
+		const mine = tpl.cloneNode(true);
+		mine.classList.add(t.cls);
+		mine.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));                          // a copy must not share ids / label targets with the original row
+		mine.querySelectorAll("[for]").forEach(e => e.removeAttribute("for"));
+		const span = mine.querySelector(voxel ? ".setLabel, span" : "span"); if (span) span.textContent = tCustom(t.key, t.fb);
+		const box = mine.querySelector("input[type='checkbox']"); if (!box) continue;
+		box.classList.remove("setCheckSmooth");                                                       // voxel panel: the game finds its own checkbox by this class, the copy is not it
+		box.checked = !!t.get();
+		box.addEventListener("change", () => t.set(box.checked));
+		anchor.parentNode.insertBefore(mine, anchor.nextSibling);
+		anchor = mine;
+	}
+}
+function injectNativeKeepChunksRow() {
+	const cb = findGameMuteCheckbox(); if (!cb) return;                                              // the native settings menu is not open
+	const row = cb.closest(".sr-panel__row"); if (!row || !row.parentNode) return;
+	spkmodAddToggleRows(row.parentNode, row, row, false);
+}
+function injectVoxelKeepChunksRow() {
+	const gs = window.gameState, h = gs && gs.miningHost, sp = h && h.hud && h.hud.settingsPanel;
+	const root = (sp && sp.root) || document.querySelector(".mhud .panelSettings"); if (!root || !root.querySelector) return;
+	const own = Array.from(root.querySelectorAll(":scope > label.setRow")).filter(l => !/spkmod-/.test(l.className));   // the game's own checkbox rows
+	const tpl = own[own.length - 1]; if (!tpl) return;                                               // the last one is the template, the new rows go below it
+	spkmodAddToggleRows(root, tpl, tpl, true);
+}
 
 function findGameAudioListener() {
 	try {
@@ -26697,6 +26737,9 @@ spkmodI18nRenderers.push(() => {
 	setText(lunPanelElements.settingsHeader, t("settingsHeader"));
 	if (lunPanelElements.filterToggleLabel) setText(lunPanelElements.filterToggleLabel, t("filterToggleLabel"));
 	if (lunPanelElements.verboseChatToggleLabel) setText(lunPanelElements.verboseChatToggleLabel, t("hideVerboseChatToggleLabel") || "Hide Mod Chat Messages");
+	if (lunPanelElements.keepChunksToggleLabel) setText(lunPanelElements.keepChunksToggleLabel, tCustom("keepChunksToggleLabel", "Keep Chunks Loaded"));
+	if (lunPanelElements.showCoordsToggleLabel) setText(lunPanelElements.showCoordsToggleLabel, tCustom("showCoordsToggleLabel", "Show Coordinates"));
+	if (lunPanelElements.showChunkBorderToggleLabel) setText(lunPanelElements.showChunkBorderToggleLabel, tCustom("showChunkBorderToggleLabel", "Show Chunk Border"));
 	if (lunPanelElements.resolutionOverrideLabel && typeof lunResolutionOverrideLabel === "function") setText(lunPanelElements.resolutionOverrideLabel, lunResolutionOverrideLabel());
 	if (lunPanelElements.gmChatToggleLabel) setText(lunPanelElements.gmChatToggleLabel, t("gmChatToggleLabel"));
 	if (lunPanelElements.friendChatToggleLabel) setText(lunPanelElements.friendChatToggleLabel, t("friendChatToggleLabel"));
