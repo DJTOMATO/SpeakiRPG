@@ -2502,6 +2502,45 @@ document.body.appendChild(
 						}
 					})
 				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.keepChunksToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
+						innerText: tCustom("keepChunksToggleLabel", "Keep Chunks Loaded")
+					}),
+					lunPanelElements.keepChunksToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: lunKeepChunks,
+						onchange: e => {
+							setKeepChunks(e.target.checked);
+						}
+					})
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.showCoordsToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
+						innerText: tCustom("showCoordsToggleLabel", "Show Coordinates")
+					}),
+					lunPanelElements.showCoordsToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: lunShowCoords,
+						onchange: e => {
+							setShowCoords(e.target.checked);
+						}
+					})
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.showChunkBorderToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
+						innerText: tCustom("showChunkBorderToggleLabel", "Show Chunk Border")
+					}),
+					lunPanelElements.showChunkBorderToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: lunShowChunkBorder,
+						onchange: e => {
+							setShowChunkBorder(e.target.checked);
+						}
+					})
+				]),
 				lunPanelElements.resolutionOverrideRow = buildElement("div", {
 					className: "spkmod-panel-cat",
 					style: (typeof spkmodIsMobile === "function" && spkmodIsMobile()) ? "" : "display: none !important;"
