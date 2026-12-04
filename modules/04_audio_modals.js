@@ -176,8 +176,6 @@ function hookGameSettings() {
 setInterval(() => {
 	hookGameSettings();
 	hookNativeMuteCheckbox();
-	try { injectNativeKeepChunksRow(); } catch (_) {}
-	try { injectVoxelKeepChunksRow(); } catch (_) {}
 	if (typeof window.getGameSettings === "function" && !window.__spkmodAudioInitialized) {
 		window.__spkmodAudioInitialized = true;
 		// Option A: Actively ensure native game settings start unmuted on boot
