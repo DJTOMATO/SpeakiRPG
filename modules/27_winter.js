@@ -1,16 +1,9 @@
-// Winter features for zone 1, combined: snow trail (deformable snow plane), winter lights (orbs), snow-angel emote.
-// Shared: zone check, snow-plane search, vehicle check, player mixer lookup, one maintenance timer.
-// Every feature is on by default and can be toggled on its own (persisted in localStorage):
-//   window.spkmodSetSnowTrailEnabled(on, silentToast) / spkmodSnowPlane(on)
-//   window.spkmodSetOrbsEnabled(on, silentToast)      / spkmodOrbs(on)
-//   window.spkmodSetEmoteEnabled(on, silentToast)     / spkmodEmoteTest(on)
+
 const spkmodWinter = (function () {
 	const KEY = Symbol.for("spkmod.winter.instance");
 	for (const k of [KEY, Symbol.for("spkmod.snowplane.instance")]) if (typeof window[k] === "function") { try { window[k](); } catch (e) {} }   // stop older instances
 
-	// =====================================================================================
-	// shared
-	// =====================================================================================
+
 	const ZONE_ID = 1;
 	const PLANE = { x: 69.8, z: 82.8, w: 16.5, h: 10.5 }, PLANE_TOL = 0.3, PLANE_POS_TOL = 2;
 	const CHECK_MS = 500, TICK_MS = 2000;
@@ -20,7 +13,7 @@ const spkmodWinter = (function () {
 	const rootOf = o => { while (o && o.parent) o = o.parent; return o; };
 	const isUnder = (o, c) => { for (let q = o; q; q = q.parent) if (q === c) return true; return false; };
 
-	// one scene scan for the snow rectangle and the MeshBasicMaterial class (used by snow trail and orbs)
+	
 	let planeCache = null;                                                                          // { scene, plane, Basic }
 	function scanScene(scene) {
 		let plane = null, bd = PLANE_POS_TOL + 1e-9, Basic = null;
@@ -45,7 +38,7 @@ const spkmodWinter = (function () {
 		return (planeCache = scanScene(scene));
 	}
 
-	// persisted on/off switch: window flag + localStorage (default on), panel checkbox and chat toast
+	
 	function startState(flag, storageKey) {
 		if (window[flag] === false) return false;
 		try { if (localStorage.getItem(storageKey) === "false") return false; } catch (_) {}
@@ -119,10 +112,8 @@ const spkmodWinter = (function () {
 		return M;
 	}
 
-	// =====================================================================================
-	// snow trail
-	// =====================================================================================
-	const SNOW_H = 0.5, EDGE_W = 0.5, CELL = 0.15, BIAS = 0.003, TEXEL = 0.2, FADE = 8, TRAIL_COLOR = "#cfd8e8";
+
+	const SNOW_H = 5.5, EDGE_W = 0.5, CELL = 0.15, BIAS = 0.003, TEXEL = 0.2, FADE = 8, TRAIL_COLOR = "#cfd8e8";
 	const RANGE = 15, HEIGHT_TOL = 2, CART_DIAMETER = 2.6, CHAR_R_MAX = 2.0, TRAIL_R = 0.8, BALL_NAME = "snow-ball-hull";
 	const MEASURE_MS = 5000, MEASURE_RETRY_MS = 1000, BALL_SCAN_MS = 1500, STEP_MS = 16;
 	// pill imprint while a player plays the emote clip (arms, legs and one body pill along pelvis -> head)
@@ -903,6 +894,7 @@ const spkmodWinter = (function () {
 			watchRing(L ? L.ring : null);
 		}
 		wasOpen = open;
+		if (!open) clickDone = false;
 		if (!open || !L) {
 			idx = -1;
 			if (!open && !tHeld) { unwatchRing(); return; }   // closed: stop the frame loop until the next wake-up
@@ -934,12 +926,29 @@ const spkmodWinter = (function () {
 		}
 	}
 	function onKeyDown(e) {
-		if (e.code === "KeyT") { tHeld = true; startFrames(); }
+		if (e.code === "KeyT") { tHeld = true; clickDone = false; startFrames(); }
 	}
+	// left click on the radial: the game picks by ITS OWN wedge geometry, so the custom wedges never get the click -> decide here with our own pick (idx)
+	let clickDone = false;
+	// the game closes its radial (state, not only the look) when T is released: after a click on a custom emote we send that release ourselves
+	function keyUpT() {
+		const init = { key: "t", code: "KeyT", keyCode: 84, which: 84, bubbles: true, cancelable: true, composed: true };
+		(document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keyup", init));
+	}
+	function onClickSel(e) {
+		if (e.button !== 0 || !L || !(isOpen() || wasOpen)) return;
+		if ((e.type === "mousedown" || e.type === "pointerdown") && !clickDone) {
+			const s = idx >= 0 ? L.slots[idx] : null;
+			if (s && s.emote) { clickDone = true; steer(null); keyUpT(); }   // custom emote: cursor to the centre (selects nothing) + a T release, exactly like letting go of T: the game closes the radial itself, onKeyUp plays the emote
+			else if (s) steer(s.orig);                                                                          // game slot: point the game's own cursor at its original wedge
+		}
+		if (clickDone) { e.preventDefault(); e.stopImmediatePropagation(); }                                      // the game must not act on this click
+	}
+	const CLICK_EVS = ["pointerdown", "mousedown", "pointerup", "mouseup", "click"];
 	function onKeyUp(e) {
 		if (e.code !== "KeyT") return;
 		tHeld = false;
-		if (!L || !isOpen()) return;
+		if (!L || !(isOpen() || wasOpen)) return;   // the game may already have closed the radial when this handler runs
 		const s = idx >= 0 ? L.slots[idx] : null;
 		if (s && s.emote) { const id = s.emote; steer(null); setTimeout(() => play(id), 50); }
 		else {
@@ -1207,6 +1216,7 @@ const spkmodWinter = (function () {
 			window.addEventListener("pointermove", onMove, true);
 			window.addEventListener("keydown", onKeyDown, true);
 			window.addEventListener("keyup", onKeyUp, true);
+			for (const t of CLICK_EVS) window.addEventListener(t, onClickSel, true);
 			poll = setInterval(() => { if (!raf && isOpen()) startFrames(); }, IDLE_POLL);
 			startFrames();
 		} else {
@@ -1217,6 +1227,7 @@ const spkmodWinter = (function () {
 			window.removeEventListener("pointermove", onMove, true);
 			window.removeEventListener("keydown", onKeyDown, true);
 			window.removeEventListener("keyup", onKeyUp, true);
+			for (const t of CLICK_EVS) window.removeEventListener(t, onClickSel, true);
 			restoreRadial();
 			unhookSendEmote();
 			wasOpen = false; tHeld = false;
