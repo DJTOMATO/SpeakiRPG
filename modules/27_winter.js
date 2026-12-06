@@ -113,7 +113,7 @@ const spkmodWinter = (function () {
 	}
 
 
-	const SNOW_H = 5.5, EDGE_W = 0.5, CELL = 0.15, BIAS = 0.003, TEXEL = 0.2, FADE = 8, TRAIL_COLOR = "#cfd8e8";
+	const SNOW_H = 0.5, EDGE_W = 0.5, CELL = 0.15, BIAS = 0.003, TEXEL = 0.2, FADE = 8, TRAIL_COLOR = "#cfd8e8";
 	const RANGE = 15, HEIGHT_TOL = 2, CART_DIAMETER = 2.6, CHAR_R_MAX = 2.0, TRAIL_R = 0.8, BALL_NAME = "snow-ball-hull";
 	const MEASURE_MS = 5000, MEASURE_RETRY_MS = 1000, BALL_SCAN_MS = 1500, STEP_MS = 16;
 	// pill imprint while a player plays the emote clip (arms, legs and one body pill along pelvis -> head)
