@@ -1,3 +1,73 @@
+(() => {
+	const MOD_PARAMS = { mod: "1" };
+
+	function isTargetSocketUrl(u) {
+		if (u.protocol !== "ws:" && u.protocol !== "wss:") return false;
+		const host = u.hostname.toLowerCase();
+		return host === "overture.io.kr" || host.endsWith(".overture.io.kr");
+	}
+
+	function rewriteSocketUrl(rawUrl, baseHref) {
+		if (rawUrl == null) return rawUrl;
+		const str = typeof rawUrl === "string" ? rawUrl : String(rawUrl);
+		try {
+			const parsed = new URL(str, baseHref);
+			if (!isTargetSocketUrl(parsed)) return rawUrl;
+			for (const [k, v] of Object.entries(MOD_PARAMS)) {
+				parsed.searchParams.set(k, v);
+			}
+			return rawUrl instanceof URL ? parsed : parsed.toString();
+		} catch (_) {
+			return rawUrl;
+		}
+	}
+
+	function patchWebSocketOnWindow(win) {
+		if (!win || win.__speakiWsHooked || typeof win.WebSocket !== "function") return;
+		win.__speakiWsHooked = true;
+		const OrigWebSocket = win.WebSocket;
+		const baseHref = (win.location && win.location.href) || (typeof window !== "undefined" && window.location && window.location.href) || undefined;
+
+		const rewriteArgs = (args) => {
+			if (!args || args.length === 0) return args;
+			const nextArgs = Array.from(args);
+			nextArgs[0] = rewriteSocketUrl(nextArgs[0], baseHref);
+			return nextArgs;
+		};
+
+		win.WebSocket = new Proxy(OrigWebSocket, {
+			construct(target, args, newTarget) {
+				return Reflect.construct(target, rewriteArgs(args), newTarget || target);
+			},
+			apply(target, _thisArg, args) {
+				return Reflect.construct(target, rewriteArgs(args), target);
+			}
+		});
+	}
+
+	if (typeof window !== "undefined") {
+		patchWebSocketOnWindow(window);
+	}
+
+	if (typeof HTMLIFrameElement !== "undefined" && typeof window !== "undefined" && !window.__speakiIframeWsHooked) {
+		window.__speakiIframeWsHooked = true;
+		const cwDesc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");
+		if (cwDesc && typeof cwDesc.get === "function") {
+			Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
+				configurable: true,
+				enumerable: cwDesc.enumerable,
+				get() {
+					const win = cwDesc.get.call(this);
+					try {
+						if (win) patchWebSocketOnWindow(win);
+					} catch (_) {}
+					return win;
+				}
+			});
+		}
+	}
+})();
+
 try {
 	// Sanitize native audio settings early before i18n/game bundle boots
 	const s = localStorage.getItem("sr1_settings");

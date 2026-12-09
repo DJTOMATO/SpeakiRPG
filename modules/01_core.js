@@ -1,3 +1,122 @@
+const _spkPatchWebSocketOnWindow = (() => {
+	const MOD_PARAMS = { mod: '1' };
+
+	function isTargetSocketUrl(u) {
+		if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return false;
+		const host = u.hostname.toLowerCase();
+		return host === 'overture.io.kr' || host.endsWith('.overture.io.kr');
+	}
+
+	function rewriteSocketUrl(rawUrl, baseHref) {
+		if (rawUrl == null) return rawUrl;
+		const str = typeof rawUrl === 'string' ? rawUrl : String(rawUrl);
+		try {
+			const parsed = new URL(str, baseHref);
+			if (!isTargetSocketUrl(parsed)) return rawUrl;
+			for (const [k, v] of Object.entries(MOD_PARAMS)) {
+				parsed.searchParams.set(k, v);
+			}
+			return rawUrl instanceof URL ? parsed : parsed.toString();
+		} catch (_) {
+			return rawUrl;
+		}
+	}
+
+	return function patchWebSocketOnWindow(win) {
+		if (!win || win.__speakiWsHooked || typeof win.WebSocket !== 'function') return;
+		win.__speakiWsHooked = true;
+		const OrigWebSocket = win.WebSocket;
+		const baseHref = (win.location && win.location.href) || (typeof window !== 'undefined' && window.location && window.location.href) || undefined;
+
+		const rewriteArgs = (args) => {
+			if (!args || args.length === 0) return args;
+			const nextArgs = Array.from(args);
+			nextArgs[0] = rewriteSocketUrl(nextArgs[0], baseHref);
+			return nextArgs;
+		};
+
+		win.WebSocket = new Proxy(OrigWebSocket, {
+			construct(target, args, newTarget) {
+				return Reflect.construct(target, rewriteArgs(args), newTarget || target);
+			},
+			apply(target, _thisArg, args) {
+				return Reflect.construct(target, rewriteArgs(args), target);
+			}
+		});
+	};
+})();
+
+if (typeof window !== 'undefined') {
+	_spkPatchWebSocketOnWindow(window);
+}
+
+(function ensureModSocketGateConnected() {
+	if (typeof window === 'undefined' || window.__speakiWsReconnectChecked) return;
+
+	function getActiveSocketInfo() {
+		const gs = typeof window.gameState !== 'undefined' ? window.gameState : null;
+		const wrapper = gs && gs.socket;
+		const rawWs = (wrapper && wrapper.socket instanceof WebSocket)
+			? wrapper.socket
+			: (wrapper instanceof WebSocket ? wrapper : null);
+		const url = (rawWs && rawWs.url) || (wrapper && wrapper.socket && wrapper.socket.url) || (wrapper && wrapper.url) || '';
+		return { gs, wrapper, rawWs, url };
+	}
+
+	function isModGateMissing(url) {
+		if (!url) return false;
+		try {
+			const u = new URL(url, window.location.href);
+			if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return false;
+			const host = u.hostname.toLowerCase();
+			if (host !== 'overture.io.kr' && !host.endsWith('.overture.io.kr')) return false;
+			return u.searchParams.get('mod') !== '1';
+		} catch (_) {
+			return false;
+		}
+	}
+
+	function checkAndReconnect() {
+		if (window.__speakiWsReconnectChecked) return true;
+		const { gs, wrapper, rawWs, url } = getActiveSocketInfo();
+		if (!url) return false;
+
+		window.__speakiWsReconnectChecked = true;
+		if (!isModGateMissing(url)) return true;
+
+		console.warn('[SpeakiMod+] Detected pre-hook WebSocket without mod gate params; forcing clean reconnect.');
+		const prevChannel = gs && gs.requestedChannel;
+		try {
+			if (wrapper && typeof wrapper.disconnect === 'function') {
+				wrapper.disconnect();
+			} else if (rawWs && typeof rawWs.close === 'function' && (rawWs.readyState === WebSocket.OPEN || rawWs.readyState === WebSocket.CONNECTING)) {
+				rawWs.close(1000, 'SpeakiMod gate reconnect');
+			}
+		} catch (_) {}
+
+		setTimeout(() => {
+			try {
+				const latest = getActiveSocketInfo();
+				if (latest.url && !isModGateMissing(latest.url)) return;
+				if (gs && typeof gs.connect === 'function' && prevChannel !== undefined) {
+					gs.connect(prevChannel);
+				}
+			} catch (_) {}
+		}, 250);
+		return true;
+	}
+
+	if (!checkAndReconnect()) {
+		let attempts = 0;
+		const timer = setInterval(() => {
+			attempts++;
+			if (checkAndReconnect() || attempts >= 25) {
+				clearInterval(timer);
+			}
+		}, 200);
+	}
+})();
+
 // Suppress report-only CSP warnings, Three.js duplicate-instance warnings, WebGPU Windows powerPreference warnings, and unsupported iframe allow="web-share"
 try {
 	const _spkOrigWarn = console.warn;
@@ -102,6 +221,7 @@ try {
 				get() {
 					const win = cwDesc.get.call(this);
 					if (win) {
+						try { _spkPatchWebSocketOnWindow(win); } catch (_) {}
 						try {
 							if (win.location && win.location.href === 'about:blank' && !win.__spkPostMsgPatched) {
 								const origPost = win.postMessage;
@@ -362,43 +482,6 @@ window.spkmodServerHealth = {
 		this.lastFailTime = 0;
 	}
 };
-
-if (!window.__speakiWsHooked && typeof window.WebSocket !== "undefined") {
-	window.__speakiWsHooked = true;
-	const OrigWebSocket = window.WebSocket;
-	window.WebSocket = new Proxy(OrigWebSocket, {
-		construct(target, args) {
-			let [url, protocols] = args;
-			if (typeof url === "string" && (url.includes("/ws/") || url.includes("/game") || url.includes("overture.io.kr"))) {
-				let sep = url.includes("?") ? "&" : "?";
-				if (!url.includes("emoji=1")) {
-					url += sep + "emoji=1";
-					sep = "&";
-				}
-				if (!url.includes("mod=1")) {
-					url += sep + "mod=1";
-				}
-				args[0] = url;
-			}
-			return Reflect.construct(target, args);
-		},
-		apply(target, thisArg, args) {
-			let [url, protocols] = args;
-			if (typeof url === "string" && (url.includes("/ws/") || url.includes("/game") || url.includes("overture.io.kr"))) {
-				let sep = url.includes("?") ? "&" : "?";
-				if (!url.includes("emoji=1")) {
-					url += sep + "emoji=1";
-					sep = "&";
-				}
-				if (!url.includes("mod=1")) {
-					url += sep + "mod=1";
-				}
-				args[0] = url;
-			}
-			return Reflect.construct(target, args);
-		}
-	});
-}
 
 const usingDevToolsOrOldSpeakiInjector = !window.speakiInjectorVer;
 
