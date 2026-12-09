@@ -66937,14 +66937,45 @@ const spkmodWinter = (function () {
 			fire(document.elementFromPoint(x, y) || document.body, { clientX: x, clientY: y, movementX: x - mx, movementY: y - my });
 		}
 	}
+	// The emote key is read live from the game's own settings (localStorage "sr1_settings" -> keybindOverrides.emote, an e.key value);
+	// empty = the game default "t". Re-read at most every 500 ms, so rebinding in the game takes effect without a reload.
+	// Important: I tested in the game (without mod), and rebinding the mouse middle button to "Emote" is not intended for more than the "falling down" animation. 
+	// Hence mouse rebindings are not included in this fix, as I see no way in the base game to rebind mouse keys to the emote wheel. 
+	let ekVal = "t", mbVal = -1, ekAt = 0, mbLogged = false;
+	function readBinds() {
+		const now = performance.now();
+		if (now - ekAt < 500) return;
+		ekAt = now;
+		try {
+			const gs = typeof window.getGameSettings === "function" ? window.getGameSettings() : JSON.parse(localStorage.getItem("sr1_settings") || "{}");
+			const v = gs && gs.keybindOverrides && gs.keybindOverrides.emote, mb = (gs && gs.mouseButtonBindings) || {}, mk = Object.keys(mb).find(k => mb[k] === "emote"), m = mk === undefined ? null : mk;
+			ekVal = (typeof v === "string" && v ? v : "t").toLowerCase();
+			mbVal = m === null || !/^\d+$/.test(m) ? -1 : +m;
+			if (mbVal >= 0 && !mbLogged) { mbLogged = true; console.log("[winter] emote is bound to mouse button", mbVal); }
+		} catch (_) { ekVal = "t"; mbVal = -1; }
+	}
+	function emoteKey() { readBinds(); return ekVal; }
+	// keyboard key (keydown / keyup) or the bound mouse button (mousedown / mouseup)
+	const isEmoteKey = e => {
+		readBinds();
+		if (e.type === "mousedown" || e.type === "mouseup") return mbVal >= 0 && e.button === mbVal;
+		return (e.key || "").toLowerCase() === ekVal;
+	};
 	function onKeyDown(e) {
-		if (e.code === "KeyT") { tHeld = true; clickDone = false; startFrames(); }
+		if (isEmoteKey(e)) { tHeld = true; clickDone = false; startFrames(); }
 	}
 	// left click on the radial: the game picks by ITS OWN wedge geometry, so the custom wedges never get the click -> decide here with our own pick (idx)
 	let clickDone = false;
 	// the game closes its radial (state, not only the look) when T is released: after a click on a custom emote we send that release ourselves
 	function keyUpT() {
-		const init = { key: "t", code: "KeyT", keyCode: 84, which: 84, bubbles: true, cancelable: true, composed: true };
+		readBinds();
+		if (mbVal >= 0 && !(ekVal !== "t" && mbVal < 0)) {                 // radial bound to a mouse button: release that button
+			(document.activeElement || document.body).dispatchEvent(new MouseEvent("mouseup", { button: mbVal, buttons: 0, bubbles: true, cancelable: true, composed: true }));
+			return;
+		}
+		const k = emoteKey(), up = k.toUpperCase();
+		const code = /^[a-z]$/.test(k) ? "Key" + up : /^[0-9]$/.test(k) ? "Digit" + k : "", kc = k.length === 1 ? up.charCodeAt(0) : 0;     // the game compares e.key (like the HUD toggle); code / keyCode are best effort
+		const init = { key: k, code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true };
 		(document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keyup", init));
 	}
 	function onClickSel(e) {
@@ -66958,7 +66989,7 @@ const spkmodWinter = (function () {
 	}
 	const CLICK_EVS = ["pointerdown", "mousedown", "pointerup", "mouseup", "click"];
 	function onKeyUp(e) {
-		if (e.code !== "KeyT") return;
+		if (!isEmoteKey(e)) return;
 		tHeld = false;
 		if (!L || !(isOpen() || wasOpen)) return;   // the game may already have closed the radial when this handler runs
 		const s = idx >= 0 ? L.slots[idx] : null;
@@ -67228,6 +67259,8 @@ const spkmodWinter = (function () {
 			window.addEventListener("pointermove", onMove, true);
 			window.addEventListener("keydown", onKeyDown, true);
 			window.addEventListener("keyup", onKeyUp, true);
+			window.addEventListener("mousedown", onKeyDown, true);
+			window.addEventListener("mouseup", onKeyUp, true);
 			for (const t of CLICK_EVS) window.addEventListener(t, onClickSel, true);
 			poll = setInterval(() => { if (!raf && isOpen()) startFrames(); }, IDLE_POLL);
 			startFrames();
@@ -67239,6 +67272,8 @@ const spkmodWinter = (function () {
 			window.removeEventListener("pointermove", onMove, true);
 			window.removeEventListener("keydown", onKeyDown, true);
 			window.removeEventListener("keyup", onKeyUp, true);
+			window.removeEventListener("mousedown", onKeyDown, true);
+			window.removeEventListener("mouseup", onKeyUp, true);
 			for (const t of CLICK_EVS) window.removeEventListener(t, onClickSel, true);
 			restoreRadial();
 			unhookSendEmote();
