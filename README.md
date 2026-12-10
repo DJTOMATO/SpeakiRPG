@@ -104,6 +104,7 @@
 <p align="center">
     <img width="48%" alt="Custom Chat Emojis" src="https://github.com/user-attachments/assets/e07bbae1-835d-4eab-9d18-2706d3a5e233" />
 </p>
+
 * **😀 5-Pack Custom Emojis, Favorites & Local Avatars:**
   * Over **200+ animated GIF and static Trickcal/Speaki emojis** organized across 5 catalog tabs plus a **💚 Favorites** tab.
   * **Right-Click Favorites & Copy:** Right-click any emoji in the picker or chat log to favorite/unfavorite it; left-click an emoji in chat to insert it into your input box.
