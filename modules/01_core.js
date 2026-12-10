@@ -291,8 +291,8 @@ window.spkmodIsMobile = spkmodIsMobile;
 const SPKMOD_PROTOCOL_VERSION = 2;
 window.SPKMOD_PROTOCOL_VERSION = SPKMOD_PROTOCOL_VERSION;
 
-if (!isElectronEnv && !isSpeakiMobile) {
-	if (document.body) {
+function spkmodShowUnauthorizedClientWarning() {
+	if (document.body && !document.getElementById('spkmod-authorized-client-warning')) {
 		const acTranslations = {
 			en: { title: "⚠️ Unauthorized Client Detected", body: "SpeakiMod+ is designed exclusively for the SpeakiRPG Client.<br><br>To prevent cheating and server abuse, running this mod via third-party browser extensions (like Tampermonkey) is strictly prohibited.", btn: "Download SpeakiRPG Client" },
 			ko: { title: "⚠️ 비정상적인 클라이언트 감지됨", body: "SpeakiMod+는 SpeakiRPG 클라이언트 전용입니다.<br><br>부정행위 및 서버 남용을 방지하기 위해 타사 브라우저 확장 프로그램(예: Tampermonkey)을 통해 이 모드를 실행하는 것은 엄격히 금지됩니다.", btn: "SpeakiRPG 클라이언트 다운로드" },
@@ -300,15 +300,31 @@ if (!isElectronEnv && !isSpeakiMobile) {
 			zh: { title: "⚠️ 偵測到未授權的客戶端", body: "SpeakiMod+ 僅限於 SpeakiRPG 客戶端使用。<br><br>為防止作弊與伺服器濫用，嚴禁透過第三方瀏覽器擴充功能（如 Tampermonkey）執行此模組。", btn: "下載 SpeakiRPG 客戶端" }
 		};
 
+		const notices = {
+			en: 'Unauthorized changes to the SpeakiRPG client are unsupported. Using them may put your account at risk of a ban. The SpeakiMod team accepts no responsibility for penalties resulting from their use.',
+			ko: '승인되지 않은 SpeakiRPG 클라이언트 수정은 지원하지 않습니다. 사용 시 계정이 제재될 수 있으며, SpeakiMod 팀은 그에 따른 제재에 책임을 지지 않습니다.',
+			ja: '未承認の SpeakiRPG クライアント改変はサポート対象外です。使用によりアカウントが停止される場合があり、SpeakiMod チームはその処分に責任を負いません。',
+			zh: '未經授權的 SpeakiRPG 客戶端修改不受支援。使用這類修改可能導致帳號被封鎖，SpeakiMod 團隊不對因此產生的處分負責。'
+		};
+		const contributions = {
+			en: 'We welcome code contributions on {github}.',
+			ko: '{github}에서 코드 기여를 환영합니다.',
+			ja: '{github} でコードのコントリビューションを歓迎しています。',
+			zh: '歡迎在 {github} 提交程式碼。'
+		};
+		const githubLink = '<a href="https://github.com/DJTOMATO/SpeakiRPG/pulls" target="_blank" rel="noopener noreferrer" style="color:#93c5fd">GitHub</a>';
+		for (const [lang, notice] of Object.entries(notices)) {
+			acTranslations[lang].body += '<br><br>' + notice + '<br><br>' + contributions[lang].replace('{github}', githubLink);
+		}
 		window._antiCheatSetLang = function(lang) {
-			const t = acTranslations[lang];
+			const t = acTranslations[lang] || acTranslations.en;
 			document.getElementById('ac-title').innerHTML = t.title;
 			document.getElementById('ac-body').innerHTML = t.body;
 			document.getElementById('ac-btn').innerText = t.btn;
 		};
 
-		document.body.innerHTML = `
-			<div style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.98); z-index: 2147483647; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-family: sans-serif; text-align: center; padding: 20px;">
+		document.body.insertAdjacentHTML('beforeend', `
+			<div id="spkmod-authorized-client-warning" role="alertdialog" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.98); z-index: 2147483647; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-family: sans-serif; text-align: center; padding: 20px;">
 				<div style="display: flex; gap: 10px; margin-bottom: 30px;">
 					<button onclick="window._antiCheatSetLang('en')" style="padding: 8px 12px; background: #334155; color: white; border: 1px solid #475569; border-radius: 6px; cursor: pointer; font-weight: bold;">English</button>
 					<button onclick="window._antiCheatSetLang('ko')" style="padding: 8px 12px; background: #334155; color: white; border: 1px solid #475569; border-radius: 6px; cursor: pointer; font-weight: bold;">한국어</button>
@@ -326,9 +342,30 @@ if (!isElectronEnv && !isSpeakiMobile) {
 					<button onclick="navigator.clipboard.writeText('https://github.com/DJTOMATO/SpeakiRPG/releases'); this.innerText='Copied!'; this.style.background='#22c55e'; setTimeout(()=> { this.innerText='Copy'; this.style.background='#475569'; }, 2000);" style="background: #475569; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; transition: background 0.2s; width: 80px;">Copy</button>
 				</div>
 			</div>
-		`;
+		`);
 	}
+}
+
+if (!isElectronEnv && !isSpeakiMobile) {
+	if (document.body) spkmodShowUnauthorizedClientWarning();
+	else document.addEventListener('DOMContentLoaded', spkmodShowUnauthorizedClientWarning, { once: true });
 	throw new Error("SpeakiMod: Blocked unauthorized third-party extension usage.");
+}
+
+function spkmodDetectMiningPatch() {
+	const markers = ['__MINING_LOCAL_CAMERA_FACTORY__', '__MINING_LOCAL_CONTROLS_FACTORY__', '__MINING_LOCAL_I18N__'];
+	if (markers.filter(key => Object.getOwnPropertyDescriptor(window, key)?.value != null).length >= 2) return true;
+	const miningPanel = window.gameState?.miningHost?.shadow;
+	return [document, miningPanel].some(root => root?.querySelector?.('style[data-mining-local="true"]') && root.querySelector('#mc-mod-title'));
+}
+
+if (spkmodDetectMiningPatch()) spkmodShowUnauthorizedClientWarning();
+else {
+	const spkmodMiningPatchCheck = setInterval(() => {
+		if (!spkmodDetectMiningPatch()) return;
+		clearInterval(spkmodMiningPatchCheck);
+		spkmodShowUnauthorizedClientWarning();
+	}, 2000);
 }
 
 window.speakiAuthToken = window.speakiAuthToken || "";
@@ -439,6 +476,7 @@ if (!window.__speakiFetchHooked) {
 
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---
 const SPKMOD_SERVER_URL = "https://spk.lena.moe";
+const SPKMOD_REPO_ASSETS = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
 window.spkmodSafeFetch = async function(url, options = {}, timeoutMs = 5000) {
 	const controller = new AbortController();
 	const timer = setTimeout(() => {
@@ -640,7 +678,7 @@ function getAuthToken() {
 	if (typeof window.getNativeAuthToken === "function") {
 		try {
 			const nativeToken = window.getNativeAuthToken();
-			if (nativeToken) {
+			if (typeof nativeToken === "string" && nativeToken.trim() && !/^\d+$/.test(nativeToken.trim())) {
 				window.speakiAuthToken = nativeToken;
 				return nativeToken;
 			}

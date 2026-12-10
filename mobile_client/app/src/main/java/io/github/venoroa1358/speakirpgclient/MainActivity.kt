@@ -36,11 +36,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
 private const val GAME_URL = "https://speakirpg.overture.io.kr"
 private const val GAME_HOST = "speakirpg.overture.io.kr"
+private const val PAGE_HOOKS_URL = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/assets/injects.js"
 
 class MainActivity : AppCompatActivity() {
     private data class PendingSaveFile(
@@ -247,25 +249,16 @@ class MainActivity : AppCompatActivity() {
         // Handle CORS for /api/ (must be registered before loadUrl!!)
         attachApiProxy(webView)
 
-        // Load SpeakiMod+ injector from GitHub
+        // Resolve the page hooks before opening the game.
         lifecycleScope.launch {
-            val byPassScript = assets.open("js/initMobileClient.js")
+            val mobileSetup = assets.open("js/initMobileClient.js")
                 .bufferedReader()
                 .use { it.readText() }
-            val injector = try {
-                withContext(Dispatchers.IO) {
-                    URL("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/injector.js")
-                        .openStream()
-                        .bufferedReader()
-                        .use { it.readText() }
-                }
-            } catch (e: Exception) {
-                "console.error('SpeakiMod+ injector failed to load:', e);"
-            }
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                val pageHooks = withContext(Dispatchers.IO) { loadPageHooks() }
                 WebViewCompat.addDocumentStartJavaScript(
                     webView,
-                    byPassScript + "\n" + injector,
+                    mobileSetup + "\n" + pageHooks,
                     setOf(GAME_URL)
                 )
             }
@@ -275,6 +268,27 @@ class MainActivity : AppCompatActivity() {
             // Previously, there was a race condition where "loadUrl" could be executed first.
             webView.loadUrl(GAME_URL)
         }
+    }
+
+    private fun loadPageHooks(): String {
+        try {
+            val connection = URL("$PAGE_HOOKS_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 3500
+                connection.readTimeout = 3500
+                connection.instanceFollowRedirects = false
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw IOException("Page hooks download returned HTTP ${connection.responseCode}")
+                }
+                val hooks = connection.inputStream.bufferedReader().use { it.readText() }
+                if (hooks.isNotBlank()) return hooks
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: IOException) {
+            // Use the copy generated from the same source during the APK build.
+        }
+        return assets.open("js/injects.js").bufferedReader().use { it.readText() }
     }
 
     private fun toggleFullscreen(root: View) {

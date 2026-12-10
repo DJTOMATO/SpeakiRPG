@@ -2,22 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="min-build-version" content="1.2.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="min-build-version" content="1.2.1">
+    <meta name="required-build-version" content="1.2.1">
     <title>Speaki RPG Desktop - News & Update</title>
     <style>
-        * {
+        .spk-news-body, .spk-news-container, .spk-news-container * {
             box-sizing: border-box;
         }
-        html, body {
+        .spk-news-body {
             margin: 0;
-            padding: 0;
             background-color: #0b1120;
             color: #e2e8f0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.5;
-            font-size: 13px;
-        }
-        body {
+            font: 14px/1.5 system-ui, sans-serif;
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -26,7 +23,7 @@
         }
         .spk-news-container {
             width: 100%;
-            max-width: 620px;
+            max-width: 1100px;
             background: #0f172a;
             border: 1px solid #334155;
             border-radius: 12px;
@@ -97,7 +94,7 @@
             margin-bottom: 8px;
         }
         .spk-news-title {
-            font-size: 17px;
+            font-size: 20px;
             font-weight: 700;
             color: #ffffff;
             margin: 0 0 8px 0;
@@ -111,6 +108,13 @@
             font-size: 12px;
             color: #cbd5e1;
             line-height: 1.5;
+        }
+        .spk-news-android,
+        .spkmod-news-dialog[data-platform="android"] .spk-news-desktop {
+            display: none;
+        }
+        .spkmod-news-dialog[data-platform="android"] .spk-news-android {
+            display: block;
         }
         .spk-news-list {
             margin: 0 0 16px 0;
@@ -138,25 +142,18 @@
             color: #94a3b8;
             margin-bottom: 8px;
         }
-        .spk-news-banner-wrap {
-            display: flex;
-            justify-content: center;
-            margin: 14px 0 16px 0;
-        }
-        .spk-news-banner-img {
-            width: 200px;
-            height: 200px;
-            border-radius: 8px;
-            border: 1px solid #334155;
-            object-fit: contain;
+        .spk-news-art {
             display: block;
+            width: min(100%, 250px);
+            height: auto;
+            aspect-ratio: 1;
+            object-fit: contain;
+            margin: 14px auto 16px;
             background: #1e293b;
-            transition: transform 0.15s ease, border-color 0.15s ease;
+            border: 1px solid #334155;
+            border-radius: 8px;
         }
-        .spk-news-banner-wrap a:hover .spk-news-banner-img {
-            transform: scale(1.02);
-            border-color: #60a5fa;
-        }
+
         .spk-news-url-box {
             display: flex;
             gap: 8px;
@@ -166,6 +163,7 @@
         }
         .spk-news-url-input {
             flex: 1;
+            min-width: 0;
             background: #020617;
             border: 1px solid #334155;
             border-radius: 6px;
@@ -222,205 +220,165 @@
         <button type="button" class="spk-lang-tab" data-target-lang="zh-TW">繁體中文</button>
         <button type="button" class="spk-lang-tab" data-target-lang="zh-CN">简体中文</button>
         <button type="button" class="spk-lang-tab" data-target-lang="es-419">Español</button>
+        <img src="news-frog.png" width="50" height="50" alt="" loading="lazy">
     </div>
 
     <!-- English -->
     <div class="spk-news-section active" data-lang="en">
         <div class="spk-news-badge">New Client Version Available</div>
-        <h2 class="spk-news-title">Speaki RPG Desktop v1.2.0 is Here!</h2>
-        <div class="spk-news-highlight">
-            A critical client update is required due to major Discord RPC overhauls, enhanced features, and vulnerability fixes in Electron packages.
-        </div>
-        <div class="spk-news-banner-wrap">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer">
-                <img src="https://i.imgur.com/UScYaqk.png" width="300" height="300" alt="SpeakiRPG Release" class="spk-news-banner-img">
-            </a>
-        </div>
+        <h2 class="spk-news-title spk-news-desktop">Speaki RPG Desktop 1.2.1</h2>
+        <p class="spk-news-highlight spk-news-desktop"><strong>Mandatory desktop update</strong><br>Install Speaki RPG Desktop 1.2.1 to continue using SpeakiMod+ on desktop. The client downloads game-page fixes from GitHub at startup.</p>
+        <h2 class="spk-news-title spk-news-android">SpeakiMod+ on Android</h2>
+        <p class="spk-news-highlight spk-news-android"><strong>Android update available</strong><br>The new APK loads game-page fixes from GitHub. Download the Android APK from GitHub Releases to update.</p>
+        
         <ul class="spk-news-list">
-            <li><strong>Critical Connection & Discord RPC Fix:</strong> Resolves injector startup issues with the server's updated connection functions and brings a rebuilt, crash-free Discord Rich Presence with customizable toggles in <code>main.js</code>.</li>
-            <li><strong>Chroma Floor Pad & Stage:</strong> Blanket the ground under your feet with flat chroma green in multiple shapes (Square, Wide, Circle, ★ Star) or activate Full Floor mode to completely remove ground clipping for video creators.</li>
-            <li><strong>Quest Checklist & HUD Pinning:</strong> Pin active quests to your HUD (`⭐ HUD`) and manage objectives in a dedicated checklist window with instant reward claiming.</li>
-            <li><strong>Creator Mode & Solitude:</strong> Hide other players for clean recording, lock facial expressions, and apply 20+ camera post-processing filters.</li>
-            <li><strong>Custom Emojis & Community BBS:</strong> Interactive emoji picker with 200+ animated GIF/static emojis, auto chat translation, and an in-game bulletin board.</li>
-            <li><strong>Smart Audio & Mention Chimes:</strong> Automatic mute when minimizing or Alt-Tabbing, with audio chimes when mentioned in chat.</li>
-            <li><strong>Security Patch & Package Updates:</strong> Upgraded Electron and core internal dependencies to patch security vulnerabilities and enhance client stability.</li>
+            <li><strong>Improved connection</strong> — Automatic reconnects keep mod messages out of public chat.</li>
+            <li><strong>Easier updates</strong> — Game-page fixes load from GitHub at startup without a new installer.</li>
+            <li><strong>Friend list fixes</strong> — Press Enter to filter friends without reloading the game.</li>
+            <li><strong>Shortcut controls</strong> — Double right-click to pin or remove shortcuts.</li>
+            <li><strong>Snowman browser</strong> — Browse saved designs in 3D, leave hearts and comments, and see artwork upright in the web gallery.</li>
+            <li><strong>Minigame rankings</strong> — Browse past rankings in windows you can move and resize.</li>
+            <li><strong>Speakov skins and pets</strong> — Unlock 10 skins and 10 matching pets at levels 10 through 100.</li>
+            <li><strong>Speakov first person</strong> — Press F6 to play with visible weapons, more detailed terrain, and a clear crosshair.</li>
+            <li><strong>Community Library</strong> — Find survey results and community Q&amp;A in one place.</li>
+            <li><strong>Mining exports</strong> — Export mining resource packs from the desktop client.</li>
+            <li><strong>Fair play</strong> — Improved anti-cheat checks and added a GitHub link for code contributions.</li>
         </ul>
-        <p class="spk-news-note">
-            Copy the releases link below into your web browser to download the latest setup installer:
-        </p>
-        <div class="spk-news-url-box">
-            <input type="text" class="spk-news-url-input" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" onclick="this.select()">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer" class="spk-news-cta-btn">
-                <span>🚀</span> Releases
-            </a>
-        </div>
     </div>
 
     <!-- Japanese -->
     <div class="spk-news-section" data-lang="ja">
         <div class="spk-news-badge">新クライアント配信中</div>
-        <h2 class="spk-news-title">Speaki RPG Desktop v1.2.0 リリース！</h2>
-        <div class="spk-news-highlight">
-            Discord RPC の大幅刷新、機能強化、および Electron パッケージの脆弱性修正に伴い、クライアントの重要なアップデートが必要です。
-        </div>
-        <div class="spk-news-banner-wrap">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer">
-                <img src="https://i.imgur.com/UScYaqk.png" width="300" height="300" alt="SpeakiRPG Release" class="spk-news-banner-img">
-            </a>
-        </div>
+        <h2 class="spk-news-title spk-news-desktop">Speaki RPG Desktop 1.2.1</h2>
+        <p class="spk-news-highlight spk-news-desktop"><strong>デスクトップ版の必須アップデート</strong><br>デスクトップ版で SpeakiMod+ を引き続き使うには、Speaki RPG Desktop 1.2.1 をインストールしてください。 起動時に GitHub からゲームページの修正を読み込みます。</p>
+        <h2 class="spk-news-title spk-news-android">Android 版 SpeakiMod+</h2>
+        <p class="spk-news-highlight spk-news-android"><strong>Android 版のアップデート</strong><br>新しい APK はゲームページの修正を GitHub から読み込みます。更新するには GitHub Releases から Android APK をダウンロードしてください。</p>
+        
         <ul class="spk-news-list">
-            <li><strong>接続エラー修正＆Discord RPC刷新:</strong> サーバーの接続関数変更に伴うMOD起動問題を修正。さらに <code>main.js</code> の更新により Discord RPC のオン/オフ機能や安定性が大幅に強化されました。</li>
-            <li><strong>クロマキー床パッド (ステージ):</strong> 足元の地面を四角、ワイド、円形、星形(★)、または「床全体」モードでグリーンバック化し、足元の地面表示を完全に消去して撮影可能。</li>
-            <li><strong>クエストチェックリスト＆HUDピン留め:</strong> クエストの HUD 固定(`⭐ HUD`)や、進行状況バー付きの専用チェックリスト画面から直接報酬受取が可能。</li>
-            <li><strong>クリエイターモード＆ソリチュード:</strong> 録画用に他プレイヤーを非表示にできる単独モード、表情固定、20種類以上のカメラフィルターを搭載。</li>
-            <li><strong>カスタム絵文字＆ゲーム内BBS:</strong> 200種類以上のGIFアニメ絵文字ピッカー、自動チャット翻訳、ゲーム内掲示板を完備。</li>
-            <li><strong>スマートオーディオ＆メンション通知:</strong> ウィンドウ最小化時の自動ミュート機能と、バックグラウンド時のチャットメンション通知音に対応。</li>
-            <li><strong>セキュリティ修正＆パッケージ更新:</strong> 脆弱性に対処するため、Electronおよび内部依存パッケージを最新版へ更新し安定性を向上。</li>
+            <li><strong>接続の改善</strong> — 自動再接続により、Mod のメッセージが公開チャットに流れるのを防ぎます。</li>
+            <li><strong>更新がより簡単に</strong> — 起動時に GitHub からゲームページの修正を読み込むため、インストーラーを再ダウンロードする必要がありません。</li>
+            <li><strong>フレンド一覧の修正</strong> — Enter を押すと、ゲームを再読み込みせずにフレンドを絞り込めます。</li>
+            <li><strong>ショートカット操作</strong> — 右ボタンのダブルクリックでショートカットを固定・解除できます。</li>
+            <li><strong>雪だるまギャラリー</strong> — 保存されたデザインを 3D で見たり、ハートやコメントを残したりできます。Web ギャラリーでは絵柄が正しい向きで表示されます。</li>
+            <li><strong>ミニゲームランキング</strong> — 過去のランキングを、移動やサイズ変更ができるウィンドウで閲覧できます。</li>
+            <li><strong>Speakov スキンとペット</strong> — レベル 10 から 100 まで、10 レベルごとにスキンとペットが 1 組ずつ、合計 10 組解放されます。</li>
+            <li><strong>Speakov の一人称視点</strong> — F6 で切り替え。装備中の武器や細かな地面の描写が見え、照準が見やすくなりました。</li>
+            <li><strong>コミュニティライブラリ</strong> — アンケート結果とコミュニティ Q&amp;A をまとめて閲覧できます。</li>
+            <li><strong>採掘リソースの書き出し</strong> — デスクトップ版から採掘リソースパックを書き出せます。</li>
+            <li><strong>フェアプレイ</strong> — 不正対策を改善し、コードを投稿できる GitHub リンクを追加しました。</li>
         </ul>
-        <p class="spk-news-note">
-            以下のリリースリンクをブラウザにコピーして、最新インストーラーをダウンロードしてください：
-        </p>
-        <div class="spk-news-url-box">
-            <input type="text" class="spk-news-url-input" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" onclick="this.select()">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer" class="spk-news-cta-btn">
-                <span>🚀</span> Releases
-            </a>
-        </div>
     </div>
 
     <!-- Korean -->
     <div class="spk-news-section" data-lang="ko">
         <div class="spk-news-badge">신규 클라이언트 출시</div>
-        <h2 class="spk-news-title">Speaki RPG Desktop v1.2.0 출시!</h2>
-        <div class="spk-news-highlight">
-            대폭 개선된 Discord RPC, 기능 강화 및 Electron 패키지의 보안 취약점 패치로 인해 중요한 클라이언트 업데이트가 필요합니다.
-        </div>
-        <div class="spk-news-banner-wrap">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer">
-                <img src="https://i.imgur.com/UScYaqk.png" width="300" height="300" alt="SpeakiRPG Release" class="spk-news-banner-img">
-            </a>
-        </div>
+        <h2 class="spk-news-title spk-news-desktop">Speaki RPG Desktop 1.2.1</h2>
+        <p class="spk-news-highlight spk-news-desktop"><strong>데스크톱 필수 업데이트</strong><br>데스크톱에서 SpeakiMod+를 계속 사용하려면 Speaki RPG Desktop 1.2.1을 설치해야 합니다. 클라이언트 시작 시 GitHub에서 게임 페이지 수정 사항을 불러옵니다.</p>
+        <h2 class="spk-news-title spk-news-android">Android용 SpeakiMod+</h2>
+        <p class="spk-news-highlight spk-news-android"><strong>Android 업데이트가 있습니다</strong><br>새 APK는 GitHub에서 게임 페이지 수정 사항을 불러옵니다. 업데이트하려면 GitHub Releases에서 Android APK를 다운로드하세요.</p>
+        
         <ul class="spk-news-list">
-            <li><strong>접속 오류 해결 및 Discord RPC 개선:</strong> 서버 연결 함수 변경으로 인한 모드 미로드 문제를 해결하고, <code>main.js</code> 업데이트를 통해 Discord RPC 토글 및 안정성을 강화했습니다.</li>
-            <li><strong>크로마키 바닥 패드 (스테이지):</strong> 발밑의 회색 바닥을 정사각형, 와이드, 원형, 별모양(★) 및 '바닥 전체' 모드로 녹색 처리하여 완벽한 크로마키 녹화를 지원합니다.</li>
-            <li><strong>퀘스트 체크리스트 & HUD 고정:</strong> HUD 핀 고정(`⭐ HUD`) 및 별도 퀘스트 창에서 진행률을 한눈에 확인하고 즉시 보상을 수령할 수 있습니다.</li>
-            <li><strong>크리에이터 모드 & 솔리튜드:</strong> 촬영을 위한 타 플레이어 숨김(솔리튜드 모드), 표정 고정, 20종 이상의 카메라 필터를 지원합니다.</li>
-            <li><strong>커스텀 이모지 & 인게임 게시판 (BBS):</strong> 200종 이상의 움직이는 GIF 이모지 선택기, 실시간 채팅 번역, 게임 내 커뮤니티 게시판 탑재.</li>
-            <li><strong>스마트 오디오 & 멘션 알림:</strong> 창 최소화 시 자동 음소거 동기화 및 백그라운드 상태에서의 멘션 알림음 재생.</li>
-            <li><strong>보안 패치 및 내부 패키지 업데이트:</strong> 보안 취약점 해결을 위해 Electron 및 핵심 내부 패키지를 업데이트하여 클라이언트 안정성을 강화했습니다.</li>
+            <li><strong>연결 개선</strong> — 자동 재접속으로 모드 메시지가 공개 채팅에 표시되는 문제를 방지합니다.</li>
+            <li><strong>간편한 업데이트</strong> — 클라이언트 시작 시 GitHub에서 게임 페이지 수정 사항을 불러오므로 새 설치 파일을 받지 않아도 됩니다.</li>
+            <li><strong>친구 목록 수정</strong> — Enter를 눌러 게임을 새로고침하지 않고 친구 목록을 필터링하세요.</li>
+            <li><strong>바로가기 조작</strong> — 마우스 오른쪽 버튼을 두 번 눌러 바로가기를 고정하거나 해제하세요.</li>
+            <li><strong>눈사람 갤러리</strong> — 저장된 디자인을 3D로 보고 하트와 댓글을 남기세요. 웹 갤러리에서는 그림이 올바른 방향으로 표시됩니다.</li>
+            <li><strong>미니게임 순위</strong> — 이동하거나 크기를 조절할 수 있는 창에서 지난 순위를 확인하세요.</li>
+            <li><strong>Speakov 스킨과 펫</strong> — 10레벨부터 100레벨까지 10레벨마다 스킨과 짝을 이루는 펫이 한 쌍씩, 총 10쌍 해제됩니다.</li>
+            <li><strong>Speakov 1인칭</strong> — F6으로 전환하면 장착한 무기, 더 세밀한 지형, 보기 쉬운 조준점을 확인할 수 있습니다.</li>
+            <li><strong>커뮤니티 라이브러리</strong> — 설문 결과와 커뮤니티 Q&amp;A를 한곳에서 확인하세요.</li>
+            <li><strong>채광 내보내기</strong> — 데스크톱 클라이언트에서 채광 리소스 팩을 내보내세요.</li>
+            <li><strong>공정한 플레이</strong> — 부정행위 감지를 개선하고 코드 기여를 위한 GitHub 링크를 추가했습니다.</li>
         </ul>
-        <p class="spk-news-note">
-            아래 Releases 링크를 웹 브라우저에 복사하여 최신 설치 프로그램을 다운로드하세요:
-        </p>
-        <div class="spk-news-url-box">
-            <input type="text" class="spk-news-url-input" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" onclick="this.select()">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer" class="spk-news-cta-btn">
-                <span>🚀</span> Releases
-            </a>
-        </div>
     </div>
 
     <!-- Traditional Chinese (zh-TW) -->
     <div class="spk-news-section" data-lang="zh-TW">
         <div class="spk-news-badge">全新版本發布</div>
-        <h2 class="spk-news-title">Speaki RPG Desktop v1.2.0 正式推出！</h2>
-        <div class="spk-news-highlight">
-            因 Discord RPC 大幅重構、功能強化以及 Electron 套件安全性弱點修復，必須更新至此重要客戶端版本。
-        </div>
-        <div class="spk-news-banner-wrap">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer">
-                <img src="https://i.imgur.com/UScYaqk.png" width="300" height="300" alt="SpeakiRPG Release" class="spk-news-banner-img">
-            </a>
-        </div>
+        <h2 class="spk-news-title spk-news-desktop">Speaki RPG Desktop 1.2.1</h2>
+        <p class="spk-news-highlight spk-news-desktop"><strong>桌面版必須更新</strong><br>若要在桌面版繼續使用 SpeakiMod+，請安裝 Speaki RPG Desktop 1.2.1。 客戶端啟動時會從 GitHub 載入遊戲頁面的修正。</p>
+        <h2 class="spk-news-title spk-news-android">Android 版 SpeakiMod+</h2>
+        <p class="spk-news-highlight spk-news-android"><strong>Android 版可更新</strong><br>新版 APK 會從 GitHub 載入遊戲頁面的修正。請前往 GitHub Releases 下載 Android APK 更新。</p>
+        
         <ul class="spk-news-list">
-            <li><strong>關鍵連線修復與 Discord RPC 重構:</strong> 解決伺服器函數變更導致的載入異常，並在 <code>main.js</code> 中加入動態 Discord RPC 開關與防閃退機制。</li>
-            <li><strong>綠幕地墊 (舞台):</strong> 支援正方形、寬矩形、圓形、星形(★)以及徹底覆蓋地面去除灰階地板的「整面地板」綠幕模式，讓去背錄影更完美。</li>
-            <li><strong>任務清單與 HUD 置頂:</strong> 新增 HUD 釘選按鈕(`⭐ HUD`)與專屬任務清單視窗，支援即時目標進度條與一鍵快速領取獎勵。</li>
-            <li><strong>創作者模式與孤獨模式:</strong> 錄影時可一鍵隱藏其他玩家、鎖定臉部表情、套用 20 多種電影級畫面濾鏡。</li>
-            <li><strong>自訂表情符號與遊戲內佈告欄 (BBS):</strong> 內建支援 200+ 款動態 GIF 表情選擇器、即時多語系翻譯與遊戲內社群佈告欄。</li>
-            <li><strong>智慧音訊與提及提示音:</strong> 視窗最小化時自動靜音，並在背景執行被 @提及 時播放提醒音效。</li>
-            <li><strong>安全修復與內部套件更新:</strong> 升級 Electron 與核心內部套件以修補安全性弱點並提升客戶端穩定度。</li>
+            <li><strong>連線改善</strong> — 自動重連可避免模組訊息出現在公開聊天。</li>
+            <li><strong>更新更簡單</strong> — 啟動時會從 GitHub 載入遊戲頁面的修正，無需重新下載安裝程式。</li>
+            <li><strong>好友清單修正</strong> — 按 Enter 即可篩選好友，無需重新載入遊戲。</li>
+            <li><strong>捷徑操作</strong> — 連按兩下滑鼠右鍵即可釘選或移除捷徑。</li>
+            <li><strong>雪人瀏覽器</strong> — 以 3D 瀏覽已儲存的設計、送出愛心與留言，也能在網頁圖庫看到方向正確的圖案。</li>
+            <li><strong>迷你遊戲排行榜</strong> — 在可移動、可調整大小的視窗中查看過往排名。</li>
+            <li><strong>Speakov 造型與寵物</strong> — 從 10 級到 100 級，每 10 級解鎖一組造型與配對寵物，共 10 組。</li>
+            <li><strong>Speakov 第一人稱</strong> — 按 F6 即可切換，查看裝備中的武器、更細緻的地面與清晰的準星。</li>
+            <li><strong>社群圖書館</strong> — 在同一處查看問卷結果與社群 Q&amp;A。</li>
+            <li><strong>採礦匯出</strong> — 從桌面客戶端匯出採礦資源包。</li>
+            <li><strong>公平遊戲</strong> — 改善防作弊檢查，並新增 GitHub 程式碼投稿連結。</li>
         </ul>
-        <p class="spk-news-note">
-            請將下方的 Releases 連結複製至瀏覽器中下載最新安裝程式：
-        </p>
-        <div class="spk-news-url-box">
-            <input type="text" class="spk-news-url-input" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" onclick="this.select()">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer" class="spk-news-cta-btn">
-                <span>🚀</span> Releases
-            </a>
-        </div>
     </div>
 
     <!-- Simplified Chinese (zh-CN) -->
     <div class="spk-news-section" data-lang="zh-CN">
         <div class="spk-news-badge">全新版本发布</div>
-        <h2 class="spk-news-title">Speaki RPG Desktop v1.2.0 正式推出！</h2>
-        <div class="spk-news-highlight">
-            因 Discord RPC 大幅重构、功能强化以及 Electron 依赖包安全性漏洞修复，必须更新至此重要客户端版本。
-        </div>
-        <div class="spk-news-banner-wrap">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer">
-                <img src="https://i.imgur.com/UScYaqk.png" width="300" height="300" alt="SpeakiRPG Release" class="spk-news-banner-img">
-            </a>
-        </div>
+        <h2 class="spk-news-title spk-news-desktop">Speaki RPG Desktop 1.2.1</h2>
+        <p class="spk-news-highlight spk-news-desktop"><strong>桌面版必须更新</strong><br>要在桌面版继续使用 SpeakiMod+，请安装 Speaki RPG Desktop 1.2.1。 客户端启动时会从 GitHub 加载游戏页面的修复。</p>
+        <h2 class="spk-news-title spk-news-android">Android 版 SpeakiMod+</h2>
+        <p class="spk-news-highlight spk-news-android"><strong>Android 版可更新</strong><br>新版 APK 会从 GitHub 加载游戏页面的修复。请前往 GitHub Releases 下载 Android APK 更新。</p>
+    
         <ul class="spk-news-list">
-            <li><strong>关键连接修复与 Discord RPC 重构:</strong> 修复服务器函数改动引发的加载异常，并在 <code>main.js</code> 中加入动态 Discord RPC 开关与防闪退机制。</li>
-            <li><strong>绿幕地垫 (舞台):</strong> 支持正方形、宽矩形、圆形、星形(★)以及彻底覆盖地面去除灰阶底板的“整面地面”绿幕模式，助您实现完美抠像录屏。</li>
-            <li><strong>任务清单与 HUD 置顶:</strong> 新增 HUD 置顶按钮(`⭐ HUD`)与专属任务清单窗口，支持实时目标进度条与一键快速领取奖励。</li>
-            <li><strong>创作者模式与孤独模式:</strong> 录屏时可一键隐藏其他玩家、锁定面部表情、应用 20 多种电影级画面滤镜。</li>
-            <li><strong>自定义表情与游戏内布告栏 (BBS):</strong> 内置支持 200+ 款动态 GIF 表情选择器、实时多语种翻译与游戏内社区布告栏。</li>
-            <li><strong>智能音频与提及提示音:</strong> 窗口最小化时自动静音，并在后台运行时被 @提及 播放提醒音效。</li>
-            <li><strong>安全修复与内部包更新:</strong> 升级 Electron 及核心内部依赖包，修复已知安全漏洞并提升客户端稳定性。</li>
+            <li><strong>连接改进</strong> — 自动重连可避免模组消息出现在公共聊天中。</li>
+            <li><strong>更新更简单</strong> — 启动时会从 GitHub 加载游戏页面的修复，无需重新下载安装程序。</li>
+            <li><strong>好友列表修复</strong> — 按 Enter 即可筛选好友，无需重新加载游戏。</li>
+            <li><strong>快捷方式操作</strong> — 双击鼠标右键即可固定或移除快捷方式。</li>
+            <li><strong>雪人浏览器</strong> — 以 3D 浏览已保存的设计、送出爱心和留言，也能在网页图库中看到方向正确的图案。</li>
+            <li><strong>小游戏排行榜</strong> — 在可移动、可调整大小的窗口中查看往期排名。</li>
+            <li><strong>Speakov 皮肤和宠物</strong> — 从 10 级到 100 级，每 10 级解锁一组皮肤和配对宠物，共 10 组。</li>
+            <li><strong>Speakov 第一人称</strong> — 按 F6 即可切换，查看装备中的武器、更细致的地面和清晰的准星。</li>
+            <li><strong>社区图书馆</strong> — 在同一处查看问卷结果和社区 Q&amp;A。</li>
+            <li><strong>采矿导出</strong> — 从桌面客户端导出采矿资源包。</li>
+            <li><strong>公平游戏</strong> — 改进反作弊检查，并添加 GitHub 代码投稿链接。</li>
         </ul>
-        <p class="spk-news-note">
-            请将下方的 Releases 链接复制至浏览器中下载最新安装程序：
-        </p>
-        <div class="spk-news-url-box">
-            <input type="text" class="spk-news-url-input" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" onclick="this.select()">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer" class="spk-news-cta-btn">
-                <span>🚀</span> Releases
-            </a>
-        </div>
     </div>
 
     <!-- Latin American Spanish (es-419) -->
     <div class="spk-news-section" data-lang="es-419">
-        <div class="spk-news-badge">Nueva Versión Disponible</div>
-        <h2 class="spk-news-title">¡Speaki RPG Desktop v1.2.0 ya está aquí!</h2>
-        <div class="spk-news-highlight">
-            Se requiere una actualización obligatoria del cliente debido a una renovación mayor de Discord RPC, nuevas funciones y parches de vulnerabilidades en los paquetes de Electron.
-        </div>
-        <div class="spk-news-banner-wrap">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer">
-                <img src="https://i.imgur.com/UScYaqk.png" width="300" height="300" alt="SpeakiRPG Release" class="spk-news-banner-img">
-            </a>
-        </div>
+        <div class="spk-news-badge">Nueva versión disponible</div>
+        <h2 class="spk-news-title spk-news-desktop">Speaki RPG Desktop 1.2.1</h2>
+        <p class="spk-news-highlight spk-news-desktop"><strong>Actualización obligatoria de escritorio</strong><br>Instala Speaki RPG Desktop 1.2.1 para seguir usando SpeakiMod+ en el cliente de escritorio. Al iniciar, el cliente carga desde GitHub las correcciones de la página del juego.</p>
+        <h2 class="spk-news-title spk-news-android">SpeakiMod+ para Android</h2>
+        <p class="spk-news-highlight spk-news-android"><strong>Actualización disponible para Android</strong><br>El nuevo APK carga las correcciones de la página del juego desde GitHub. Descarga el APK de Android en GitHub Releases para actualizar.</p>
+        
         <ul class="spk-news-list">
-            <li><strong>Corrección Crítica de Conexión y Discord RPC:</strong> Soluciona problemas de inicio con las nuevas funciones del servidor y actualiza <code>main.js</code> con interruptor para Discord RPC y máxima estabilidad.</li>
-            <li><strong>Plataforma Chroma (Suelo):</strong> Cubre el suelo bajo tus pies con verde puro en varias formas (Cuadrado, Ancho, Círculo, ★ Estrella) o activa el modo "Suelo total" para eliminar el suelo gris en grabaciones.</li>
-            <li><strong>Lista de Misiones y Fijación en HUD:</strong> Fija misiones en el HUD (`⭐ HUD`) y gestiónalas en una ventana interactiva con reclamo directo de recompensas.</li>
-            <li><strong>Modo Creador y Soledad:</strong> Oculta a otros jugadores para grabar partidas limpias, bloquea expresiones faciales y aplica más de 20 filtros de cámara.</li>
-            <li><strong>Emojis Personalizados y Tablón BBS:</strong> Selector con más de 200 GIFs animados y emojis, traducción automática de chat y tablón comunitario integrado.</li>
-            <li><strong>Audio Inteligente y Notificaciones de Mención:</strong> Silenciamiento automático al minimizar o usar Alt-Tab y avisos sonoros cuando te mencionan en el chat.</li>
-            <li><strong>Parche de Seguridad y Paquetes Actualizados:</strong> Se actualizó Electron y dependencias internas clave para corregir vulnerabilidades y mejorar la estabilidad del cliente.</li>
+            <li><strong>Mejor conexión</strong> — La reconexión automática evita que los mensajes del mod aparezcan en el chat público.</li>
+            <li><strong>Actualizaciones más fáciles</strong> — Al iniciar, el cliente carga las correcciones desde GitHub sin descargar otro instalador.</li>
+            <li><strong>Correcciones en la lista de amigos</strong> — Pulsa Enter para filtrar amigos sin recargar el juego.</li>
+            <li><strong>Controles de accesos directos</strong> — Haz doble clic derecho para fijar o quitar accesos directos.</li>
+            <li><strong>Galería de muñecos de nieve</strong> — Explora diseños guardados en 3D, deja corazones y comentarios, y ve las ilustraciones con la orientación correcta en la galería web.</li>
+            <li><strong>Clasificaciones de minijuegos</strong> — Consulta clasificaciones anteriores en ventanas que puedes mover y redimensionar.</li>
+            <li><strong>Apariencias y mascotas de Speakov</strong> — Desbloquea 10 apariencias con sus mascotas, una pareja cada 10 niveles del 10 al 100.</li>
+            <li><strong>Primera persona en Speakov</strong> — Pulsa F6 para jugar con armas visibles, terreno más detallado y una mira clara.</li>
+            <li><strong>Biblioteca comunitaria</strong> — Encuentra los resultados de la encuesta y las preguntas y respuestas de la comunidad en un solo lugar.</li>
+            <li><strong>Exportación de minería</strong> — Exporta paquetes de recursos de minería desde el cliente de escritorio.</li>
+            <li><strong>Juego limpio</strong> — Mejoramos las comprobaciones antitrampas y añadimos un enlace a GitHub para contribuir código.</li>
         </ul>
-        <p class="spk-news-note">
-            Copia el enlace de Releases a continuación en tu navegador para descargar el instalador más reciente:
-        </p>
-        <div class="spk-news-url-box">
-            <input type="text" class="spk-news-url-input" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" onclick="this.select()">
-            <a href="https://github.com/DJTOMATO/SpeakiRPG/releases/tag/1.2.0" target="_blank" rel="noopener noreferrer" class="spk-news-cta-btn">
-                <span>🚀</span> Releases
-            </a>
-        </div>
+    </div>
+    <div class="spk-news-url-box">
+        <input class="spk-news-url-input" id="news-release-url" aria-label="GitHub releases URL" readonly value="https://github.com/DJTOMATO/SpeakiRPG/releases">
+        <button class="spk-news-cta-btn" id="news-copy-url" type="button">Copy URL</button>
     </div>
     </div>
 
     <script>
         // Standalone browser support for tab switching
         (function() {
+            const input = document.getElementById('news-release-url');
+            const copy = document.getElementById('news-copy-url');
+            const captions = { en: 'Copy URL', ja: 'URL をコピー', ko: 'URL 복사', 'zh-TW': '複製網址', 'zh-CN': '复制网址', 'es-419': 'Copiar URL' };
+            copy.onclick = async () => {
+                try { await navigator.clipboard.writeText(input.value); }
+                catch (_) { input.select(); document.execCommand('copy'); }
+            };
             function setNewsLang(lang) {
+                input.setAttribute('aria-label', captions[lang] ?? captions.en);
+                copy.textContent = captions[lang] ?? captions.en;
                 var tabs = document.querySelectorAll('.spk-lang-tab');
                 var sections = document.querySelectorAll('.spk-news-section');
                 var matched = false;

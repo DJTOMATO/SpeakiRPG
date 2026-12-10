@@ -178,7 +178,7 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
     `;
 
     const rawTitle = sourceBtn.title || "";
-    floatingBtn.title = (rawTitle ? rawTitle + "\n" : "") + "📌 Left-click: Use | Drag: Move | Right-click: Dismiss";
+    floatingBtn.title = (rawTitle ? rawTitle + "\n" : "") + "📌 Left-click: Use | Drag: Move | Double right-click: Unpin";
 
     // Text Label Container
     const labelSpan = document.createElement("span");
@@ -232,13 +232,6 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
     floatingBtn.onmouseleave = () => {
         floatingBtn.style.boxShadow = "0 4px 16px rgba(0, 0, 0, 0.65), 0 0 10px rgba(255, 213, 74, 0.25)";
         floatingBtn.style.borderColor = sourceBtn.style.borderColor || "rgba(255, 213, 74, 0.65)";
-    };
-
-    // Right-click: clean & dismiss
-    floatingBtn.oncontextmenu = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        spkmodRemoveFloatingButton(floatingBtn);
     };
 
     // Drag vs Click handlers
@@ -316,7 +309,7 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
 
     const btnName = (sourceBtn.innerText || sourceBtn.textContent || "Button").trim();
     if (!isRestoring && typeof chatLog === 'function') {
-        chatLog(t("floatingBtnPinned", btnName) || `📌 Pinned "${btnName}" outside HUD! (Drag to move, Right-click to dismiss)`);
+        chatLog(t("floatingBtnPinned", btnName) || `📌 Pinned "${btnName}" outside HUD! (Drag to move, double right-click to remove)`);
     }
 
     spkmodSaveFloatingButtons();
@@ -372,18 +365,14 @@ let spkmodTouchPinTriggered = false;
 
 function spkmodTriggerTouchPin(btn, clientX, clientY) {
     if (!btn) return;
-    if (typeof lunDisableRightClickPinning !== "undefined" && lunDisableRightClickPinning) return;
+    if (lunDisableRightClickPinning && !spkmodPinnedCopy(btn)) return;
 
     spkmodTouchPinTriggered = true;
     if (typeof navigator !== "undefined" && navigator.vibrate) {
         try { navigator.vibrate(40); } catch (_) {}
     }
 
-    if (btn.dataset.spkmodFloating === "true" || btn.classList.contains("spkmod-floating-button")) {
-        spkmodRemoveFloatingButton(btn);
-    } else {
-        spkmodSpawnFloatingButton(btn, clientX, clientY);
-    }
+    spkmodTogglePin(btn, clientX, clientY);
 
     setTimeout(() => {
         spkmodTouchPinTriggered = false;
@@ -418,7 +407,7 @@ document.addEventListener("touchstart", (e) => {
     // Ignore window close buttons, drag handles, or emoji picker items
     if (btn.innerText === "✕" || btn.id === "spkmod-drag-btn" || btn.id === "spkmod-close-btn" || btn.closest("#spkmod-emoji-picker")) return;
 
-    if (typeof lunDisableRightClickPinning !== "undefined" && lunDisableRightClickPinning) return;
+    if (lunDisableRightClickPinning && !spkmodPinnedCopy(btn)) return;
 
     spkmodTouchHoldTarget = btn;
     spkmodTouchStartX = touch.clientX;
@@ -479,6 +468,16 @@ document.addEventListener("click", (e) => {
 let spkmodLastRightClickBtn = null;
 let spkmodLastRightClickTime = 0;
 
+function spkmodPinnedCopy(btn) {
+    return btn.classList.contains("spkmod-floating-button") ? btn : window.spkmodActiveFloatingButtons.get(btn);
+}
+
+function spkmodTogglePin(btn, x, y) {
+    const existing = spkmodPinnedCopy(btn);
+    if (existing) spkmodRemoveFloatingButton(existing);
+    else if (!lunDisableRightClickPinning) spkmodSpawnFloatingButton(btn, x, y);
+}
+
 document.addEventListener("contextmenu", (e) => {
     if (spkmodTouchPinTriggered) {
         e.preventDefault();
@@ -492,7 +491,7 @@ document.addEventListener("contextmenu", (e) => {
     // Ignore window close buttons, drag handles, or emoji picker items
     if (btn.innerText === "✕" || btn.id === "spkmod-drag-btn" || btn.id === "spkmod-close-btn" || btn.closest("#spkmod-emoji-picker")) return;
 
-    if (typeof lunDisableRightClickPinning !== "undefined" && lunDisableRightClickPinning) {
+    if (lunDisableRightClickPinning && !spkmodPinnedCopy(btn)) {
         return;
     }
 
@@ -507,9 +506,6 @@ document.addEventListener("contextmenu", (e) => {
         return;
     }
 
-    // If right-clicked a floating button itself on desktop, handled by its own listener
-    if (btn.dataset.spkmodFloating === "true" || btn.classList.contains("spkmod-floating-button")) return;
-
     e.preventDefault();
     e.stopPropagation();
 
@@ -517,7 +513,7 @@ document.addEventListener("contextmenu", (e) => {
     if (spkmodLastRightClickBtn === btn && (now - spkmodLastRightClickTime) <= 500) {
         spkmodLastRightClickBtn = null;
         spkmodLastRightClickTime = 0;
-        spkmodSpawnFloatingButton(btn, e.clientX, e.clientY);
+        spkmodTogglePin(btn, e.clientX, e.clientY);
     } else {
         spkmodLastRightClickBtn = btn;
         spkmodLastRightClickTime = now;

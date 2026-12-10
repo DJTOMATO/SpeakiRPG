@@ -1,5 +1,5 @@
 // CORS headers for mobile
-// MainActivity must inject this before injector.js is injected!!
+// MainActivity runs this before the game page hooks from assets/injects.js.
 window.speakiMobile = true;
 
 (() => {

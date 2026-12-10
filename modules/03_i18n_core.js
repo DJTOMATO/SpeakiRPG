@@ -299,10 +299,11 @@ var spkmodTranslations = (function() {
 })();
 
 var spkmodLang = (window.localStorage && localStorage.getItem("spkmod-lang")) || "en";
+const spkmodI18nAssets = typeof SPKMOD_REPO_ASSETS === 'string' ? SPKMOD_REPO_ASSETS : 'https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/';
 
 (async function() {
 	try {
-		const res = await fetch("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/version.json?t=" + Date.now(), { cache: "no-store" });
+		const res = await fetch(spkmodI18nAssets + "version.json?t=" + Date.now(), { cache: "no-store" });
 		if (res && res.ok) {
 			const data = await res.json();
 			if (data && typeof data.version === "string" && data.version.trim()) {
@@ -316,7 +317,7 @@ var spkmodLang = (window.localStorage && localStorage.getItem("spkmod-lang")) ||
 
 (async function() {
 	try {
-		const res = await fetch("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/translations.json?t=" + Date.now(), { cache: "no-store" });
+		const res = await fetch(spkmodI18nAssets + "translations.json?t=" + Date.now(), { cache: "no-store" });
 		if (res && res.ok) {
 			const data = await res.json();
 			if (data && data.en) {
@@ -1113,10 +1114,10 @@ function setMentionPingEnabled(enabled) {
 
 let _activePingAudio = null;
 function playPingSound() {
-    // If Mention Ping Sound is enabled, always sound regardless of Mute when Minimized / alt-tab
-    if (typeof lunMentionPingEnabled !== "undefined" && !lunMentionPingEnabled) return;
+    if (!lunMentionPingEnabled) return;
     try {
         _activePingAudio = new window.Audio("https://speakirpg.overture.io.kr/audio/voice/speaki/No.mp3");
+        _activePingAudio.dataset.spkmodNotificationAudio = "";
         _activePingAudio.volume = 0.6;
         _activePingAudio.play().catch(e => {
             console.warn("[SpeakiMod+] Failed to play ping sound", e);

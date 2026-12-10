@@ -67,8 +67,8 @@ function applyGameMuteState(muted, isTemporary = false) {
 			}
 		}
 
-		// Fallbacks: HTML5 media elements & Howler
-		document.querySelectorAll("audio, video").forEach(el => {
+		// The notification ping has its own sound setting.
+		document.querySelectorAll("audio:not([data-spkmod-notification-audio]), video").forEach(el => {
 			el.muted = !!muted;
 		});
 		if (typeof window.Howler !== "undefined") {
@@ -352,6 +352,35 @@ let ACTIVE_MINIGAME_ID = null;
 let lunMinigameStatusInFlight = null;
 let lunMinigameStatusInFlightToken = "";
 
+function spkmodMinigameDialogs() {
+    return typeof gameState === "undefined" ? [] : gameState?.minigameEntryDialogs || [];
+}
+
+async function spkmodFetchMinigameApi(key, action, token) {
+    const encodedKey = encodeURIComponent(key);
+    const nativeRequest = window.speakiMinigameApi?.[action];
+    if (typeof nativeRequest === "function") return nativeRequest(encodedKey);
+
+    const url = `https://sr1.overture.io.kr/api/minigame/${encodedKey}/${action}`;
+    const request = bearer => window.spkmodSafeFetch(url, {
+        headers: { authorization: `Bearer ${bearer}` }, mode: "cors", credentials: "include", cache: "no-store"
+    });
+    let response = await request(token);
+    if (response.status === 401) {
+        if (getAuthToken() === token) await window.refreshAuthToken?.();
+        const freshToken = getAuthToken();
+        if (freshToken && freshToken !== token) response = await request(freshToken);
+    }
+    if (!response.ok) throw Object.assign(new Error(`Minigame ${action} returned HTTP ${response.status}`), { status: response.status });
+    return response.json();
+}
+
+function spkmodMinigameSessionGuard(token) {
+    const state = window.gameState;
+    const playerId = state?.myPlayerId;
+    return () => state === window.gameState && (playerId != null ? state.myPlayerId === playerId : token === getAuthToken());
+}
+
 function fetchMinigameStatus() {
     const token = getAuthToken();
 
@@ -362,17 +391,10 @@ function fetchMinigameStatus() {
     }
 
     const request = (async () => {
-        const isCurrentRequest = () => token === getAuthToken();
+        const isCurrentRequest = spkmodMinigameSessionGuard(token);
 
-        let keysToTry = ["pumpkin", "sweep", "nuruling"];
-
-        if (typeof gameState !== "undefined" && gameState?.minigameEntryDialogs) {
-            const dynamicKeys = gameState.minigameEntryDialogs.map(d => d.def?.gameKey).filter(Boolean);
-
-            if (dynamicKeys.length > 0) {
-                keysToTry = dynamicKeys;
-            }
-        }
+        const dynamicKeys = spkmodMinigameDialogs().map(d => d.def?.gameKey).filter(Boolean);
+        const keysToTry = dynamicKeys.length ? dynamicKeys : ["pumpkin", "sweep", "nuruling", "snowball_run"];
 
         if (!ACTIVE_MINIGAME_ID) {
             let lastResp = null;
@@ -381,15 +403,7 @@ function fetchMinigameStatus() {
                 if (!isCurrentRequest()) return null;
 
                 try {
-                    const res = await fetch(`https://sr1.overture.io.kr/api/minigame/${key}/status`, {
-                        method: "GET",
-                        headers: {
-                            authorization: `Bearer ${token}`
-                        },
-                        mode: "cors"
-                    });
-
-                    const resp = await res.json();
+                    const resp = await spkmodFetchMinigameApi(key, "status", getAuthToken());
 
                     if (!isCurrentRequest()) return null;
 
@@ -401,7 +415,9 @@ function fetchMinigameStatus() {
                     }
 
                     if (resp) lastResp = resp;
-                } catch (_) {}
+                } catch (err) {
+                    if (err.status === 401) break;
+                }
             }
 
             if (isCurrentRequest() && lastResp) {
@@ -413,15 +429,7 @@ function fetchMinigameStatus() {
         }
 
         try {
-            const res = await fetch(`https://sr1.overture.io.kr/api/minigame/${ACTIVE_MINIGAME_ID}/status`, {
-                method: "GET",
-                headers: {
-                    authorization: `Bearer ${token}`
-                },
-                mode: "cors"
-            });
-
-            const resp = await res.json();
+            const resp = await spkmodFetchMinigameApi(ACTIVE_MINIGAME_ID, "status", token);
 
             if (!isCurrentRequest()) return null;
 
@@ -434,6 +442,7 @@ function fetchMinigameStatus() {
 
             return resp;
         } catch (err) {
+            if (err.status === 404 && isCurrentRequest()) ACTIVE_MINIGAME_ID = null;
             console.error("[SpeakiMod] Failed to fetch minigame status:", err);
             return null;
         }
@@ -926,6 +935,28 @@ function makeDraggable(element, handles) {
 		startObserver();
 	}
 })();
+
+function createSpkmodBrowseWindow(id, onClose) {
+	const panel = buildElement("section", { id, className: "spkmod-browse-window", hidden: true });
+	const title = buildElement("h2");
+	const close = buildElement("button", { type: "button", textContent: "×", className: "spkmod-browse-close", onclick: onClose });
+	const header = buildElement("header", {}, [title, close]);
+	const body = buildElement("div", { className: "spkmod-browse-content" });
+	const resize = buildElement("div", { className: "spkmod-browse-resize" });
+	panel.append(header, body, resize);
+	panel.setAttribute("role", "dialog");
+	title.id = `${id}-title`;
+	panel.setAttribute("aria-labelledby", title.id);
+	panel.addEventListener("wheel", event => event.stopPropagation(), { passive: true });
+	panel.addEventListener("keydown", event => {
+		event.stopPropagation();
+		if (event.key === "Escape") onClose();
+	});
+	document.body.append(panel);
+	makeDraggable(panel, [header]);
+	makeResizable(panel, resize, { minWidth: 280, minHeight: 220 });
+	return { panel, title, body, close };
+}
 
 function makeResizable(element, handle, options = {}) {
 	if (!element || !handle) return;
@@ -1467,10 +1498,11 @@ function toggleEventModal() {
 	if (!lunHudElements.eventModal) return;
 	const isClosed = lunHudElements.eventModal.classList.contains("hidden");
 	if (isClosed) {
-		positionModalNicely(lunHudElements.eventModal);
 		lunHudElements.eventModal.classList.remove("hidden");
+		positionModalNicely(lunHudElements.eventModal);
 		fetchMinigameStatus();
 		populateMinigameList();
+		eventModalElements.refreshRankings?.();
 	} else {
 		lunHudElements.eventModal.classList.add("hidden");
 	}

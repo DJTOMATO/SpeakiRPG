@@ -21,7 +21,6 @@ function toggleFavoriteEmoji(id) {
 window.toggleFavoriteEmoji = toggleFavoriteEmoji;
 
 function loadEmojiCatalogFile(url, targetObj) {
-    const fallbackUrl = url.replace(/\/main\//, "/161e1bca722be72c67da40a04da2880ea83b1928/").replace(/\/refs\/heads\/main\//, "/161e1bca722be72c67da40a04da2880ea83b1928/");
     const parse = (txt) => {
         txt.split("\n").forEach(l => {
             const line = l.trim();
@@ -46,19 +45,17 @@ function loadEmojiCatalogFile(url, targetObj) {
             bbsIconSpan.innerHTML = renderSpkmodInlineEmojis(":t_280:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;");
         }
     };
-    fetch(url).then(res => {
+    return fetch(url).then(res => {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.text();
-    }).then(parse).catch(() => {
-        fetch(fallbackUrl).then(res => res.text()).then(parse).catch(err => {
-            console.warn("[SpeakiMod+] Failed to load emojis from", url, err);
-        });
+    }).then(parse).catch(err => {
+        console.warn("[SpeakiMod+] Failed to load emojis from", url, err);
     });
 }
 
 // Custom Emojis (Fetched from GitHub)
 var lunCustomEmojis = {};
-loadEmojiCatalogFile("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/assets/emojis.txt", lunCustomEmojis);
+loadEmojiCatalogFile("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/assets/emojis.txt", lunCustomEmojis);
 
 var lunTrickcalEmojis = {};
 loadEmojiCatalogFile("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/assets/emojis2.txt", lunTrickcalEmojis);

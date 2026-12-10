@@ -480,10 +480,10 @@ document.body.appendChild(
 		id: "spkmod-event-modal",
 		className: "hidden"
 	}, [
-		buildElement("div", { className: "spkmod-panel-cat", style: "justify-content: space-between;" }, [
+		eventModalElements.header = buildElement("div", { className: "spkmod-panel-cat spkmod-event-header" }, [
 			eventModalElements.headerTitle = buildElement("span", {
 				innerText: t("eventInfoHeader"),
-				style: "font-weight: bold; font-size: 12px; cursor: move; user-select: none;"
+				style: "font-weight: bold; font-size: 12px;"
 			}),
 			buildElement("span", {
 				id: "spkmod-event-close",
@@ -492,47 +492,54 @@ document.body.appendChild(
 				onclick: _ => lunHudElements.eventModal.classList.add("hidden")
 			})
 		]),
-		buildElement("div", {
-			style: "background: rgba(255, 140, 0, 0.12); border: 1px solid rgba(255, 140, 0, 0.35); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"
-		}, [
-			buildElement("div", { style: "display: flex; justify-content: space-between; align-items: center;" }, [
-				eventModalElements.titleText = buildElement("span", { style: "font-weight: bold; font-size: 11pt; color: #ffa500;", innerText: "🎃 " + t("eventMinigameTitle") }),
-				eventModalElements.statusBadge = buildElement("span", {
-					style: "font-size: 9pt; font-weight: bold; padding: 1px 6px; border: 1px solid #4ade80; border-radius: 4px; color: #4ade80;",
-					innerText: t("eventStatusActive")
-				})
-			]),
-			eventModalElements.periodText = buildElement("div", {
-				style: "font-size: 9pt; color: #bbb;",
-				innerText: t("eventLoading")
-			}),
-			buildElement("div", { style: "display: flex; justify-content: space-between; font-size: 9.5pt; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;" }, [
-				eventModalElements.bestScoreText = buildElement("span", {
-					style: "font-weight: bold; color: #ffd54a;",
-					innerText: t("eventBestScore", "--")
+		buildElement("div", { className: "spkmod-event-body" }, [
+			buildElement("div", {
+				style: "background: rgba(255, 140, 0, 0.12); border: 1px solid rgba(255, 140, 0, 0.35); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"
+			}, [
+				buildElement("div", { style: "display: flex; justify-content: space-between; align-items: center;" }, [
+					eventModalElements.titleText = buildElement("span", { style: "font-weight: bold; font-size: 11pt; color: #ffa500;", innerText: "🎃 " + t("eventMinigameTitle") }),
+					eventModalElements.statusBadge = buildElement("span", {
+						style: "font-size: 9pt; font-weight: bold; padding: 1px 6px; border: 1px solid #4ade80; border-radius: 4px; color: #4ade80;",
+						innerText: t("eventStatusActive")
+					})
+				]),
+				eventModalElements.periodText = buildElement("div", {
+					style: "font-size: 9pt; color: #bbb;",
+					innerText: t("eventLoading")
 				}),
-				eventModalElements.playsRemainingText = buildElement("span", {
-					style: "font-weight: bold; color: #fff;",
-					innerText: t("eventPlaysToday", "--", "--")
-				})
-			])
+				buildElement("div", { style: "display: flex; justify-content: space-between; font-size: 9.5pt; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;" }, [
+					eventModalElements.bestScoreText = buildElement("span", {
+						style: "font-weight: bold; color: #ffd54a;",
+						innerText: t("eventBestScore", "--")
+					}),
+					eventModalElements.playsRemainingText = buildElement("span", {
+						style: "font-weight: bold; color: #fff;",
+						innerText: t("eventPlaysToday", "--", "--")
+					})
+				])
+			]),
+			buildElement("div", { style: "display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px;" }, [
+				eventModalElements.refreshBtn = buildElement("button", {
+				className: "spkmod-panel-btn",
+				style: "padding: 3px 10px; font-size: 9pt; cursor: pointer;",
+				innerText: "🔄 " + t("refreshBtn"),
+				onclick: () => {
+					fetchMinigameStatus();
+					eventModalElements.refreshRankings?.();
+				}
+			})
+			]),
+			buildSpkmodMinigameRankings(),
+			lunPanelElements.minigameList = buildElement("div", { style: "display: flex; flex-direction: column; gap: 8px; margin-top: 10px;" })
 		]),
-		buildElement("div", { style: "display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px;" }, [
-			eventModalElements.refreshBtn = buildElement("button", {
-			className: "spkmod-panel-btn",
-			style: "padding: 3px 10px; font-size: 9pt; cursor: pointer;",
-			innerText: "🔄 " + t("refreshBtn"),
-			onclick: () => fetchMinigameStatus()
-		})
-		]),
-		lunPanelElements.minigameList = buildElement("div", { style: "display: flex; flex-direction: column; gap: 8px; margin-top: 10px;" })
+		eventModalElements.resizeHandle = buildElement("div", { id: "spkmod-event-resize", title: tCustom("minigameRanking_resize", "Resize window") })
 	])
 );
-setTimeout(() => {
-	if (typeof makeDraggable === 'function' && lunHudElements.eventModal && eventModalElements.headerTitle) {
-		makeDraggable(lunHudElements.eventModal, [eventModalElements.headerTitle]);
-	}
-}, 500);
+makeDraggable(lunHudElements.eventModal, [eventModalElements.header]);
+makeResizable(lunHudElements.eventModal, eventModalElements.resizeHandle, { minWidth: 255, minHeight: 180 });
+spkmodI18nRenderers.push(() => {
+	eventModalElements.resizeHandle.title = tCustom("minigameRanking_resize", "Resize window");
+});
 
 const editsModalElements = {};
 

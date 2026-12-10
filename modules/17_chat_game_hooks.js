@@ -1514,28 +1514,35 @@ function getClientBuildVersion() {
 
 let speakiNewsChecked = false;
 window.speakiNewsChecked = false;
+let spkmodNewsRetries = 0;
 
-function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
+function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, downloadUrl = "https://github.com/DJTOMATO/SpeakiRPG/releases") {
 	let backdrop = document.getElementById("spkmod-news-modal");
 	if (backdrop) {
-		backdrop.style.display = "flex";
-		return;
+		if (backdrop.dataset.required === 'true' || !required) {
+			backdrop.style.display = "flex";
+			return;
+		}
+		backdrop.remove();
 	}
 
-	backdrop = document.createElement("div");
+	backdrop = document.createElement(required ? "dialog" : "div");
 	backdrop.id = "spkmod-news-modal";
+	backdrop.dataset.required = String(required);
 	backdrop.style.cssText = "position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.72); z-index: 700000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(3px);";
+	if (required) backdrop.style.cssText += 'inset:0;margin:0;max-width:none;max-height:none;border:0;box-sizing:border-box;background:#0b1120;color:#eef6ff;';
 
 	const dialog = document.createElement("div");
 	dialog.className = "spkmod-news-dialog";
-	dialog.style.cssText = "background: #0f172a; border: 1px solid #334155; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9); width: 540px; max-width: 92vw; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;";
+	if (window.speakiMobile === true) dialog.dataset.platform = "android";
+	dialog.style.cssText = "background: #0f172a; border: 1px solid #334155; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9); width: min(1160px, 96vw); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;";
 
 	const header = document.createElement("div");
 	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1e293b; border-bottom: 1px solid #334155;";
 
 	const headerTitle = document.createElement("div");
 	headerTitle.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #f8fafc;";
-	headerTitle.innerHTML = `<span>📢</span> <span>${t("newsModalTitle")}</span>`;
+	headerTitle.textContent = required ? tCustom('newsUpdateRequired', 'Client update required') : t("newsModalTitle");
 
 	const closeBtn = document.createElement("button");
 	closeBtn.type = "button";
@@ -1546,10 +1553,10 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 	closeBtn.onclick = () => { backdrop.style.display = "none"; };
 
 	header.appendChild(headerTitle);
-	header.appendChild(closeBtn);
+	if (!required) header.appendChild(closeBtn);
 
 	const content = document.createElement("div");
-	content.style.cssText = "padding: 16px; overflow-y: auto; flex: 1; max-height: 48vh; font-size: 13px; line-height: 1.5;";
+	content.style.cssText = "padding: clamp(12px, 2vw, 28px); overflow-y: auto; flex: 1; min-height: 0; font-size: 14px; line-height: 1.5;";
 	content.innerHTML = (stylesHtml || "") + htmlBody;
 
 	const langTabs = content.querySelectorAll(".spk-lang-tab");
@@ -1591,17 +1598,14 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 	const copySection = document.createElement("div");
 	copySection.style.cssText = "padding: 12px 16px; background: rgba(15, 23, 42, 0.95); border-top: 1px solid #1e293b; border-bottom: 1px solid #1e293b;";
 
-	const copyLabel = document.createElement("div");
-	copyLabel.style.cssText = "font-size: 11px; font-weight: 600; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;";
-	copyLabel.innerText = t("patchNotesReleasesLink");
-
 	const copyRow = document.createElement("div");
-	copyRow.style.cssText = "display: flex; gap: 8px; align-items: center;";
+	copyRow.style.cssText = "display: flex; flex-wrap: wrap; gap: 8px; align-items: center;";
 
 	const copyInput = document.createElement("input");
 	copyInput.type = "text";
 	copyInput.readOnly = true;
-	copyInput.value = "https://github.com/DJTOMATO/SpeakiRPG/releases";
+	copyInput.setAttribute('aria-label', t('patchNotesReleasesLink'));
+	copyInput.value = downloadUrl;
 	copyInput.style.cssText = "flex: 1; background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 7px 10px; color: #38bdf8; font-family: monospace; font-size: 12px; outline: none; cursor: text;";
 	copyInput.onclick = () => copyInput.select();
 
@@ -1640,7 +1644,6 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 
 	copyRow.appendChild(copyInput);
 	copyRow.appendChild(copyBtn);
-	copySection.appendChild(copyLabel);
 	copySection.appendChild(copyRow);
 
 	const footer = document.createElement("div");
@@ -1671,47 +1674,80 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 	dialog.appendChild(header);
 	dialog.appendChild(content);
 	dialog.appendChild(copySection);
-	dialog.appendChild(footer);
+	if (!required) dialog.appendChild(footer);
 	backdrop.appendChild(dialog);
 
 	backdrop.addEventListener("click", e => {
-		if (e.target === backdrop) {
+		if (!required && e.target === backdrop) {
 			backdrop.style.display = "none";
 		}
 	});
 
 	document.body.appendChild(backdrop);
+	if (required) {
+		if (document.pointerLockElement) document.exitPointerLock();
+		backdrop.addEventListener('cancel', event => event.preventDefault());
+		backdrop.addEventListener('keydown', event => event.stopPropagation());
+		backdrop.showModal();
+	}
 }
 
-async function checkAndShowNewsPopup(force = false) {
+async function spkmodFindPublishedClientRelease(version, android = false) {
+	if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
+	const requiredInstallers = android ? ['.apk'] : ['-x64.exe', '-arm64.exe', '-x64.dmg', '-arm64.dmg', '.AppImage'];
+	for (const tag of [version, 'v' + version]) {
+		const response = await fetch(`https://api.github.com/repos/DJTOMATO/SpeakiRPG/releases/tags/${tag}`, { signal: AbortSignal.timeout(5000) });
+		if (response.status === 404) continue;
+		if (!response.ok) return null;
+		const release = await response.json();
+		const names = Array.isArray(release.assets) ? release.assets.map(asset => asset.name) : [];
+		if (!release.draft && !release.prerelease && requiredInstallers.every(suffix => names.some(name => name.endsWith(suffix)))) {
+			return `https://github.com/DJTOMATO/SpeakiRPG/releases/tag/${tag}`;
+		}
+	}
+	return null;
+}
+
+async function checkAndShowNewsPopup(force = false, { preview = false } = {}) {
 	if (typeof window !== "undefined" && typeof window.speakiNewsChecked !== "undefined") {
 		speakiNewsChecked = Boolean(window.speakiNewsChecked);
 	}
 	if (speakiNewsChecked && !force) return;
 	const clientVer = getClientBuildVersion();
-	if (!clientVer && !force) return;
-	speakiNewsChecked = true;
-	if (typeof window !== "undefined") window.speakiNewsChecked = true;
+	const android = window.speakiMobile === true;
+	if (!clientVer && !android && !force) return;
+	if (!preview) {
+		speakiNewsChecked = true;
+		window.speakiNewsChecked = true;
+	}
 
+	let retry = false;
 	try {
-		const res = await fetch(`https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/assets/news.html?_t=${Date.now()}`, {
+		const newsUrl = `${SPKMOD_REPO_ASSETS}assets/news.html`;
+		const res = await fetch(`${newsUrl}?_t=${Date.now()}`, {
 			cache: "no-store"
 		});
 		if (!res.ok) {
 			console.warn("[SpeakiMod+] News fetch HTTP error:", res.status);
+			retry = true;
 			return;
 		}
 		const htmlText = await res.text();
 		const parser = new DOMParser();
 		const doc = parser.parseFromString(htmlText, "text/html");
+		for (const image of doc.querySelectorAll?.('img[src]') || []) {
+			image.setAttribute('src', new URL(image.getAttribute('src'), newsUrl).href);
+		}
 		const metaEl = doc.querySelector('meta[name="min-build-version"]');
 		const remoteVer = metaEl ? metaEl.getAttribute("content") : null;
 		if (!remoteVer) {
 			console.warn("[SpeakiMod+] News meta min-build-version not found in remote news.html");
 			return;
 		}
+		const requiredVersion = doc.querySelector('meta[name="required-build-version"]')?.content;
+		const required = !android && !!(requiredVersion && (preview || (clientVer && isNewerVersion(requiredVersion, clientVer))));
 
-		if (!force) {
+		if (!force && !required) {
 			try {
 				const dismissedVer = localStorage.getItem("spkmod-dismissed-news-version");
 				if (dismissedVer && dismissedVer === remoteVer) {
@@ -1720,28 +1756,40 @@ async function checkAndShowNewsPopup(force = false) {
 				}
 			} catch (_) {}
 
-			if (!isNewerVersion(remoteVer, clientVer)) {
+			if (!android && !isNewerVersion(remoteVer, clientVer)) {
 				console.log(`[SpeakiMod+] Client version (${clientVer}) is up to date with remote (${remoteVer}). No popup needed.`);
 				return;
 			}
 		}
 
+		const downloadUrl = force ? 'https://github.com/DJTOMATO/SpeakiRPG/releases' :
+			required || android ? await spkmodFindPublishedClientRelease(required ? requiredVersion : remoteVer, android) : undefined;
+		if ((required || android) && !downloadUrl) {
+			retry = true;
+			return;
+		}
 		const styleEl = doc.head ? doc.head.querySelector("style") : null;
 		const stylesHtml = styleEl ? styleEl.outerHTML : "";
 		const bodyHtml = doc.body ? doc.body.innerHTML : htmlText;
-		showNewsModal(remoteVer, bodyHtml, stylesHtml);
+		showNewsModal(remoteVer, bodyHtml, stylesHtml, required && !!downloadUrl, downloadUrl);
 	} catch (e) {
 		console.warn("[SpeakiMod+] Failed to check news/update:", e);
+		retry = true;
+	} finally {
+		if (retry && !force && spkmodNewsRetries < 2) {
+			spkmodNewsRetries++;
+			setTimeout(() => {
+				window.speakiNewsChecked = false;
+				checkAndShowNewsPopup();
+			}, 60000);
+		}
 	}
 }
 window.checkAndShowNewsPopup = checkAndShowNewsPopup;
+window.previewSpeakiUpdate = () => checkAndShowNewsPopup(true, { preview: true });
 window.showNewsModal = showNewsModal;
 
-setTimeout(() => {
-	if (typeof gameState !== "undefined" && gameState) {
-		checkAndShowNewsPopup();
-	}
-}, 4500);
+setTimeout(checkAndShowNewsPopup, 4500);
 
 window.addEventListener("keydown", e => {
 	if (e.key !== "p" && e.key !== "P" && e.code !== "KeyP") return;
@@ -2153,7 +2201,7 @@ window.addEventListener("keydown", e => {
 	const newsModal = document.getElementById("spkmod-news-modal");
 	if (newsModal && newsModal.style.display !== "none") {
 		e.preventDefault();
-		newsModal.style.display = "none";
+		if (newsModal.dataset.required !== "true") newsModal.style.display = "none";
 		return;
 	}
 

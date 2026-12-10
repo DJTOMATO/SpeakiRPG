@@ -983,7 +983,17 @@ const SPKMOD_SKIN_CATALOG = [
 		defaultName: "Biblically Accurate Speaki",
 		recolor: { hue: 46, satMul: 2.6, satAdd: 0.22, satMax: 0.90, lightMul: 1.32, lightAdd: 0.22, lightMax: 0.92 },
 		costumeBuilder: "biblical"
-	}
+	},
+	// Append new skins to keep the existing cosmetic sync codes stable.
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_CHARACTERS.map(character => ({
+		id: `costume_${character.id}`,
+		level: character.level,
+		category: "outfit",
+		icon: character.icon,
+		accent: character.accent,
+		defaultName: character.name,
+		characterModel: character
+	})))
 ];
 
 const SPKMOD_SKINS_BY_ID = new Map(SPKMOD_SKIN_CATALOG.map(s => [s.id, s]));
@@ -7220,6 +7230,14 @@ function spkmodSkinRestoreMaterials(root) {
 }
 
 function spkmodSkinRemoveAttachments(entry, root) {
+	if (entry?.character) {
+		const { model, mixer, hiddenMeshes, skeletons } = entry.character;
+		mixer?.stopAllAction();
+		mixer?.uncacheRoot(model);
+		for (const [mesh, visible] of hiddenMeshes) mesh.visible = visible;
+		for (const skeleton of skeletons) skeleton.dispose();
+		entry.character = null;
+	}
 	if (entry && Array.isArray(entry.attachments)) {
 		for (const item of entry.attachments) {
 			if (item && item.node) {
@@ -7303,6 +7321,157 @@ function spkmodSkinClearOnRoot(root, keepOwnerKey = null) {
 	if (!keepOwnerKey) {
 		_spkmodAvatarSkinOwner.delete(root);
 	}
+}
+
+function spkmodSkinCharacterPoseLinks(root, sourceMeshes, model, skeletons, character, THREE) {
+	const nameOf = name => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+	const animatedBones = new Map();
+	root.traverse(bone => {
+		if (bone.isBone && !bone.userData?.spkmodSkinAttachment) animatedBones.set(nameOf(bone.name), bone);
+	});
+	const sourceBinds = new Map();
+	for (const mesh of sourceMeshes) {
+		const { bones, boneInverses } = mesh.skeleton;
+		bones.forEach((bone, index) => {
+			if (boneInverses[index] && !sourceBinds.has(bone)) sourceBinds.set(bone, boneInverses[index].clone().invert());
+		});
+	}
+	const targetBones = new Set([...skeletons].flatMap(skeleton => skeleton.bones));
+	const facing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), character.yawOffset || 0);
+	const position = new THREE.Vector3();
+	const scale = new THREE.Vector3();
+	const links = [];
+	const mercenaryTorso = { pelvis: "pelvis", spine: "spine", chest: "spine1", head: "head" };
+	model.updateMatrixWorld(true);
+	model.traverse(target => {
+		if (!targetBones.has(target)) return;
+		const [part, side] = target.name.toLowerCase().split("-");
+		const key = character.npc ? nameOf(target.name) : "bip001" + (side ? side + part : mercenaryTorso[part] || "");
+		const source = animatedBones.get(key);
+		if (!source) return;
+		const bind = sourceBinds.get(source);
+		if (!bind && !character.npc) return;
+		const offset = target.getWorldQuaternion(new THREE.Quaternion()).premultiply(facing);
+		if (bind) {
+			const sourceRotation = new THREE.Quaternion();
+			bind.decompose(position, sourceRotation, scale);
+			offset.premultiply(sourceRotation.invert());
+		} else {
+			// The native mesh omits unweighted Biped joints that share the NPC's bind axes.
+			offset.identity();
+		}
+		links.push({
+			source, target, offset,
+			sourcePelvisBind: key === "bip001pelvis" && bind ? position.clone() : null,
+			targetPelvisRest: key === "bip001pelvis" ? target.position.clone() : null
+		});
+	});
+	return links.some(link => link.sourcePelvisBind) ? links : [];
+}
+
+async function spkmodSkinApplyCharacter(entry, character, isAborted) {
+	const THREE = window.THREE;
+	if (!THREE?.AnimationMixer) return false;
+	const gltf = await spkmodLoadGlbScene(character.url);
+	if (!gltf?.scene || isAborted()) return false;
+
+	const root = entry.root;
+	const hiddenMeshes = new Map();
+	root.traverse(node => {
+		if (!node.isSkinnedMesh || !node.skeleton || node.userData?.spkmodSkinAttachment) return;
+		hiddenMeshes.set(node, node.visible);
+	});
+	root.updateWorldMatrix(true, true);
+	const bounds = new THREE.Box3();
+	const meshBounds = new THREE.Box3();
+	for (const [mesh, visible] of hiddenMeshes) {
+		if (!visible || !mesh.geometry) continue;
+		if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+		// Measure the original geometry so equipping during a floor emote cannot shrink the skin.
+		bounds.union(meshBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
+	}
+	const worldScale = root.getWorldScale(new THREE.Vector3());
+	const height = (bounds.max.y - bounds.min.y) / Math.abs(worldScale.y);
+	if (!Number.isFinite(height) || height <= 0) return false;
+
+	const model = spkmodCloneSceneWithSkins(gltf.scene);
+	const skeletons = new Set();
+	model.traverse(node => {
+		if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
+	});
+	const poseLinks = spkmodSkinCharacterPoseLinks(root, hiddenMeshes.keys(), model, skeletons, character, THREE);
+	spkmodNormalizeObjectSize(model, 1);
+	const group = new THREE.Group();
+	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
+	group.quaternion.copy(root.quaternion).invert();
+	group.rotateY(character.yawOffset || 0);
+	const foot = root.getWorldPosition(new THREE.Vector3());
+	foot.y = bounds.min.y;
+	group.position.copy(root.worldToLocal(foot));
+	group.scale.setScalar(height);
+	group.add(model);
+	spkmodSkinMarkSharedGlb(group);
+	spkmodSkinSanitizeObject(group);
+
+	const clips = gltf.animations || [];
+	const idle = poseLinks.length ? null : clips.find(clip => /idle/i.test(clip.name));
+	const mixer = idle ? new THREE.AnimationMixer(model) : null;
+	const walk = mixer && clips.find(clip => /-walk$/i.test(clip.name));
+	const run = mixer && clips.find(clip => /-run$/i.test(clip.name));
+	const actions = mixer && {
+		idle: mixer.clipAction(idle),
+		walk: walk ? mixer.clipAction(walk) : null,
+		run: run ? mixer.clipAction(run) : null
+	};
+	entry.character = {
+		model, skeletons, hiddenMeshes, poseLinks, mixer, actions,
+		poseRotation: new THREE.Quaternion(), parentRotation: new THREE.Quaternion(),
+		poseScale: new THREE.Vector3(), pelvisWorld: new THREE.Vector3(), pelvisDelta: new THREE.Vector3(),
+		action: actions?.idle.play(),
+		position: root.getWorldPosition(new THREE.Vector3()),
+		lastFrame: null
+	};
+	entry.attachments.push({ node: group });
+	root.add(group);
+	for (const mesh of hiddenMeshes.keys()) mesh.visible = false;
+	entry.hideMagicStaff = true;
+	spkmodSkinHideMagicStaff(entry);
+	spkmodSkinAnimateCharacter(entry, performance.now(), new THREE.Vector3());
+	return true;
+}
+
+function spkmodSkinAnimateCharacter(entry, nowMs, position) {
+	const character = entry.character;
+	const { poseLinks, mixer, actions, poseRotation, parentRotation, poseScale, pelvisWorld, pelvisDelta } = character;
+	if (poseLinks.length) entry.root.updateWorldMatrix(true, true);
+	for (const { source, target, offset, sourcePelvisBind, targetPelvisRest } of poseLinks) {
+		source.matrixWorld.decompose(position, poseRotation, poseScale);
+		target.parent.getWorldQuaternion(parentRotation);
+		target.quaternion.copy(parentRotation.invert()).multiply(poseRotation).multiply(offset);
+		if (sourcePelvisBind) {
+			pelvisDelta.copy(sourcePelvisBind);
+			entry.root.parent?.localToWorld(pelvisDelta);
+			pelvisDelta.negate().add(position);
+			pelvisWorld.copy(targetPelvisRest);
+			target.parent.localToWorld(pelvisWorld).add(pelvisDelta);
+			target.position.copy(target.parent.worldToLocal(pelvisWorld));
+		}
+	}
+	if (!mixer) return;
+
+	entry.root.getWorldPosition(position);
+	const dt = character.lastFrame === null ? 0 : (nowMs - character.lastFrame) / 1000;
+	const distance = Math.hypot(position.x - character.position.x, position.z - character.position.z);
+	const speed = dt > 0 && dt < 0.25 && distance < 1.5 ? distance / dt : 0;
+	const next = (speed > 3 && actions.run) || (speed > 0.18 && actions.walk) || actions.idle;
+	if (next !== character.action) {
+		character.action.fadeOut(0.15);
+		next.reset().fadeIn(0.15).play();
+		character.action = next;
+	}
+	character.lastFrame = nowMs;
+	character.position.copy(position);
+	mixer.update(Math.min(dt, 0.05));
 }
 
 function spkmodSkinApplyMaterialFx(root, fxMode) {
@@ -7408,7 +7577,8 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 	}
 
 	const existing = _spkmodAppliedSkins.get(ownerKey);
-	if (existing && existing.skinId === skin.id && existing.root === avatarRoot && _spkmodAvatarSkinOwner.get(avatarRoot) === existing) {
+	if (existing && existing.skinId === skin.id && existing.root === avatarRoot &&
+		_spkmodAvatarSkinOwner.get(avatarRoot) === existing && !(existing.retryAt <= performance.now())) {
 		// Ensure revive hat stays visible if needed
 		if (existing.usedReviveHat && animCtrl && typeof animCtrl.showReviveHat === "function") {
 			if (!animCtrl.reviveHatVisible) {
@@ -7446,6 +7616,18 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 		const cur = _spkmodAppliedSkins.get(ownerKey);
 		return !cur || cur !== entry || cur.seq !== seq || cur.root !== avatarRoot || _spkmodAvatarSkinOwner.get(avatarRoot) !== entry;
 	};
+
+	if (skin.characterModel) {
+		try {
+			if (await spkmodSkinApplyCharacter(entry, skin.characterModel, isAborted) || isAborted()) return;
+		} catch (err) {
+			if (isAborted()) return;
+			console.warn("[SpeakiMod+ Skins] Failed to load character:", skin.id, err);
+			spkmodSkinRemoveAttachments(entry, null);
+		}
+		entry.retryAt = performance.now() + 15000;
+		return;
+	}
 
 	if (entry.hideMagicStaff) {
 		spkmodSkinHideMagicStaff(entry);
@@ -8457,7 +8639,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 						} else {
 							if (_spkmodActiveModNativeSkinCode) spkmodSetLocalModNativeSkinCode(null);
 							const cur = _spkmodAppliedSkins.get("local_self");
-							if (!cur || cur.skinId !== skin.id || cur.root !== localRoot) {
+							if (!cur || cur.skinId !== skin.id || cur.root !== localRoot || cur.retryAt <= nowMs) {
 								spkmodApplySkinToAvatar("local_self", skin.id, localRoot, localCtrl);
 							}
 						}
@@ -8618,7 +8800,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 								if (String(canonicalKey) !== nativePid) nextRemoteNativeMap.set(String(canonicalKey), skin.nativeSkinCode);
 							} else {
 								const cur = _spkmodAppliedSkins.get(ownerKey);
-								if (!cur || cur.skinId !== skin.id || cur.root !== rpRoot || _spkmodAvatarSkinOwner.get(rpRoot) !== cur) {
+								if (!cur || cur.skinId !== skin.id || cur.root !== rpRoot || _spkmodAvatarSkinOwner.get(rpRoot) !== cur || cur.retryAt <= nowMs) {
 									spkmodApplySkinToAvatar(ownerKey, skin.id, rpRoot, rpCtrl);
 								}
 							}
@@ -8693,6 +8875,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 						}
 					}
 			}
+			if (entry.character && tmpAnimPos) spkmodSkinAnimateCharacter(entry, nowMs, tmpAnimPos);
 			if (entry.hideMagicStaff && (!entry._lastStaffCheckMs || nowMs - entry._lastStaffCheckMs >= 900)) {
 				entry._lastStaffCheckMs = nowMs;
 				spkmodSkinHideMagicStaff(entry);

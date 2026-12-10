@@ -2,6 +2,29 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+abstract class CopyPageHooks : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val sourceFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun copyHooks() {
+        val destination = outputDirectory.file("js/injects.js").get().asFile
+        destination.parentFile.mkdirs()
+        sourceFile.get().asFile.copyTo(destination, overwrite = true)
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val copyHooks = tasks.register<CopyPageHooks>("copy${variant.name.replaceFirstChar { it.uppercaseChar() }}PageHooks") {
+        sourceFile.set(rootProject.layout.projectDirectory.file("../assets/injects.js"))
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(copyHooks, CopyPageHooks::outputDirectory)
+}
+
 android {
     namespace = "io.github.venoroa1358.speakirpgclient"
     compileSdk {

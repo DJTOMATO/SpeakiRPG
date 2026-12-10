@@ -1,3 +1,54 @@
+// Repair obsolete FBX image references before the game's texture loaders run.
+(() => {
+	const gameOrigin = "https://speakirpg.overture.io.kr";
+	if (location.origin !== gameOrigin || typeof HTMLImageElement === "undefined") return;
+	const image = HTMLImageElement.prototype;
+	const src = Object.getOwnPropertyDescriptor(image, "src");
+	if (!src?.set || !src.configurable) return;
+
+	const textures = new Map([
+		["/models/speaki_WinterSanta/Map_Face.png", "/models/speaki/Map_Face.png"],
+		["/models/speaki_WinterSanta/Map_WinterBody_B.png", "/models/speaki_WinterSanta/textures/Map_WinterBody_B.png"],
+		["/models/speaki_WinterPuffer/Map_Face.png", "/models/speaki/Map_Face.png"],
+		["/models/speaki_WinterPuffer/Map_WinterBody_C.png", "/models/speaki_WinterPuffer/textures/Map_WinterBody_C.png"],
+		["/models/speaki_WinterRed/Map_Face.png", "/models/speaki/Map_Face.png"],
+		["/models/speaki_WinterRed/Map_WinterBody_A.png", "/models/speaki_WinterRed/textures/Map_WinterBody_A.png"],
+		["/models/speaki_Maid/expr_open_smile.png", "/models/speaki/faces/expr_open_smile.png"],
+		["/models/speaki_Maid/Map_Body.png", "/models/speaki_Maid/textures/Map_MaidBody.png"],
+		["/models/speaki_Maid/weapons/Map_MaidWeapon_HQ.png", "/models/speaki_Maid/textures/Map_MaidWeapon.png"]
+	]);
+	const neutralMaps = new Map([
+		["/models/masterNpc/texture_pbr_20250901_normal.png", "#8080ff"],
+		["/models/masterNpc/texture_pbr_20250901_roughness.png", "#ffffff"],
+		["/models/masterNpc/texture_pbr_20250901_metallic.png", "#000000"]
+	]);
+	const neutralUrls = new Map();
+
+	Object.defineProperty(image, "src", {
+		...src,
+		set(value) {
+			try {
+				const url = new URL(value, document.baseURI);
+				if (url.origin === gameOrigin) {
+					const replacement = textures.get(url.pathname);
+					const color = neutralMaps.get(url.pathname);
+					if (replacement) {
+						url.pathname = replacement;
+						value = url.href;
+					} else if (color) {
+						if (!neutralUrls.has(color)) {
+							const pixel = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><path fill="${color}" d="M0 0h1v1H0z"/></svg>`;
+							neutralUrls.set(color, URL.createObjectURL(new Blob([pixel], { type: "image/svg+xml" })));
+						}
+						value = neutralUrls.get(color);
+					}
+				}
+			} catch (_) { /* Let the native setter handle unsupported values. */ }
+			src.set.call(this, value);
+		}
+	});
+})();
+
 (() => {
 	const MOD_PARAMS = { mod: "1" };
 
@@ -105,9 +156,10 @@ window.injectSpeakiMod = () => {
 	window.__speakiModInjected = true;
 	setTimeout(async () => {
 		try {
-			// Local development: uncomment the line below to test local changes (run `python -m http.server 8000`)
-			//const modCode = await (await fetch("http://localhost:8000/SpeakiMod.js?t=" + Date.now())).text();
-			const modCode = await (await fetch("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/SpeakiMod.js?t=" + Date.now())).text();
+			const source = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+			const response = await fetch(source + "SpeakiMod.js?t=" + Date.now());
+			if (!response.ok) throw new Error(`SpeakiMod download returned HTTP ${response.status}`);
+			const modCode = await response.text();
 
 			const blob = URL.createObjectURL(
 				new Blob([modCode], { type: "text/javascript" })
@@ -141,10 +193,40 @@ async function patchScript(og, src) {
 	const m_getSettings = m_settingsMatch[2] || "null";
 	const m_listenerMatch = code.match(/function\s+([\w$]+)\(([\w$]+)\)\{([\w$]+)=new [\w$]+,\2\.add\(\3\)/) || [];
 	const m_vc = m_listenerMatch[3] || "null";
-	const m_tokenMatch = code.match(/function ([\w$]+)\(\)\{return [\w$]+\}function [\w$]+\([\w$]+\)\{[\w$]+=[\w$]+\.accessToken/) || [];
-	const m_getToken = m_tokenMatch[1] || "null";
+	const tokenStorage = code.match(/function [\w$]+\(([\w$]+)\)\{\s*([\w$]+)\s*=\s*\1\.accessToken\b/)?.[2];
+	const m_getToken = [...code.matchAll(/function ([\w$]+)\(\)\{\s*return\s+([\w$]+)\s*;?\}/g)]
+		.find(match => match[2] === tokenStorage)?.[1] || "null";
 	const m_refreshMatch = code.match(/function ([\w$]+)\(\)\{if\([\w$]+\)return [\w$]+;let [\w$]+=[\w$]+\(\)\.finally\(\(\)=>\{[\w$]+=null\}/) || [];
 	const m_refreshToken = m_refreshMatch[1] || "null";
+	const minigameApi = Object.fromEntries([...code.matchAll(/function ([\w$]+)\(([\w$]+)\)\{\s*return\s+[\w$]+\(`\/api\/minigame\/\$\{\2\}\/(status|ranking)`\)\s*;?\}/g)]
+		.map(match => [match[3], match[1]]));
+	const authBridge = `window.getNativeAuthToken = ${m_getToken}; window.refreshAuthToken = ${m_refreshToken}; window.speakiMinigameApi = {status: ${minigameApi.status || "null"}, ranking: ${minigameApi.ranking || "null"}};`;
+
+	// Observe nearby snowmen when their native meshes draw, after the game decodes their designs.
+	const snowFine = /buildFineGroup\(([\w$]+),([\w$]+)\)\{let ([\w$]+)=this\.designCache\.get\(\1\);[^{}]*?let [\w$]+=\3\.rev,([\w$]+)=([\w$]+)\(\3\.design,([\w$]+)\(\2\.sizeStage\),[\x60'"]fine[\x60'"]\);/;
+	const snowCoarse = /rebuildGroup\(([\w$]+),([\w$]+),([\w$]+),([\w$]+)\)\{let ([\w$]+)=[\w$]+\(\3,[\w$]+\(\2\.sizeStage\),[\x60'"]coarse[\x60'"]\);/;
+	function observeSnowMesh(mesh, pile, revision, design) {
+		return `try{let previous=${mesh}.solidMesh.onAfterRender,nextCheck=0;${mesh}.solidMesh.onAfterRender=function(...args){previous?.apply(this,args);let now=performance.now();if(now<nextCheck)return;nextCheck=now+1000;try{let camera=args[2],canvas=args[0]?.domElement,eye=camera?.matrixWorld?.elements;if(canvas&&camera&&window.spkSnowmanScene?.camera!==camera)window.spkSnowmanScene={camera,canvas};if(${pile}.designRev!==${revision}||(!eye||Math.hypot(eye[12]-${pile}.x,eye[14]-${pile}.z)<=26)&&window.spkArchiveRenderedSnowman?.(${design},${pile}.ownerName,${pile}.sizeStage))this.onAfterRender=previous}catch(_){}}}catch(_){}`;
+	}
+	code = code.replace(snowCoarse, (anchor, _id, pile, design, revision, mesh) => anchor + observeSnowMesh(mesh, pile, revision, design));
+	const snowFineParts = code.match(snowFine);
+	if (snowFineParts) {
+		const [, , pile, cached, mesh, build, radius] = snowFineParts;
+		code = code.replace(snowFine, anchor => anchor + observeSnowMesh(mesh, pile, `${cached}.rev`, `${cached}.design`));
+		const decode = code.match(/handleDesignResponse\(([\w$]+)\)\{let [\w$]+=\1\.pileId\?\?0,[\w$]+=([\w$]+)\(\1\.design\?\?new Uint8Array\)/)?.[2];
+		const dispose = code.match(/([\w$]+)\(([\w$]+)\.fineGroup\),\2\.fineGroup\.parent\?\.remove\(\2\.fineGroup\)/)?.[1];
+		const load = code.match(/\.pendingPropIds\.length\s*>\s*0&&([\w$]+)\([\w$]+\.pendingPropIds\)\.then/)?.[1];
+		const renderer = code.match(/createRenderer\(\)\{this\.replaceCanvas\(\);let [\w$]+=new ([\w$]+)\(\{canvas:this\.canvas/)?.[1];
+		const cameras = code.match(/scene=new ([\w$]+);camera=new ([\w$]+)\(45,1,\.1,80\);raycaster=new ([\w$]+);/);
+		const lights = code.match(/this\.scene\.add\(new ([\w$]+)\(16777215,[\w$]+\)\),this\.headlight=new ([\w$]+)\(16777215,/);
+		if (decode && dispose && load && renderer && cameras && lights) {
+			const [, scene, camera, raycaster] = cameras;
+			const [, ambient, directional] = lights;
+			code += `\ntry{window.spkSnowmanNative={decode:${decode},build:(design,stage)=>${build}(design,${radius}(stage),"fine"),dispose:${dispose},load:${load},Renderer:${renderer},Scene:${scene},Camera:${camera},Raycaster:${raycaster},Ambient:${ambient},Directional:${directional}}}catch(_){}\n`;
+		}
+	}
+	const speakovMovement = code.match(/=([\w$]+)\(!!this\.pressedKeys\.has\([\x60'"]d[\x60'"]\)-\+!!this\.pressedKeys\.has\([\x60'"]a[\x60'"]\)\+this\.joystickVector\.x/);
+	if (speakovMovement) code += `\ntry{window.spkSpeakovInputBasis=${speakovMovement[1]}(1,0)}catch(_){}\n`;
 	
 	code = code.replace(
 		/function ([\w$]+)\(\)\{let ([\w$]+);if\(([\w$]+)\(\)\)([\w$]+)=([\w$]+)\(\)\.resolutionScale;else\{let ([\w$]+)=window\.devicePixelRatio;/,
@@ -166,16 +248,16 @@ async function patchScript(og, src) {
 	// Layer A: Internal GameState method hook on connect(e)
 	const reqChannelPattern = /connect\(([^)]*)\)\s*\{\s*this\.requestedChannel\s*=/;
 	if (reqChannelPattern.test(code)) {
-		code = code.replace(reqChannelPattern, `connect($1){window.speakiInjectorVer = 2; window.gameState = this; window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; window.getNativeAuthToken = ${m_getToken}; window.refreshAuthToken = ${m_refreshToken}; this.requestedChannel=`);
+		code = code.replace(reqChannelPattern, (_match, args) => `connect(${args}){window.speakiInjectorVer = 2; window.gameState = this; window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; ${authBridge} this.requestedChannel=`);
 	}
 
 	// Layer B: Internal GameState method hook on handleLogin(e)
 	const handleLoginPattern = /handleLogin\(([^)]*)\)\s*\{/;
 	if (handleLoginPattern.test(code)) {
-		code = code.replace(handleLoginPattern, `handleLogin($1){window.gameState = this; window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; window.getNativeAuthToken = ${m_getToken}; window.refreshAuthToken = ${m_refreshToken}; if (typeof window.injectSpeakiMod === "function") window.injectSpeakiMod();`);
+		code = code.replace(handleLoginPattern, (_match, args) => `handleLogin(${args}){window.gameState = this; window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; ${authBridge} if (typeof window.injectSpeakiMod === "function") window.injectSpeakiMod();`);
 	}
 
-	code += `\ntry { window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; window.getNativeAuthToken = ${m_getToken}; window.refreshAuthToken = ${m_refreshToken}; } catch (_) {}\n`;
+	code += `\ntry { window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; ${authBridge} } catch (_) {}\n`;
 
 	const blob = URL.createObjectURL(
 		new Blob([code], { type: "text/javascript" })

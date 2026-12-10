@@ -55,6 +55,13 @@ MODULE_SPECS = [
         ]
     },
     {
+        "name": "04_minigame_rankings.js",
+        "anchors": [
+            "function spkmodNativeMinigameName(key) {",
+            "async function spkmodCollectMinigameRankings() {"
+        ]
+    },
+    {
         "name": "05_fonts_expressions.js",
         "anchors": [
             "const SPKMOD_VALID_FONT_PRESETS = new Set([",
@@ -181,6 +188,10 @@ MODULE_SPECS = [
         ]
     },
     {
+        "name": "20_speakov_cosmetics.js",
+        "anchors": ["const SPKMOD_SPEAKOV_CHARACTERS = ["]
+    },
+    {
         "name": "21_pets.js",
         "anchors": [
             "// ============================================================================\n// IN-GAME 3D PET COMPANION SYSTEM & PET MANAGER (100 LEVELS PROGRESSION)",
@@ -221,6 +232,34 @@ MODULE_SPECS = [
             "// ============================================================================\n// IN-GAME 3D VEHICLES WARDROBE & STEALTH BOX SYSTEM (LEVELS 10-100 + SYNC)",
             "const SPKMOD_VEHICLE_STORAGE_KEYS = {"
         ]
+    },
+    {
+        "name": "27_winter.js",
+        "anchors": ["\nconst spkmodWinter = (function () {"]
+    },
+    {
+        "name": "28_speakicraft_addons.js",
+        "anchors": ["// ======================================================================================================================\n// chunkkeep.js "]
+    },
+    {
+        "name": "29_snowman_gallery.js",
+        "anchors": ["// Shared by the in-game gallery and the poll server's public homepage."]
+    },
+    {
+        "name": "30_snowman_viewer.js",
+        "anchors": ["function mountSpkSnowmanGallery(root,"]
+    },
+    {
+        "name": "31_snowman_archive.js",
+        "anchors": ["const spkSnowmanArchive = (() => {"]
+    },
+    {
+        "name": "32_speakov_first_person.js",
+        "anchors": ["const spkmodSpeakovFirstPerson = (() => {"]
+    },
+    {
+        "name": "33_library.js",
+        "anchors": ["const spkmodLibrary = (() => {"]
     }
 ]
 

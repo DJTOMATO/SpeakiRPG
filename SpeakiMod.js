@@ -1,3 +1,122 @@
+const _spkPatchWebSocketOnWindow = (() => {
+	const MOD_PARAMS = { mod: '1' };
+
+	function isTargetSocketUrl(u) {
+		if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return false;
+		const host = u.hostname.toLowerCase();
+		return host === 'overture.io.kr' || host.endsWith('.overture.io.kr');
+	}
+
+	function rewriteSocketUrl(rawUrl, baseHref) {
+		if (rawUrl == null) return rawUrl;
+		const str = typeof rawUrl === 'string' ? rawUrl : String(rawUrl);
+		try {
+			const parsed = new URL(str, baseHref);
+			if (!isTargetSocketUrl(parsed)) return rawUrl;
+			for (const [k, v] of Object.entries(MOD_PARAMS)) {
+				parsed.searchParams.set(k, v);
+			}
+			return rawUrl instanceof URL ? parsed : parsed.toString();
+		} catch (_) {
+			return rawUrl;
+		}
+	}
+
+	return function patchWebSocketOnWindow(win) {
+		if (!win || win.__speakiWsHooked || typeof win.WebSocket !== 'function') return;
+		win.__speakiWsHooked = true;
+		const OrigWebSocket = win.WebSocket;
+		const baseHref = (win.location && win.location.href) || (typeof window !== 'undefined' && window.location && window.location.href) || undefined;
+
+		const rewriteArgs = (args) => {
+			if (!args || args.length === 0) return args;
+			const nextArgs = Array.from(args);
+			nextArgs[0] = rewriteSocketUrl(nextArgs[0], baseHref);
+			return nextArgs;
+		};
+
+		win.WebSocket = new Proxy(OrigWebSocket, {
+			construct(target, args, newTarget) {
+				return Reflect.construct(target, rewriteArgs(args), newTarget || target);
+			},
+			apply(target, _thisArg, args) {
+				return Reflect.construct(target, rewriteArgs(args), target);
+			}
+		});
+	};
+})();
+
+if (typeof window !== 'undefined') {
+	_spkPatchWebSocketOnWindow(window);
+}
+
+(function ensureModSocketGateConnected() {
+	if (typeof window === 'undefined' || window.__speakiWsReconnectChecked) return;
+
+	function getActiveSocketInfo() {
+		const gs = typeof window.gameState !== 'undefined' ? window.gameState : null;
+		const wrapper = gs && gs.socket;
+		const rawWs = (wrapper && wrapper.socket instanceof WebSocket)
+			? wrapper.socket
+			: (wrapper instanceof WebSocket ? wrapper : null);
+		const url = (rawWs && rawWs.url) || (wrapper && wrapper.socket && wrapper.socket.url) || (wrapper && wrapper.url) || '';
+		return { gs, wrapper, rawWs, url };
+	}
+
+	function isModGateMissing(url) {
+		if (!url) return false;
+		try {
+			const u = new URL(url, window.location.href);
+			if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return false;
+			const host = u.hostname.toLowerCase();
+			if (host !== 'overture.io.kr' && !host.endsWith('.overture.io.kr')) return false;
+			return u.searchParams.get('mod') !== '1';
+		} catch (_) {
+			return false;
+		}
+	}
+
+	function checkAndReconnect() {
+		if (window.__speakiWsReconnectChecked) return true;
+		const { gs, wrapper, rawWs, url } = getActiveSocketInfo();
+		if (!url) return false;
+
+		window.__speakiWsReconnectChecked = true;
+		if (!isModGateMissing(url)) return true;
+
+		console.warn('[SpeakiMod+] Detected pre-hook WebSocket without mod gate params; forcing clean reconnect.');
+		const prevChannel = gs && gs.requestedChannel;
+		try {
+			if (wrapper && typeof wrapper.disconnect === 'function') {
+				wrapper.disconnect();
+			} else if (rawWs && typeof rawWs.close === 'function' && (rawWs.readyState === WebSocket.OPEN || rawWs.readyState === WebSocket.CONNECTING)) {
+				rawWs.close(1000, 'SpeakiMod gate reconnect');
+			}
+		} catch (_) {}
+
+		setTimeout(() => {
+			try {
+				const latest = getActiveSocketInfo();
+				if (latest.url && !isModGateMissing(latest.url)) return;
+				if (gs && typeof gs.connect === 'function' && prevChannel !== undefined) {
+					gs.connect(prevChannel);
+				}
+			} catch (_) {}
+		}, 250);
+		return true;
+	}
+
+	if (!checkAndReconnect()) {
+		let attempts = 0;
+		const timer = setInterval(() => {
+			attempts++;
+			if (checkAndReconnect() || attempts >= 25) {
+				clearInterval(timer);
+			}
+		}, 200);
+	}
+})();
+
 // Suppress report-only CSP warnings, Three.js duplicate-instance warnings, WebGPU Windows powerPreference warnings, and unsupported iframe allow="web-share"
 try {
 	const _spkOrigWarn = console.warn;
@@ -102,6 +221,7 @@ try {
 				get() {
 					const win = cwDesc.get.call(this);
 					if (win) {
+						try { _spkPatchWebSocketOnWindow(win); } catch (_) {}
 						try {
 							if (win.location && win.location.href === 'about:blank' && !win.__spkPostMsgPatched) {
 								const origPost = win.postMessage;
@@ -171,8 +291,8 @@ window.spkmodIsMobile = spkmodIsMobile;
 const SPKMOD_PROTOCOL_VERSION = 2;
 window.SPKMOD_PROTOCOL_VERSION = SPKMOD_PROTOCOL_VERSION;
 
-if (!isElectronEnv && !isSpeakiMobile) {
-	if (document.body) {
+function spkmodShowUnauthorizedClientWarning() {
+	if (document.body && !document.getElementById('spkmod-authorized-client-warning')) {
 		const acTranslations = {
 			en: { title: "⚠️ Unauthorized Client Detected", body: "SpeakiMod+ is designed exclusively for the SpeakiRPG Client.<br><br>To prevent cheating and server abuse, running this mod via third-party browser extensions (like Tampermonkey) is strictly prohibited.", btn: "Download SpeakiRPG Client" },
 			ko: { title: "⚠️ 비정상적인 클라이언트 감지됨", body: "SpeakiMod+는 SpeakiRPG 클라이언트 전용입니다.<br><br>부정행위 및 서버 남용을 방지하기 위해 타사 브라우저 확장 프로그램(예: Tampermonkey)을 통해 이 모드를 실행하는 것은 엄격히 금지됩니다.", btn: "SpeakiRPG 클라이언트 다운로드" },
@@ -180,15 +300,31 @@ if (!isElectronEnv && !isSpeakiMobile) {
 			zh: { title: "⚠️ 偵測到未授權的客戶端", body: "SpeakiMod+ 僅限於 SpeakiRPG 客戶端使用。<br><br>為防止作弊與伺服器濫用，嚴禁透過第三方瀏覽器擴充功能（如 Tampermonkey）執行此模組。", btn: "下載 SpeakiRPG 客戶端" }
 		};
 
+		const notices = {
+			en: 'Unauthorized changes to the SpeakiRPG client are unsupported. Using them may put your account at risk of a ban. The SpeakiMod team accepts no responsibility for penalties resulting from their use.',
+			ko: '승인되지 않은 SpeakiRPG 클라이언트 수정은 지원하지 않습니다. 사용 시 계정이 제재될 수 있으며, SpeakiMod 팀은 그에 따른 제재에 책임을 지지 않습니다.',
+			ja: '未承認の SpeakiRPG クライアント改変はサポート対象外です。使用によりアカウントが停止される場合があり、SpeakiMod チームはその処分に責任を負いません。',
+			zh: '未經授權的 SpeakiRPG 客戶端修改不受支援。使用這類修改可能導致帳號被封鎖，SpeakiMod 團隊不對因此產生的處分負責。'
+		};
+		const contributions = {
+			en: 'We welcome code contributions on {github}.',
+			ko: '{github}에서 코드 기여를 환영합니다.',
+			ja: '{github} でコードのコントリビューションを歓迎しています。',
+			zh: '歡迎在 {github} 提交程式碼。'
+		};
+		const githubLink = '<a href="https://github.com/DJTOMATO/SpeakiRPG/pulls" target="_blank" rel="noopener noreferrer" style="color:#93c5fd">GitHub</a>';
+		for (const [lang, notice] of Object.entries(notices)) {
+			acTranslations[lang].body += '<br><br>' + notice + '<br><br>' + contributions[lang].replace('{github}', githubLink);
+		}
 		window._antiCheatSetLang = function(lang) {
-			const t = acTranslations[lang];
+			const t = acTranslations[lang] || acTranslations.en;
 			document.getElementById('ac-title').innerHTML = t.title;
 			document.getElementById('ac-body').innerHTML = t.body;
 			document.getElementById('ac-btn').innerText = t.btn;
 		};
 
-		document.body.innerHTML = `
-			<div style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.98); z-index: 2147483647; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-family: sans-serif; text-align: center; padding: 20px;">
+		document.body.insertAdjacentHTML('beforeend', `
+			<div id="spkmod-authorized-client-warning" role="alertdialog" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.98); z-index: 2147483647; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-family: sans-serif; text-align: center; padding: 20px;">
 				<div style="display: flex; gap: 10px; margin-bottom: 30px;">
 					<button onclick="window._antiCheatSetLang('en')" style="padding: 8px 12px; background: #334155; color: white; border: 1px solid #475569; border-radius: 6px; cursor: pointer; font-weight: bold;">English</button>
 					<button onclick="window._antiCheatSetLang('ko')" style="padding: 8px 12px; background: #334155; color: white; border: 1px solid #475569; border-radius: 6px; cursor: pointer; font-weight: bold;">한국어</button>
@@ -206,9 +342,30 @@ if (!isElectronEnv && !isSpeakiMobile) {
 					<button onclick="navigator.clipboard.writeText('https://github.com/DJTOMATO/SpeakiRPG/releases'); this.innerText='Copied!'; this.style.background='#22c55e'; setTimeout(()=> { this.innerText='Copy'; this.style.background='#475569'; }, 2000);" style="background: #475569; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; transition: background 0.2s; width: 80px;">Copy</button>
 				</div>
 			</div>
-		`;
+		`);
 	}
+}
+
+if (!isElectronEnv && !isSpeakiMobile) {
+	if (document.body) spkmodShowUnauthorizedClientWarning();
+	else document.addEventListener('DOMContentLoaded', spkmodShowUnauthorizedClientWarning, { once: true });
 	throw new Error("SpeakiMod: Blocked unauthorized third-party extension usage.");
+}
+
+function spkmodDetectMiningPatch() {
+	const markers = ['__MINING_LOCAL_CAMERA_FACTORY__', '__MINING_LOCAL_CONTROLS_FACTORY__', '__MINING_LOCAL_I18N__'];
+	if (markers.filter(key => Object.getOwnPropertyDescriptor(window, key)?.value != null).length >= 2) return true;
+	const miningPanel = window.gameState?.miningHost?.shadow;
+	return [document, miningPanel].some(root => root?.querySelector?.('style[data-mining-local="true"]') && root.querySelector('#mc-mod-title'));
+}
+
+if (spkmodDetectMiningPatch()) spkmodShowUnauthorizedClientWarning();
+else {
+	const spkmodMiningPatchCheck = setInterval(() => {
+		if (!spkmodDetectMiningPatch()) return;
+		clearInterval(spkmodMiningPatchCheck);
+		spkmodShowUnauthorizedClientWarning();
+	}, 2000);
 }
 
 window.speakiAuthToken = window.speakiAuthToken || "";
@@ -319,6 +476,7 @@ if (!window.__speakiFetchHooked) {
 
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---
 const SPKMOD_SERVER_URL = "https://spk.lena.moe";
+const SPKMOD_REPO_ASSETS = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
 window.spkmodSafeFetch = async function(url, options = {}, timeoutMs = 5000) {
 	const controller = new AbortController();
 	const timer = setTimeout(() => {
@@ -362,43 +520,6 @@ window.spkmodServerHealth = {
 		this.lastFailTime = 0;
 	}
 };
-
-if (!window.__speakiWsHooked && typeof window.WebSocket !== "undefined") {
-	window.__speakiWsHooked = true;
-	const OrigWebSocket = window.WebSocket;
-	window.WebSocket = new Proxy(OrigWebSocket, {
-		construct(target, args) {
-			let [url, protocols] = args;
-			if (typeof url === "string" && (url.includes("/ws/") || url.includes("/game") || url.includes("overture.io.kr"))) {
-				let sep = url.includes("?") ? "&" : "?";
-				if (!url.includes("emoji=1")) {
-					url += sep + "emoji=1";
-					sep = "&";
-				}
-				if (!url.includes("mod=1")) {
-					url += sep + "mod=1";
-				}
-				args[0] = url;
-			}
-			return Reflect.construct(target, args);
-		},
-		apply(target, thisArg, args) {
-			let [url, protocols] = args;
-			if (typeof url === "string" && (url.includes("/ws/") || url.includes("/game") || url.includes("overture.io.kr"))) {
-				let sep = url.includes("?") ? "&" : "?";
-				if (!url.includes("emoji=1")) {
-					url += sep + "emoji=1";
-					sep = "&";
-				}
-				if (!url.includes("mod=1")) {
-					url += sep + "mod=1";
-				}
-				args[0] = url;
-			}
-			return Reflect.construct(target, args);
-		}
-	});
-}
 
 const usingDevToolsOrOldSpeakiInjector = !window.speakiInjectorVer;
 
@@ -557,7 +678,7 @@ function getAuthToken() {
 	if (typeof window.getNativeAuthToken === "function") {
 		try {
 			const nativeToken = window.getNativeAuthToken();
-			if (nativeToken) {
+			if (typeof nativeToken === "string" && nativeToken.trim() && !/^\d+$/.test(nativeToken.trim())) {
 				window.speakiAuthToken = nativeToken;
 				return nativeToken;
 			}
@@ -1987,10 +2108,11 @@ var spkmodTranslations = (function() {
 })();
 
 var spkmodLang = (window.localStorage && localStorage.getItem("spkmod-lang")) || "en";
+const spkmodI18nAssets = typeof SPKMOD_REPO_ASSETS === 'string' ? SPKMOD_REPO_ASSETS : 'https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/';
 
 (async function() {
 	try {
-		const res = await fetch("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/version.json?t=" + Date.now(), { cache: "no-store" });
+		const res = await fetch(spkmodI18nAssets + "version.json?t=" + Date.now(), { cache: "no-store" });
 		if (res && res.ok) {
 			const data = await res.json();
 			if (data && typeof data.version === "string" && data.version.trim()) {
@@ -2004,7 +2126,7 @@ var spkmodLang = (window.localStorage && localStorage.getItem("spkmod-lang")) ||
 
 (async function() {
 	try {
-		const res = await fetch("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/translations.json?t=" + Date.now(), { cache: "no-store" });
+		const res = await fetch(spkmodI18nAssets + "translations.json?t=" + Date.now(), { cache: "no-store" });
 		if (res && res.ok) {
 			const data = await res.json();
 			if (data && data.en) {
@@ -2801,10 +2923,10 @@ function setMentionPingEnabled(enabled) {
 
 let _activePingAudio = null;
 function playPingSound() {
-    // If Mention Ping Sound is enabled, always sound regardless of Mute when Minimized / alt-tab
-    if (typeof lunMentionPingEnabled !== "undefined" && !lunMentionPingEnabled) return;
+    if (!lunMentionPingEnabled) return;
     try {
         _activePingAudio = new window.Audio("https://speakirpg.overture.io.kr/audio/voice/speaki/No.mp3");
+        _activePingAudio.dataset.spkmodNotificationAudio = "";
         _activePingAudio.volume = 0.6;
         _activePingAudio.play().catch(e => {
             console.warn("[SpeakiMod+] Failed to play ping sound", e);
@@ -4048,8 +4170,8 @@ function applyGameMuteState(muted, isTemporary = false) {
 			}
 		}
 
-		// Fallbacks: HTML5 media elements & Howler
-		document.querySelectorAll("audio, video").forEach(el => {
+		// The notification ping has its own sound setting.
+		document.querySelectorAll("audio:not([data-spkmod-notification-audio]), video").forEach(el => {
 			el.muted = !!muted;
 		});
 		if (typeof window.Howler !== "undefined") {
@@ -4333,6 +4455,35 @@ let ACTIVE_MINIGAME_ID = null;
 let lunMinigameStatusInFlight = null;
 let lunMinigameStatusInFlightToken = "";
 
+function spkmodMinigameDialogs() {
+    return typeof gameState === "undefined" ? [] : gameState?.minigameEntryDialogs || [];
+}
+
+async function spkmodFetchMinigameApi(key, action, token) {
+    const encodedKey = encodeURIComponent(key);
+    const nativeRequest = window.speakiMinigameApi?.[action];
+    if (typeof nativeRequest === "function") return nativeRequest(encodedKey);
+
+    const url = `https://sr1.overture.io.kr/api/minigame/${encodedKey}/${action}`;
+    const request = bearer => window.spkmodSafeFetch(url, {
+        headers: { authorization: `Bearer ${bearer}` }, mode: "cors", credentials: "include", cache: "no-store"
+    });
+    let response = await request(token);
+    if (response.status === 401) {
+        if (getAuthToken() === token) await window.refreshAuthToken?.();
+        const freshToken = getAuthToken();
+        if (freshToken && freshToken !== token) response = await request(freshToken);
+    }
+    if (!response.ok) throw Object.assign(new Error(`Minigame ${action} returned HTTP ${response.status}`), { status: response.status });
+    return response.json();
+}
+
+function spkmodMinigameSessionGuard(token) {
+    const state = window.gameState;
+    const playerId = state?.myPlayerId;
+    return () => state === window.gameState && (playerId != null ? state.myPlayerId === playerId : token === getAuthToken());
+}
+
 function fetchMinigameStatus() {
     const token = getAuthToken();
 
@@ -4343,17 +4494,10 @@ function fetchMinigameStatus() {
     }
 
     const request = (async () => {
-        const isCurrentRequest = () => token === getAuthToken();
+        const isCurrentRequest = spkmodMinigameSessionGuard(token);
 
-        let keysToTry = ["pumpkin", "sweep", "nuruling"];
-
-        if (typeof gameState !== "undefined" && gameState?.minigameEntryDialogs) {
-            const dynamicKeys = gameState.minigameEntryDialogs.map(d => d.def?.gameKey).filter(Boolean);
-
-            if (dynamicKeys.length > 0) {
-                keysToTry = dynamicKeys;
-            }
-        }
+        const dynamicKeys = spkmodMinigameDialogs().map(d => d.def?.gameKey).filter(Boolean);
+        const keysToTry = dynamicKeys.length ? dynamicKeys : ["pumpkin", "sweep", "nuruling", "snowball_run"];
 
         if (!ACTIVE_MINIGAME_ID) {
             let lastResp = null;
@@ -4362,15 +4506,7 @@ function fetchMinigameStatus() {
                 if (!isCurrentRequest()) return null;
 
                 try {
-                    const res = await fetch(`https://sr1.overture.io.kr/api/minigame/${key}/status`, {
-                        method: "GET",
-                        headers: {
-                            authorization: `Bearer ${token}`
-                        },
-                        mode: "cors"
-                    });
-
-                    const resp = await res.json();
+                    const resp = await spkmodFetchMinigameApi(key, "status", getAuthToken());
 
                     if (!isCurrentRequest()) return null;
 
@@ -4382,7 +4518,9 @@ function fetchMinigameStatus() {
                     }
 
                     if (resp) lastResp = resp;
-                } catch (_) {}
+                } catch (err) {
+                    if (err.status === 401) break;
+                }
             }
 
             if (isCurrentRequest() && lastResp) {
@@ -4394,15 +4532,7 @@ function fetchMinigameStatus() {
         }
 
         try {
-            const res = await fetch(`https://sr1.overture.io.kr/api/minigame/${ACTIVE_MINIGAME_ID}/status`, {
-                method: "GET",
-                headers: {
-                    authorization: `Bearer ${token}`
-                },
-                mode: "cors"
-            });
-
-            const resp = await res.json();
+            const resp = await spkmodFetchMinigameApi(ACTIVE_MINIGAME_ID, "status", token);
 
             if (!isCurrentRequest()) return null;
 
@@ -4415,6 +4545,7 @@ function fetchMinigameStatus() {
 
             return resp;
         } catch (err) {
+            if (err.status === 404 && isCurrentRequest()) ACTIVE_MINIGAME_ID = null;
             console.error("[SpeakiMod] Failed to fetch minigame status:", err);
             return null;
         }
@@ -4907,6 +5038,28 @@ function makeDraggable(element, handles) {
 		startObserver();
 	}
 })();
+
+function createSpkmodBrowseWindow(id, onClose) {
+	const panel = buildElement("section", { id, className: "spkmod-browse-window", hidden: true });
+	const title = buildElement("h2");
+	const close = buildElement("button", { type: "button", textContent: "×", className: "spkmod-browse-close", onclick: onClose });
+	const header = buildElement("header", {}, [title, close]);
+	const body = buildElement("div", { className: "spkmod-browse-content" });
+	const resize = buildElement("div", { className: "spkmod-browse-resize" });
+	panel.append(header, body, resize);
+	panel.setAttribute("role", "dialog");
+	title.id = `${id}-title`;
+	panel.setAttribute("aria-labelledby", title.id);
+	panel.addEventListener("wheel", event => event.stopPropagation(), { passive: true });
+	panel.addEventListener("keydown", event => {
+		event.stopPropagation();
+		if (event.key === "Escape") onClose();
+	});
+	document.body.append(panel);
+	makeDraggable(panel, [header]);
+	makeResizable(panel, resize, { minWidth: 280, minHeight: 220 });
+	return { panel, title, body, close };
+}
 
 function makeResizable(element, handle, options = {}) {
 	if (!element || !handle) return;
@@ -5448,10 +5601,11 @@ function toggleEventModal() {
 	if (!lunHudElements.eventModal) return;
 	const isClosed = lunHudElements.eventModal.classList.contains("hidden");
 	if (isClosed) {
-		positionModalNicely(lunHudElements.eventModal);
 		lunHudElements.eventModal.classList.remove("hidden");
+		positionModalNicely(lunHudElements.eventModal);
 		fetchMinigameStatus();
 		populateMinigameList();
+		eventModalElements.refreshRankings?.();
 	} else {
 		lunHudElements.eventModal.classList.add("hidden");
 	}
@@ -7647,6 +7801,224 @@ setTimeout(() => {
 
 
 
+function spkmodNativeMinigameName(key) {
+    const titleKey = `ui.minigame.${key}.title`;
+    try {
+        const name = window.i18n?.(titleKey);
+        return typeof name === "string" && name !== titleKey ? name : "";
+    } catch {
+        return "";
+    }
+}
+
+async function spkmodMinigameArchiveRequest(endpoint, params, body, lease) {
+    const query = params ? `?${params}` : "";
+    const options = { cache: "no-store", credentials: "omit" };
+    if (body !== undefined) {
+        options.method = "POST";
+        if (body !== null) {
+            options.headers = { "Content-Type": "application/json", Authorization: `MinigameLease ${lease}` };
+            options.body = JSON.stringify(body);
+        }
+    }
+    const response = await window.spkmodSafeFetch(`${SPKMOD_SERVER_URL}/api/minigames/${endpoint}${query}`, options);
+    if (response.status === 429 && body !== undefined) {
+        const retry = Number(response.headers.get("Retry-After"));
+        return { retryAfterMs: retry > 0 ? retry * 1000 : 60_000 };
+    }
+    if (!response.ok) throw new Error(`Minigame archive ${endpoint} returned HTTP ${response.status}`);
+    return response.json();
+}
+
+let spkmodMinigameNextCollection = Date.now() + Math.random() * 15_000;
+let spkmodMinigameCollecting = false;
+
+async function spkmodCollectMinigameRankings() {
+    if (spkmodMinigameCollecting || Date.now() < spkmodMinigameNextCollection) return;
+    const token = getAuthToken();
+    const nativeKeys = spkmodMinigameDialogs().map(dialog => dialog.def?.gameKey)
+        .filter(key => typeof key === "string" && /^[a-z0-9_-]{1,48}$/.test(key));
+    if (!token || !nativeKeys.length) return;
+    const isCurrentSession = spkmodMinigameSessionGuard(token);
+
+    spkmodMinigameCollecting = true;
+    let wait = 60_000;
+    try {
+        const claim = await spkmodMinigameArchiveRequest("collection", null, null);
+        if (!claim.lease) {
+            wait = claim.retryAfterMs;
+            return;
+        }
+        const archivedKeys = new Set(claim.activeGames);
+        const keys = [...new Set([...nativeKeys, ...archivedKeys])].slice(0, 32);
+        async function collectGame(key) {
+            let status;
+            try { status = await spkmodFetchMinigameApi(key, "status", getAuthToken()); }
+            catch (err) {
+                if (err.status === 404 && archivedKeys.has(key)) return { key, isActive: false };
+                throw err;
+            }
+            if (typeof status?.isActive !== "boolean") return null;
+            const snapshot = { key, isActive: status.isActive };
+            if (!status.isActive) return snapshot;
+            if (!isCurrentSession()) return null;
+            const ranking = await spkmodFetchMinigameApi(key, "ranking", getAuthToken());
+            if (!Array.isArray(ranking?.top)) return null;
+            return {
+                ...snapshot,
+                name: status.gameName || ranking.gameName || spkmodNativeMinigameName(key),
+                startDate: status.activeStartDate,
+                endDate: status.activeEndDate,
+                top: ranking.top.slice(0, 100).map(row => ({ nickname: row?.nickname, bestScore: row?.bestScore, rank: row?.rank }))
+            };
+        }
+        // Give the native API one request to renew an expired session before starting the rest of the batch.
+        if (!isCurrentSession()) return;
+        const [first] = await Promise.allSettled([collectGame(keys[0])]);
+        if (first.reason?.status === 401) {
+            console.warn("[SpeakiMod] Ranking collection paused because the game session was rejected (HTTP 401).");
+            return;
+        }
+        if (!isCurrentSession()) return;
+        const remaining = await Promise.allSettled(keys.slice(1).map(collectGame));
+        if (!isCurrentSession()) return;
+        const games = [first, ...remaining].filter(item => item.status === "fulfilled" && item.value).map(item => item.value);
+        const locale = window.getGameSettings?.()?.locale || spkmodLang;
+        const saved = await spkmodMinigameArchiveRequest("snapshot", null, { locale, games }, claim.lease);
+        wait = saved.retryAfterMs;
+    } catch (err) {
+        console.warn("[SpeakiMod] Ranking collection failed:", err.message);
+    } finally {
+        const delay = Number.isFinite(wait) ? Math.max(1000, wait) : 60_000;
+        spkmodMinigameNextCollection = Date.now() + delay + Math.random() * Math.min(delay / 5, 15_000);
+        spkmodMinigameCollecting = false;
+    }
+}
+
+function buildSpkmodMinigameRankings() {
+    const strings = {
+        records: "Ranking history", game: "Minigame", period: "Period", all: "All time", weeks: "Weeks (KST)",
+        events: "Events", active: "{0} (active)", loading: "Loading rankings…", empty: "No scores recorded for this period.",
+        failed: "Could not load ranking history.", retry: "Retry", rank: "Rank", player: "Player", score: "Score",
+        time: "Time", date: "Date (KST)"
+    };
+    const label = (key, ...args) => {
+        const fallback = args.reduce((value, arg, index) => value.replaceAll(`{${index}}`, arg), strings[key]);
+        return tCustom(`minigameRanking_${key}`, fallback, ...args);
+    };
+    const button = buildElement("button", { type: "button", className: "spkmod-panel-btn", onclick: toggle });
+    const game = buildElement("select", { onchange: () => { period.value = "all"; period.disabled = true; load(); } });
+    const period = buildElement("select", { onchange: load });
+    const filters = buildElement("div", { className: "spkmod-minigame-ranking-filters hidden" }, [game, period]);
+    const status = buildElement("div");
+    status.setAttribute("role", "status");
+    const retry = buildElement("button", { type: "button", className: "spkmod-panel-btn hidden", onclick: load });
+    const results = buildElement("div", { className: "spkmod-minigame-ranking-results" });
+    const panel = buildElement("div", { id: "spkmod-minigame-rankings" }, [filters, status, retry, results]);
+    let browser;
+    button.setAttribute("aria-controls", "spkmod-minigame-ranking-window");
+    button.setAttribute("aria-expanded", "false");
+    let response;
+    let state = "";
+    let requestId = 0;
+
+    function toggle() {
+        if (!browser) {
+            browser = createSpkmodBrowseWindow("spkmod-minigame-ranking-window", toggle);
+            browser.body.append(panel);
+        }
+        const opening = browser.panel.hidden;
+        browser.panel.hidden = !opening;
+        button.setAttribute("aria-expanded", String(opening));
+        if (opening) { bringToFront(browser.panel); load(); }
+        else requestId++;
+    }
+
+    function render() {
+        button.textContent = label("records");
+        if (browser) {
+            browser.title.textContent = label("records");
+            browser.close.setAttribute("aria-label", tCustom("snowman_close", "Close"));
+        }
+        game.setAttribute("aria-label", label("game"));
+        period.setAttribute("aria-label", label("period"));
+        retry.textContent = label("retry");
+        retry.classList.toggle("hidden", state !== "failed");
+        status.textContent = state ? label(state) : "";
+        if (!response || state === "loading" || state === "failed") return;
+
+        game.replaceChildren(...response.games.map(({ key, names }) => buildElement("option", {
+            value: key, textContent: names[spkmodLang] || spkmodNativeMinigameName(key) || names.en || Object.values(names)[0] || key
+        })));
+        game.value = response.game || "";
+        filters.classList.toggle("hidden", !response.games.length);
+        const selected = period.value || "all";
+        period.replaceChildren(buildElement("option", { value: "all", textContent: label("all") }));
+        for (const [key, options] of Object.entries({
+            weeks: response.weeks.map(week => ["week", week, week]),
+            events: response.events.map(event => {
+                const dates = event.start === event.end ? event.start : `${event.start} – ${event.end}`;
+                return ["event", event.id, event.active ? label("active", dates) : dates];
+            })
+        })) {
+            if (!options.length) continue;
+            period.appendChild(buildElement("optgroup", { label: label(key) }, options.map(([type, value, title]) =>
+                buildElement("option", { value: `${type}:${value}`, textContent: title }))));
+        }
+        period.value = selected;
+        if (!period.value) period.value = "all";
+        period.disabled = false;
+        results.replaceChildren();
+        if (!response.rankings.length) return;
+
+        const headers = ["rank", "player", response.timed ? "time" : "score", "date"];
+        const head = buildElement("thead", {}, [buildElement("tr", {}, headers.map(key =>
+            buildElement("th", { scope: "col", textContent: label(key) })))]);
+        const rows = response.rankings.map(row => {
+            let score = row.score.toLocaleString(spkmodLang);
+            if (response.timed) {
+                // The official leaderboard encodes a race time as 3,600,000 minus elapsed milliseconds.
+                const hundredths = Math.max(0, Math.round((3_600_000 - row.score) / 10));
+                score = row.score > 0 ? `${Math.floor(hundredths / 6000)}:${String(Math.floor(hundredths / 100) % 60).padStart(2, "0")}.${String(hundredths % 100).padStart(2, "0")}` : "--:--.--";
+            }
+            return buildElement("tr", {}, [row.rank, row.nickname, score, row.day].map(value =>
+                buildElement("td", { textContent: value })));
+        });
+        results.appendChild(buildElement("table", {}, [head, buildElement("tbody", {}, rows)]));
+    }
+
+    async function load() {
+        const id = ++requestId;
+        const params = new URLSearchParams();
+        if (game.value) params.set("game", game.value);
+        if (period.value && period.value !== "all") {
+            const [type, value] = period.value.split(":");
+            params.set(type, value);
+        }
+        results.replaceChildren();
+        state = "loading";
+        render();
+        try {
+            const data = await spkmodMinigameArchiveRequest("rankings", params);
+            if (id !== requestId) return;
+            response = data;
+            state = data.rankings.length ? "" : "empty";
+        } catch {
+            if (id !== requestId) return;
+            state = "failed";
+        }
+        render();
+    }
+
+    spkmodI18nRenderers.push(render);
+    eventModalElements.refreshRankings = () => {
+        if (browser && !browser.panel.hidden) load();
+    };
+    render();
+    return buildElement("div", { className: "spkmod-minigame-ranking-section" }, [button]);
+}
+
+
 const SPKMOD_VALID_FONT_PRESETS = new Set([
 	"default",
 	"trickcalPop",
@@ -9437,9 +9809,62 @@ document.head.appendChild(buildElement(
 			transform: translate(-50%, -50%);
 		}
 		#spkmod-event-modal {
-			width: 290px;
+			box-sizing: border-box;
+			width: 340px;
 			max-width: 95vw;
+			overflow: hidden;
 		}
+		.spkmod-event-header {
+			flex: none;
+			justify-content: space-between;
+			cursor: move;
+			user-select: none;
+			touch-action: none;
+		}
+		.spkmod-event-body {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+			min-height: 0;
+			overflow: auto;
+			overscroll-behavior: contain;
+		}
+		.spkmod-event-body > * { flex: none; }
+		#spkmod-event-resize {
+			flex: none;
+			align-self: flex-end;
+			width: 24px;
+			height: 18px;
+			margin: -6px -5px -6px 0;
+			cursor: nwse-resize;
+			touch-action: none;
+			background: linear-gradient(135deg, transparent 49%, #aaa 50%, #aaa 56%, transparent 57%, transparent 65%, #aaa 66%, #aaa 72%, transparent 73%) right bottom / 14px 14px no-repeat;
+		}
+		.spkmod-minigame-ranking-section { display: grid; gap: 8px; }
+		.spkmod-browse-window { position:fixed; top:max(35px,8vh); left:max(8px,calc((100vw - 780px)/2)); width:min(780px,calc(100vw - 16px)); height:min(680px,84dvh); max-width:calc(100vw - 8px); max-height:calc(100dvh - 35px); z-index:2147483000; display:flex; flex-direction:column; box-sizing:border-box; background:#142337; color:#eef6ff; border:1px solid #51677e; border-radius:12px; overflow:hidden; }
+		.spkmod-browse-window[hidden] { display:none; }
+		.spkmod-browse-window > header { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; background:#203550; cursor:move; touch-action:none; }
+		.spkmod-browse-window > header h2 { margin:0; font-size:1.25rem; }
+		.spkmod-browse-window > header > .spkmod-browse-close { display:grid; place-items:center; flex:0 0 30px; inline-size:30px; min-inline-size:30px; max-inline-size:30px; block-size:30px; padding:0; font-size:20px; line-height:1; color:inherit; background:#142337; border:1px solid #51677e; border-radius:6px; cursor:pointer; }
+		.spkmod-browse-content { min-height:0; overflow:auto; overscroll-behavior:contain; padding:12px 14px 20px; flex:1; }
+		.spkmod-browse-resize { position:absolute; bottom:0; right:0; width:18px; height:18px; cursor:nwse-resize; touch-action:none; background:linear-gradient(135deg,transparent 50%,#758ba4 51%,#758ba4 70%,transparent 71%); }
+		.spkmod-minigame-ranking-section > button { justify-self: end; }
+		#spkmod-minigame-rankings { display: grid; gap: 7px; font-size: 9pt; }
+		.spkmod-minigame-ranking-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+		.spkmod-minigame-ranking-filters select {
+			min-width: 0;
+			color: inherit;
+			background: #1c2027;
+			border: 1px solid #6f7886;
+			border-radius: 4px;
+			padding: 5px;
+			font: inherit;
+		}
+		.spkmod-minigame-ranking-results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+		.spkmod-minigame-ranking-results th { position: sticky; top: 0; background: #20242c; text-align: left; }
+		.spkmod-minigame-ranking-results :is(th, td) { padding: 5px; border-bottom: 1px solid #353a44; }
+		.spkmod-minigame-ranking-results td:nth-child(2) { overflow-wrap: anywhere; }
+		.spkmod-minigame-ranking-results td:nth-child(n+3) { white-space: nowrap; }
 		#spkmod-patchnotes-modal, #spkmod-info-modal {
 			width: 380px;
 			max-width: 95vw;
@@ -10874,6 +11299,27 @@ document.body.appendChild(
 					onclick: _ => {
 						toggleEventModal();
 					}
+				}),
+				buildElement("button", {
+					id: "spkmod-snowman-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; font-size: 12pt; cursor: pointer;",
+					innerText: "⛄",
+					title: tCustom("snowman_title", "Snowman Archive"),
+					onclick: () => spkSnowmanArchive.open()
+				}, null, button => {
+					const translate = () => { button.title = tCustom('snowman_title', 'Snowman Archive'); button.setAttribute('aria-label', button.title); };
+					translate();
+					spkmodI18nRenderers.push(translate);
+				}),
+				buildElement("button", {
+					id: "spkmod-library-btn", className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; font-size: 12pt; cursor: pointer;",
+					innerText: "📚", onclick: () => spkmodLibrary.open()
+				}, null, button => {
+					const translate = () => { button.title = tCustom('library_title', 'Library'); button.setAttribute('aria-label', button.title); };
+					translate();
+					spkmodI18nRenderers.push(translate);
 				}),
 				lunPanelElements.mapBtn = buildElement("button", {
 					id: "spkmod-map-btn",
@@ -13033,7 +13479,7 @@ applyCustomCss();
 // MINING GAME RESOURCE PACK & ASSET REPLACER SYSTEM
 // ============================================================================
 
-const SPKMOD_DEFAULT_MINING_ATLAS_B64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAdSklEQVR42u2d15cVV3bG+0/wi5MCIufQQAOdaXLTQNM0OUOTM8oIJcQoIoQSYhQYjeyZBy09zNKDl5eXH/RgMxLKYWSc5LHMzHiYGaTR2LIsy7PWdv2O+K4PRdVNVd33AlVrnXXqpFt96/v2t/c5p7puzdate+322++1G2+8w2655S7bs+dWu/XWu+2mmw7a3Xc/YNu377fNm3e7+gMHDrn8zju/Y/v23W5btuyxfQsn2t7OCbZnwXg7sKLZtswaYdvbR7t66vZ31dkdK1vs4KpW106+s2OsbZszynbPr7Xp99fZyhfm2cwHJ9v8Y63WfqTRZj9cf9H5tO9MdO2Lnp5hC5+c5nL16Xis0ToebbT2E4226PFG6z4elINz6mc/3WhzH260xUeDtuB8MX2fabSFwbn77OB89OgJNnjwSJsypcVaW2dabe1kq69vtWuvHWCNjW2u7YYbhtjQoaNtwoR669dvsF1zTX+7/vpBrq+dWZUo1SQ89nbWmtIrP/pL88tRKdynBnD37r3NNm3aZdu27XNk2LnzJgc6hKD+5pvvdDn9Dh487HL63XXX/Q5wwL558RRHhNuWNToCADptN3VPdvXU0Qbod66e6shBAtwVz3c4QGY8MMmWnJjt6uY91uJS9/GZrrz8ubm29LtzrOup6e4c4nQ+0WZzngxAf/pbAnQHaXGQlgQkWBR83vwgdR9rtDkXQIcQHUFde5DPD8iyMCDEiBHjHPj9+w914IoMAwcOt4kTG6ypaZqNHFlrkyc3u74AT9ukSU02ZszEy58AgAzYKAFp//4D1tOz04Hf2bnMkQLwUQOApw9KsGvXzY4EALtj7hi7fXmT7Zo3ziVAvmVJvbN0SLB19khHhFuXNjgFIEcNaMeSUQBA5hwiUBbYEAJLn/XQFGs7PMFZ/4LHpzrSQITFAZjdgYXPeyIAPxjbiaU/FYAOKYL6rqBuXnC+IGjveiQgAenItwSYGxAAkLHsUaPG25AhoxzIgA7AWP7w4WMdAVAE+g4bNsYRBRIwrtIEWNM23JQA1y9HpXCfGiQeOceaARfrx+IF+O7dtzigkfs77rjPEQP3wBhcgSyfHJCRdiyd8xsXTXL1uAHAhiSQhf4oBHVYMmBPvW+8AxWJn/tok7NuypABElA/55EG10b/jqPNtuzZdmfxyLyuvyA47w7AnvPYt5YPIeYGfboCUizGVQT184Ok60vix46tc+CPGzfJEQAyALTAlkpAFM4hAud2YniiVHECADAkAHysGoBJAE7C2slvu+0eVw85duy40eXEClg4oGPxkn4pgSyfdkBH+iEB56gAZYDEkgEYYAEbK3fgPjPLnaMOqAB96ItrWHVyvlOMLmQ/kHxdf24A/jwAD1wD10cVugNS6PoQYGFg/bo+gLe0zHDSDqgCfvz4KY4YSH9dXaMDH8nH79OXtgEDhlWcAIldAMBi2Ug9Fi0rB2AsnXpIgmvgnGARdaAf5wr0sHpAhxBYOTkKQI6lcbO56fTlnLiBc3w8Vg7YyDxl1IBzAj/iAkiCO0ARKEsNqE96feQdiwdcyADQgA8ZAJs6VAJiADgqIXLgJi57AmD5AIs133PPg7mIHxIAOtZP4EfuJD8gBuDjHuiHRePzuZmyKkBBkiWzgEMd7SQUgTYsFLABGsnH2okBIAE5Vo+Vu2AvABzLhwi0MQ6VSHp9AAVYQCb6B1gUgHPqIEZz83QHNvEABEExIATk6Zk53FY197c1rQNt/bQhLm0JPl/lzcE1VrcMcHWUN84Y5sqcbw/+toq7AKwYv0+uGQGqgI9HAaiHCLgH+lFPUIjbgBibgxvATeeGAwY3Gjmm7q41bbmAkOAPq5OLoB+WqkifHFAJ9AAc2cfaIQA5wGPxBIAQBtWgX9LrE9gpAEQJsG6mg4De0DDVBXqAft11A91UEHcA8JAGVwABNgUqI1C3Bm5oW/C5qqO8duog2zB9qCuTU8c4yhUnAFYNkAR6+HaAJgdsgY7kk5gVoAzEBTnFCL4IN1I3FUvkRgMAPhkQaAMA+gksYgPaFdVjzSTIALCQgRy5J4kY+H5cgaaOSa+PjwdsQCYQBFzOAVuugKAPVUAByDVNpA/gAjbAQgARgnqsHXUAaOX0w/Lpl4YCpBIDaAEIiwdYgMbq8f0QgD5YvRRCKoArkE/F13KTkVcA4GZz86njZmN58sNaNCKHAET2WLzkH+kn2ANsLF0JUhArkKMGKEPS62PZAMuCEAs8SD0SD8BYu9wC1o5KEBdACsgCEQT2urbBzvI5J8fKkX3KEGNl0w25MmSgP6niBMCnA7LAxvohAfUATh3kUGxAGwTANbi1g8DH4WOJsrnZWCQ3V/6WOi0C0QdgAANQkGYpALIO+FoLwMKRfeqwfsgA4Fosop6U9PrIPW6AVT9ABWziAggBMVAIYgHIQDyA9GP5EIcAER8vQLF4EYJEHEA75xBCpJAbSIMAiV2A5vVYs1SANQEFfCwKKerHTVAP+KgEBNAN5UZjUZrvI7MAoNVBEjccwMhpo5+WfAnyAFYRv6J81glk9Vol1EIRBEh6fXw8LgCQtfyL1RMXUC81wB0QI+AeUAPAxx0g5QANmIAvSwdk2ihTjypQDyFUJq84AQAZUAGeSF/Wj8Rj6SgCxABwEi5ALsItF18IuDT31z4ANxprBAhNzwCBeskz5wR/Wu/HxwO+PysgLgBsQMctoAyUmSZSl/T6gAv4yD/Wj8xj3QCOAlCGBASEWiBCAVACVAIgAVkKQKIOf6/gjzIqASFwB/SlnnFV4QKweJQANyBpB3jKWD/BIFNFiKAZg3J8MDdamz9a5ePmak4umWZejuVRR38S1g/oxAHkAA/QWv5FCVCA1kO1DnC5CVwB7UmvD7hYPuBCBq31y9+LENoQwj1AGNSBsm/h8v+UAVyuAbkXSSAGwR9qQHvFCQCwWv1D7jXVA3QIgLVTJhBEIbB8SIMSuF3DC2v83HgCMABh6kWSH8YCZXHUM0YSDbgAi48HUIggX09C+iEEwGP59NfyMeRIen1cAABjzYCrVUHAhxSaBjI7APhBg0Y4F4FiEDNoji9pp6y5Pq4BkGmnrNmA/H8aBEjsAvDrTOtICgS1PwDQWD1l7RJCCHJUA/JIYgm8sCzKirYly4CCNEuSAQqfTT1Wj9QDsBZ75Pe1EKSdQdRBawTEA/RLen0iefw5oAI8swCCQrkDXAGga0OIoJH+kAUXAYiK9P1FHlm41gY0RdQMAcLQp+IEOHp4ryVJrx5ZdVF68WDnRalQe9LnEbLxycbXLF4wx/Zu77Elne22onu+bd2wytYuX2Rb1q+0TWuXu/LmdSts9dKFro5+q5Z0uj5rlnUlJkD4eYTOzhXOBxf7PELS5xmu9vE1AAugOzatta6OmQ7kZV0dLm1YtcTWreh27QBPec+2ja5v9/zZjjhJCRB+HgHwScU+j5D0eYarfXwNYALq+pWLbeXiBQ7sRfNmOesm0U4dYC9fNM+pAfW7t26w7T1rEhOglOcRpA7+8whJn2e4ksfbF0fty7fq8o6vwdIl9Ts3r7OlC+c6QkAGZB7QsXb6UAfogE89/ZISoNjnEQQ+yX8egfHnX95vp/a3lfU8Q9z1z3/wV/bey0dz41UudnzU9X9/ZoOdfWlw2eOL+fsFOmPIdR43vqZnzTJn5YC6b8cmZ+m4AsUFu7asd6CjApwTJwA+Y3APSQmg5xEEcNzzCAI//DwC4wGfVM7zDHHPQwA2SeNVzjdeAMddnzZSMdcv9+8X6MWOr0HuAZUceSfftnF1LigkJgB4XASkQCU4px8pjVkAf5gAVsQqQhR6HqGU5xmkFHHjZeWlPA/hjxfA1IsM/njVlfv3J/n+Uobw+JwLQM4BGEvHxwM0BKCONvl9rB53IdX48lRtohT3PIJv8fmeRyjleQYpRdx4WXkpz0PEXV9k8Merrty/v5jrC+jweClDeHwNICL5mgVoeoffRwVwEYCO/ydHJeQC0pgGJn0e4Uoc/+U3Zqc+/vSS8arPN15AF3v9GoI+FAAiIPfkAA/QSP3G1Usd0MQBkIE4gTEoxf6dm1OJAZI8j3AljRfASuHxqk/z+s4FYM3IPUBj3QANCVABgOecBSMSxIAkWgtISoCkzyP09XjFCb1xfQGc9t8vtxA13s0C8PMAqxU+LQAh+1r4oZ9IACGoJzhMYyEoyfMIxYxX8FfueP/6ihPKHV/M9aUEaX1/uYWo8TVa4UPaOYcAnCPvzAZwAQSEWgamLyRABWhPQwGSPI9QzHgRQHnJ4y9YfbnXL/Xv96Ve40WKtK9fI4sHaIAHbHLiAupJRP2ohFYI6Ys6QIo0CJDkeYRixiv6Vyp1vKy+3Osn/fvdDOYCKdK+fg2BHtYuq8eycQf4d3/pV6uDxAScQ4Y0CJD0eYRsfLLxFd8OTvo8QjY+2fiaiu9He481vfoXrxV8pMnvU5Pyke/6fp9846Me1Qr//TXVdPTVfrR90mV24A8u3Y9OSIAwQKWW4wCMe/aOPlH9VF+InFVHgFL3k89YgOPZcyXvRwM+6ZL96BJvTrhP2gSIsuJCYMeRIko9qo4Ape5HAz4pbj9all7sfnZSAuimlpvigI0C08+jPifcJzw+DQKU8n2KOordj5blF9yPvmDpxe5nV5MLiPLR4WvlAzich/vFkasc0MvpE3n4+8kCOWo/WpZf7H560fvRVUSAfL68FOCirleuhUYBmo+AcWNiD38/WSD3xn503PhqigHi3EAhFShk/eUQIGpMKQpUyKXljrT3o8PjFRMov2Q/usoIEA7W4pSgmLpwvFCO5cepULHnBa9dzH62XEM5++GKCZQu2Y+uMhfQ5wBUmoDF7CfLNfTGfni1EqDPJLjSLihuP1lW39v78dXoAvo0CKt0EBq3nyyrT2M/Ot/4aidAr0/DKj0N7e39eAV/sfvRCV1AmgtBFVmIqfRCVG/vZyv4i92PrtIYoBJHRZaiK74ffRm4gL4kQJ9vRlV8PzohAa6koyLb0e2nN1iS9ElbfaL02vE1idIrZ84lSkmvnzT98K4Ol0olS7njLjmuBAKU+93jCLC/q7aouowAGQEyAiQlADc2SfIJcP5ri7whcfWMTXr9pOmqJ4C+SLkprAClkICxUZ/pA5OvLipxnXwpblxGgJQIUAoJeoMAG46+kjdlBOgDAuQjQUaAKzgGKCcITNunFyJAFgNc5rMAXmqR7+8pRIBsFpARICNAtg6QEeCKjQGydYAqmQUUS4C0ZwHlpowAGQEyAlzNBOgr4lyRMUCSVC0xQMUIcLW/L3/GuBtsZcsQ99tDq6cOs8ahf2QbZo52vyyyac44mzV+gC1vGuR+XKJn9thcmZ+gWdY4sOAPNBRKtXtrL0pLjjfbde0DLyqTU+fXKy1bts59L+7Bffc94r7bvfc+5Op4Cot27oeexOKcp7H0AE/B9wN889U5l0p5P8CZnzZfNu/LB1CA5mdkljYMsJYRf+qA5tfH1k0fadPH9nPt/NLI+hmjbOqoa13Or5MIxFPP95SVGCuAfbAFeD5yqC8AAzz/ZAPwkJ6cOnIRAIPQf2xBBj2an/f9AAB/7tPTFyXqot5XD+hffXO0qPfV069a3pffPPxPHMAowKrWoQ5ggMHCqW+vG+yUAcCx+KZhf+za+YEqiCACnNg/s6QURYAoy8+nDiIA3+3QoYdzCZKTDh8+4toBHgKQ9Jge504B8r0fQATw/7+fulLfdw/g4fcDQJjefF/+gdNW1HgsHiD5bSFyCAERUAQAorxx1hgH+IrmwdY68hqnFLTjOpISIB/4UepAP78egJOkvO8HiFOA8PsBADOt992nMR7wz35lLi80vmHIH1rb6Ovcj0hi4RACYHEBADSztn/OJZDPmTjI1VNGGcIEKCT7cQTwLTxs5VFqoITi8d2khoCK9bt/7gm+O4aEO6AdA6Adw9Aj/TX5/r9fBPD/v5+63nzffb7xn7xiBccDOgcEEAnyXR+LhgBIPJZPUIjv52fo1k4b4WIAgkIAlwJAEBQAFxFFgHxWX4wCRJ3L8pXrHCVT8Ms5AAO+3IGCQWIESEA79wIScH9rCv1/v4LAtN4PgFqQyhl/cskZR4K468vyw4n6uL8fi4cAxABIPRaOEvCjkgBPTEDUD0GQfoJGLB8CUJ8GAWT1vgKESRAVFJKcuwtA5l4JYM0CRHRySEAd7QoE3f9lhP+/X4Cn9X4AwE7rff8iQL7xYRJQznd9CADwAI7FI/lL6vu7MgBBAICHIBACgkAYgkR/FhAHcr62MAEKKYAPvMYkjgHC/9+P5Ff6ffmAHDVeBCg03o8BNJ7zqOtPG3O9A5gYAEmnDNAADkAAThnAsXhcAgTARUTNAsohgB/gRfn9fDGAZgF8J6wd+VfOvaFdUb/+I0vulXtxyfsBIEBvvi8fRYgaD7AaL6DD41VfzPXl+93r0u3/CRH++1EAfD+zAKSdoHBze62L+gFo9oSBDnB+eZRcQSPrAlGzgHJjAN+qo6w9HwEAH39PsOf7e4hBO/fBdxX6F333mr7w//dDgHLeV89UL8n78gUu43UeHu8ToNj3E0S5BH880zwknyAPIlAGGAiBIhAUyuJFAPrRP80YIArwfLMBtQGwFoEgNHN/iKAgUAtBSoCuc+7DJe8HgABpvK8fSy9lvMD1z9N6X77vEsLj8flIPBZNDsgEgRCA2YAUABdAThnpZ6mY9rSmgVGLPH59eG3AXwlMFAOE/7/fX/pN8n4ASb0/HpWIGy/QfReQ1u8FuH2ACzFAeDw+HcCJASAAUT7BoFwCQSDAax2AdqaD/BQ9/dJYCApP9cIkCC//+nWa/vGdNQtAETAarQZqVuCvA8gdpPJ+AMD2xwN0qe8XEOi99b79uPEEfRAAgAGUpV8sG4Dx8Vg8RIAgzBYgAMDRHqUA5S4F+74/Sg3CU0XVaz7PdyUHYECHBNoPINfysL83wNiKvR8A0vjjRYC+fj+BLFq7gVg7wCLxzA5wEdTTTj2EoT8xQRqbQVHBX1j242YKnPNdtKoJwQHY3w/QTqEIIQWgzhHgan9fPoBi+dr+1fYwZVwCQSE5swCtDDJLYCGI+qTbwXGWHif94b6JY4BTf/2qPT97sr00v9memzXJTrbXu/KLHY32/XlNRvuxtjp7fNoke6hhjB1prrVHW8bbg/Wj7bGpE+3czz+xz3991j771b/l0vlzn7r0m1/+q31x/uf2y5/9cy6n729/87NcP34LJ0kq9umduLolK3oSpRMnX06U7IsTiVLiB0pEgB92tTkSkH9vboMjwp93tjoCPDBllEsQgPRw41hHCEjw63//qUsAS+IcoAWycvXROYk2QDz7+dfuyZZSc8YmAZ88DQK88fZP7O33/97e++if7PQ7H9ub7/6d/fjND+2t98648t++8b7L3/ngH3Lt5IwHxPOn6uw/3mq0z348yeXffDTd/vv9qfZf77bYl+8023++3WS/fWOKS5S/OF3v+rx27Lp0CPCDhVMd+Fg9OcBDAoghAgA8oN8/eaSzfJTgkaZxDsTfffYL+9Uv/iVn9agCFk+dEmXAF0lUB4jlgE/uEyDuwUmALvRQJSACRrhPMfUiAGUBTZlzSPD6Wx85IvzN6+85glCm77sf/mOOAAIZUH/3ZoMD/+sP2hwBqCeHHOT0+Z8Pp7l6CFDK42cPjhxqL9fVujRywSGr2/DStwRIkgAdIAEecAEWBaAMMWTpnFMPCUQSzn0FYMUuCuy4+kIEkJX3NgFOnf4gB7xyAIYA5IAuQtBGghA+Af73JzPcOUB//vpk+/3HM+2r91qdOlBPHQoAMajnHAIIyKb9063jaLdLPfUH7eDsZ3NtAj6SAEdbJ1wk7YBKLPDCnCm5eEAxwZ8taHHtWD7jiA0EKkTgnBxwARzgKZOTfOlXLBBWgFJIIAIUY+W9SQCAhQQATULqAZncVwJy6nAXvgIg+wAtsLFwrB2p98mB1UMQVAASpEIAAU9gxzkAE/wBOATAJeAOAB9XQTvg059xAAwBZPmSeAjA+ZmP3nLtqIQCQcrkECUqBogjQZQCFGvl+dxDUgIAJjIv0P14gDZIgN+nHqJQx7kIgLUDOEAj/9Rh6XID1EMOQFc8QH0qBMC/E8wBPsAC8LMz65wCADrWjyL4BKC/SAMBJP0kgFedZgVyBeSQgBw3QP/ejgGKcQ9JCeCDLTUg+bIP4JSlFIobABswARjLBlwUARUgB3SsnjJEoR+qQEqFAEljAGTcD/QEPudYuE8M6iCCctQhzVlAOVPCNAggcLF+LJ1zfLysHrA5RyUgC+2+AgC8b+FYPj4f4CkrJgB02lAJVCE1Amj+j9Ur+tdsgHaifq0DoBiUn5g+2SkBYGqqB9CA7vt7TQtFCNUBPvVpKUC56wFpB4EkyuSyfoAnSRVEGBEAgBXZowacQwrAZlaAKhAPKBdJUpsGKsgDcEhAmZykaSCSD/CQgOAPAuAyFM0DJsAi7YryFRMAPoBDEJGDPmmtA1Q6CNTcnqQYQJG/gPcJwrmvAFg01k9O8uf+WhuACIoRIIligFQI4C/+kJMIBMmlAPh7JWYBkIK1AICW1GtKqCmfpF6zBIGvBSLIkVQBqiEIBGhZvBZ8pAIALfCphxgiiwgAyIAL4Ei9pF8EkPTjJsjpAxFKXQcIu4ZUYgBABHApgdYDpABaFNLsQOsD5FoKTiMGqGQQCMD4fFm7pn0kAkOpglYGyekjAgA+STEA1i5XoNyPC+inIND3/b6PF9gknUcSQMu6WLZmAXIBmvuTUATiAs0CsH7GYfn+cjCgI/cC3I/+sXratC4ACa6UlUBF/iQA1gKQZgaK/LF8AkF/HQCAtQLIOeBKCQQ8BNHaAIn21AiAT9dGDwATCwA+JAB4BYe4Ctrx/woMARpLVrQvN6CA0J8KCnitHGoa2FsK0FcrgQITYLXc68/5AZ067QvQF1XwFQDQZemc4/f9Ob+mg76bSIUAgE6CAKzz+wrA7EBEUE47wDOGOEALPoAt+ffX/DUL0K6hSABRaEtDAZLsCKaxGaSgT/KuvQDAhxCATa6lYcUHIoAkH3C1yofVay8Ai5dCaLNIs4DEBEhjHUAK4M/9RQwtEvlLwHIVmgVc7tvBScZDAIAsNyUmwObWflbJVPEXJFztByCc6KmzZzZOtKfW1drxDRNc+u6mSfb46jH2/NZ6e3bzZDu5vdGe2zLFpafXj7cXtjXkQGS8xtCXzyExnvon145zY2inL20v7mzOCFAtBABUwAIogQdg39vRlEv0EXiQhToRgDLjAZU+T6wZ6xLgQwgSn81n0FdtPgEq9pKkjAD9HNhYOlaOZQOU1ABQAQwQ6UeinwAUAQAeUjCePpT5HMYK9GOrRrs2yEKeEaBKCAC4AokEiACoXSfIAWCQgnaRQwSgP/IOMaQklMkhEH0Z57sR+mUEqBICxCURoFAgBwEgEUQBdADnHPAVBwA6fSirf0aAKlIA5BmrRcZlwSIAoFH2pZ6yCIBl8xnUS+LppziCcz6T8Qo2MxdQZTEAIAGicixWBJDsk0vCfRfAeFm3wMbKAV+fqeCSz6A/hMsIUCUE0HQPgABNQZoie6xdoAOupoYigMBFCeir6Z6mklIQxpE0G8gIUEUuAPAUxSvIk3xDBixXAMqKRQAABlT6045183n0g0B8Jp/HGBEpI0AVEQDQAFoLQoraAVSyrQUeEYTkxwBaHyABMp+p2YHI5IPPmIwAVbQSiKVqIUgAaWoony1A5e9FAC32UKdppKaSciWaBSjApJwRoEoIoMUfxQIArwUdzd8hgKZwAtSfBmr6p7UEiKSZg5aB/XJ4KTgjQIWDQKxTUu1P47Sg40/15NP9IJB2yKP+kn4pAp8JiUQAuZCMAFUyDRRwgKb1fIGmJWCRREvHPgE0ReQzGCPSaApImXO5lmwd4DJYCezL7eCMANmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHdmRHekc/wdVCa+BRhwmLgAAAABJRU5ErkJggg==";
+const SPKMOD_DEFAULT_MINING_ATLAS_B64 = "data:image/png;base64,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";
 
 const SPKMOD_MINING_BLOCKS = [
 	{ id: 0, key: "resBlockStone", name: "Stone", cat: "terrain" },
@@ -13042,6 +13488,7 @@ const SPKMOD_MINING_BLOCKS = [
 	{ id: 3, key: "resBlockGrassSide", name: "Grass (Side)", cat: "terrain" },
 	{ id: 4, key: "resBlockBedrock", name: "Bedrock", cat: "terrain" },
 	{ id: 5, key: "resBlockTorch", name: "Torch", cat: "props" },
+	{ id: 6, key: "resBlockDiamondBlock", name: "Diamond Block", cat: "building" },
 	{ id: 7, key: "resBlockRail", name: "Rail", cat: "rail_tech" },
 	{ id: 8, key: "resBlockRailBed", name: "Rail Bed", cat: "rail_tech" },
 	{ id: 9, key: "resBlockStation", name: "Station", cat: "rail_tech" },
@@ -13084,7 +13531,20 @@ const SPKMOD_MINING_BLOCKS = [
 	{ id: 47, key: "resBlockBookshelf", name: "Bookshelf", cat: "building" },
 	{ id: 48, key: "resBlockChestSide", name: "Chest (Side)", cat: "building" },
 	{ id: 49, key: "resBlockChestTop", name: "Chest (Top)", cat: "building" },
-	{ id: 50, key: "resBlockDoorOpenUpper", name: "Door Open (Upper)", cat: "building" }
+	{ id: 50, key: "resBlockDoorOpenUpper", name: "Door Open (Upper)", cat: "building" },
+	{ id: 51, key: "resBlockWater", name: "Water", cat: "terrain" },
+	{ id: 52, key: "resBlockFlagPole", name: "Flag Pole", cat: "props" },
+	{ id: 53, key: "resBlockFlagCloth", name: "Flag Cloth", cat: "props" },
+	{ id: 54, key: "resBlockLadder", name: "Ladder", cat: "building" },
+	{ id: 55, key: "resBlockCoalBlock", name: "Coal Block", cat: "building" },
+	{ id: 56, key: "resBlockCopperBlock", name: "Copper Block", cat: "building" },
+	{ id: 57, key: "resBlockAmberBlock", name: "Amber Block", cat: "building" },
+	{ id: 58, key: "resBlockSilverBlock", name: "Silver Block", cat: "building" },
+	{ id: 59, key: "resBlockGhostCrystalBlock", name: "Ghost Crystal Block", cat: "building" },
+	{ id: 60, key: "resBlockJackoCoreBlock", name: "Jacko Core Block", cat: "building" },
+	{ id: 61, key: "resBlockBoneBlock", name: "Bone Block", cat: "building" },
+	{ id: 62, key: "resBlockSulfurBlock", name: "Sulfur Block", cat: "building" },
+	{ id: 63, key: "resBlockAmethystBlock", name: "Amethyst Block", cat: "building" }
 ];
 
 let lunResourcePackEnabled = true;
@@ -13222,21 +13682,12 @@ function spkmodExportBlockPng(tileId, blockName) {
 	}
 }
 
-function spkmodExportFullPackXml() {
-	if (Object.keys(lunMiningCustomTextures).length === 0) {
-		alert(tCustom("resPackExportEmpty", "No custom textures to export!"));
-		return;
-	}
-
-	const defaultAuthor = (
-		(typeof gameState !== "undefined" && (gameState?.myPlayerName || gameState?.myStat?.name)) ||
-		(typeof window !== "undefined" && window.gameState && (window.gameState.myPlayerName || window.gameState.myStat?.name)) ||
-		(typeof document !== "undefined" && (document.querySelector(".sr-player-card__name")?.innerText || document.querySelector(".sr-hud-player-name")?.innerText)) ||
-		localStorage.getItem("spkmod-last-player-name") ||
-		localStorage.getItem("spkmod-last-nickname") ||
-		localStorage.getItem("spkmod-last-username") ||
-		"Player"
-	).trim();
+async function spkmodExportFullPackXml() {
+	const player = window.gameState;
+	const defaultAuthor = String(player?.myPlayerName || player?.myStat?.name ||
+		document.querySelector(".sr-player-card__name, .sr-hud-player-name")?.textContent ||
+		localStorage.getItem("spkmod-last-player-name") || localStorage.getItem("spkmod-last-nickname") ||
+		localStorage.getItem("spkmod-last-username") || "Player").trim();
 
 	const selOption = resourcePackModalElements.presetSelect?.selectedOptions?.[0];
 	let curPackName = "";
@@ -13252,24 +13703,18 @@ function spkmodExportFullPackXml() {
 		preferredAuthor = selOption.dataset.author;
 	}
 
-	const promptNameText = tCustom("resPackPromptName", "Enter resource pack name:");
-	const packNameInput = prompt(promptNameText, curPackName);
-	if (packNameInput === null) return;
-	const packName = packNameInput.trim() || curPackName || "Custom Pack";
-
-	const promptAuthorText = tCustom("resPackPromptAuthor", "Enter author name:");
-	const authorInput = prompt(promptAuthorText, preferredAuthor);
-	if (authorInput === null) return;
-	const authorName = authorInput.trim() || preferredAuthor || "Player";
+	const packName = resourcePackModalElements.packNameInput.value.trim() || curPackName;
+	const authorName = resourcePackModalElements.authorInput.value.trim() || preferredAuthor || "Player";
 
 	const packId = packName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || "custom-pack";
 	const fileSafeName = packName.replace(/[^a-zA-Z0-9_\-\.]/g, '_');
 	const fileName = `speaki_mining_resourcepack_${fileSafeName}.xml`;
 
+	const escapeXml = value => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 	let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<resourcepacks version="1.0">\n';
-	xml += `    <pack id="${packId}" name="${packName}">\n`;
-	xml += `        <description>Custom mining textures by ${authorName}</description>\n`;
-	xml += `        <author>${authorName}</author>\n`;
+	xml += `    <pack id="${packId}" name="${escapeXml(packName)}">\n`;
+	xml += `        <description>Custom mining textures by ${escapeXml(authorName)}</description>\n`;
+	xml += `        <author>${escapeXml(authorName)}</author>\n`;
 	xml += '        <textures>\n';
 	Object.keys(lunMiningCustomTextures).forEach(idStr => {
 		const id = parseInt(idStr, 10);
@@ -13279,13 +13724,29 @@ function spkmodExportFullPackXml() {
 	});
 	xml += '        </textures>\n    </pack>\n</resourcepacks>\n';
 
-	const blob = new Blob([xml], { type: "application/xml;charset=utf-8" });
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = fileName;
-	a.click();
-	setTimeout(() => URL.revokeObjectURL(url), 2000);
+	if (typeof window.electronAPI?.saveMiningPack === "function") {
+		await window.electronAPI.saveMiningPack(fileName, xml);
+		return;
+	}
+	if (!window.SpeakiNative && typeof window.showSaveFilePicker === "function") {
+		let handle;
+		try {
+			handle = await window.showSaveFilePicker({
+				suggestedName: fileName,
+				types: [{ description: "Resource pack XML", accept: { "application/xml": [".xml"] } }]
+			});
+		} catch (err) {
+			if (err.name === "AbortError") return;
+			if (!["SecurityError", "NotAllowedError", "NotSupportedError"].includes(err.name)) throw err;
+		}
+		if (handle) {
+			const writer = await handle.createWritable();
+			await writer.write(xml);
+			await writer.close();
+			return;
+		}
+	}
+	downloadTextFile(fileName, xml, "application/xml;charset=utf-8");
 }
 
 function spkmodParseResourcePacksXml(xmlText) {
@@ -13357,91 +13818,67 @@ async function spkmodFetchResourcePacksXml() {
 	return spkmodGetFallbackResourcePacks();
 }
 
-function spkmodApplyMiningResourcePack() {
-	if (!lunResourcePackEnabled) {
-		spkmodRestoreDefaultMiningAtlas();
-		return;
-	}
+// Remember only the tiles we replaced, separately for each live game atlas.
+const spkmodMiningAtlasEdits = new WeakMap();
+
+async function spkmodApplyMiningResourcePack() {
+	const world = typeof gameState !== "undefined" && gameState?.miningHost?.world;
+	const texture = world?.atlas?.texture;
+	const canvas = texture?.image;
+	const ctx = canvas?.getContext?.("2d");
+	if (!ctx) return;
+
+	const previous = spkmodMiningAtlasEdits.get(canvas);
+	const originals = previous?.originals || new Map();
+	const apply = { originals };
+	spkmodMiningAtlasEdits.set(canvas, apply);
+	const columns = Math.floor(canvas.width / 16);
+	const tileCount = columns * Math.floor(canvas.height / 16);
 	try {
-		const world = (typeof gameState !== "undefined" && gameState?.miningHost?.world) ? gameState.miningHost.world : null;
-		if (world && world.atlas && world.atlas.texture && world.atlas.texture.image) {
-			const canvas = world.atlas.texture.image;
-			const ctx = canvas.getContext("2d");
-			if (ctx) {
-				const baseImg = spkmodGetBaseMiningAtlasImage();
-				const applyAll = () => {
-					// For all 64 tiles: if custom is defined, draw custom. If not, draw default base tile.
-					for (let t = 0; t < 64; t++) {
-						const col = t % 8;
-						const row = Math.floor(t / 8);
-						const custom = lunMiningCustomTextures[t];
-						if (custom) {
-							const cImg = new Image();
-							cImg.onload = () => {
-								ctx.clearRect(col * 16, row * 16, 16, 16);
-								ctx.drawImage(cImg, col * 16, row * 16, 16, 16);
-								world.atlas.texture.needsUpdate = true;
-							};
-							cImg.src = custom;
-						} else if (baseImg.complete && baseImg.naturalWidth > 0) {
-							ctx.clearRect(col * 16, row * 16, 16, 16);
-							ctx.drawImage(baseImg, col * 16, row * 16, 16, 16, col * 16, row * 16, 16, 16);
-						}
-					}
-					world.atlas.texture.needsUpdate = true;
-					if (world.dirtyMeshes && world.renders) {
-						for (const chunkKey of world.renders.keys()) {
-							world.dirtyMeshes.add(chunkKey);
-						}
-					}
-				};
-				if (baseImg.complete && baseImg.naturalWidth > 0) {
-					applyAll();
-				} else {
-					baseImg.onload = applyAll;
-				}
+		const tiles = await Promise.all(Object.entries(lunResourcePackEnabled ? lunMiningCustomTextures : {}).map(async ([key, src]) => {
+			const id = Number(key);
+			if (!Number.isInteger(id) || id < 0 || id >= tileCount || !src) return;
+			const image = new Image();
+			image.src = src;
+			try {
+				await image.decode();
+				return { id, image };
+			} catch (_) {
+				// A damaged tile in an imported pack falls back to vanilla.
 			}
+		}));
+		if (spkmodMiningAtlasEdits.get(canvas) !== apply) return;
+		if (!originals.size && !tiles.some(Boolean)) return;
+
+		for (const [level, backups] of originals) {
+			const levelCtx = level.getContext("2d");
+			for (const { pixels, x, y } of backups) levelCtx.putImageData(pixels, x, y);
 		}
+		originals.clear();
+		// The game supplies its own mipmaps. Every level samples the same tile grid.
+		for (const level of new Set([canvas, ...(texture.mipmaps || [])])) {
+			const levelCtx = level.getContext?.("2d");
+			const size = level.width / columns;
+			if (!levelCtx || !Number.isInteger(size) || size < 1) continue;
+			const backups = [];
+			for (const tile of tiles) {
+				if (!tile) continue;
+				const x = (tile.id % columns) * size;
+				const y = Math.floor(tile.id / columns) * size;
+				backups.push({ x, y, pixels: levelCtx.getImageData(x, y, size, size) });
+				levelCtx.clearRect(x, y, size, size);
+				levelCtx.drawImage(tile.image, x, y, size, size);
+			}
+			if (backups.length) originals.set(level, backups);
+		}
+		texture.needsUpdate = true;
+		if (world.dirtyMeshes && world.renders) {
+			for (const key of world.renders.keys()) world.dirtyMeshes.add(key);
+		}
+		if (typeof qH !== "undefined" && qH instanceof Map) qH.clear();
+		gameState.miningHost.hud?.rebuildHotbar?.();
 	} catch (err) {
 		console.warn("[SpeakiMod+] Error applying mining resource pack:", err);
-	}
-
-	// Clear icon cache and update hotbar if active
-	try {
-		if (typeof qH !== "undefined" && qH instanceof Map) qH.clear();
-		if (typeof gameState !== "undefined" && gameState?.miningHost?.hud?.rebuildHotbar) {
-			gameState.miningHost.hud.rebuildHotbar();
-		}
-	} catch (_) {}
-}
-
-function spkmodRestoreDefaultMiningAtlas() {
-	try {
-		const world = (typeof gameState !== "undefined" && gameState?.miningHost?.world) ? gameState.miningHost.world : null;
-		if (world && world.atlas && world.atlas.texture && world.atlas.texture.image) {
-			const canvas = world.atlas.texture.image;
-			const ctx = canvas.getContext("2d");
-			if (ctx) {
-				const baseImg = spkmodGetBaseMiningAtlasImage();
-				const restore = () => {
-					ctx.clearRect(0, 0, 128, 128);
-					ctx.drawImage(baseImg, 0, 0, 128, 128);
-					world.atlas.texture.needsUpdate = true;
-					if (world.dirtyMeshes && world.renders) {
-						for (const chunkKey of world.renders.keys()) {
-							world.dirtyMeshes.add(chunkKey);
-						}
-					}
-				};
-				if (baseImg.complete && baseImg.naturalWidth > 0) {
-					restore();
-				} else {
-					baseImg.onload = restore;
-				}
-			}
-		}
-	} catch (err) {
-		console.warn("[SpeakiMod+] Error restoring default mining atlas:", err);
 	}
 }
 
@@ -13611,7 +14048,7 @@ function buildResourcePackModal() {
 						if (confirm(tCustom("resPackConfirmRestore", "Restore all mining textures back to default vanilla?"))) {
 							lunMiningCustomTextures = {};
 							saveResourcePackData();
-							spkmodRestoreDefaultMiningAtlas();
+							spkmodApplyMiningResourcePack();
 							spkmodRenderResourcePackBlockList();
 						}
 					}
@@ -13622,7 +14059,7 @@ function buildResourcePackModal() {
 					className: "spkmod-panel-btn",
 					style: "padding: 3px 6px; font-size: 11px;",
 					innerText: "📤 " + tCustom("resPackExportPack", "Export Pack (.xml)"),
-					onclick: () => spkmodExportFullPackXml()
+					onclick: () => spkmodExportFullPackXml().catch(err => alert(err.message))
 				}),
 				resourcePackModalElements.importPackBtn = buildElement("button", {
 					className: "spkmod-panel-btn",
@@ -13631,6 +14068,17 @@ function buildResourcePackModal() {
 					onclick: () => hiddenXmlInput.click()
 				})
 			])
+		]),
+
+		buildElement("div", { style: "display: flex; gap: 6px;" }, [
+			resourcePackModalElements.packNameInput = buildElement("input", {
+				type: "text", className: "spkmod-panel-combo", style: "flex: 1; min-width: 0;",
+				placeholder: tCustom("resPackPromptName", "Enter resource pack name:")
+			}),
+			resourcePackModalElements.authorInput = buildElement("input", {
+				type: "text", className: "spkmod-panel-combo", style: "flex: 1; min-width: 0;",
+				placeholder: tCustom("resPackPromptAuthor", "Enter author name:")
+			})
 		]),
 
 		// Search & Category Filters
@@ -14002,7 +14450,6 @@ function toggleFavoriteEmoji(id) {
 window.toggleFavoriteEmoji = toggleFavoriteEmoji;
 
 function loadEmojiCatalogFile(url, targetObj) {
-    const fallbackUrl = url.replace(/\/main\//, "/161e1bca722be72c67da40a04da2880ea83b1928/").replace(/\/refs\/heads\/main\//, "/161e1bca722be72c67da40a04da2880ea83b1928/");
     const parse = (txt) => {
         txt.split("\n").forEach(l => {
             const line = l.trim();
@@ -14027,19 +14474,17 @@ function loadEmojiCatalogFile(url, targetObj) {
             bbsIconSpan.innerHTML = renderSpkmodInlineEmojis(":t_280:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;");
         }
     };
-    fetch(url).then(res => {
+    return fetch(url).then(res => {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.text();
-    }).then(parse).catch(() => {
-        fetch(fallbackUrl).then(res => res.text()).then(parse).catch(err => {
-            console.warn("[SpeakiMod+] Failed to load emojis from", url, err);
-        });
+    }).then(parse).catch(err => {
+        console.warn("[SpeakiMod+] Failed to load emojis from", url, err);
     });
 }
 
 // Custom Emojis (Fetched from GitHub)
 var lunCustomEmojis = {};
-loadEmojiCatalogFile("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/assets/emojis.txt", lunCustomEmojis);
+loadEmojiCatalogFile("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/assets/emojis.txt", lunCustomEmojis);
 
 var lunTrickcalEmojis = {};
 loadEmojiCatalogFile("https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/assets/emojis2.txt", lunTrickcalEmojis);
@@ -16561,7 +17006,7 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
     `;
 
     const rawTitle = sourceBtn.title || "";
-    floatingBtn.title = (rawTitle ? rawTitle + "\n" : "") + "📌 Left-click: Use | Drag: Move | Right-click: Dismiss";
+    floatingBtn.title = (rawTitle ? rawTitle + "\n" : "") + "📌 Left-click: Use | Drag: Move | Double right-click: Unpin";
 
     // Text Label Container
     const labelSpan = document.createElement("span");
@@ -16615,13 +17060,6 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
     floatingBtn.onmouseleave = () => {
         floatingBtn.style.boxShadow = "0 4px 16px rgba(0, 0, 0, 0.65), 0 0 10px rgba(255, 213, 74, 0.25)";
         floatingBtn.style.borderColor = sourceBtn.style.borderColor || "rgba(255, 213, 74, 0.65)";
-    };
-
-    // Right-click: clean & dismiss
-    floatingBtn.oncontextmenu = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        spkmodRemoveFloatingButton(floatingBtn);
     };
 
     // Drag vs Click handlers
@@ -16699,7 +17137,7 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
 
     const btnName = (sourceBtn.innerText || sourceBtn.textContent || "Button").trim();
     if (!isRestoring && typeof chatLog === 'function') {
-        chatLog(t("floatingBtnPinned", btnName) || `📌 Pinned "${btnName}" outside HUD! (Drag to move, Right-click to dismiss)`);
+        chatLog(t("floatingBtnPinned", btnName) || `📌 Pinned "${btnName}" outside HUD! (Drag to move, double right-click to remove)`);
     }
 
     spkmodSaveFloatingButtons();
@@ -16755,18 +17193,14 @@ let spkmodTouchPinTriggered = false;
 
 function spkmodTriggerTouchPin(btn, clientX, clientY) {
     if (!btn) return;
-    if (typeof lunDisableRightClickPinning !== "undefined" && lunDisableRightClickPinning) return;
+    if (lunDisableRightClickPinning && !spkmodPinnedCopy(btn)) return;
 
     spkmodTouchPinTriggered = true;
     if (typeof navigator !== "undefined" && navigator.vibrate) {
         try { navigator.vibrate(40); } catch (_) {}
     }
 
-    if (btn.dataset.spkmodFloating === "true" || btn.classList.contains("spkmod-floating-button")) {
-        spkmodRemoveFloatingButton(btn);
-    } else {
-        spkmodSpawnFloatingButton(btn, clientX, clientY);
-    }
+    spkmodTogglePin(btn, clientX, clientY);
 
     setTimeout(() => {
         spkmodTouchPinTriggered = false;
@@ -16801,7 +17235,7 @@ document.addEventListener("touchstart", (e) => {
     // Ignore window close buttons, drag handles, or emoji picker items
     if (btn.innerText === "✕" || btn.id === "spkmod-drag-btn" || btn.id === "spkmod-close-btn" || btn.closest("#spkmod-emoji-picker")) return;
 
-    if (typeof lunDisableRightClickPinning !== "undefined" && lunDisableRightClickPinning) return;
+    if (lunDisableRightClickPinning && !spkmodPinnedCopy(btn)) return;
 
     spkmodTouchHoldTarget = btn;
     spkmodTouchStartX = touch.clientX;
@@ -16862,6 +17296,16 @@ document.addEventListener("click", (e) => {
 let spkmodLastRightClickBtn = null;
 let spkmodLastRightClickTime = 0;
 
+function spkmodPinnedCopy(btn) {
+    return btn.classList.contains("spkmod-floating-button") ? btn : window.spkmodActiveFloatingButtons.get(btn);
+}
+
+function spkmodTogglePin(btn, x, y) {
+    const existing = spkmodPinnedCopy(btn);
+    if (existing) spkmodRemoveFloatingButton(existing);
+    else if (!lunDisableRightClickPinning) spkmodSpawnFloatingButton(btn, x, y);
+}
+
 document.addEventListener("contextmenu", (e) => {
     if (spkmodTouchPinTriggered) {
         e.preventDefault();
@@ -16875,7 +17319,7 @@ document.addEventListener("contextmenu", (e) => {
     // Ignore window close buttons, drag handles, or emoji picker items
     if (btn.innerText === "✕" || btn.id === "spkmod-drag-btn" || btn.id === "spkmod-close-btn" || btn.closest("#spkmod-emoji-picker")) return;
 
-    if (typeof lunDisableRightClickPinning !== "undefined" && lunDisableRightClickPinning) {
+    if (lunDisableRightClickPinning && !spkmodPinnedCopy(btn)) {
         return;
     }
 
@@ -16890,9 +17334,6 @@ document.addEventListener("contextmenu", (e) => {
         return;
     }
 
-    // If right-clicked a floating button itself on desktop, handled by its own listener
-    if (btn.dataset.spkmodFloating === "true" || btn.classList.contains("spkmod-floating-button")) return;
-
     e.preventDefault();
     e.stopPropagation();
 
@@ -16900,7 +17341,7 @@ document.addEventListener("contextmenu", (e) => {
     if (spkmodLastRightClickBtn === btn && (now - spkmodLastRightClickTime) <= 500) {
         spkmodLastRightClickBtn = null;
         spkmodLastRightClickTime = 0;
-        spkmodSpawnFloatingButton(btn, e.clientX, e.clientY);
+        spkmodTogglePin(btn, e.clientX, e.clientY);
     } else {
         spkmodLastRightClickBtn = btn;
         spkmodLastRightClickTime = now;
@@ -21417,10 +21858,10 @@ document.body.appendChild(
 		id: "spkmod-event-modal",
 		className: "hidden"
 	}, [
-		buildElement("div", { className: "spkmod-panel-cat", style: "justify-content: space-between;" }, [
+		eventModalElements.header = buildElement("div", { className: "spkmod-panel-cat spkmod-event-header" }, [
 			eventModalElements.headerTitle = buildElement("span", {
 				innerText: t("eventInfoHeader"),
-				style: "font-weight: bold; font-size: 12px; cursor: move; user-select: none;"
+				style: "font-weight: bold; font-size: 12px;"
 			}),
 			buildElement("span", {
 				id: "spkmod-event-close",
@@ -21429,47 +21870,54 @@ document.body.appendChild(
 				onclick: _ => lunHudElements.eventModal.classList.add("hidden")
 			})
 		]),
-		buildElement("div", {
-			style: "background: rgba(255, 140, 0, 0.12); border: 1px solid rgba(255, 140, 0, 0.35); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"
-		}, [
-			buildElement("div", { style: "display: flex; justify-content: space-between; align-items: center;" }, [
-				eventModalElements.titleText = buildElement("span", { style: "font-weight: bold; font-size: 11pt; color: #ffa500;", innerText: "🎃 " + t("eventMinigameTitle") }),
-				eventModalElements.statusBadge = buildElement("span", {
-					style: "font-size: 9pt; font-weight: bold; padding: 1px 6px; border: 1px solid #4ade80; border-radius: 4px; color: #4ade80;",
-					innerText: t("eventStatusActive")
-				})
-			]),
-			eventModalElements.periodText = buildElement("div", {
-				style: "font-size: 9pt; color: #bbb;",
-				innerText: t("eventLoading")
-			}),
-			buildElement("div", { style: "display: flex; justify-content: space-between; font-size: 9.5pt; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;" }, [
-				eventModalElements.bestScoreText = buildElement("span", {
-					style: "font-weight: bold; color: #ffd54a;",
-					innerText: t("eventBestScore", "--")
+		buildElement("div", { className: "spkmod-event-body" }, [
+			buildElement("div", {
+				style: "background: rgba(255, 140, 0, 0.12); border: 1px solid rgba(255, 140, 0, 0.35); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;"
+			}, [
+				buildElement("div", { style: "display: flex; justify-content: space-between; align-items: center;" }, [
+					eventModalElements.titleText = buildElement("span", { style: "font-weight: bold; font-size: 11pt; color: #ffa500;", innerText: "🎃 " + t("eventMinigameTitle") }),
+					eventModalElements.statusBadge = buildElement("span", {
+						style: "font-size: 9pt; font-weight: bold; padding: 1px 6px; border: 1px solid #4ade80; border-radius: 4px; color: #4ade80;",
+						innerText: t("eventStatusActive")
+					})
+				]),
+				eventModalElements.periodText = buildElement("div", {
+					style: "font-size: 9pt; color: #bbb;",
+					innerText: t("eventLoading")
 				}),
-				eventModalElements.playsRemainingText = buildElement("span", {
-					style: "font-weight: bold; color: #fff;",
-					innerText: t("eventPlaysToday", "--", "--")
-				})
-			])
+				buildElement("div", { style: "display: flex; justify-content: space-between; font-size: 9.5pt; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;" }, [
+					eventModalElements.bestScoreText = buildElement("span", {
+						style: "font-weight: bold; color: #ffd54a;",
+						innerText: t("eventBestScore", "--")
+					}),
+					eventModalElements.playsRemainingText = buildElement("span", {
+						style: "font-weight: bold; color: #fff;",
+						innerText: t("eventPlaysToday", "--", "--")
+					})
+				])
+			]),
+			buildElement("div", { style: "display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px;" }, [
+				eventModalElements.refreshBtn = buildElement("button", {
+				className: "spkmod-panel-btn",
+				style: "padding: 3px 10px; font-size: 9pt; cursor: pointer;",
+				innerText: "🔄 " + t("refreshBtn"),
+				onclick: () => {
+					fetchMinigameStatus();
+					eventModalElements.refreshRankings?.();
+				}
+			})
+			]),
+			buildSpkmodMinigameRankings(),
+			lunPanelElements.minigameList = buildElement("div", { style: "display: flex; flex-direction: column; gap: 8px; margin-top: 10px;" })
 		]),
-		buildElement("div", { style: "display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px;" }, [
-			eventModalElements.refreshBtn = buildElement("button", {
-			className: "spkmod-panel-btn",
-			style: "padding: 3px 10px; font-size: 9pt; cursor: pointer;",
-			innerText: "🔄 " + t("refreshBtn"),
-			onclick: () => fetchMinigameStatus()
-		})
-		]),
-		lunPanelElements.minigameList = buildElement("div", { style: "display: flex; flex-direction: column; gap: 8px; margin-top: 10px;" })
+		eventModalElements.resizeHandle = buildElement("div", { id: "spkmod-event-resize", title: tCustom("minigameRanking_resize", "Resize window") })
 	])
 );
-setTimeout(() => {
-	if (typeof makeDraggable === 'function' && lunHudElements.eventModal && eventModalElements.headerTitle) {
-		makeDraggable(lunHudElements.eventModal, [eventModalElements.headerTitle]);
-	}
-}, 500);
+makeDraggable(lunHudElements.eventModal, [eventModalElements.header]);
+makeResizable(lunHudElements.eventModal, eventModalElements.resizeHandle, { minWidth: 255, minHeight: 180 });
+spkmodI18nRenderers.push(() => {
+	eventModalElements.resizeHandle.title = tCustom("minigameRanking_resize", "Resize window");
+});
 
 const editsModalElements = {};
 
@@ -28657,7 +29105,7 @@ function buildSpkmodFriendFilterForm() {
 }
 
 function buildSpkmodFriendPanelMenu() {
-	const form = buildElement("form", {}, [
+	const form = buildElement("form", { onsubmit: event => event.preventDefault() }, [
 		buildSpkmodFriendSortForm(),
 		buildSpkmodFriendFilterForm(),
 		buildElement("div", {
@@ -29281,6 +29729,7 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
+	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {
 		spkmodEnsureBurgerFatSceneHook();
@@ -29855,6 +30304,7 @@ function tick() {
 		fetchMinigameStatus();
 		lunMinigameTrackerNextTicks = lunTickCount + lunMinigameTrackerWindow;
 	}
+	if (lunTickCount % lunTPS === 0) spkmodCollectMinigameRankings();
 
 
 	if (lunPanelElements.renameLevelInput && lunPanelElements.renameLevelInput.style.display === "none" && lunTickCount % 20 === 0) {
@@ -30322,7 +30772,7 @@ function spkmodHandleAnniversaryCommand(rawMsg, senderName) {
 // ============================================================================
 // AUTO-UPDATE DETECTOR & 30-SECOND RELOAD ALERT WINDOW
 // ============================================================================
-const SPKMOD_UPDATE_VERSION_URL = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/version.json";
+const SPKMOD_UPDATE_VERSION_URL = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/version.json";
 const SPKMOD_UPDATE_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const SPKMOD_UPDATE_IMMEDIATE_COOLDOWN_MS = 25 * 1000;
 const SPKMOD_UPDATE_RELOAD_SECONDS = 30;
@@ -32174,28 +32624,35 @@ function getClientBuildVersion() {
 
 let speakiNewsChecked = false;
 window.speakiNewsChecked = false;
+let spkmodNewsRetries = 0;
 
-function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
+function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, downloadUrl = "https://github.com/DJTOMATO/SpeakiRPG/releases") {
 	let backdrop = document.getElementById("spkmod-news-modal");
 	if (backdrop) {
-		backdrop.style.display = "flex";
-		return;
+		if (backdrop.dataset.required === 'true' || !required) {
+			backdrop.style.display = "flex";
+			return;
+		}
+		backdrop.remove();
 	}
 
-	backdrop = document.createElement("div");
+	backdrop = document.createElement(required ? "dialog" : "div");
 	backdrop.id = "spkmod-news-modal";
+	backdrop.dataset.required = String(required);
 	backdrop.style.cssText = "position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.72); z-index: 700000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(3px);";
+	if (required) backdrop.style.cssText += 'inset:0;margin:0;max-width:none;max-height:none;border:0;box-sizing:border-box;background:#0b1120;color:#eef6ff;';
 
 	const dialog = document.createElement("div");
 	dialog.className = "spkmod-news-dialog";
-	dialog.style.cssText = "background: #0f172a; border: 1px solid #334155; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9); width: 540px; max-width: 92vw; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;";
+	if (window.speakiMobile === true) dialog.dataset.platform = "android";
+	dialog.style.cssText = "background: #0f172a; border: 1px solid #334155; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9); width: min(1160px, 96vw); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;";
 
 	const header = document.createElement("div");
 	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1e293b; border-bottom: 1px solid #334155;";
 
 	const headerTitle = document.createElement("div");
 	headerTitle.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #f8fafc;";
-	headerTitle.innerHTML = `<span>📢</span> <span>${t("newsModalTitle")}</span>`;
+	headerTitle.textContent = required ? tCustom('newsUpdateRequired', 'Client update required') : t("newsModalTitle");
 
 	const closeBtn = document.createElement("button");
 	closeBtn.type = "button";
@@ -32206,10 +32663,10 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 	closeBtn.onclick = () => { backdrop.style.display = "none"; };
 
 	header.appendChild(headerTitle);
-	header.appendChild(closeBtn);
+	if (!required) header.appendChild(closeBtn);
 
 	const content = document.createElement("div");
-	content.style.cssText = "padding: 16px; overflow-y: auto; flex: 1; max-height: 48vh; font-size: 13px; line-height: 1.5;";
+	content.style.cssText = "padding: clamp(12px, 2vw, 28px); overflow-y: auto; flex: 1; min-height: 0; font-size: 14px; line-height: 1.5;";
 	content.innerHTML = (stylesHtml || "") + htmlBody;
 
 	const langTabs = content.querySelectorAll(".spk-lang-tab");
@@ -32251,17 +32708,14 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 	const copySection = document.createElement("div");
 	copySection.style.cssText = "padding: 12px 16px; background: rgba(15, 23, 42, 0.95); border-top: 1px solid #1e293b; border-bottom: 1px solid #1e293b;";
 
-	const copyLabel = document.createElement("div");
-	copyLabel.style.cssText = "font-size: 11px; font-weight: 600; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;";
-	copyLabel.innerText = t("patchNotesReleasesLink");
-
 	const copyRow = document.createElement("div");
-	copyRow.style.cssText = "display: flex; gap: 8px; align-items: center;";
+	copyRow.style.cssText = "display: flex; flex-wrap: wrap; gap: 8px; align-items: center;";
 
 	const copyInput = document.createElement("input");
 	copyInput.type = "text";
 	copyInput.readOnly = true;
-	copyInput.value = "https://github.com/DJTOMATO/SpeakiRPG/releases";
+	copyInput.setAttribute('aria-label', t('patchNotesReleasesLink'));
+	copyInput.value = downloadUrl;
 	copyInput.style.cssText = "flex: 1; background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 7px 10px; color: #38bdf8; font-family: monospace; font-size: 12px; outline: none; cursor: text;";
 	copyInput.onclick = () => copyInput.select();
 
@@ -32300,7 +32754,6 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 
 	copyRow.appendChild(copyInput);
 	copyRow.appendChild(copyBtn);
-	copySection.appendChild(copyLabel);
 	copySection.appendChild(copyRow);
 
 	const footer = document.createElement("div");
@@ -32331,47 +32784,80 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "") {
 	dialog.appendChild(header);
 	dialog.appendChild(content);
 	dialog.appendChild(copySection);
-	dialog.appendChild(footer);
+	if (!required) dialog.appendChild(footer);
 	backdrop.appendChild(dialog);
 
 	backdrop.addEventListener("click", e => {
-		if (e.target === backdrop) {
+		if (!required && e.target === backdrop) {
 			backdrop.style.display = "none";
 		}
 	});
 
 	document.body.appendChild(backdrop);
+	if (required) {
+		if (document.pointerLockElement) document.exitPointerLock();
+		backdrop.addEventListener('cancel', event => event.preventDefault());
+		backdrop.addEventListener('keydown', event => event.stopPropagation());
+		backdrop.showModal();
+	}
 }
 
-async function checkAndShowNewsPopup(force = false) {
+async function spkmodFindPublishedClientRelease(version, android = false) {
+	if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
+	const requiredInstallers = android ? ['.apk'] : ['-x64.exe', '-arm64.exe', '-x64.dmg', '-arm64.dmg', '.AppImage'];
+	for (const tag of [version, 'v' + version]) {
+		const response = await fetch(`https://api.github.com/repos/DJTOMATO/SpeakiRPG/releases/tags/${tag}`, { signal: AbortSignal.timeout(5000) });
+		if (response.status === 404) continue;
+		if (!response.ok) return null;
+		const release = await response.json();
+		const names = Array.isArray(release.assets) ? release.assets.map(asset => asset.name) : [];
+		if (!release.draft && !release.prerelease && requiredInstallers.every(suffix => names.some(name => name.endsWith(suffix)))) {
+			return `https://github.com/DJTOMATO/SpeakiRPG/releases/tag/${tag}`;
+		}
+	}
+	return null;
+}
+
+async function checkAndShowNewsPopup(force = false, { preview = false } = {}) {
 	if (typeof window !== "undefined" && typeof window.speakiNewsChecked !== "undefined") {
 		speakiNewsChecked = Boolean(window.speakiNewsChecked);
 	}
 	if (speakiNewsChecked && !force) return;
 	const clientVer = getClientBuildVersion();
-	if (!clientVer && !force) return;
-	speakiNewsChecked = true;
-	if (typeof window !== "undefined") window.speakiNewsChecked = true;
+	const android = window.speakiMobile === true;
+	if (!clientVer && !android && !force) return;
+	if (!preview) {
+		speakiNewsChecked = true;
+		window.speakiNewsChecked = true;
+	}
 
+	let retry = false;
 	try {
-		const res = await fetch(`https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/assets/news.html?_t=${Date.now()}`, {
+		const newsUrl = `${SPKMOD_REPO_ASSETS}assets/news.html`;
+		const res = await fetch(`${newsUrl}?_t=${Date.now()}`, {
 			cache: "no-store"
 		});
 		if (!res.ok) {
 			console.warn("[SpeakiMod+] News fetch HTTP error:", res.status);
+			retry = true;
 			return;
 		}
 		const htmlText = await res.text();
 		const parser = new DOMParser();
 		const doc = parser.parseFromString(htmlText, "text/html");
+		for (const image of doc.querySelectorAll?.('img[src]') || []) {
+			image.setAttribute('src', new URL(image.getAttribute('src'), newsUrl).href);
+		}
 		const metaEl = doc.querySelector('meta[name="min-build-version"]');
 		const remoteVer = metaEl ? metaEl.getAttribute("content") : null;
 		if (!remoteVer) {
 			console.warn("[SpeakiMod+] News meta min-build-version not found in remote news.html");
 			return;
 		}
+		const requiredVersion = doc.querySelector('meta[name="required-build-version"]')?.content;
+		const required = !android && !!(requiredVersion && (preview || (clientVer && isNewerVersion(requiredVersion, clientVer))));
 
-		if (!force) {
+		if (!force && !required) {
 			try {
 				const dismissedVer = localStorage.getItem("spkmod-dismissed-news-version");
 				if (dismissedVer && dismissedVer === remoteVer) {
@@ -32380,28 +32866,40 @@ async function checkAndShowNewsPopup(force = false) {
 				}
 			} catch (_) {}
 
-			if (!isNewerVersion(remoteVer, clientVer)) {
+			if (!android && !isNewerVersion(remoteVer, clientVer)) {
 				console.log(`[SpeakiMod+] Client version (${clientVer}) is up to date with remote (${remoteVer}). No popup needed.`);
 				return;
 			}
 		}
 
+		const downloadUrl = force ? 'https://github.com/DJTOMATO/SpeakiRPG/releases' :
+			required || android ? await spkmodFindPublishedClientRelease(required ? requiredVersion : remoteVer, android) : undefined;
+		if ((required || android) && !downloadUrl) {
+			retry = true;
+			return;
+		}
 		const styleEl = doc.head ? doc.head.querySelector("style") : null;
 		const stylesHtml = styleEl ? styleEl.outerHTML : "";
 		const bodyHtml = doc.body ? doc.body.innerHTML : htmlText;
-		showNewsModal(remoteVer, bodyHtml, stylesHtml);
+		showNewsModal(remoteVer, bodyHtml, stylesHtml, required && !!downloadUrl, downloadUrl);
 	} catch (e) {
 		console.warn("[SpeakiMod+] Failed to check news/update:", e);
+		retry = true;
+	} finally {
+		if (retry && !force && spkmodNewsRetries < 2) {
+			spkmodNewsRetries++;
+			setTimeout(() => {
+				window.speakiNewsChecked = false;
+				checkAndShowNewsPopup();
+			}, 60000);
+		}
 	}
 }
 window.checkAndShowNewsPopup = checkAndShowNewsPopup;
+window.previewSpeakiUpdate = () => checkAndShowNewsPopup(true, { preview: true });
 window.showNewsModal = showNewsModal;
 
-setTimeout(() => {
-	if (typeof gameState !== "undefined" && gameState) {
-		checkAndShowNewsPopup();
-	}
-}, 4500);
+setTimeout(checkAndShowNewsPopup, 4500);
 
 window.addEventListener("keydown", e => {
 	if (e.key !== "p" && e.key !== "P" && e.code !== "KeyP") return;
@@ -32813,7 +33311,7 @@ window.addEventListener("keydown", e => {
 	const newsModal = document.getElementById("spkmod-news-modal");
 	if (newsModal && newsModal.style.display !== "none") {
 		e.preventDefault();
-		newsModal.style.display = "none";
+		if (newsModal.dataset.required !== "true") newsModal.style.display = "none";
 		return;
 	}
 
@@ -39709,6 +40207,26 @@ if (lunActiveShader && lunActiveShader !== "none") {
 }
 
 
+const SPKMOD_SPEAKOV_CHARACTERS = [
+	{ id: "speakov_sortie_officer", level: 100, name: "Sortie Officer", icon: "📻", accent: "#fb923c", npc: "deploy" },
+	{ id: "speakov_armorer", level: 90, name: "Armorer", icon: "🛡️", accent: "#a3a36a", npc: "armorer" },
+	{ id: "speakov_merchant", level: 80, name: "Merchant", icon: "💰", accent: "#fbbf24", npc: "merchant" },
+	{ id: "speakov_medic", level: 70, name: "Medic", icon: "🩹", accent: "#f9a8d4", npc: "medic" },
+	{ id: "speakov_mechanic", level: 60, name: "Mechanic", icon: "🔧", accent: "#94a3b8", npc: "mechanic" },
+	{ id: "speakov_archivist", level: 50, name: "Archivist", icon: "📚", accent: "#c084fc", npc: "archivist" },
+	{ id: "speakov_outfitter", level: 40, name: "Outfitter", icon: "🧥", accent: "#67e8f9", npc: "outfitter" },
+	{ id: "speakov_captain", level: 30, name: "Captain", icon: "🎖️", accent: "#facc15", npc: "commander" },
+	{ id: "speakov_merc_shield", level: 20, name: "Shield Mercenary", icon: "🛡️", accent: "#86efac", enemy: "speakov_enemy_merc_shield" },
+	{ id: "speakov_merc_commander", level: 10, name: "Mercenary Commander", icon: "⭐", accent: "#f87171", enemy: "speakov_boss_merc_commander" }
+].map(character => ({
+	...character,
+	yawOffset: character.enemy ? Math.PI : 0,
+	url: character.npc
+		? `/models/speakov/base/npc/speakov-npc-${character.npc}.glb`
+		: `/models/speakov/enemy-v2/${character.enemy}.glb`
+}));
+
+
 // ============================================================================
 // IN-GAME 3D PET COMPANION SYSTEM & PET MANAGER (100 LEVELS PROGRESSION)
 // ============================================================================
@@ -40150,11 +40668,11 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 16, id: "snowball_pet", icon: "⚪", moveMode: "bounce", voiceType: "slime", targetHeight: 0.52, defaultName: "Rolling Snowball", source: "Snowball Run", spec: { kind: "glb", url: "/models/snowball_run/snowball.glb" } },
 	{ level: 17, id: "mandarin_pet", icon: "🍊", moveMode: "bounce", voiceType: "food", targetHeight: 0.46, defaultName: "Winter Mandarin Orange", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-mandarin.glb" } },
 	{ level: 18, id: "pinecone_pet", icon: "🌰", moveMode: "bounce", voiceType: "slime", targetHeight: 0.48, defaultName: "Forest Pinecone", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-pinecone.glb" } },
-	{ level: 19, id: "hand_lantern", icon: "🏮", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Floating Hand Lantern", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-hand-lantern.glb" } },
+	{ level: 19, id: "hand_lantern", icon: "🏮", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Floating Hand Lantern", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-hand-lantern.glb", pitchOffset: Math.PI / 2, keepUpright: true } },
 	{ level: 20, id: "spring_rider", icon: "🎠", moveMode: "bounce", voiceType: "slime", targetHeight: 0.68, defaultName: "Playground Spring Rider", source: "Town Playground", spec: { kind: "glb", url: "/models/playground/playground-spring-rider.glb" } },
 
 	// --- TIER 2: LV 21-40 (MINIGAME CRATES, WINTER/HALLOWEEN & NURULING BUSTERS) ---
-	{ level: 21, id: "gift_box", icon: "🎁", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.56, defaultName: "Festive Gift Box", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/gift-cube-a.glb" } },
+	{ level: 21, id: "gift_box", icon: "🎁", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.56, defaultName: "Festive Gift Box", source: "Winter Town", spec: { kind: "procedural", builder: "giftBox" } },
 	{ level: 22, id: "holiday_bell", icon: "🔔", moveMode: "fly", voiceType: "fairy", targetHeight: 0.55, defaultName: "Jingle Golden Bell", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/bell.glb" } },
 	{ level: 23, id: "winter_star", icon: "⭐", moveMode: "fly", voiceType: "fairy", targetHeight: 0.58, defaultName: "Shining Tree Star", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/star.glb" } },
 	{ level: 24, id: "snow_buff_box", icon: "🟩", moveMode: "fly", voiceType: "drone", targetHeight: 0.58, defaultName: "Emerald Buff Crate", source: "Snowball Run", spec: { kind: "glb", url: "/models/snowball_run/buff_box.glb" } },
@@ -40220,9 +40738,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 80, id: "mon_1134", icon: "👁️", moveMode: "fly", voiceType: "drone", targetHeight: 0.62, monsterId: 1134, defaultName: "Watcher Eye Lens", source: "Monatium Core", spec: { kind: "monster", monsterId: 1134 } },
 
 	// --- TIER 5: LV 81-100 (SPEAKOV, TRAINS, DRAGONS, RAID BOSSES, CHIBI NPCS & BATTLECRUISER) ---
-	{ level: 81, id: "speakov_rifle", icon: "🔫", moveMode: "fly", voiceType: "drone", targetHeight: 0.55, defaultName: "Floating Tactical Rifle", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/weapon-rifle.glb" } },
-	{ level: 82, id: "speakov_raider", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.72, defaultName: "Mini Speakov Raider", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-assault.glb" } },
-	{ level: 83, id: "speakov_commander", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.75, defaultName: "Mini Raider Commander", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-commander.glb" } },
+	{ level: 81, id: "speakov_rifle", icon: "🔫", moveMode: "fly", voiceType: "drone", targetHeight: 0.55, defaultName: "Floating Tactical Rifle", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/weapon-rifle.glb", yawOffset: Math.PI } },
+	{ level: 82, id: "speakov_raider", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.72, defaultName: "Mini Speakov Raider", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-assault.glb", yawOffset: Math.PI } },
+	{ level: 83, id: "speakov_commander", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.75, defaultName: "Mini Raider Commander", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-commander.glb", yawOffset: Math.PI } },
 	{ level: 84, id: "mini_town_train", icon: "🚂", moveMode: "bounce", voiceType: "vehicle", targetHeight: 0.68, defaultName: "Mini Worldtree Train", source: "Town Train", spec: { kind: "glb", url: "/models/town-train/worldtree-town-train.glb" } },
 	{ level: 85, id: "mini_santa_sleigh", icon: "🛷", moveMode: "fly", voiceType: "fairy", targetHeight: 0.68, defaultName: "Flying Santa Sleigh", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/santa-sleigh-set.glb" } },
 	{ level: 86, id: "mini_transport_drone", icon: "🚁", moveMode: "fly", voiceType: "drone", targetHeight: 0.72, defaultName: "Monatium Quadcopter Drone", source: "Mount Pet", spec: { kind: "procedural", builder: "transportDrone" } },
@@ -40251,13 +40769,13 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 20, id: "snowman_shovel", icon: "⛏️", moveMode: "fly", voiceType: "drone", targetHeight: 0.62, defaultName: "Winter Snow Shovel", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-snow-shovel.glb" } },
 	{ level: 21, id: "snowman_gift_box", icon: "🎁", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.54, defaultName: "Snowman Gift Box", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-gift-box.glb" } },
 	{ level: 22, id: "snowman_candy_cane", icon: "🍬", moveMode: "fly", voiceType: "food", targetHeight: 0.60, defaultName: "Giant Candy Cane", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-candy-cane.glb" } },
-	{ level: 23, id: "snowman_cocoa_mug", icon: "☕", moveMode: "bounce", voiceType: "food", targetHeight: 0.52, defaultName: "Steaming Hot Cocoa Mug", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-cocoa-mug.glb" } },
+	{ level: 23, id: "snowman_cocoa_mug", icon: "☕", moveMode: "bounce", voiceType: "food", targetHeight: 0.52, defaultName: "Steaming Hot Cocoa Mug", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-cocoa-mug.glb", pitchOffset: Math.PI / 2, keepUpright: true } },
 	{ level: 24, id: "snowman_antler_band", icon: "🦌", moveMode: "fly", voiceType: "beast", targetHeight: 0.54, defaultName: "Reindeer Antler Headband", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-antler-headband.glb" } },
 	{ level: 25, id: "snowman_santa_hat", icon: "🎅", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.54, defaultName: "Plush Santa Hat", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-santa-hat.glb" } },
 	{ level: 26, id: "snowman_silk_hat", icon: "🎩", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.54, defaultName: "Gentleman Silk Top Hat", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-silk-hat.glb" } },
 	{ level: 27, id: "snowman_top_star", icon: "🌟", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Golden Tree Topper Star", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-top-star.glb" } },
 	{ level: 28, id: "winter_feed_bucket", icon: "🧺", moveMode: "bounce", voiceType: "food", targetHeight: 0.54, defaultName: "Reindeer Feed Bucket", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/feed-bucket.glb" } },
-	{ level: 29, id: "maid_cleaning_rag", icon: "🧽", moveMode: "fly", voiceType: "fairy", targetHeight: 0.50, defaultName: "Floating Maid Rag", source: "Maid Speaki", spec: { kind: "glb", url: "/models/speaki_Maid/emote/rag_maid.glb" } },
+	{ level: 29, id: "maid_cleaning_rag", icon: "🧽", moveMode: "fly", voiceType: "fairy", targetHeight: 0.28, defaultName: "Floating Maid Rag", source: "Maid Speaki", spec: { kind: "glb", url: "/models/speaki_Maid/emote/rag_maid.glb", sizeByLongestSide: true } },
 	{ level: 32, id: "snowman_chickadee", icon: "🐦", moveMode: "fly", voiceType: "fairy", targetHeight: 0.52, defaultName: "Winter Chickadee Bird", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-chickadee.glb" } },
 	{ level: 35, id: "winter_fire_bowl", icon: "🔥", moveMode: "fly", voiceType: "fairy", targetHeight: 0.58, defaultName: "Glowing Winter Fire Bowl", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/fire-bowl.glb" } },
 	{ level: 38, id: "winter_fir_tree", icon: "🎄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.78, defaultName: "Decorated Holiday Fir", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/fir-decorated.glb" } },
@@ -40272,9 +40790,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 58, id: "snowman_pumpkin_hat", icon: "⛄", moveMode: "bounce", voiceType: "slime", targetHeight: 0.74, defaultName: "Pumpkin-Hat Snowman", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/snowman-pumpkin-hat.glb" } },
 	{ level: 60, id: "snowman_pumpkin_head", icon: "🎃", moveMode: "bounce", voiceType: "ghost", targetHeight: 0.76, defaultName: "Pumpkin-Head Snowman", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/snowman-pumpkin-head.glb" } },
 	{ level: 62, id: "snowman_priest", icon: "⛪", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.78, defaultName: "Snowman Priest", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/snowman-priest.glb" } },
-	{ level: 64, id: "speakov_supply_ammo", icon: "📦", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Ammo Supply Box", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-ammo-d.glb" } },
-	{ level: 66, id: "speakov_supply_medkit", icon: "🩺", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Medical Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-medical-d.glb" } },
-	{ level: 68, id: "speakov_supply_rescue", icon: "🚑", moveMode: "fly", voiceType: "drone", targetHeight: 0.58, defaultName: "Tactical Rescue Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-rescue-d.glb" } },
+	{ level: 64, id: "speakov_supply_ammo", icon: "📦", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Ammo Supply Box", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-ammo-d.glb", insetSupplyFrame: true } },
+	{ level: 66, id: "speakov_supply_medkit", icon: "🩺", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Medical Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-medical-d.glb", insetSupplyFrame: true } },
+	{ level: 68, id: "speakov_supply_rescue", icon: "🚑", moveMode: "fly", voiceType: "drone", targetHeight: 0.58, defaultName: "Tactical Rescue Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-rescue-d.glb", insetSupplyFrame: true } },
 	{ level: 70, id: "classfx_stun_stars", icon: "💫", moveMode: "fly", voiceType: "fairy", targetHeight: 0.54, defaultName: "Spinning Stun Stars", source: "Class FX", spec: { kind: "glb", url: "/models/class-fx/stun-v01.glb" } },
 	{ level: 71, id: "classfx_konpeito", icon: "🍬", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Floating Konpeito Star", source: "Class FX", spec: { kind: "glb", url: "/models/class-fx/sc-konpeito-v01.glb" } },
 	{ level: 72, id: "classfx_sprout_plant", icon: "🌿", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62, defaultName: "Magic Sprout Plant", source: "Class FX", spec: { kind: "glb", url: "/models/class-fx/cb-plant-v01.glb" } },
@@ -40296,7 +40814,18 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 94, id: "chibi_speaki_sheep", icon: "🐑", moveMode: "bounce", voiceType: "npc", targetHeight: 0.76, defaultName: "Mini Sheep Speaki", source: "Chibi Speaki", spec: { kind: "character", charType: "speaki_skin", fbxUrl: "/models/speaki_Sheep/Speaki_Sheep.fbx", bodyTexUrl: "/models/speaki_Sheep/textures/Map_SheepWool.png", faceTexUrl: "/models/speaki/Map_Face.png", animUrl: "/models/speaki/animations/idle.fbx" } },
 	{ level: 95, id: "chibi_speaki_maid", icon: "🧹", moveMode: "bounce", voiceType: "npc", targetHeight: 0.76, defaultName: "Mini Maid Speaki", source: "Chibi Speaki", spec: { kind: "character", charType: "speaki_skin", fbxUrl: "/models/speaki_Maid/Speaki_Maid.fbx", bodyTexUrl: "/models/speaki_Maid/textures/Map_MaidBody.png", faceTexUrl: "/models/speaki/Map_Face.png", animUrl: "/models/speaki/animations/idle.fbx" } },
 	{ level: 97, id: "chibi_speaki_purepumpkin", icon: "🌟", moveMode: "bounce", voiceType: "npc", targetHeight: 0.78, defaultName: "Mini Pure Pumpkin Cuayo", source: "Chibi Speaki", spec: { kind: "character", charType: "speaki_skin", fbxUrl: "/models/speaki_Purepumpkin/character/cuayo_character__COPYRIGHT_KIRBY__EXCLUSIVE_LICENSE_DANTEUK__NO_UNAUTHORIZED_USE_OR_REDISTRIBUTION.fbx", bodyTexUrl: "/models/speaki_Purepumpkin/textures/Map_PurePK.png", faceTexUrl: "/models/speaki/Map_Face.png", animUrl: "/models/speaki/animations/idle.fbx" } },
-	{ level: 100, id: "raid9_taecho_root", icon: "🌳", moveMode: "bounce", voiceType: "boss", targetHeight: 0.90, defaultName: "Mini Taecho Witherroot", source: "Raid 9 Boss", spec: { kind: "glb", url: "/models/raids/raid9/taecho-root-1400-v01.glb" } }
+	{ level: 100, id: "raid9_taecho_root", icon: "🌳", moveMode: "bounce", voiceType: "boss", targetHeight: 0.90, defaultName: "Mini Taecho Witherroot", source: "Raid 9 Boss", spec: { kind: "glb", url: "/models/raids/raid9/taecho-root-1400-v01.glb" } },
+	// Append new pets to keep the existing cosmetic sync codes stable.
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_CHARACTERS.map(character => ({
+		id: character.id,
+		level: character.level,
+		icon: character.icon,
+		moveMode: "bounce",
+		targetHeight: 0.72,
+		defaultName: `Mini ${character.name}`,
+		source: "Speakov",
+		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
+	})))
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -40554,6 +41083,34 @@ function spkmodBuildProceduralPet(pet) {
 	} else if (bType === "tray" && typeof spkmodCreateTrayProp === "function") {
 		const tr = spkmodCreateTrayProp();
 		if (tr) { tr.position.set(0, 0.2, 0); tr.scale.setScalar(1.7); group.add(tr); }
+	} else if (bType === "giftBox") {
+		const wrap = new THREE.MeshToonMaterial({ color: 0xc62d49, emissive: 0x470d19, emissiveIntensity: 0.25 });
+		const ribbon = new THREE.MeshToonMaterial({ color: 0xffd266, emissive: 0x664100, emissiveIntensity: 0.25 });
+		const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.36, 0.44), wrap);
+		body.position.y = 0.18;
+		const lid = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.48), wrap);
+		lid.position.y = 0.37;
+		group.add(body, lid);
+		for (const yaw of [0, Math.PI / 2]) {
+			const band = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.36, 0.445), ribbon);
+			band.position.y = 0.18;
+			band.rotation.y = yaw;
+			const lidBand = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.105, 0.485), ribbon);
+			lidBand.position.y = 0.37;
+			lidBand.rotation.y = yaw;
+			group.add(band, lidBand);
+		}
+		for (const side of [-1, 1]) {
+			const loop = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.017, 8, 18), ribbon);
+			loop.scale.y = 0.68;
+			loop.rotation.z = side * 0.45;
+			loop.position.set(side * 0.065, 0.464, 0);
+			group.add(loop);
+		}
+		const knot = new THREE.Mesh(new THREE.SphereGeometry(0.031, 10, 8), ribbon);
+		knot.position.y = 0.443;
+		group.add(knot);
+		spkmodNormalizeObjectSize(group, pet.targetHeight, true);
 	} else if (bType === "soccerBall") {
 		const canvas = document.createElement("canvas");
 		canvas.width = 128;
@@ -41083,6 +41640,10 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 				wheels.push(node);
 			}
 			if (node.isMesh) {
+				// The solid impact frame covers the colored body, lid and markings at its exported size.
+				if (spec.insetSupplyFrame && /^보급함[ _]충격[ _]프레임/.test(node.userData?.name || node.name)) {
+					node.scale.multiplyScalar(0.9);
+				}
 				node.visible = true;
 				node.raycast = SPKMOD_NOOP_RAYCAST;
 				node.frustumCulled = false;
@@ -41132,8 +41693,17 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 		}
 
 		const wrapper = new THREE.Group();
-		wrapper.add(cloned);
-		spkmodNormalizeObjectSize(cloned, pet.targetHeight || 0.62, !!spec.isHorizontalShip);
+		let model = cloned;
+		if (spec.pitchOffset) {
+			// Correct the asset's up axis before measuring and grounding it.
+			model = new THREE.Group();
+			model.rotation.x = spec.pitchOffset;
+			model.add(cloned);
+		}
+		wrapper.add(model);
+		spkmodNormalizeObjectSize(model, pet.targetHeight || 0.62, !!(spec.isHorizontalShip || spec.sizeByLongestSide));
+		// Align the model with the holder's +Z forward direction outside the animated scene.
+		wrapper.rotation.y = spec.yawOffset ?? 0;
 
 		instance.modelHolder.clear();
 		instance.modelHolder.add(wrapper);
@@ -42746,12 +43316,13 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 	}
 
 	// Overlay Lie Down / Play Dead pose (smoothly eases down and back up)
+	const keepUpright = inst.pet.spec?.keepUpright;
 	if ((inst.fallDownBlend || 0) > 0.001) {
 		const b = inst.fallDownBlend;
 		const ease = 1 - Math.pow(1 - b, 3);
 		const sleepyBreathe = Math.sin(inst.idlePhase * 0.45) * 0.025 * ease;
-		if (inst._petFallDownUsingNativeClip) {
-			// Native skeletal death/slump clip handles the flop; descend flyers smoothly onto the floor
+		if (inst._petFallDownUsingNativeClip || keepUpright) {
+			// Settle onto the floor without adding the procedural side-flop.
 			poseY = poseY * (1 - ease) + 0.02 * ownerScale * ease;
 			poseRotX = poseRotX * (1 - ease);
 			poseRotZ = poseRotZ * (1 - ease);
@@ -42774,8 +43345,8 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 
 	inst.modelHolder.position.y = poseY;
 	inst.modelHolder.scale.set(poseSX * ownerScale, poseSY * ownerScale, poseSZ * ownerScale);
-	inst.modelHolder.rotation.x = poseRotX;
-	inst.modelHolder.rotation.z = poseRotZ;
+	inst.modelHolder.rotation.x = keepUpright ? 0 : poseRotX;
+	inst.modelHolder.rotation.z = keepUpright ? 0 : poseRotZ;
 
 	// Keep speech bubble anchor synced with pet vertical hover/bounce height
 	if (inst.speechAnchor) {
@@ -46137,7 +46708,17 @@ const SPKMOD_SKIN_CATALOG = [
 		defaultName: "Biblically Accurate Speaki",
 		recolor: { hue: 46, satMul: 2.6, satAdd: 0.22, satMax: 0.90, lightMul: 1.32, lightAdd: 0.22, lightMax: 0.92 },
 		costumeBuilder: "biblical"
-	}
+	},
+	// Append new skins to keep the existing cosmetic sync codes stable.
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_CHARACTERS.map(character => ({
+		id: `costume_${character.id}`,
+		level: character.level,
+		category: "outfit",
+		icon: character.icon,
+		accent: character.accent,
+		defaultName: character.name,
+		characterModel: character
+	})))
 ];
 
 const SPKMOD_SKINS_BY_ID = new Map(SPKMOD_SKIN_CATALOG.map(s => [s.id, s]));
@@ -52374,6 +52955,14 @@ function spkmodSkinRestoreMaterials(root) {
 }
 
 function spkmodSkinRemoveAttachments(entry, root) {
+	if (entry?.character) {
+		const { model, mixer, hiddenMeshes, skeletons } = entry.character;
+		mixer?.stopAllAction();
+		mixer?.uncacheRoot(model);
+		for (const [mesh, visible] of hiddenMeshes) mesh.visible = visible;
+		for (const skeleton of skeletons) skeleton.dispose();
+		entry.character = null;
+	}
 	if (entry && Array.isArray(entry.attachments)) {
 		for (const item of entry.attachments) {
 			if (item && item.node) {
@@ -52457,6 +53046,157 @@ function spkmodSkinClearOnRoot(root, keepOwnerKey = null) {
 	if (!keepOwnerKey) {
 		_spkmodAvatarSkinOwner.delete(root);
 	}
+}
+
+function spkmodSkinCharacterPoseLinks(root, sourceMeshes, model, skeletons, character, THREE) {
+	const nameOf = name => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+	const animatedBones = new Map();
+	root.traverse(bone => {
+		if (bone.isBone && !bone.userData?.spkmodSkinAttachment) animatedBones.set(nameOf(bone.name), bone);
+	});
+	const sourceBinds = new Map();
+	for (const mesh of sourceMeshes) {
+		const { bones, boneInverses } = mesh.skeleton;
+		bones.forEach((bone, index) => {
+			if (boneInverses[index] && !sourceBinds.has(bone)) sourceBinds.set(bone, boneInverses[index].clone().invert());
+		});
+	}
+	const targetBones = new Set([...skeletons].flatMap(skeleton => skeleton.bones));
+	const facing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), character.yawOffset || 0);
+	const position = new THREE.Vector3();
+	const scale = new THREE.Vector3();
+	const links = [];
+	const mercenaryTorso = { pelvis: "pelvis", spine: "spine", chest: "spine1", head: "head" };
+	model.updateMatrixWorld(true);
+	model.traverse(target => {
+		if (!targetBones.has(target)) return;
+		const [part, side] = target.name.toLowerCase().split("-");
+		const key = character.npc ? nameOf(target.name) : "bip001" + (side ? side + part : mercenaryTorso[part] || "");
+		const source = animatedBones.get(key);
+		if (!source) return;
+		const bind = sourceBinds.get(source);
+		if (!bind && !character.npc) return;
+		const offset = target.getWorldQuaternion(new THREE.Quaternion()).premultiply(facing);
+		if (bind) {
+			const sourceRotation = new THREE.Quaternion();
+			bind.decompose(position, sourceRotation, scale);
+			offset.premultiply(sourceRotation.invert());
+		} else {
+			// The native mesh omits unweighted Biped joints that share the NPC's bind axes.
+			offset.identity();
+		}
+		links.push({
+			source, target, offset,
+			sourcePelvisBind: key === "bip001pelvis" && bind ? position.clone() : null,
+			targetPelvisRest: key === "bip001pelvis" ? target.position.clone() : null
+		});
+	});
+	return links.some(link => link.sourcePelvisBind) ? links : [];
+}
+
+async function spkmodSkinApplyCharacter(entry, character, isAborted) {
+	const THREE = window.THREE;
+	if (!THREE?.AnimationMixer) return false;
+	const gltf = await spkmodLoadGlbScene(character.url);
+	if (!gltf?.scene || isAborted()) return false;
+
+	const root = entry.root;
+	const hiddenMeshes = new Map();
+	root.traverse(node => {
+		if (!node.isSkinnedMesh || !node.skeleton || node.userData?.spkmodSkinAttachment) return;
+		hiddenMeshes.set(node, node.visible);
+	});
+	root.updateWorldMatrix(true, true);
+	const bounds = new THREE.Box3();
+	const meshBounds = new THREE.Box3();
+	for (const [mesh, visible] of hiddenMeshes) {
+		if (!visible || !mesh.geometry) continue;
+		if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+		// Measure the original geometry so equipping during a floor emote cannot shrink the skin.
+		bounds.union(meshBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
+	}
+	const worldScale = root.getWorldScale(new THREE.Vector3());
+	const height = (bounds.max.y - bounds.min.y) / Math.abs(worldScale.y);
+	if (!Number.isFinite(height) || height <= 0) return false;
+
+	const model = spkmodCloneSceneWithSkins(gltf.scene);
+	const skeletons = new Set();
+	model.traverse(node => {
+		if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
+	});
+	const poseLinks = spkmodSkinCharacterPoseLinks(root, hiddenMeshes.keys(), model, skeletons, character, THREE);
+	spkmodNormalizeObjectSize(model, 1);
+	const group = new THREE.Group();
+	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
+	group.quaternion.copy(root.quaternion).invert();
+	group.rotateY(character.yawOffset || 0);
+	const foot = root.getWorldPosition(new THREE.Vector3());
+	foot.y = bounds.min.y;
+	group.position.copy(root.worldToLocal(foot));
+	group.scale.setScalar(height);
+	group.add(model);
+	spkmodSkinMarkSharedGlb(group);
+	spkmodSkinSanitizeObject(group);
+
+	const clips = gltf.animations || [];
+	const idle = poseLinks.length ? null : clips.find(clip => /idle/i.test(clip.name));
+	const mixer = idle ? new THREE.AnimationMixer(model) : null;
+	const walk = mixer && clips.find(clip => /-walk$/i.test(clip.name));
+	const run = mixer && clips.find(clip => /-run$/i.test(clip.name));
+	const actions = mixer && {
+		idle: mixer.clipAction(idle),
+		walk: walk ? mixer.clipAction(walk) : null,
+		run: run ? mixer.clipAction(run) : null
+	};
+	entry.character = {
+		model, skeletons, hiddenMeshes, poseLinks, mixer, actions,
+		poseRotation: new THREE.Quaternion(), parentRotation: new THREE.Quaternion(),
+		poseScale: new THREE.Vector3(), pelvisWorld: new THREE.Vector3(), pelvisDelta: new THREE.Vector3(),
+		action: actions?.idle.play(),
+		position: root.getWorldPosition(new THREE.Vector3()),
+		lastFrame: null
+	};
+	entry.attachments.push({ node: group });
+	root.add(group);
+	for (const mesh of hiddenMeshes.keys()) mesh.visible = false;
+	entry.hideMagicStaff = true;
+	spkmodSkinHideMagicStaff(entry);
+	spkmodSkinAnimateCharacter(entry, performance.now(), new THREE.Vector3());
+	return true;
+}
+
+function spkmodSkinAnimateCharacter(entry, nowMs, position) {
+	const character = entry.character;
+	const { poseLinks, mixer, actions, poseRotation, parentRotation, poseScale, pelvisWorld, pelvisDelta } = character;
+	if (poseLinks.length) entry.root.updateWorldMatrix(true, true);
+	for (const { source, target, offset, sourcePelvisBind, targetPelvisRest } of poseLinks) {
+		source.matrixWorld.decompose(position, poseRotation, poseScale);
+		target.parent.getWorldQuaternion(parentRotation);
+		target.quaternion.copy(parentRotation.invert()).multiply(poseRotation).multiply(offset);
+		if (sourcePelvisBind) {
+			pelvisDelta.copy(sourcePelvisBind);
+			entry.root.parent?.localToWorld(pelvisDelta);
+			pelvisDelta.negate().add(position);
+			pelvisWorld.copy(targetPelvisRest);
+			target.parent.localToWorld(pelvisWorld).add(pelvisDelta);
+			target.position.copy(target.parent.worldToLocal(pelvisWorld));
+		}
+	}
+	if (!mixer) return;
+
+	entry.root.getWorldPosition(position);
+	const dt = character.lastFrame === null ? 0 : (nowMs - character.lastFrame) / 1000;
+	const distance = Math.hypot(position.x - character.position.x, position.z - character.position.z);
+	const speed = dt > 0 && dt < 0.25 && distance < 1.5 ? distance / dt : 0;
+	const next = (speed > 3 && actions.run) || (speed > 0.18 && actions.walk) || actions.idle;
+	if (next !== character.action) {
+		character.action.fadeOut(0.15);
+		next.reset().fadeIn(0.15).play();
+		character.action = next;
+	}
+	character.lastFrame = nowMs;
+	character.position.copy(position);
+	mixer.update(Math.min(dt, 0.05));
 }
 
 function spkmodSkinApplyMaterialFx(root, fxMode) {
@@ -52562,7 +53302,8 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 	}
 
 	const existing = _spkmodAppliedSkins.get(ownerKey);
-	if (existing && existing.skinId === skin.id && existing.root === avatarRoot && _spkmodAvatarSkinOwner.get(avatarRoot) === existing) {
+	if (existing && existing.skinId === skin.id && existing.root === avatarRoot &&
+		_spkmodAvatarSkinOwner.get(avatarRoot) === existing && !(existing.retryAt <= performance.now())) {
 		// Ensure revive hat stays visible if needed
 		if (existing.usedReviveHat && animCtrl && typeof animCtrl.showReviveHat === "function") {
 			if (!animCtrl.reviveHatVisible) {
@@ -52600,6 +53341,18 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 		const cur = _spkmodAppliedSkins.get(ownerKey);
 		return !cur || cur !== entry || cur.seq !== seq || cur.root !== avatarRoot || _spkmodAvatarSkinOwner.get(avatarRoot) !== entry;
 	};
+
+	if (skin.characterModel) {
+		try {
+			if (await spkmodSkinApplyCharacter(entry, skin.characterModel, isAborted) || isAborted()) return;
+		} catch (err) {
+			if (isAborted()) return;
+			console.warn("[SpeakiMod+ Skins] Failed to load character:", skin.id, err);
+			spkmodSkinRemoveAttachments(entry, null);
+		}
+		entry.retryAt = performance.now() + 15000;
+		return;
+	}
 
 	if (entry.hideMagicStaff) {
 		spkmodSkinHideMagicStaff(entry);
@@ -53611,7 +54364,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 						} else {
 							if (_spkmodActiveModNativeSkinCode) spkmodSetLocalModNativeSkinCode(null);
 							const cur = _spkmodAppliedSkins.get("local_self");
-							if (!cur || cur.skinId !== skin.id || cur.root !== localRoot) {
+							if (!cur || cur.skinId !== skin.id || cur.root !== localRoot || cur.retryAt <= nowMs) {
 								spkmodApplySkinToAvatar("local_self", skin.id, localRoot, localCtrl);
 							}
 						}
@@ -53772,7 +54525,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 								if (String(canonicalKey) !== nativePid) nextRemoteNativeMap.set(String(canonicalKey), skin.nativeSkinCode);
 							} else {
 								const cur = _spkmodAppliedSkins.get(ownerKey);
-								if (!cur || cur.skinId !== skin.id || cur.root !== rpRoot || _spkmodAvatarSkinOwner.get(rpRoot) !== cur) {
+								if (!cur || cur.skinId !== skin.id || cur.root !== rpRoot || _spkmodAvatarSkinOwner.get(rpRoot) !== cur || cur.retryAt <= nowMs) {
 									spkmodApplySkinToAvatar(ownerKey, skin.id, rpRoot, rpCtrl);
 								}
 							}
@@ -53847,6 +54600,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 						}
 					}
 			}
+			if (entry.character && tmpAnimPos) spkmodSkinAnimateCharacter(entry, nowMs, tmpAnimPos);
 			if (entry.hideMagicStaff && (!entry._lastStaffCheckMs || nowMs - entry._lastStaffCheckMs >= 900)) {
 				entry._lastStaffCheckMs = nowMs;
 				spkmodSkinHideMagicStaff(entry);
@@ -67726,6 +68480,1325 @@ const spkmodEmoteTest = spkmodWinter.emote;
 		enabled = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 		return true;
 	};
+})();
+
+
+// Shared by the in-game gallery and the poll server's public homepage.
+const spkSnowmanGallery = (() => {
+	const width = 96;
+	const height = 48;
+	const cells = width * height;
+	const propOffset = 2 + cells * 2;
+	const maxBytes = propOffset + 255 * 6;
+	const palette = [0xf3f4f0, 0xa3a0a6, 0x5e5b63, 0x1e1b22, 0xa8322d, 0xde7a26, 0xe3c04a, 0x6b4a2e,
+		0x8dbf45, 0x4e7a34, 0x7fb8d8, 0x2f8c8a, 0x34509a, 0x74409a, 0xb44a9c, 0xd98ba0];
+	const api = '/api/snowmen';
+
+	function valid(bytes, allowBlank = false) {
+		if (bytes.length < propOffset || bytes[0] !== 3 || bytes.length !== propOffset + bytes[propOffset - 1] * 6) return false;
+		for (let i = propOffset; i < bytes.length; i += 6) {
+			if (!bytes[i] || bytes[i + 1] >= height || bytes[i + 2] >= width || bytes[i + 4] > 1) return false;
+		}
+		return allowBlank || bytes[propOffset - 1] > 0 || bytes.subarray(1, propOffset - 1).some(Boolean);
+	}
+
+	function encodeDesign({ body, head, props }, allowBlank = false) {
+		if (body?.length !== cells || head?.length !== cells || !Array.isArray(props) || props.length > 255) return null;
+		const bytes = new Uint8Array(propOffset + props.length * 6);
+		bytes[0] = 3;
+		bytes.set(body, 1);
+		bytes.set(head, 1 + cells);
+		bytes[propOffset - 1] = props.length;
+		for (let i = 0; i < props.length; i++) {
+			const { propId, row, col, rot, part, scale } = props[i];
+			bytes.set([propId, row, col, rot, part, scale], propOffset + i * 6);
+		}
+		return valid(bytes, allowBlank) ? bytes : null;
+	}
+
+	// Runs of three or more bytes compress blank snow and solid paint. Literal blocks preserve noisy artwork.
+	function pack(bytes) {
+		const result = [];
+		let literals = [];
+		function flush() {
+			if (literals.length) result.push(literals.length - 1, ...literals);
+			literals = [];
+		}
+		for (let i = 0; i < bytes.length;) {
+			let run = 1;
+			while (run < 128 && i + run < bytes.length && bytes[i + run] === bytes[i]) run++;
+			if (run >= 3) {
+				flush();
+				result.push(127 + run, bytes[i]);
+				i += run;
+			} else {
+				literals.push(bytes[i++]);
+				if (literals.length === 128) flush();
+			}
+		}
+		flush();
+		return typeof btoa === 'function' ? btoa(String.fromCharCode(...result)) : Buffer.from(result).toString('base64');
+	}
+
+	function unpack(data) {
+		if (typeof data !== 'string' || data.length > Math.ceil((maxBytes + Math.ceil(maxBytes / 128)) / 3) * 4 ||
+			data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+		const bytes = new Uint8Array(maxBytes);
+		let length = 0;
+		try {
+			const binary = typeof atob === 'function' ? atob(data) : Buffer.from(data, 'base64').toString('latin1');
+			for (let i = 0; i < binary.length;) {
+				const block = binary.charCodeAt(i++);
+				const count = (block & 127) + 1;
+				if (length + count > maxBytes || i + (block < 128 ? count : 1) > binary.length) return null;
+				if (block < 128) {
+					for (let j = 0; j < count; j++) bytes[length++] = binary.charCodeAt(i++);
+				} else {
+					bytes.fill(binary.charCodeAt(i++), length, length + count);
+					length += count;
+				}
+			}
+		} catch (_) { return null; }
+		const design = bytes.subarray(0, length);
+		return valid(design, true) ? design : null;
+	}
+
+	function cleanName(value) {
+		return typeof value === 'string' ? value.trim().normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 80) : '';
+	}
+
+	function hashHeader(creator, stage) {
+		return JSON.stringify([creator, stage]) + '\n';
+	}
+
+	function paintTile(canvas, data) {
+		canvas.width = 16;
+		canvas.height = 18;
+		const ctx = canvas.getContext('2d');
+		const pixels = typeof data === 'string' && /^[A-Za-z0-9+/]{192}$/.test(data) ? atob(data) : '';
+		for (let y = 0; y < 18; y++) for (let x = 0; x < 16; x++) {
+			const head = y < 8;
+			if (((x - 7.5) / (head ? 5 : 7.7)) ** 2 + ((y - (head ? 4 : 12.4)) / (head ? 4 : 5.5)) ** 2 > 1) continue;
+			const i = y * 16 + x, value = pixels.charCodeAt(i >> 1) || 0;
+			ctx.fillStyle = '#' + palette[i % 2 ? value & 15 : value >> 4].toString(16).padStart(6, '0');
+			ctx.fillRect(x, y, 1, 1);
+		}
+	}
+
+	// A standalone 3D projection for the homepage and for clients without the seasonal renderer.
+	function paintModel(canvas, bytes, yaw) {
+		const ctx = canvas.getContext('2d');
+		const size = canvas.width;
+		ctx.clearRect(0, 0, size, size);
+		const points = [];
+		function project(row, col, radius, center) {
+			const latitude = Math.PI * row / height;
+			const longitude = 2 * Math.PI * col / width + yaw;
+			const y = center + radius * Math.cos(latitude);
+			const z = radius * Math.sin(latitude) * Math.cos(longitude);
+			return [size * (.5 + radius * Math.sin(latitude) * Math.sin(longitude) * .26),
+				size * (.53 - (y * .98 - z * .2) * .26), z * .98 + y * .2];
+		}
+		for (let part = 0; part < 2; part++) {
+			const radius = part ? .6 : 1;
+			const offset = 1 + part * cells;
+			const center = part ? 1.11 : -.38;
+			const grid = Array.from({ length: (width + 1) * (height + 1) }, (_, i) => {
+				const row = Math.floor(i / (width + 1));
+				const col = i % (width + 1);
+				const north = offset + Math.max(0, row - 1) * width;
+				const south = offset + Math.min(height - 1, row) * width;
+				const west = (col + width - 1) % width;
+				const east = col % width;
+				const carve = Math.max(bytes[north + west] & 15, bytes[north + east] & 15, bytes[south + west] & 15, bytes[south + east] & 15);
+				return project(row, col, radius * (1 - carve * .04), center);
+			});
+			for (let row = 0; row < height; row++) {
+				for (let col = 0; col < width; col++) {
+					const i = row * (width + 1) + col;
+					const a = grid[i], b = grid[i + 1], c = grid[i + width + 2], d = grid[i + width + 1];
+					if ((b[0] - a[0]) * (d[1] - a[1]) <= (b[1] - a[1]) * (d[0] - a[0])) continue;
+					const depth = (a[2] + b[2] + c[2] + d[2]) / 4;
+					const shade = .72 + .28 * Math.max(0, Math.sin(Math.PI * row / height) * Math.cos(2 * Math.PI * col / width + yaw + .4));
+					points.push({ vertices: [a, b, c, d], depth, color: palette[bytes[offset + row * width + col] >> 4], shade });
+				}
+			}
+			for (let i = propOffset; i < bytes.length; i += 6) {
+				if (bytes[i + 4] !== part) continue;
+				const position = project(bytes[i + 1] + .5, bytes[i + 2] + .5, radius, center);
+				const scale = Math.max(3, size * .065 * bytes[i + 5] / 100);
+				const colors = [0x2b2b2b, 0xe87e2a, 0x6b4a2e, 0x5a5a62, 0xc03b2b, 0xd45a5a, 0x1a1a1a, 0x2e7c32];
+				points.push({ position, depth: position[2] + .015, color: colors[(bytes[i] - 1) % colors.length], shade: 1, scale });
+			}
+		}
+		points.sort((a, b) => a.depth - b.depth);
+		for (const point of points) {
+			const { color, shade } = point;
+			ctx.fillStyle = `rgb(${(color >> 16) * shade}, ${(color >> 8 & 255) * shade}, ${(color & 255) * shade})`;
+			ctx.beginPath();
+			if (point.vertices) {
+				const [first, ...rest] = point.vertices;
+				ctx.moveTo(first[0], first[1]);
+				for (const vertex of rest) ctx.lineTo(vertex[0], vertex[1]);
+				ctx.closePath();
+				ctx.strokeStyle = ctx.fillStyle;
+				ctx.lineWidth = .65;
+				ctx.stroke();
+			} else {
+				ctx.arc(point.position[0], point.position[1], point.scale, 0, Math.PI * 2);
+			}
+			ctx.fill();
+		}
+	}
+
+	function readLocal(key, fallback) {
+		try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+		catch (_) { return fallback; }
+	}
+
+	function writeLocal(key, value) {
+		try { localStorage.setItem(key, JSON.stringify(value)); }
+		catch (_) { /* The active session can still use the in-memory copy. */ }
+	}
+
+	async function request(base, path, body, cache = 'default', token) {
+		const fetcher = window.spkmodSafeFetch || window.fetch.bind(window);
+		const response = await fetcher(base + api + path, {
+			credentials: 'omit', signal: AbortSignal.timeout(12000), cache,
+			...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+			...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })
+		});
+		if (!response.ok) throw Object.assign(new Error(`Archive request failed (${response.status})`), { status: response.status });
+		return response.json();
+	}
+
+	return { encodeDesign, pack, unpack, cleanName, hashHeader, paintTile, paintModel, readLocal, writeLocal, request };
+})();
+
+
+
+function mountSpkSnowmanGallery(root, { base, voter, canCollect, setCollect, nativePreview, initial, discussion, ensureArchived } = {}) {
+	const { readLocal, writeLocal, request, unpack, paintTile, paintModel, cleanName } = spkSnowmanGallery;
+	const cacheKey = 'spkmod_snowman_gallery_v1';
+	const cache = readLocal(cacheKey, { pages: {}, designs: {}, hearts: {} });
+	const date = time => new Intl.DateTimeFormat(spkmodLang, { dateStyle: 'medium' }).format(time);
+	let page = 0, creator = '', order = 'new', listVersion = 0, detailVersion = 0;
+	let disposePreview;
+	const label = (key, fallback, ...args) => key ? tCustom(`snowman_${key}`,
+		args.reduce((text, arg, i) => text.replaceAll(`{${i}}`, arg), fallback), ...args) : '';
+	function localized(node, key, fallback, args = [], attr) {
+		const updates = node.spkSnowLabels ||= new Map();
+		node.dataset.spkSnowLabel = '';
+		const apply = () => {
+			const text = label(key, fallback, ...args.map(arg => typeof arg === 'function' ? arg() : arg));
+			if (attr) node.setAttribute(attr, text);
+			else node.textContent = text;
+		};
+		updates.set(attr || 'text', apply);
+		apply();
+		return node;
+	}
+	const renderLanguage = () => root.querySelectorAll('[data-spk-snow-label]').forEach(node => node.spkSnowLabels?.forEach(apply => apply()));
+	spkmodI18nRenderers.push(renderLanguage);
+
+	function element(tag, parent, label, className) {
+		const node = document.createElement(tag);
+		if (label) node.textContent = label;
+		if (className) node.className = className;
+		parent.append(node);
+		return node;
+	}
+	function button(parent, label, run) {
+		const node = element('button', parent, label);
+		node.type = 'button';
+		node.addEventListener('click', run);
+		return node;
+	}
+	function remember(bucket, key, value, limit) {
+		delete bucket[key];
+		bucket[key] = value;
+		const keys = Object.keys(bucket);
+		for (let i = 0; i < keys.length - limit; i++) delete bucket[keys[i]];
+		writeLocal(cacheKey, cache);
+	}
+	if (!document.getElementById('spk-snow-styles')) {
+		const style = element('style', document.head);
+		style.id = 'spk-snow-styles';
+		style.textContent = `
+.spk-snow-gallery{color:#eef6ff;font:14px system-ui,sans-serif}.spk-snow-gallery h1,.spk-snow-gallery h2,.spk-snow-gallery p{margin:0 0 10px}.spk-snow-gallery h1{font-size:clamp(22px,4vw,36px)}.spk-snow-gallery h2{font-size:18px}.spk-snow-gallery [hidden]{display:none!important}
+.spk-snow-gallery button,.spk-snow-gallery input,.spk-snow-gallery select,.spk-snow-dialog>.spk-snow-close{font:inherit;color:inherit;background:#233852;border:1px solid #4a6480;border-radius:6px;padding:6px 9px;min-height:32px;box-sizing:border-box}.spk-snow-gallery input[type=checkbox]{min-height:auto;vertical-align:middle}.spk-snow-gallery button:disabled{opacity:.5}.spk-snow-gallery button:not(:disabled){cursor:pointer}.spk-snow-gallery button[aria-pressed=true]{background:#365a75;border-color:#a8d8f5}.spk-snow-gallery :focus-visible{outline:2px solid #a8d8f5;outline-offset:2px}
+.spk-snow-close{float:right;cursor:pointer}.spk-snow-controls,.spk-snow-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.spk-snow-controls input[type=search]{width:min(40vw,230px)}
+.spk-snow-gallery{container-type:inline-size}.spk-snow-columns{display:grid;grid-template-columns:minmax(200px,1fr) minmax(210px,1fr);gap:12px}.spk-snow-columns:has(.spk-snow-preview[hidden]){grid-template-columns:1fr}.spk-snow-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}.spk-snow-list li{min-width:0}.spk-snow-list button{width:100%;height:100%;overflow-wrap:anywhere}.spk-snow-list canvas{display:block;width:56px;height:63px;margin:0 auto 4px;image-rendering:pixelated}.spk-snow-list small{display:block;color:#bcd1e7}.spk-snow-preview{background:#0c1727;border:1px solid #36516d;border-radius:10px;padding:12px;min-width:0}.spk-snow-preview p{overflow-wrap:anywhere}.spk-snow-preview canvas{display:block;width:min(100%,360px);aspect-ratio:1;margin:8px auto;background:#172b42;border-radius:8px}.spk-snow-preview input[type=range]{width:100%;padding:0;display:block;margin:auto}.spk-snow-gallery .spk-snow-status:empty{display:none}.spk-snow-thread{margin-top:12px}.spk-snow-thread textarea{display:block;width:100%;box-sizing:border-box;background:#233852;color:inherit;border:1px solid #51677e;border-radius:6px;padding:8px;margin:6px 0}.spk-snow-thread article{margin:6px 0;padding:8px;border:1px solid #36516d;border-radius:6px}.spk-snow-thread article p{white-space:pre-wrap;margin:6px 0}
+@container(max-width:500px){.spk-snow-columns{grid-template-columns:1fr}.spk-snow-preview{grid-row:1}.spk-snow-preview canvas{width:min(100%,250px)}}`;
+		style.textContent += `.spk-snow-thread article header{display:flex;align-items:center;justify-content:space-between;gap:8px}.spk-snow-preview .spk-snow-controls>p{margin:0}.spk-snow-columns>section:first-child{container-type:inline-size}.spk-snow-list{grid-template-columns:repeat(2,minmax(0,1fr))}@container(min-width:440px){.spk-snow-list{grid-template-columns:repeat(4,minmax(0,1fr))}}@container(min-width:900px){.spk-snow-list{grid-template-columns:repeat(8,minmax(0,1fr))}}`;
+	}
+	root.classList.add('spk-snow-gallery');
+	if (setCollect) {
+		const opt = element('label', root);
+		const checkbox = element('input', opt);
+		checkbox.type = 'checkbox';
+		checkbox.checked = canCollect();
+		checkbox.onchange = () => setCollect(checkbox.checked);
+		localized(element('span', opt), 'collect', ' Archive snowmen I see');
+	}
+	const controls = element('form', root, null, 'spk-snow-controls');
+	const sort = element('select', controls);
+	localized(sort, 'sort', 'Sort designs', [], 'aria-label');
+	for (const [value, name] of [['new', 'Newest'], ['weekly', 'Weekly hearts'], ['total', 'All-time hearts']]) {
+		localized(element('option', sort), value, name).value = value;
+	}
+	const search = element('input', controls);
+	search.type = 'search';
+	search.maxLength = 80;
+	localized(search, 'creator', 'Find a creator', [], 'placeholder');
+	localized(search, 'creator', 'Find a creator', [], 'aria-label');
+	const find = localized(element('button', controls), 'find', 'Find');
+	find.type = 'submit';
+	controls.onsubmit = event => { event.preventDefault(); creator = cleanName(search.value); page = 0; loadPage(); };
+	sort.onchange = () => { order = sort.value; page = 0; loadPage(); };
+	const status = element('p', root, null, 'spk-snow-status');
+	status.setAttribute('role', 'status');
+	const columns = element('div', root, null, 'spk-snow-columns');
+	const results = element('section', columns);
+	const list = element('ul', results, null, 'spk-snow-list');
+	const nav = element('div', results, null, 'spk-snow-nav');
+	const prev = localized(button(nav, '', () => { page--; loadPage(); }), 'prev', 'Previous');
+	const pageLabel = element('span', nav);
+	const next = localized(button(nav, '', () => { page++; loadPage(); }), 'next', 'Next');
+	const preview = element('section', columns, null, 'spk-snow-preview');
+	preview.hidden = true;
+	let selection;
+
+	function markSelection() {
+		for (const item of list.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item.dataset.hash === selection));
+	}
+	function renderList(data) {
+		list.replaceChildren();
+		prev.disabled = page === 0;
+		next.disabled = !data?.hasMore;
+		localized(pageLabel, 'page', 'Page {0}', [page + 1]);
+		for (const row of data?.items || []) {
+			const pick = button(element('li', list), `${row.rank ? `#${row.rank} · ` : ''}${row.creator}`, () => showDesign(row));
+			pick.dataset.hash = row.hash;
+			const tile = element('canvas', pick);
+			tile.setAttribute('aria-hidden', 'true');
+			paintTile(tile, row.tile);
+			localized(element('small', pick), 'tile', '{0} · ♥ {1}', [() => date(row.archivedAt), () => order === 'weekly' ? row.weeklyHearts : row.hearts]);
+		}
+		markSelection();
+	}
+	async function loadPage() {
+		const version = ++listVersion;
+		const query = '?' + new URLSearchParams({ sort: order, page, limit: 32, ...(creator && { creator }) });
+		const saved = cache.pages[query];
+		renderList(saved?.data);
+		localized(status, saved?.data.items.length ? '' : 'loading', saved?.data.items.length ? '' : 'Loading designs…');
+		try {
+			const stale = !saved || Date.now() - saved.time >= 120000;
+			const data = stale ? await request(base, query, undefined, saved?.time === 0 ? 'no-cache' : 'default') : saved.data;
+			if (stale) remember(cache.pages, query, { time: Date.now(), data }, 24);
+			if (version !== listVersion) return;
+			renderList(data);
+			if (!data.items.length) localized(status, 'empty', 'No designs found.');
+			else if (order === 'weekly') localized(status, 'weekReset', 'Weekly rankings reset Monday at 00:00 UTC.');
+			else localized(status, '', '');
+		} catch (_) {
+			if (version === listVersion) localized(status, saved ? 'cached' : 'offline', saved ? 'Showing saved results. The archive is unavailable.' : 'The archive is unavailable. Try searching again.');
+		}
+	}
+
+	async function showDesign(row) {
+		const version = ++detailVersion;
+		selection = row.hash;
+		markSelection();
+		disposePreview?.();
+		disposePreview = null;
+		preview.replaceChildren();
+		preview.hidden = false;
+		element('h2', preview, row.creator);
+		if (row.archivedAt) localized(element('p', preview), 'credit', 'Archived {0} · Found by {1}', [() => date(row.archivedAt), row.collector]);
+		const feedback = localized(element('p', preview, '', 'spk-snow-status'), 'detailLoading', 'Loading design…');
+		feedback.setAttribute('role', 'status');
+		try {
+			const saved = cache.designs[row.hash];
+			const detail = row.data ? row : saved || await request(base, '/' + row.hash);
+			const bytes = unpack(detail.data);
+			if (!bytes) throw new Error('Unknown design format');
+			if (!saved && !row.data) remember(cache.designs, row.hash, detail, 64);
+			if (version !== detailVersion) return;
+			localized(feedback, '', '');
+			const model = element('div', preview);
+			const rotate = element('input', preview);
+			rotate.type = 'range';
+			rotate.min = '0'; rotate.max = '360'; rotate.value = '0';
+			localized(rotate, 'rotate', 'Rotate snowman', [], 'aria-label');
+			let draw;
+			let frame;
+			function drawModel() {
+				cancelAnimationFrame(frame);
+				frame = requestAnimationFrame(() => draw(Number(rotate.value) * Math.PI / 180));
+			}
+			{
+				const canvas = element('canvas', model);
+				canvas.width = canvas.height = 320;
+				localized(canvas, 'model', '3D snowman', [], 'aria-label');
+				let native;
+				try { native = nativePreview?.(canvas, bytes, row.stage); }
+				catch (_) { /* Fall back to the portable viewer. */ }
+				if (native) {
+					draw = native.draw;
+				} else {
+					const fallback = canvas.cloneNode();
+					localized(fallback, 'model', '3D snowman', [], 'aria-label');
+					canvas.replaceWith(fallback);
+					draw = yaw => paintModel(fallback, bytes, yaw);
+				}
+				disposePreview = () => { cancelAnimationFrame(frame); native?.dispose(); };
+				rotate.oninput = drawModel;
+				drawModel();
+			}
+			let hearts = row.hearts ?? 0, weekly = row.weeklyHearts ?? 0;
+			let wroteHeart = false;
+			const token = voter?.();
+			const heartKey = `${token}:${row.hash}`;
+			let hearted = !!cache.hearts[heartKey];
+			const tools = element('div', preview, null, 'spk-snow-controls');
+			const tally = element('p', tools);
+			const heart = token ? button(tools, '', async () => {
+				heart.disabled = true;
+				try {
+					await ensureArchived?.(row);
+					const result = await request(base, '/heart', { hash: row.hash, voter: token, heart: !hearted });
+					wroteHeart = true;
+					({ hearts, weeklyHearts: weekly, heart: hearted } = result);
+					if (hearted) cache.hearts[heartKey] = true;
+					else delete cache.hearts[heartKey];
+					for (const entry of Object.values(cache.pages)) {
+						const item = entry.data.items.find(item => item.hash === row.hash);
+						if (item) Object.assign(item, { hearts, weeklyHearts: weekly });
+						entry.time = 0;
+					}
+					writeLocal(cacheKey, cache);
+					if (version === detailVersion) {
+						localized(feedback, '', '');
+						updateHeart();
+						const pick = list.querySelector(`[data-hash="${row.hash}"] small`);
+						if (pick) localized(pick, 'tile', '{0} · ♥ {1}', [() => date(row.archivedAt), () => order === 'weekly' ? weekly : hearts]);
+					}
+				} catch (_) { localized(feedback, 'heartError', 'Could not save your heart. Try again.'); }
+				finally { heart.disabled = false; }
+			}) : null;
+			function updateHeart() {
+				localized(tally, 'tally', '♥ {0} all time · {1} this week', [hearts, weekly]);
+				if (heart) {
+					localized(heart, hearted ? 'hearted' : 'heart', hearted ? '♥ Hearted' : '♡ Heart');
+					heart.setAttribute('aria-pressed', String(hearted));
+				}
+			}
+			updateHeart();
+			if (discussion) {
+				const thread = element('div', preview, null, 'spk-snow-thread');
+				discussion(thread, row, localized, counts => {
+					if (version !== detailVersion || wroteHeart || typeof counts.hearts !== 'number') return;
+					hearts = counts.hearts;
+					weekly = counts.weeklyHearts;
+					updateHeart();
+				});
+			}
+		} catch (_) {
+			if (version === detailVersion) localized(feedback, 'detailError', 'Could not load this design. Select it again to retry.');
+		}
+	}
+
+	if (initial) {
+		localized(button(controls, '', loadPage), 'browse', 'Browse archive');
+		prev.disabled = next.disabled = true;
+		showDesign(initial);
+	} else loadPage();
+	return () => {
+		listVersion++; detailVersion++; disposePreview?.();
+		const i = spkmodI18nRenderers.indexOf(renderLanguage);
+		if (i >= 0) spkmodI18nRenderers.splice(i, 1);
+	};
+}
+
+
+const spkSnowmanArchive = (() => {
+	const { encodeDesign, pack, cleanName, hashHeader, readLocal, writeLocal, request } = spkSnowmanGallery;
+	const queueKey = 'spkmod_snowman_queue_v1';
+	const confirmedKey = 'spkmod_snowman_confirmed_v1';
+	const collectKey = 'spkmod_snowman_collect_v1';
+	const pending = new Map(readLocal(queueKey, []).map(entry => [entry.hash, entry]));
+	const confirmed = new Set(readLocal(confirmedKey, []));
+	const seen = new WeakMap();
+	let timer, saving = false, collecting = readLocal(collectKey, true);
+	let hashing = 0;
+	let backoff = 0;
+	let nextAttempt = 0;
+	let gallery;
+	let opening = 0;
+
+	function schedule() {
+		if (timer || saving || !pending.size || !collecting || !navigator.onLine) return;
+		timer = setTimeout(upload, Math.max(0, nextAttempt - Date.now()) + 3000 + Math.random() * 5000);
+	}
+
+	async function upload() {
+		timer = null;
+		if (saving || !pending.size || !collecting || !navigator.onLine) return;
+		saving = true;
+		try {
+			const entries = Array.from(pending.values()).slice(0, 8);
+			const { missing } = await request(SPKMOD_SERVER_URL, '/check', { hashes: entries.map(entry => entry.hash) });
+			if (!collecting) return;
+			const wanted = new Set(missing);
+			const known = entries.filter(entry => !wanted.has(entry.hash)).map(entry => entry.hash);
+			const result = wanted.size ? await request(SPKMOD_SERVER_URL, '/submit', {
+				designs: entries.filter(entry => wanted.has(entry.hash))
+			}) : { saved: [], rejected: [] };
+			for (const hash of [...known, ...result.saved]) {
+				pending.delete(hash);
+				confirmed.add(hash);
+			}
+			for (const hash of result.rejected) pending.delete(hash);
+			while (confirmed.size > 3000) confirmed.delete(confirmed.values().next().value);
+			writeLocal(confirmedKey, [...confirmed]);
+			writeLocal(queueKey, [...pending.values()]);
+			backoff = 0;
+			nextAttempt = Date.now() + 30000;
+		} catch (_) {
+			backoff = Math.min(900000, backoff ? backoff * 2 : 60000);
+			nextAttempt = Date.now() + backoff;
+		} finally {
+			saving = false;
+			schedule();
+		}
+	}
+
+	function capture(design, ownerName, stage) {
+		const player = window.gameState;
+		if (!collecting || !player?.myPlayerId || !crypto.subtle) return false;
+		const creator = cleanName(ownerName);
+		const collector = cleanName(player.myPlayerName || player.myStat?.name);
+		if (!collector || !creator || !Number.isInteger(stage) || stage < 1 || stage > 32) return true;
+		let keys = seen.get(design);
+		if (!keys) seen.set(design, keys = new Set());
+		const key = hashHeader(creator, stage);
+		if (keys.has(key)) return true;
+		if (pending.size + hashing >= 64) return false;
+		keys.add(key);
+		const bytes = encodeDesign(design);
+		if (!bytes) return true;
+		hashing++;
+		makeEntry(bytes, creator, collector, stage).then(entry => {
+			if (!collecting || confirmed.has(entry.hash) || pending.has(entry.hash)) return;
+			pending.set(entry.hash, entry);
+			writeLocal(queueKey, [...pending.values()]);
+			schedule();
+		}).catch(() => keys.delete(key)).finally(() => { hashing--; });
+		return true;
+	}
+
+	async function makeEntry(bytes, creator, collector, stage) {
+		const header = new TextEncoder().encode(hashHeader(creator, stage));
+		const content = new Uint8Array(header.length + bytes.length);
+		content.set(header);
+		content.set(bytes, header.length);
+		const digest = await crypto.subtle.digest('SHA-256', content);
+		const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+		return { hash, creator, collector, stage, data: pack(bytes) };
+	}
+
+	function voter() {
+		const id = window.gameState?.myPlayerId;
+		if (!id) return undefined;
+		const key = `spkmod_snowman_voter_${id}`;
+		let token = readLocal(key, '');
+		if (!/^[0-9a-f]{32}$/.test(token)) {
+			token = crypto.randomUUID().replaceAll('-', '');
+			writeLocal(key, token);
+			// If storage is unavailable, an account can't reliably remove a vote later.
+			if (readLocal(key, '') !== token) return undefined;
+		}
+		return token;
+	}
+
+	function preview(canvas, bytes, stage) {
+		const native = window.spkSnowmanNative;
+		if (!native) return null;
+		const design = native.decode(bytes);
+		if (!design) return null;
+		const renderer = new native.Renderer({ canvas, antialias: true, alpha: true });
+		let mesh, disposed = false;
+		function dispose() {
+			disposed = true;
+			if (mesh) native.dispose(mesh.group);
+			renderer.dispose();
+			renderer.forceContextLoss();
+		}
+		try {
+			const scene = new native.Scene();
+			const camera = new native.Camera(40, 1, .01, 100);
+			const key = new native.Directional(0xffffff, 2.1);
+			key.position.set(3, 5, 4);
+			scene.add(new native.Ambient(0xffffff, 1.5), key);
+			renderer.setSize(canvas.width, canvas.height, false);
+			mesh = native.build(design, stage);
+			scene.add(mesh.group);
+			let yaw = 0;
+			function draw(angle) {
+				if (disposed) return;
+				yaw = angle;
+				const height = Math.max(stage * .25, mesh.topWithPropsY);
+				const distance = Math.max(stage * .63, height * 1.68);
+				camera.position.set(distance * Math.sin(yaw), height * .72, distance * Math.cos(yaw));
+				camera.lookAt(0, height * .48, 0);
+				renderer.render(scene, camera);
+			}
+			if (mesh.pendingPropIds.length) native.load(mesh.pendingPropIds).then(() => {
+				if (disposed) return;
+				const loaded = native.build(design, stage);
+				scene.remove(mesh.group);
+				native.dispose(mesh.group);
+				mesh = loaded;
+				scene.add(mesh.group);
+				draw(yaw);
+			}).catch(() => {});
+			return { draw, dispose };
+		} catch (error) {
+			dispose();
+			throw error;
+		}
+	}
+
+	async function submitDiscussion(path, body) {
+		const token = getAuthToken();
+		if (!token) throw Object.assign(new Error('Sign-in required'), { status: 401 });
+		try { return await request(SPKMOD_SERVER_URL, path, body, 'no-store', token); }
+		catch (error) {
+			if (error.status !== 401 || typeof window.refreshAuthToken !== 'function' || !await window.refreshAuthToken()) throw error;
+			const refreshed = getAuthToken();
+			if (!refreshed || refreshed === token) throw error;
+			return request(SPKMOD_SERVER_URL, path, body, 'no-store', refreshed);
+		}
+	}
+
+	async function ensureArchived(row) {
+		if (!row.data || confirmed.has(row.hash)) return;
+		const { missing } = await request(SPKMOD_SERVER_URL, '/check', { hashes: [row.hash] });
+		if (missing.includes(row.hash)) {
+			const { saved } = await request(SPKMOD_SERVER_URL, '/submit', { designs: [row] });
+			if (!saved.includes(row.hash)) throw new Error('The design was rejected');
+		}
+		confirmed.add(row.hash);
+		pending.delete(row.hash);
+		writeLocal(confirmedKey, [...confirmed]);
+		writeLocal(queueKey, [...pending.values()]);
+	}
+
+	function mountDiscussion(root, row, localize, onCounts) {
+		const route = `/${row.hash}/comments`;
+		const likesKey = `spkmod_snowman_comment_likes_${window.gameState?.myPlayerId || ''}`;
+		const likes = readLocal(likesKey, {});
+		const heading = localize(document.createElement('h2'), 'discussion', 'Comments');
+		const status = document.createElement('p');
+		status.className = 'spk-snow-status';
+		status.setAttribute('role', 'status');
+		const list = document.createElement('div');
+		const form = document.createElement('form');
+		const message = document.createElement('textarea');
+		message.maxLength = 500;
+		message.rows = 3;
+		localize(message, 'writeComment', 'Write a comment', [], 'aria-label');
+		localize(message, 'writeComment', 'Write a comment', [], 'placeholder');
+		const send = localize(document.createElement('button'), 'postComment', 'Post comment');
+		send.type = 'submit';
+		form.append(message, send);
+		const more = localize(document.createElement('button'), 'olderComments', 'Older comments');
+		more.type = 'button';
+		more.hidden = true;
+		root.append(heading, form, status, list, more);
+		let offset = 0, draftId, draftText;
+		const shown = new Set();
+		function failed(error) {
+			if (error.status === 401) localize(status, 'sessionError', 'Sign in again to comment or like.');
+			else if (error.status === 429) localize(status, 'rateError', 'Please wait before trying again.');
+			else localize(status, 'commentError', 'Comments are unavailable. Try again.');
+		}
+		function renderComment(comment, prepend = false) {
+			if (shown.has(comment.id)) return;
+			shown.add(comment.id);
+			const item = document.createElement('article');
+			const name = document.createElement('strong');
+			name.textContent = comment.username;
+			name.title = new Date(comment.createdAt).toLocaleString();
+			const text = document.createElement('p');
+			text.textContent = comment.message;
+			const react = document.createElement('button');
+			react.type = 'button';
+			function update() {
+				localize(react, likes[comment.id] ? 'commentLiked' : 'commentLike', likes[comment.id] ? '♥ {0}' : '♡ {0}', [comment.likes]);
+				react.setAttribute('aria-pressed', String(!!likes[comment.id]));
+			}
+			react.onclick = async () => {
+				react.disabled = true;
+				try {
+					const result = await submitDiscussion(`/${row.hash}/comment-like`, { id: comment.id, like: !likes[comment.id] });
+					if (result.liked) likes[comment.id] = true;
+					else delete likes[comment.id];
+					writeLocal(likesKey, likes);
+					comment.likes = result.likes;
+					localize(status, '', '');
+					update();
+				} catch (error) { failed(error); }
+				finally { react.disabled = false; }
+			};
+			update();
+			const header = document.createElement('header');
+			header.append(name, react);
+			item.append(header, text);
+			if (prepend) list.prepend(item);
+			else list.append(item);
+		}
+		async function load() {
+			more.disabled = true;
+			try {
+				const data = await request(SPKMOD_SERVER_URL, `${route}?offset=${offset}`);
+				onCounts?.(data);
+				for (const item of data.items) renderComment(item);
+				offset += data.items.length;
+				more.hidden = !data.hasMore;
+				localize(status, shown.size ? '' : 'noComments', shown.size ? '' : 'No comments yet.');
+			} catch (error) {
+				if (error.status === 404 && row.data) localize(status, 'noComments', 'No comments yet.');
+				else { failed(error); more.hidden = false; }
+			} finally { more.disabled = false; }
+		}
+		more.onclick = load;
+		form.onsubmit = async event => {
+			event.preventDefault();
+			const text = message.value.trim();
+			if (!text || send.disabled) return;
+			if (draftText !== text) { draftText = text; draftId = crypto.randomUUID().replaceAll('-', ''); }
+			send.disabled = true;
+			try {
+				await ensureArchived(row);
+				const { comment } = await submitDiscussion(route, { id: draftId, message: text });
+				if (!shown.has(comment.id)) offset++;
+				renderComment(comment, true);
+				if (message.value.trim() === text) message.value = '';
+				draftText = undefined;
+				localize(status, '', '');
+			} catch (error) { failed(error); }
+			finally { send.disabled = false; }
+		};
+		load();
+	}
+
+	function open(initial) {
+		if (!gallery) {
+			gallery = createSpkmodBrowseWindow('spkmod-snowman-archive', () => {
+				opening++;
+				gallery.unmount?.();
+				gallery.unmount = null;
+				gallery.body.replaceChildren();
+				gallery.panel.hidden = true;
+			});
+			const title = () => {
+				gallery.title.textContent = tCustom('snowman_title', 'Snowman Archive');
+				gallery.close.setAttribute('aria-label', tCustom('snowman_close', 'Close'));
+			};
+			spkmodI18nRenderers.push(title);
+			title();
+		}
+		gallery.panel.hidden = false;
+		bringToFront(gallery.panel);
+		if (gallery.unmount && !initial) return;
+		gallery.unmount?.();
+		const root = document.createElement('div');
+		gallery.body.replaceChildren(root);
+		gallery.unmount = mountSpkSnowmanGallery(root, {
+			base: SPKMOD_SERVER_URL, voter, nativePreview: preview, initial, discussion: mountDiscussion, ensureArchived,
+			canCollect: () => collecting,
+			setCollect: enabled => {
+				collecting = enabled;
+				writeLocal(collectKey, enabled);
+				if (enabled) schedule();
+				else { clearTimeout(timer); timer = null; }
+			}
+		});
+	}
+
+	let press;
+	window.addEventListener('pointerdown', event => {
+		press = event.button === 0 && event.target === window.spkSnowmanScene?.canvas && !document.pointerLockElement
+			? { x: event.clientX, y: event.clientY, id: event.pointerId } : null;
+	}, true);
+	window.addEventListener('pointerup', event => {
+		const start = press;
+		press = null;
+		const view = window.spkSnowmanScene;
+		const player = window.gameState;
+		const manager = player?.snowPiles;
+		const Raycaster = window.spkSnowmanNative?.Raycaster;
+		if (!start || start.id !== event.pointerId || Math.hypot(start.x - event.clientX, start.y - event.clientY) > 6 ||
+			event.target !== view?.canvas || !Raycaster || !manager?.active) return;
+		const bounds = view.canvas.getBoundingClientRect();
+		const eye = view.camera.matrixWorld.elements;
+		const nearby = new Map();
+		for (const [id, pile] of manager.piles) {
+			const group = pile.fineGroup?.visible ? pile.fineGroup : pile.coarseGroup;
+			const cached = manager.designCache.get(id);
+			if (group?.visible && cached?.rev === pile.designRev && Math.hypot(eye[12] - pile.x, eye[14] - pile.z) <= 26) nearby.set(group, [pile, cached.design]);
+		}
+		if (!nearby.size) return;
+		const ray = new Raycaster();
+		ray.setFromCamera({ x: (event.clientX - bounds.left) / bounds.width * 2 - 1,
+			y: 1 - (event.clientY - bounds.top) / bounds.height * 2 }, view.camera);
+		let hit = ray.intersectObjects([...nearby.keys()], true)[0]?.object;
+		while (hit && !nearby.has(hit)) hit = hit.parent;
+		if (!hit) return;
+		const [pile, design] = nearby.get(hit);
+		const bytes = encodeDesign(design, true);
+		const creator = cleanName(pile.ownerName);
+		const collector = cleanName(player.myPlayerName || player.myStat?.name);
+		if (!bytes || !creator || !collector || !Number.isInteger(pile.sizeStage) || pile.sizeStage < 1 || pile.sizeStage > 32) return;
+		const ticket = ++opening;
+		makeEntry(bytes, creator, collector, pile.sizeStage).then(entry => {
+			if (ticket === opening) open(entry);
+		}).catch(error => console.warn('[SpeakiMod] Could not open snowman:', error.message));
+	}, true);
+
+	window.spkArchiveRenderedSnowman = capture;
+	window.addEventListener('online', schedule);
+	schedule();
+	return { open };
+})();
+
+
+const spkmodSpeakovFirstPerson = (() => {
+	const installed = new WeakMap();
+	const desktop = typeof Element.prototype.requestPointerLock === 'function' && !spkmodIsMobile();
+	let current, button;
+
+	function install(host) {
+		if (typeof host.isActive !== 'function' || !host.camera || typeof host.updateInput !== 'function' ||
+			typeof host.updateCamera !== 'function' || typeof host.aimAtScreenPoint !== 'function') return null;
+		const state = { host, enabled: false, yaw: 0, pitch: 0, canvas: null, eye: null, fov: null, body: null };
+		let requesting = false, releasing = false, attemptedResume = false, viewModel, groundDetail;
+		const baseCamera = host.updateCamera;
+		const baseInput = host.updateInput;
+		const baseAim = host.aimAtScreenPoint;
+		const baseVisuals = host.updateVisuals;
+		const baseMobileYaw = host.updateMobileYaw;
+		let hiddenAimLine;
+		function restoreAimLine() {
+			if (!hiddenAimLine) return;
+			hiddenAimLine.line.visible = hiddenAimLine.visible;
+			hiddenAimLine = null;
+		}
+		const coverGuide = host.coverGuide;
+		const updateCoverGuide = coverGuide?.update;
+		if (typeof updateCoverGuide === 'function') {
+			coverGuide.update = function(...args) {
+				const result = updateCoverGuide.apply(this, args);
+				const line = active() ? this.strip : null;
+				if (hiddenAimLine?.line !== line) {
+					restoreAimLine();
+					if (line) hiddenAimLine = { line, visible: line.visible };
+				}
+				if (line) line.visible = false;
+				return result;
+			};
+		}
+		const visionCone = host.visionCone;
+		const renderVisionCone = visionCone?.render;
+		if (typeof renderVisionCone === 'function') {
+			visionCone.render = function(renderer, ...args) {
+				const result = renderVisionCone.call(this, renderer, ...args);
+				if (active()) renderViewModel(renderer);
+				return result;
+			};
+		}
+		function clearGroundDetail() {
+			if (!groundDetail) return;
+			groundDetail.mesh.removeFromParent();
+			groundDetail.mesh.geometry.dispose();
+			groundDetail.mesh.material.dispose();
+			groundDetail = null;
+		}
+		function updateGroundDetail(position) {
+			const THREE = window.THREE;
+			// Match the raid terrain and leave the base and its station floors alone.
+			if (host.phase !== 1 || !host.mapReady || !host.mapGeometry || !THREE?.BufferGeometry) {
+				clearGroundDetail();
+				return;
+			}
+			const step = 1.8, tileX = Math.floor(position.x / step), tileZ = Math.floor(position.z / step);
+			if (groundDetail?.tileX === tileX && groundDetail.tileZ === tileZ && groundDetail.map === host.mapGeometry) return;
+			const vertices = [], colors = [];
+			const tones = ['#827a57', '#5a513c', '#777957', '#424b39'].map(color => new THREE.Color(color));
+			const random = (x, z, salt) => {
+				const value = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(salt, 1274126177);
+				return (Math.imul(value ^ (value >>> 13), 1274126177) >>> 0) / 4294967296;
+			};
+			for (let z = tileZ - 9; z <= tileZ + 9; z++) {
+				for (let x = tileX - 9; x <= tileX + 9; x++) {
+					if (Math.hypot(x - tileX, z - tileZ) > 9 || random(x, z, 1) < .23) continue;
+					const cx = (x + random(x, z, 2)) * step, cz = (z + random(x, z, 3)) * step;
+					const center = host.standingY(cx, cz);
+					const size = .13 + random(x, z, 4) ** 2 * .48;
+					const rotation = random(x, z, 5) * Math.PI * 2;
+					const rim = [];
+					for (let corner = 0; corner < 5; corner++) {
+						const angle = rotation + corner * Math.PI * 2 / 5;
+						const distance = size * (.55 + random(x, z, corner + 6) * .45);
+						const px = cx + Math.cos(angle) * distance, pz = cz + Math.sin(angle) * distance * .66;
+						rim.push([px, host.standingY(px, pz), pz]);
+					}
+					if (!Number.isFinite(center) || rim.some(([, y]) => !Number.isFinite(y) || Math.abs(y - center) > .14)) continue;
+					const tone = tones[Math.floor(random(x, z, 11) * tones.length)];
+					const peak = center + .018 + (size < .26 && random(x, z, 12) < .28 ? size * .22 : 0);
+					for (let corner = 0; corner < rim.length; corner++) {
+						const a = rim[corner], b = rim[(corner + 1) % rim.length];
+						vertices.push(cx, peak, cz, b[0], b[1] + .018, b[2], a[0], a[1] + .018, a[2]);
+						colors.push(tone.r, tone.g, tone.b, tone.r, tone.g, tone.b, tone.r, tone.g, tone.b);
+					}
+				}
+			}
+			const geometry = new THREE.BufferGeometry();
+			geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+			geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+			if (groundDetail) {
+				groundDetail.mesh.geometry.dispose();
+				groundDetail.mesh.geometry = geometry;
+				Object.assign(groundDetail, { tileX, tileZ, map: host.mapGeometry });
+			} else {
+				const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .32, depthWrite: false });
+				const mesh = new THREE.Mesh(geometry, material);
+				mesh.name = 'spkmod-speakov-ground-detail';
+				mesh.raycast = () => {};
+				host.scene.add(mesh);
+				groundDetail = { mesh, tileX, tileZ, map: host.mapGeometry };
+			}
+		}
+		function clearViewModel() {
+			if (!viewModel) return;
+			viewModel.root.removeFromParent();
+			for (const material of viewModel.materials.values()) material.dispose();
+			viewModel = null;
+		}
+		function renderViewModel(renderer) {
+			if (!viewModel || !renderer) return;
+			for (const { source, light } of viewModel.lights) {
+				light.visible = source.visible;
+				light.intensity = source.intensity;
+				light.color.copy(source.color);
+				light.groundColor?.copy(source.groundColor);
+				source.getWorldPosition(light.position);
+				if (light.target) source.target.getWorldPosition(light.target.position);
+			}
+			// Draw the gun after world transparency with a fresh depth buffer for its own meshes.
+			const autoClear = renderer.autoClear;
+			try {
+				renderer.autoClear = false;
+				renderer.clearDepth();
+				renderer.render(viewModel.scene, host.camera);
+			} finally {
+				renderer.autoClear = autoClear;
+			}
+		}
+		function updateViewModel(visual) {
+			const knife = host.isKnifeHeld?.();
+			const slot = visual?.avatar?.getObjectByName(knife ? 'speakov-shell-knife' : 'speakov-shell-weapon');
+			const part = slot?.children[0];
+			if (!part) { clearViewModel(); return; }
+			if (viewModel?.part !== part) {
+				clearViewModel();
+				const root = new slot.constructor();
+				const pivot = new slot.constructor();
+				const model = part.clone(true);
+				const materials = new Map();
+				function overlayMaterial(base) {
+					if (materials.has(base)) return materials.get(base);
+					const material = base.clone();
+					if (base.transparent && !material.alphaTest && (material.map || material.alphaMap)) material.alphaTest = .5;
+					material.transparent = material.fog = false;
+					material.opacity = 1;
+					material.depthTest = material.depthWrite = true;
+					materials.set(base, material);
+					return material;
+				}
+				model.traverse(node => {
+					if (!node.isMesh || !node.material) return;
+					node.material = Array.isArray(node.material) ? node.material.map(overlayMaterial) : overlayMaterial(node.material);
+					node.castShadow = node.receiveShadow = node.frustumCulled = false;
+					node.raycast = () => {};
+				});
+				const origin = slot.position.clone().set(0, 0, 0);
+				const up = origin.clone().set(0, 0, 1);
+				const muzzle = !knife && visual.muzzleSocket;
+				const forward = muzzle ? slot.worldToLocal(muzzle.getWorldPosition(origin.clone())) : origin.clone().set(1, 0, 0);
+				forward.z = 0;
+				if (forward.lengthSq() < 1e-5) forward.set(1, 0, 0);
+				pivot.quaternion.setFromRotationMatrix(slot.matrix.clone().lookAt(origin, forward, up)).invert();
+				pivot.add(model);
+				root.name = 'spkmod-speakov-first-person-weapon';
+				root.add(pivot);
+				const scene = new host.scene.constructor();
+				const lights = [];
+				for (const source of host.scene.children) {
+					if (!source.isAmbientLight && !source.isHemisphereLight && !source.isDirectionalLight) continue;
+					const light = source.clone();
+					light.castShadow = false;
+					scene.add(light);
+					if (light.target) scene.add(light.target);
+					lights.push({ source, light });
+				}
+				scene.add(root);
+				viewModel = { root, part, materials, scene, lights };
+			}
+			const camera = host.camera;
+			camera.getWorldQuaternion(viewModel.root.quaternion);
+			camera.localToWorld(viewModel.root.position.set(knife ? .24 : .19, -.19, -.38));
+		}
+		function release() {
+			clearViewModel();
+			clearGroundDetail();
+			restoreAimLine();
+			if (state.engaged) {
+				state.engaged = false;
+				host.setFiring?.(false);
+				host.stance?.holdAim?.(false);
+			}
+			if (state.fov !== null) {
+				host.camera.fov = state.fov;
+				host.camera.updateProjectionMatrix();
+				state.fov = null;
+			}
+			if (state.body) { state.body.root.visible = state.body.visible; state.body = null; }
+			state.eye = null;
+			if (state.crosshair) state.crosshair.hidden = true;
+		}
+		function locked() {
+			return !!state.canvas && (document.pointerLockElement === state.canvas || state.canvas.getRootNode().pointerLockElement === state.canvas);
+		}
+		function active() {
+			return state.enabled && locked() && state.canEnter();
+		}
+		function menuOpen() {
+			return !!(host.stationPanel?.isOpen?.() || host.lootView?.isOpen?.() || host.settingsPanel?.isOpen ||
+				host.battleControlsVisible || host.battleNavigationVisible || host.quickTalkOpen || host.abandonConfirmShowing);
+		}
+		state.canEnter = () => !!(state.canvas?.isConnected && host.isActive() && host.localObjectId != null &&
+			host.spectateTargetId == null && host.canAcceptMoveInput?.() && !menuOpen());
+		state.locked = locked;
+		state.resume = async (gesture = false) => {
+			if (!state.enabled || !state.canEnter() || locked() || requesting || releasing ||
+				(!gesture && (attemptedResume || navigator.userActivation?.isActive === false))) return;
+			requesting = attemptedResume = true;
+			try { await state.canvas.requestPointerLock(); }
+			catch (_) { /* A click on the playfield can supply a fresh user gesture. */ }
+			finally { requesting = false; }
+		};
+		state.suspend = () => {
+			attemptedResume = false;
+			if (locked() && !releasing) {
+				releasing = true;
+				document.exitPointerLock();
+			}
+			release();
+		};
+		state.disable = () => { state.enabled = false; state.suspend(); };
+		state.toggle = () => {
+			if (state.enabled) { state.disable(); return; }
+			state.enabled = true;
+			state.yaw = host.playerYaws.get(host.localObjectId) ?? 0;
+			state.pitch = 0;
+			attemptedResume = false;
+			return state.resume(true);
+		};
+		for (const name of ['openStationWindow', 'closeStationWindow', 'openBag', 'toggleCarryWindow', 'closeLootWindow',
+			'toggleBattleNavigation', 'toggleBattleHelpCards', 'toggleQuickTalk', 'closeQuickTalk']) {
+			const original = host[name];
+			if (typeof original !== 'function') continue;
+			host[name] = function(...args) {
+				const result = original.apply(this, args);
+				if (state.enabled && menuOpen()) state.suspend();
+				else state.resume();
+				return result;
+			};
+		}
+		state.mouse = event => {
+			if (!active()) return;
+			state.yaw = (state.yaw - event.movementX * .0025) % (Math.PI * 2);
+			state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - event.movementY * .0025));
+			host.playerYaws.set(host.localObjectId, state.yaw);
+		};
+		state.bind = () => {
+			if (!host.canvas?.isConnected || state.canvas === host.canvas) return;
+			release();
+			state.crosshair?.remove();
+			state.canvas = host.canvas;
+			const crosshair = state.crosshair = document.createElement('span');
+			crosshair.textContent = '+';
+			crosshair.setAttribute('aria-hidden', 'true');
+			crosshair.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;pointer-events:none;color:white;font:bold 20px system-ui;text-shadow:0 1px 4px black';
+			crosshair.hidden = true;
+			state.canvas.parentNode.append(crosshair);
+		};
+
+		host.updateCamera = function(dt) {
+			const position = active() && this.viewDisplayPosition();
+			if (!position) {
+				if (locked() || state.fov !== null) state.suspend();
+				return baseCamera.call(this, dt);
+			}
+			if (state.fov === null) {
+				state.fov = this.camera.fov;
+				this.camera.fov = 75;
+				this.camera.updateProjectionMatrix();
+			}
+			const ground = this.standingY(position.x, position.z);
+			state.eye ??= ground;
+			state.eye += (ground - state.eye) * (1 - Math.exp(-Math.max(0, dt) / .09));
+			const x = Math.sin(state.yaw), z = Math.cos(state.yaw), pitch = Math.cos(state.pitch);
+			this.camera.position.set(position.x, state.eye + 1.08, position.z);
+			this.camera.lookAt(position.x + x * pitch, state.eye + 1.08 + Math.sin(state.pitch), position.z + z * pitch);
+			this.camera.updateMatrixWorld();
+			this.updateSunFrustum?.(position.x, ground, position.z);
+			updateGroundDetail(position);
+		};
+		host.updateVisuals = function(...args) {
+			const result = baseVisuals.apply(this, args);
+			const visual = active() && this.playerVisuals.get(this.localObjectId);
+			const root = visual?.root;
+			if (root && state.body?.root !== root) {
+				if (state.body) state.body.root.visible = state.body.visible;
+				state.body = { root, visible: root.visible };
+			}
+			if (root) root.visible = false;
+			if (visual) updateViewModel(visual);
+			else clearViewModel();
+			return result;
+		};
+		host.aimAtScreenPoint = function(x, y) {
+			if (!active()) return baseAim.call(this, x, y);
+			const cx = this.viewportWidth / 2, cy = this.viewportHeight / 2;
+			this.playerYaws.set(this.localObjectId, state.yaw);
+			this.raycaster.setFromCamera(this.cursorNdcScratch.set(0, 0), this.camera);
+			if (!this.projectCursorToGround()) {
+				const dir = this.raycaster.ray.direction;
+				this.aimPoint.copy(this.camera.position).addScaledVector(dir, 30);
+			}
+			this.headAimTargetId = this.pickCursorHead?.(cx, cy, this.headAimTargetId)?.id ?? 0;
+		};
+		host.updateMobileYaw = function(...args) {
+			if (!active()) return baseMobileYaw?.apply(this, args);
+		};
+		host.updateInput = function(...args) {
+			const basis = window.spkSpeakovInputBasis;
+			if (!active() || !basis) return baseInput.apply(this, args);
+			const keys = ['w', 'a', 's', 'd'].filter(key => this.pressedKeys.has(key));
+			const forward = +keys.includes('w') - +keys.includes('s');
+			const strafe = +keys.includes('d') - +keys.includes('a');
+			const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+			const dx = forward * sin - strafe * cos, dz = forward * cos + strafe * sin;
+			const { x, y } = this.joystickVector;
+			for (const key of keys) this.pressedKeys.delete(key);
+			this.joystickVector.set(dx * basis.x + dz * basis.z, -dx * basis.z + dz * basis.x);
+			try {
+				this.aimAtScreenPoint();
+				return baseInput.apply(this, args);
+			} finally {
+				this.joystickVector.set(x, y);
+				for (const key of keys) this.pressedKeys.add(key);
+			}
+		};
+		state.pointerChange = () => {
+			if (!locked()) {
+				if (!releasing && !menuOpen()) state.enabled = false;
+				releasing = false;
+				release();
+				state.resume();
+				return;
+			}
+			if (!state.enabled || !state.canEnter()) { state.suspend(); return; }
+			state.engaged = true;
+			state.crosshair.hidden = false;
+		};
+		return state;
+	}
+
+	document.addEventListener('pointerlockchange', () => current?.pointerChange());
+	document.addEventListener('mousemove', event => current?.mouse(event), true);
+	window.addEventListener('pointerdown', event => {
+		if (event.button !== 0 || !current?.enabled || current.locked() || !current.canEnter() ||
+			!event.composedPath().includes(current.canvas)) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		current.resume(true);
+	}, true);
+	window.addEventListener('keydown', event => {
+		const key = event.key.toLowerCase();
+		if (key === 'f6' && current?.host.isActive()) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			if (!event.repeat) current.toggle();
+			return;
+		}
+		if (!current?.locked()) return;
+		if (!['escape', 'alt', 'i', 'o', 'm', 'enter'].includes(key)) return;
+		if (key === 'alt') event.preventDefault();
+		if (key === 'escape' || key === 'alt') current.disable();
+		else current.suspend();
+	}, true);
+	function translate() {
+		if (!button) return;
+		const on = !!current?.enabled;
+		button.textContent = (on ? tCustom('speakovFirstPersonOn', 'First person on') : tCustom('speakovFirstPerson', 'First person')) + ' [F6]';
+		button.setAttribute('aria-pressed', String(on));
+	}
+	spkmodI18nRenderers.push(translate);
+	return game => {
+		if (!desktop) return;
+		const host = game?.speakovHost;
+		const inSpeakov = !!host?.isActive?.();
+		const zone = game?.visualZoneId ?? game?.currentZoneId ?? game?.zoneId;
+		if (!inSpeakov && Number(zone) !== 37) {
+			if (button) button.hidden = true;
+			if (current?.enabled) current.disable();
+			return;
+		}
+		if (!button) {
+			button = document.createElement('button');
+			button.type = 'button';
+			button.id = 'spkmod-speakov-first-person';
+			button.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483644;padding:7px 12px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto';
+			button.onclick = event => {
+				event.stopPropagation();
+				return current?.toggle();
+			};
+			translate();
+			document.body.append(button);
+		}
+		if (current?.host !== host) {
+			current?.disable();
+			current = host && window.spkSpeakovInputBasis ? installed.get(host) || install(host) : null;
+			if (current) installed.set(host, current);
+		}
+		if (inSpeakov) current?.bind();
+		else if (current?.enabled) current.disable();
+		if (current?.locked() && !current.canEnter()) current.suspend();
+		else current?.resume();
+		button.hidden = false;
+		button.disabled = !(current && inSpeakov);
+		if (button.getAttribute('aria-pressed') !== String(!!current?.enabled)) translate();
+		button.title = current?.enabled && current.canEnter() && !current.locked()
+			? 'Click the playfield to resume first person. F6 turns it off.'
+			: 'F6 toggles first person. Alt or Esc frees the cursor.';
+	};
+})();
+
+
+const spkmodLibrary = (() => {
+	const assetRoot = SPKMOD_REPO_ASSETS + 'assets/';
+	const cachedTexts = new Map();
+	let browser, index, selected, revision = 0;
+	let reading = false;
+	const label = (key, fallback) => tCustom(`library_${key}`, fallback);
+
+	function entryTitle(entry) {
+		return entry.labels?.[spkmodLang] || entry.labels?.en || entry.title;
+	}
+
+	function renderTitle() {
+		if (!browser) return;
+		browser.title.textContent = label('title', 'Library');
+		browser.close.setAttribute('aria-label', tCustom('snowman_close', 'Close'));
+		if (selected) browser.heading.textContent = entryTitle(selected);
+		for (const button of browser.list.children) button.textContent = entryTitle(button.libraryEntry);
+	}
+	spkmodI18nRenderers.push(renderTitle);
+
+	function renderEntries() {
+		const entries = index.entries;
+		browser.list.replaceChildren(...entries.map(entry => {
+			const button = buildElement('button', { type: 'button', className: 'spkmod-panel-btn', onclick: () => read(entry) });
+			button.libraryEntry = entry;
+			return button;
+		}));
+		renderTitle();
+	}
+
+	async function read(entry) {
+		selected = entry;
+		const current = ++revision;
+		browser.body.scrollTop = 0;
+		browser.heading.textContent = entryTitle(entry);
+		browser.content.replaceChildren();
+		if (entry.url) {
+			let url;
+			try { url = new URL(entry.url); } catch (_) { return; }
+			if (url.protocol !== 'https:') return;
+			if (entry.embed && url.origin === 'https://qq-speaki.github.io' && url.pathname === '/speaki-survey/') {
+				const frame = buildElement('iframe', { src: url.href, title: entryTitle(entry),
+					style: 'display:block;width:100%;height:clamp(240px,52vh,650px);border:0;border-radius:8px;background:#fff;margin-bottom:8px' });
+				frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+				frame.referrerPolicy = 'no-referrer';
+				browser.content.append(frame);
+			}
+			browser.content.append(buildElement('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer', textContent: url.href }));
+			return;
+		}
+		if (!/^library\/[A-Za-z0-9_-]+\.txt$/.test(entry.file)) return;
+		browser.content.textContent = label('loading', 'Loading…');
+		try {
+			let text = cachedTexts.get(entry.file);
+			if (text === undefined) {
+				const response = await window.spkmodSafeFetch(assetRoot + entry.file);
+				if (!response.ok) throw new Error('Could not read document');
+				text = await response.text();
+				if (cachedTexts.size >= 12) cachedTexts.delete(cachedTexts.keys().next().value);
+				cachedTexts.set(entry.file, text);
+			}
+			if (current === revision) browser.content.textContent = text;
+		} catch (_) {
+			if (current === revision) browser.content.textContent = label('failed', 'Could not load the document. Select it to try again.');
+		}
+	}
+
+	async function open() {
+		if (!browser) {
+			browser = createSpkmodBrowseWindow('spkmod-library', () => { browser.panel.hidden = true; });
+			browser.list = buildElement('nav', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px' });
+			browser.heading = buildElement('h3');
+			browser.content = buildElement('div', { style: 'white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55' });
+			browser.body.append(browser.list, browser.heading, browser.content);
+			renderTitle();
+		}
+		const reopening = browser.panel.hidden;
+		browser.panel.hidden = false;
+		bringToFront(browser.panel);
+		if (index) {
+			if (reopening && selected?.embed) read(selected);
+			return;
+		}
+		if (reading) return;
+		reading = true;
+		browser.content.textContent = label('loading', 'Loading…');
+		try {
+			const response = await window.spkmodSafeFetch(assetRoot + 'library.json');
+			if (!response.ok) throw new Error('Could not load library');
+			const data = await response.json();
+			if (!Array.isArray(data?.entries)) throw new Error('Invalid library index');
+			index = data;
+			renderEntries();
+			browser.content.textContent = '';
+		} catch (_) { browser.content.textContent = label('failedIndex', 'Could not load the Library. Reopen it to try again.'); }
+		finally { reading = false; }
+	}
+	return { open };
 })();
 
 

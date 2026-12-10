@@ -439,11 +439,11 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 16, id: "snowball_pet", icon: "⚪", moveMode: "bounce", voiceType: "slime", targetHeight: 0.52, defaultName: "Rolling Snowball", source: "Snowball Run", spec: { kind: "glb", url: "/models/snowball_run/snowball.glb" } },
 	{ level: 17, id: "mandarin_pet", icon: "🍊", moveMode: "bounce", voiceType: "food", targetHeight: 0.46, defaultName: "Winter Mandarin Orange", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-mandarin.glb" } },
 	{ level: 18, id: "pinecone_pet", icon: "🌰", moveMode: "bounce", voiceType: "slime", targetHeight: 0.48, defaultName: "Forest Pinecone", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-pinecone.glb" } },
-	{ level: 19, id: "hand_lantern", icon: "🏮", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Floating Hand Lantern", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-hand-lantern.glb" } },
+	{ level: 19, id: "hand_lantern", icon: "🏮", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Floating Hand Lantern", source: "Snowman", spec: { kind: "glb", url: "/models/snowman/prop-hand-lantern.glb", pitchOffset: Math.PI / 2, keepUpright: true } },
 	{ level: 20, id: "spring_rider", icon: "🎠", moveMode: "bounce", voiceType: "slime", targetHeight: 0.68, defaultName: "Playground Spring Rider", source: "Town Playground", spec: { kind: "glb", url: "/models/playground/playground-spring-rider.glb" } },
 
 	// --- TIER 2: LV 21-40 (MINIGAME CRATES, WINTER/HALLOWEEN & NURULING BUSTERS) ---
-	{ level: 21, id: "gift_box", icon: "🎁", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.56, defaultName: "Festive Gift Box", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/gift-cube-a.glb" } },
+	{ level: 21, id: "gift_box", icon: "🎁", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.56, defaultName: "Festive Gift Box", source: "Winter Town", spec: { kind: "procedural", builder: "giftBox" } },
 	{ level: 22, id: "holiday_bell", icon: "🔔", moveMode: "fly", voiceType: "fairy", targetHeight: 0.55, defaultName: "Jingle Golden Bell", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/bell.glb" } },
 	{ level: 23, id: "winter_star", icon: "⭐", moveMode: "fly", voiceType: "fairy", targetHeight: 0.58, defaultName: "Shining Tree Star", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/star.glb" } },
 	{ level: 24, id: "snow_buff_box", icon: "🟩", moveMode: "fly", voiceType: "drone", targetHeight: 0.58, defaultName: "Emerald Buff Crate", source: "Snowball Run", spec: { kind: "glb", url: "/models/snowball_run/buff_box.glb" } },
@@ -509,9 +509,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 80, id: "mon_1134", icon: "👁️", moveMode: "fly", voiceType: "drone", targetHeight: 0.62, monsterId: 1134, defaultName: "Watcher Eye Lens", source: "Monatium Core", spec: { kind: "monster", monsterId: 1134 } },
 
 	// --- TIER 5: LV 81-100 (SPEAKOV, TRAINS, DRAGONS, RAID BOSSES, CHIBI NPCS & BATTLECRUISER) ---
-	{ level: 81, id: "speakov_rifle", icon: "🔫", moveMode: "fly", voiceType: "drone", targetHeight: 0.55, defaultName: "Floating Tactical Rifle", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/weapon-rifle.glb" } },
-	{ level: 82, id: "speakov_raider", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.72, defaultName: "Mini Speakov Raider", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-assault.glb" } },
-	{ level: 83, id: "speakov_commander", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.75, defaultName: "Mini Raider Commander", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-commander.glb" } },
+	{ level: 81, id: "speakov_rifle", icon: "🔫", moveMode: "fly", voiceType: "drone", targetHeight: 0.55, defaultName: "Floating Tactical Rifle", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/weapon-rifle.glb", yawOffset: Math.PI } },
+	{ level: 82, id: "speakov_raider", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.72, defaultName: "Mini Speakov Raider", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-assault.glb", yawOffset: Math.PI } },
+	{ level: 83, id: "speakov_commander", icon: "🎖️", moveMode: "bounce", voiceType: "drone", targetHeight: 0.75, defaultName: "Mini Raider Commander", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/raider-commander.glb", yawOffset: Math.PI } },
 	{ level: 84, id: "mini_town_train", icon: "🚂", moveMode: "bounce", voiceType: "vehicle", targetHeight: 0.68, defaultName: "Mini Worldtree Train", source: "Town Train", spec: { kind: "glb", url: "/models/town-train/worldtree-town-train.glb" } },
 	{ level: 85, id: "mini_santa_sleigh", icon: "🛷", moveMode: "fly", voiceType: "fairy", targetHeight: 0.68, defaultName: "Flying Santa Sleigh", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/santa-sleigh-set.glb" } },
 	{ level: 86, id: "mini_transport_drone", icon: "🚁", moveMode: "fly", voiceType: "drone", targetHeight: 0.72, defaultName: "Monatium Quadcopter Drone", source: "Mount Pet", spec: { kind: "procedural", builder: "transportDrone" } },
@@ -540,13 +540,13 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 20, id: "snowman_shovel", icon: "⛏️", moveMode: "fly", voiceType: "drone", targetHeight: 0.62, defaultName: "Winter Snow Shovel", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-snow-shovel.glb" } },
 	{ level: 21, id: "snowman_gift_box", icon: "🎁", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.54, defaultName: "Snowman Gift Box", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-gift-box.glb" } },
 	{ level: 22, id: "snowman_candy_cane", icon: "🍬", moveMode: "fly", voiceType: "food", targetHeight: 0.60, defaultName: "Giant Candy Cane", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-candy-cane.glb" } },
-	{ level: 23, id: "snowman_cocoa_mug", icon: "☕", moveMode: "bounce", voiceType: "food", targetHeight: 0.52, defaultName: "Steaming Hot Cocoa Mug", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-cocoa-mug.glb" } },
+	{ level: 23, id: "snowman_cocoa_mug", icon: "☕", moveMode: "bounce", voiceType: "food", targetHeight: 0.52, defaultName: "Steaming Hot Cocoa Mug", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-cocoa-mug.glb", pitchOffset: Math.PI / 2, keepUpright: true } },
 	{ level: 24, id: "snowman_antler_band", icon: "🦌", moveMode: "fly", voiceType: "beast", targetHeight: 0.54, defaultName: "Reindeer Antler Headband", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-antler-headband.glb" } },
 	{ level: 25, id: "snowman_santa_hat", icon: "🎅", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.54, defaultName: "Plush Santa Hat", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-santa-hat.glb" } },
 	{ level: 26, id: "snowman_silk_hat", icon: "🎩", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.54, defaultName: "Gentleman Silk Top Hat", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-silk-hat.glb" } },
 	{ level: 27, id: "snowman_top_star", icon: "🌟", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Golden Tree Topper Star", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-top-star.glb" } },
 	{ level: 28, id: "winter_feed_bucket", icon: "🧺", moveMode: "bounce", voiceType: "food", targetHeight: 0.54, defaultName: "Reindeer Feed Bucket", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/feed-bucket.glb" } },
-	{ level: 29, id: "maid_cleaning_rag", icon: "🧽", moveMode: "fly", voiceType: "fairy", targetHeight: 0.50, defaultName: "Floating Maid Rag", source: "Maid Speaki", spec: { kind: "glb", url: "/models/speaki_Maid/emote/rag_maid.glb" } },
+	{ level: 29, id: "maid_cleaning_rag", icon: "🧽", moveMode: "fly", voiceType: "fairy", targetHeight: 0.28, defaultName: "Floating Maid Rag", source: "Maid Speaki", spec: { kind: "glb", url: "/models/speaki_Maid/emote/rag_maid.glb", sizeByLongestSide: true } },
 	{ level: 32, id: "snowman_chickadee", icon: "🐦", moveMode: "fly", voiceType: "fairy", targetHeight: 0.52, defaultName: "Winter Chickadee Bird", source: "Winter Snowman", spec: { kind: "glb", url: "/models/snowman/prop-chickadee.glb" } },
 	{ level: 35, id: "winter_fire_bowl", icon: "🔥", moveMode: "fly", voiceType: "fairy", targetHeight: 0.58, defaultName: "Glowing Winter Fire Bowl", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/fire-bowl.glb" } },
 	{ level: 38, id: "winter_fir_tree", icon: "🎄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.78, defaultName: "Decorated Holiday Fir", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/fir-decorated.glb" } },
@@ -561,9 +561,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 58, id: "snowman_pumpkin_hat", icon: "⛄", moveMode: "bounce", voiceType: "slime", targetHeight: 0.74, defaultName: "Pumpkin-Hat Snowman", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/snowman-pumpkin-hat.glb" } },
 	{ level: 60, id: "snowman_pumpkin_head", icon: "🎃", moveMode: "bounce", voiceType: "ghost", targetHeight: 0.76, defaultName: "Pumpkin-Head Snowman", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/snowman-pumpkin-head.glb" } },
 	{ level: 62, id: "snowman_priest", icon: "⛪", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.78, defaultName: "Snowman Priest", source: "Winter Town", spec: { kind: "glb", url: "/models/winter-town/snowman-priest.glb" } },
-	{ level: 64, id: "speakov_supply_ammo", icon: "📦", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Ammo Supply Box", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-ammo-d.glb" } },
-	{ level: 66, id: "speakov_supply_medkit", icon: "🩺", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Medical Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-medical-d.glb" } },
-	{ level: 68, id: "speakov_supply_rescue", icon: "🚑", moveMode: "fly", voiceType: "drone", targetHeight: 0.58, defaultName: "Tactical Rescue Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-rescue-d.glb" } },
+	{ level: 64, id: "speakov_supply_ammo", icon: "📦", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Ammo Supply Box", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-ammo-d.glb", insetSupplyFrame: true } },
+	{ level: 66, id: "speakov_supply_medkit", icon: "🩺", moveMode: "fly", voiceType: "drone", targetHeight: 0.56, defaultName: "Tactical Medical Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-medical-d.glb", insetSupplyFrame: true } },
+	{ level: 68, id: "speakov_supply_rescue", icon: "🚑", moveMode: "fly", voiceType: "drone", targetHeight: 0.58, defaultName: "Tactical Rescue Kit", source: "Speakov", spec: { kind: "glb", url: "/models/speakov/candidate-d/models/supply-rescue-d.glb", insetSupplyFrame: true } },
 	{ level: 70, id: "classfx_stun_stars", icon: "💫", moveMode: "fly", voiceType: "fairy", targetHeight: 0.54, defaultName: "Spinning Stun Stars", source: "Class FX", spec: { kind: "glb", url: "/models/class-fx/stun-v01.glb" } },
 	{ level: 71, id: "classfx_konpeito", icon: "🍬", moveMode: "fly", voiceType: "fairy", targetHeight: 0.56, defaultName: "Floating Konpeito Star", source: "Class FX", spec: { kind: "glb", url: "/models/class-fx/sc-konpeito-v01.glb" } },
 	{ level: 72, id: "classfx_sprout_plant", icon: "🌿", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62, defaultName: "Magic Sprout Plant", source: "Class FX", spec: { kind: "glb", url: "/models/class-fx/cb-plant-v01.glb" } },
@@ -585,7 +585,18 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 94, id: "chibi_speaki_sheep", icon: "🐑", moveMode: "bounce", voiceType: "npc", targetHeight: 0.76, defaultName: "Mini Sheep Speaki", source: "Chibi Speaki", spec: { kind: "character", charType: "speaki_skin", fbxUrl: "/models/speaki_Sheep/Speaki_Sheep.fbx", bodyTexUrl: "/models/speaki_Sheep/textures/Map_SheepWool.png", faceTexUrl: "/models/speaki/Map_Face.png", animUrl: "/models/speaki/animations/idle.fbx" } },
 	{ level: 95, id: "chibi_speaki_maid", icon: "🧹", moveMode: "bounce", voiceType: "npc", targetHeight: 0.76, defaultName: "Mini Maid Speaki", source: "Chibi Speaki", spec: { kind: "character", charType: "speaki_skin", fbxUrl: "/models/speaki_Maid/Speaki_Maid.fbx", bodyTexUrl: "/models/speaki_Maid/textures/Map_MaidBody.png", faceTexUrl: "/models/speaki/Map_Face.png", animUrl: "/models/speaki/animations/idle.fbx" } },
 	{ level: 97, id: "chibi_speaki_purepumpkin", icon: "🌟", moveMode: "bounce", voiceType: "npc", targetHeight: 0.78, defaultName: "Mini Pure Pumpkin Cuayo", source: "Chibi Speaki", spec: { kind: "character", charType: "speaki_skin", fbxUrl: "/models/speaki_Purepumpkin/character/cuayo_character__COPYRIGHT_KIRBY__EXCLUSIVE_LICENSE_DANTEUK__NO_UNAUTHORIZED_USE_OR_REDISTRIBUTION.fbx", bodyTexUrl: "/models/speaki_Purepumpkin/textures/Map_PurePK.png", faceTexUrl: "/models/speaki/Map_Face.png", animUrl: "/models/speaki/animations/idle.fbx" } },
-	{ level: 100, id: "raid9_taecho_root", icon: "🌳", moveMode: "bounce", voiceType: "boss", targetHeight: 0.90, defaultName: "Mini Taecho Witherroot", source: "Raid 9 Boss", spec: { kind: "glb", url: "/models/raids/raid9/taecho-root-1400-v01.glb" } }
+	{ level: 100, id: "raid9_taecho_root", icon: "🌳", moveMode: "bounce", voiceType: "boss", targetHeight: 0.90, defaultName: "Mini Taecho Witherroot", source: "Raid 9 Boss", spec: { kind: "glb", url: "/models/raids/raid9/taecho-root-1400-v01.glb" } },
+	// Append new pets to keep the existing cosmetic sync codes stable.
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_CHARACTERS.map(character => ({
+		id: character.id,
+		level: character.level,
+		icon: character.icon,
+		moveMode: "bounce",
+		targetHeight: 0.72,
+		defaultName: `Mini ${character.name}`,
+		source: "Speakov",
+		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
+	})))
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -843,6 +854,34 @@ function spkmodBuildProceduralPet(pet) {
 	} else if (bType === "tray" && typeof spkmodCreateTrayProp === "function") {
 		const tr = spkmodCreateTrayProp();
 		if (tr) { tr.position.set(0, 0.2, 0); tr.scale.setScalar(1.7); group.add(tr); }
+	} else if (bType === "giftBox") {
+		const wrap = new THREE.MeshToonMaterial({ color: 0xc62d49, emissive: 0x470d19, emissiveIntensity: 0.25 });
+		const ribbon = new THREE.MeshToonMaterial({ color: 0xffd266, emissive: 0x664100, emissiveIntensity: 0.25 });
+		const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.36, 0.44), wrap);
+		body.position.y = 0.18;
+		const lid = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.48), wrap);
+		lid.position.y = 0.37;
+		group.add(body, lid);
+		for (const yaw of [0, Math.PI / 2]) {
+			const band = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.36, 0.445), ribbon);
+			band.position.y = 0.18;
+			band.rotation.y = yaw;
+			const lidBand = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.105, 0.485), ribbon);
+			lidBand.position.y = 0.37;
+			lidBand.rotation.y = yaw;
+			group.add(band, lidBand);
+		}
+		for (const side of [-1, 1]) {
+			const loop = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.017, 8, 18), ribbon);
+			loop.scale.y = 0.68;
+			loop.rotation.z = side * 0.45;
+			loop.position.set(side * 0.065, 0.464, 0);
+			group.add(loop);
+		}
+		const knot = new THREE.Mesh(new THREE.SphereGeometry(0.031, 10, 8), ribbon);
+		knot.position.y = 0.443;
+		group.add(knot);
+		spkmodNormalizeObjectSize(group, pet.targetHeight, true);
 	} else if (bType === "soccerBall") {
 		const canvas = document.createElement("canvas");
 		canvas.width = 128;
@@ -1372,6 +1411,10 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 				wheels.push(node);
 			}
 			if (node.isMesh) {
+				// The solid impact frame covers the colored body, lid and markings at its exported size.
+				if (spec.insetSupplyFrame && /^보급함[ _]충격[ _]프레임/.test(node.userData?.name || node.name)) {
+					node.scale.multiplyScalar(0.9);
+				}
 				node.visible = true;
 				node.raycast = SPKMOD_NOOP_RAYCAST;
 				node.frustumCulled = false;
@@ -1421,8 +1464,17 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 		}
 
 		const wrapper = new THREE.Group();
-		wrapper.add(cloned);
-		spkmodNormalizeObjectSize(cloned, pet.targetHeight || 0.62, !!spec.isHorizontalShip);
+		let model = cloned;
+		if (spec.pitchOffset) {
+			// Correct the asset's up axis before measuring and grounding it.
+			model = new THREE.Group();
+			model.rotation.x = spec.pitchOffset;
+			model.add(cloned);
+		}
+		wrapper.add(model);
+		spkmodNormalizeObjectSize(model, pet.targetHeight || 0.62, !!(spec.isHorizontalShip || spec.sizeByLongestSide));
+		// Align the model with the holder's +Z forward direction outside the animated scene.
+		wrapper.rotation.y = spec.yawOffset ?? 0;
 
 		instance.modelHolder.clear();
 		instance.modelHolder.add(wrapper);
@@ -3035,12 +3087,13 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 	}
 
 	// Overlay Lie Down / Play Dead pose (smoothly eases down and back up)
+	const keepUpright = inst.pet.spec?.keepUpright;
 	if ((inst.fallDownBlend || 0) > 0.001) {
 		const b = inst.fallDownBlend;
 		const ease = 1 - Math.pow(1 - b, 3);
 		const sleepyBreathe = Math.sin(inst.idlePhase * 0.45) * 0.025 * ease;
-		if (inst._petFallDownUsingNativeClip) {
-			// Native skeletal death/slump clip handles the flop; descend flyers smoothly onto the floor
+		if (inst._petFallDownUsingNativeClip || keepUpright) {
+			// Settle onto the floor without adding the procedural side-flop.
 			poseY = poseY * (1 - ease) + 0.02 * ownerScale * ease;
 			poseRotX = poseRotX * (1 - ease);
 			poseRotZ = poseRotZ * (1 - ease);
@@ -3063,8 +3116,8 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 
 	inst.modelHolder.position.y = poseY;
 	inst.modelHolder.scale.set(poseSX * ownerScale, poseSY * ownerScale, poseSZ * ownerScale);
-	inst.modelHolder.rotation.x = poseRotX;
-	inst.modelHolder.rotation.z = poseRotZ;
+	inst.modelHolder.rotation.x = keepUpright ? 0 : poseRotX;
+	inst.modelHolder.rotation.z = keepUpright ? 0 : poseRotZ;
 
 	// Keep speech bubble anchor synced with pet vertical hover/bounce height
 	if (inst.speechAnchor) {

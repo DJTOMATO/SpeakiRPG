@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "title": "Speaki survey results",
+      "labels": { "ja": "スピーキーアンケート結果", "ko": "스피키 설문 결과", "zh-TW": "Speaki 問卷結果", "zh-CN": "Speaki 问卷结果", "es-419": "Resultados de la encuesta de Speaki" },
+      "url": "https://qq-speaki.github.io/speaki-survey/?v=1",
+      "embed": true
+    },
+    { "title": "Q&A · English", "file": "library/qa-en.txt" },
+    { "title": "Q&A · 日本語", "file": "library/qa-ja.txt" },
+    { "title": "Q&A · 한국어", "file": "library/qa-ko.txt" },
+    { "title": "Q&A · 中文", "file": "library/qa-zh.txt" }
+  ]
+}

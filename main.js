@@ -1,6 +1,8 @@
-const { app, BrowserWindow, ipcMain, nativeImage, globalShortcut, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, nativeImage, globalShortcut, session } = require('electron');
+const { writeFile } = require('node:fs/promises');
 const axios = require('axios');
 const path = require('path');
+const { GAME_ORIGIN, loadPageHooks } = require('./page-hooks');
 
 // Allow Web Audio to play immediately on launch without waiting for user interaction
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -24,6 +26,7 @@ async function fetchFavicon(url) {
 
 
 let mainWindow;
+let pageHooks;
 let icon;
 let statsInterval = null;
 let statsTimeout = null;
@@ -172,8 +175,30 @@ ipcMain.on('set-discord-rpc', async (event, enabled) => {
   }
 });
 
+ipcMain.handle('save-mining-pack', async (event, filename, xml) => {
+  const frame = event.senderFrame;
+  if (event.sender !== mainWindow?.webContents || !frame || frame !== event.sender.mainFrame ||
+      new URL(frame.url).origin !== 'https://speakirpg.overture.io.kr') {
+    throw new Error('Resource packs can only be saved from the game window.');
+  }
+  if (typeof filename !== 'string' || !/^speaki_mining_resourcepack_[\w.-]+\.xml$/.test(filename) ||
+      typeof xml !== 'string') throw new Error('Invalid resource pack export.');
+  const result = await dialog.showSaveDialog(mainWindow, {
+    defaultPath: path.join(app.getPath('downloads'), filename),
+    filters: [{ name: 'Resource pack XML', extensions: ['xml'] }]
+  });
+  if (!result.canceled) await writeFile(result.filePath, xml, 'utf8');
+});
+
+ipcMain.on('speaki-page-hooks', event => {
+  const frame = event.senderFrame;
+  event.returnValue = event.sender === mainWindow?.webContents && frame && frame === event.sender.mainFrame &&
+    frame.url.startsWith(GAME_ORIGIN + '/') ? pageHooks : null;
+});
+
 async function createWindow() {
-  const faviconBase64 = await fetchFavicon(faviconUrl);
+  const [faviconBase64, hooks] = await Promise.all([fetchFavicon(faviconUrl), loadPageHooks()]);
+  pageHooks = hooks;
   icon = faviconBase64 ? nativeImage.createFromDataURL(`data:image/png;base64,${faviconBase64}`) : null;
 
   mainWindow = new BrowserWindow({

@@ -34,6 +34,10 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
+      - name: Verify packaged page hooks
+        run: |
+          unzip -p app/build/outputs/apk/debug/app-debug.apk assets/js/injects.js | cmp - ../assets/injects.js
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:

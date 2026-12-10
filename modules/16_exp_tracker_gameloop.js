@@ -234,6 +234,7 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
+	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {
 		spkmodEnsureBurgerFatSceneHook();
@@ -808,6 +809,7 @@ function tick() {
 		fetchMinigameStatus();
 		lunMinigameTrackerNextTicks = lunTickCount + lunMinigameTrackerWindow;
 	}
+	if (lunTickCount % lunTPS === 0) spkmodCollectMinigameRankings();
 
 
 	if (lunPanelElements.renameLevelInput && lunPanelElements.renameLevelInput.style.display === "none" && lunTickCount % 20 === 0) {
@@ -1275,7 +1277,7 @@ function spkmodHandleAnniversaryCommand(rawMsg, senderName) {
 // ============================================================================
 // AUTO-UPDATE DETECTOR & 30-SECOND RELOAD ALERT WINDOW
 // ============================================================================
-const SPKMOD_UPDATE_VERSION_URL = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/refs/heads/main/version.json";
+const SPKMOD_UPDATE_VERSION_URL = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/version.json";
 const SPKMOD_UPDATE_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const SPKMOD_UPDATE_IMMEDIATE_COOLDOWN_MS = 25 * 1000;
 const SPKMOD_UPDATE_RELOAD_SECONDS = 30;

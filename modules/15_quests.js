@@ -1690,7 +1690,7 @@ function buildSpkmodFriendFilterForm() {
 }
 
 function buildSpkmodFriendPanelMenu() {
-	const form = buildElement("form", {}, [
+	const form = buildElement("form", { onsubmit: event => event.preventDefault() }, [
 		buildSpkmodFriendSortForm(),
 		buildSpkmodFriendFilterForm(),
 		buildElement("div", {

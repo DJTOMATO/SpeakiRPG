@@ -1,15 +1,18 @@
 {
   "name": "SpeakiRPG",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Speaki RPG with Discord Rich Presence integration",
   "main": "main.js",
   "scripts": {
     "test": "node --test",
     "start": "electron .",
+    "client": "electron .",
     "build": "electron-builder",
     "build:win": "electron-builder --win --x64 --publish never",
     "build:win:arm64": "electron-builder --win --arm64 --config.nsis.oneClick=false --config.nsis.allowToChangeInstallationDirectory=true --publish never",
     "build:mac": "electron-builder --mac --publish never",
+    "build:mac:x64": "electron-builder --mac --x64 --publish never",
+    "build:mac:arm64": "electron-builder --mac --arm64 --publish never",
     "build:linux": "electron-builder --linux --publish never"
   },
   "keywords": [
@@ -52,6 +55,7 @@
       "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
     },
     "mac": {
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
       "target": [
         "dmg",
         "zip"
@@ -72,8 +76,8 @@
       "preload.js",
       "index.html",
       "node_modules/**/*",
-      "SpeakiMod.js",
-      "injector.js",
+      "page-hooks.js",
+      "assets/injects.js",
       "erpin.html"
     ]
   }

@@ -1,9 +1,13 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const GAME_ORIGIN = 'https://speakirpg.overture.io.kr';
 
 // Maintain your existing IPC bridge
 contextBridge.exposeInMainWorld('electronAPI', {
+    ...(location.origin === GAME_ORIGIN && {
+        saveMiningPack: (filename, xml) => ipcRenderer.invoke('save-mining-pack', filename, xml)
+    }),
     loadSite: (url) => ipcRenderer.send('load-site', url),
     setDiscordRpc: (enabled) => ipcRenderer.send('set-discord-rpc', enabled),
     onWindowMinimized: (callback) => {
@@ -37,14 +41,11 @@ try {
     console.error('Failed to load erpin.html:', error);
 }
 
-// Read and inject the SpeakiMod script into the main world
-try {
-    const injectorPath = path.join(__dirname, 'injector.js');
-    const injectorCode = fs.readFileSync(injectorPath, 'utf8');
-
-    // executeJavaScript runs the code in the actual page's window context
-    // This allows it to set window.injectSpeakiMod and observe the DOM early
-    webFrame.executeJavaScript(injectorCode).catch(console.error);
+// Run the page hooks at document start without giving them preload's Node context.
+if (process.isMainFrame && location.origin === GAME_ORIGIN) try {
+    const hooks = ipcRenderer.sendSync('speaki-page-hooks') ||
+        fs.readFileSync(path.join(__dirname, 'assets', 'injects.js'), 'utf8');
+    webFrame.executeJavaScript(hooks).catch(console.error);
 } catch (error) {
-    console.error('Failed to load injector.js:', error);
+    console.error('Failed to run the Speaki game page hooks:', error);
 }

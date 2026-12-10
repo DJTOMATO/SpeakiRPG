@@ -24,6 +24,23 @@
 
 > **🔒 Anti-Scam Disclaimer:** This client and mod do **not** accept monetization or donations. The game itself does not accept donations or generate revenue. Anyone asking you for money is an impersonator!
 
+## What's new in 1.2.1
+
+> **Mandatory desktop update**
+> Install Speaki RPG Desktop 1.2.1 to continue using SpeakiMod+ on desktop.
+
+- **Improved connection** — Automatic reconnects keep mod messages out of public chat.
+- **Easier updates** — Game-page fixes load from GitHub at startup without a new installer.
+- **Friend list fixes** — Press Enter to filter friends without reloading the game.
+- **Shortcut controls** — Double right-click to pin or remove shortcuts.
+- **Snowman browser** — Browse saved designs in 3D, leave hearts and comments, and see artwork upright in the web gallery.
+- **Minigame rankings** — Browse past rankings in windows you can move and resize.
+- **Speakov skins and pets** — Unlock 10 skins and 10 matching pets at levels 10 through 100.
+- **Speakov first person** — Press F6 to play with visible weapons, more detailed terrain, and a clear crosshair.
+- **Community Library** — Find survey results and community Q&A in one place.
+- **Mining exports** — Export mining resource packs from the desktop client.
+- **Fair play** — Improved anti-cheat checks and added a GitHub link for code contributions.
+
 <h2 id="table-of-contents">Table of Contents</h2>
 
 - [1. Features & Highlights](#1-features--highlights)
@@ -62,7 +79,7 @@
 
 ![Divider](https://github.com/user-attachments/assets/162507e2-68d6-4299-b847-beab0580ef47)
 * **Hardware Acceleration & High-DPI Support:** Automatically configures your GPU for smoother 3D rendering, plus **Resolution Override** and **High-DPI Mobile Render Fixes**.
-* **📌 Floating Action Buttons:** Double right-click (or long-press on mobile) any button in the mod panel to pop it out as a draggable floating shortcut button anywhere on screen! Right-click again to dismiss.
+* **📌 Floating Action Buttons:** Double right-click (or long-press on mobile) any button in the mod panel to pop it out as a draggable floating shortcut button anywhere on screen! Double right-click the floating button to remove it.
 * **🔑 Quick Login & Account Manager (<kbd>F2</kbd>):** Securely save, switch, and copy multiple account recovery codes locally on your device for 1-click login (strictly stored on your machine, excluded from settings exports, and never shared).
 * **🔊 Smart Audio & Background Mute:** Quickly mute the game from the HUD or enable **Mute when Minimized** to automatically silence game audio when Alt-Tabbing—while still allowing `@mention` alert chimes to play in the background.
 * **⏱️ Live Trackers & Session Stats:**
@@ -252,7 +269,7 @@ Designed for screenshot artists, meme makers, and community movie directors! *(N
 | <kbd>Ctrl</kbd> + <kbd>U</kbd> | Reset Game UI Scale to `1.0` |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | Force-update Discord Rich Presence status |
 | <kbd>Ctrl</kbd> + <kbd>6</kbd> ~ <kbd>0</kbd> | Quick Camera Filters (`6`: Normal, `7`: B&W, `8`: Sepia, `9`: Morning, `0`: Dusk) |
-| **Double Right-Click** (Button) | Pin any HUD action button as a floating button (Right-click to dismiss) |
+| **Double Right-Click** (Button) | Pin any HUD action button as a floating button (double right-click to remove) |
 | **Double Right-Click** (Jukebox) | Toggle Jukebox Mini-Player mode |
 | **Click Mod Title** (up to 3x) | Fold / collapse the main SpeakiMod+ HUD panel |
 
@@ -433,6 +450,17 @@ The English translation of the official statement by the Speaki MMO Developer (*
   <img width="125" height="113" alt="Good to Know" src="https://github.com/user-attachments/assets/c76b1d40-e0a7-4904-b250-38b73f02db54" />
 
 ---
+
+<details>
+<summary><b>Desktop injector releases</b></summary>
+
+Starting with 1.2.1, the desktop client downloads game-page hooks from `assets/injects.js` on GitHub when it starts. It uses the copy included in the installer if the download fails. Publish game-page hook fixes to `main` so players can pick them up on their next launch.
+
+GitHub Actions builds Windows and macOS installers for x64 and arm64, plus Linux x64 packages. To publish 1.2.1, upload the artifacts to a draft GitHub release tagged `1.2.1` or `v1.2.1`. Keep the generated filenames. The mandatory update appears once a published release contains both Windows EXEs, both Mac DMGs, and the Linux AppImage.
+
+Library entries live in `assets/library.json`. Text entries point to `.txt` files in `assets/library/`, and link entries use HTTPS URLs.
+
+</details>
 
 <h2 id="9-credits">9. Credits</h2>
 
