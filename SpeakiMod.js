@@ -32804,14 +32804,13 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, d
 
 async function spkmodFindPublishedClientRelease(version, android = false) {
 	if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
-	const requiredInstallers = android ? ['.apk'] : ['-x64.exe', '-arm64.exe', '-x64.dmg', '-arm64.dmg', '.AppImage'];
 	for (const tag of [version, 'v' + version]) {
 		const response = await fetch(`https://api.github.com/repos/DJTOMATO/SpeakiRPG/releases/tags/${tag}`, { signal: AbortSignal.timeout(5000) });
 		if (response.status === 404) continue;
 		if (!response.ok) return null;
 		const release = await response.json();
 		const names = Array.isArray(release.assets) ? release.assets.map(asset => asset.name) : [];
-		if (!release.draft && !release.prerelease && requiredInstallers.every(suffix => names.some(name => name.endsWith(suffix)))) {
+		if (!release.draft && !release.prerelease && names.length > 0) {
 			return `https://github.com/DJTOMATO/SpeakiRPG/releases/tag/${tag}`;
 		}
 	}
