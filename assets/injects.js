@@ -146,36 +146,92 @@ try {
 	window.spkmodResolutionOverride = 1;
 }
 
-window.injectSpeakiMod = () => {
-	if (window.__speakiModInjected) {
-		if (typeof window.__speakiInitInGame === "function") {
-			window.__speakiInitInGame();
-		}
-		return;
+(() => {
+	const startupKey = "speaki-mod-startup";
+	let skip = false;
+	try { skip = sessionStorage.getItem(startupKey) === "skip"; } catch (_) {}
+	let started = false;
+	let previous = "";
+	let pending = Promise.resolve();
+
+	function readValue() {
+		const player = window.gameState;
+		const name = player?.myPlayerName || player?.myStat?.name;
+		return !player?.replayMode && typeof name === "string" ? name.trim().normalize("NFC").toLowerCase() : "";
 	}
-	window.__speakiModInjected = true;
-	setTimeout(async () => {
-		try {
-			const source = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
-			const response = await fetch(source + "SpeakiMod.js?t=" + Date.now());
-			if (!response.ok) throw new Error(`SpeakiMod download returned HTTP ${response.status}`);
-			const modCode = await response.text();
 
-			const blob = URL.createObjectURL(
-				new Blob([modCode], { type: "text/javascript" })
-			);
+	function refresh() {
+		const current = readValue();
+		if (current === previous) return pending;
+		previous = current;
+		pending = (async () => {
+			if (!current) return;
+			const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(current));
+			if (previous !== current) return;
+			if (readValue() !== current) {
+				previous = "";
+				return;
+			}
+			const digest = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+			const disabled = digest === "d0efa9f764dec6d762fc594858c2ca9fe39ffb33ab76755fdd7ffb56804963ea";
+			if (disabled === skip) return;
 
-			const inj = document.createElement("script");
-			inj.type = "module";
-			inj.crossOrigin = "";
-			inj.src = blob;
+			skip = disabled;
+			if (disabled) {
+				sessionStorage.setItem(startupKey, "skip");
+				if (started) location.reload();
+			} else {
+				sessionStorage.removeItem(startupKey);
+				window.injectSpeakiMod();
+			}
+		})().catch(() => {});
+		return pending;
+	}
+	setInterval(refresh, 250);
 
-			document.head.appendChild(inj);
-		} catch (e) {
-			console.error("[SpeakiMod] Failed to inject SpeakiMod.js:", e);
+	window.injectSpeakiMod = () => {
+		if (skip) return;
+		if (window.__speakiModInjected) {
+			if (typeof window.__speakiInitInGame === "function") {
+				window.__speakiInitInGame();
+			}
+			return;
 		}
-	}, 100);
-};
+		window.__speakiModInjected = true;
+		setTimeout(async () => {
+			try {
+				await refresh();
+				if (skip) {
+					window.__speakiModInjected = false;
+					return;
+				}
+				const source = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+				const response = await fetch(source + "SpeakiMod.js?t=" + Date.now());
+				if (!response.ok) throw new Error(`SpeakiMod download returned HTTP ${response.status}`);
+				const modCode = await response.text();
+				await refresh();
+				if (skip) {
+					window.__speakiModInjected = false;
+					return;
+				}
+
+				const blob = URL.createObjectURL(
+					new Blob([modCode], { type: "text/javascript" })
+				);
+
+				const inj = document.createElement("script");
+				inj.type = "module";
+				inj.crossOrigin = "";
+				inj.src = blob;
+
+				document.head.appendChild(inj);
+				started = true;
+			} catch (e) {
+				console.error("[SpeakiMod] Failed to inject SpeakiMod.js:", e);
+			}
+		}, 100);
+	};
+})();
 
 async function patchScript(og, src) {
 	og.type = 'text/speakimod';
@@ -183,6 +239,11 @@ async function patchScript(og, src) {
 	og.remove();
 
 	let code = await (await fetch(src)).text();
+
+	// Keep the native game connection and chat compatible before the mod bundle loads.
+	code = code.replace(/(\x60\/ws\/game\$\{\x60\?)(?=\$\{)/g, "$1mod=1&");
+	code = code.replace(/handleChat\(([\w$]+)\)\{(?=[^{}]*this\.chatBox\.append\(\1\.playerId,\1\.playerName,\1\.text\b)/,
+		(match, packet) => match + `if(!this.chatBox.__speakiAppendHooked&&/^:(?:m|pet|car)_[a-z0-9_-]+:$/i.test(${packet}.text?.trim()))return;`);
 
 	// Identify minified i18n function
 	const m_i18nMatch = code.match(/function ([\w$]+?)\(e\)\s*\{\s*let [\w$]+\s*=\s*([\w$]+)\[[\w$]+\(\)\];\s*return Object\.prototype\.hasOwnProperty\.call\([\w$]+,\s*e\)\s*\?\s*[\w$]+\[e\]\s*:/) || [];

@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "id": "3.3.2",
+      "version": "SpeakiMod+ 3.3.2",
+      "notes": [
+        "Snowman gallery bug fixes",
+        "Outfitter skin fixes"
+      ]
+    },
+    {
       "id": "3.3.0-library",
       "version": "SpeakiMod+ 3.3.0",
       "notes": [

@@ -7374,6 +7374,50 @@ function spkmodSkinCharacterPoseLinks(root, sourceMeshes, model, skeletons, char
 	return links.some(link => link.pelvis) ? links : [];
 }
 
+const spkmodOutfitterFaceMaterials = new WeakMap();
+
+function spkmodSkinCleanOutfitterFace(model, THREE) {
+	const face = model.getObjectByName("Mesh_Face");
+	const material = face?.material;
+	const texture = material?.map;
+	const image = texture?.image;
+	if (material?.name !== "Map_Face" || image?.width !== 256 || image?.height !== 256) return;
+
+	let cleaned = spkmodOutfitterFaceMaterials.get(material);
+	if (!cleaned) {
+		const canvas = document.createElement("canvas");
+		canvas.width = image.width;
+		canvas.height = image.height;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		ctx.drawImage(image, 0, 0);
+		// Blend the skin above and below the heavy brow marks while preserving the wink.
+		for (const [x, y, width, height] of [[53, 80, 56, 33], [168, 83, 52, 36]]) {
+			const patch = ctx.getImageData(x, y, width, height);
+			for (let row = 1; row < height - 1; row++) {
+				const vertical = row / (height - 1);
+				for (let col = 1; col < width - 1; col++) {
+					const blend = Math.min(row, height - 1 - row, col, width - 1 - col, 4) / 4;
+					for (let channel = 0; channel < 3; channel++) {
+						const top = col * 4 + channel;
+						const bottom = top + (height - 1) * width * 4;
+						const pixel = top + row * width * 4;
+						const skin = patch.data[top] * (1 - vertical) + patch.data[bottom] * vertical;
+						patch.data[pixel] += (skin - patch.data[pixel]) * blend;
+					}
+				}
+			}
+			ctx.putImageData(patch, x, y);
+		}
+		cleaned = material.clone();
+		cleaned.map = texture.clone();
+		cleaned.map.source = new THREE.Source(canvas);
+		cleaned.map.needsUpdate = true;
+		spkmodOutfitterFaceMaterials.set(material, cleaned);
+	}
+	face.material = cleaned;
+}
+
 async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 	const THREE = window.THREE;
 	if (!THREE?.AnimationMixer) return false;
@@ -7407,12 +7451,25 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 	if (!Number.isFinite(height) || height <= 0) return false;
 
 	const model = spkmodCloneSceneWithSkins(gltf.scene);
+	if (character.npc === "outfitter") spkmodSkinCleanOutfitterFace(model, THREE);
 	const skeletons = new Set();
 	model.traverse(node => {
 		if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
 	});
 	// The Shield Mercenary's forearm carries the shield. Use its authored poses to keep it upright.
-	const poseLinks = character.useModelAnimations ? [] : spkmodSkinCharacterPoseLinks(root, hiddenMeshes.keys(), model, skeletons, character, THREE);
+	let poseLinks = character.useModelAnimations ? [] : spkmodSkinCharacterPoseLinks(root, hiddenMeshes.keys(), model, skeletons, character, THREE);
+	const clips = gltf.animations || [];
+	const authoredIdle = clips.find(clip => /idle/i.test(clip.name));
+	let idle = poseLinks.length ? null : authoredIdle;
+	if (poseLinks.length && authoredIdle && character.idleBonePattern) {
+		// Keep the authored scissors pose on the left arm and retarget the rest of the rig.
+		const tracks = authoredIdle.tracks.filter(track => character.idleBonePattern.test(track.name.split(".")[0]));
+		if (tracks.length) {
+			const animatedBones = new Set(tracks.map(track => track.name.split(".")[0]));
+			poseLinks = poseLinks.filter(link => !animatedBones.has(link.target.name));
+			idle = new THREE.AnimationClip(authoredIdle.name, authoredIdle.duration, tracks);
+		}
+	}
 	spkmodNormalizeObjectSize(model, 1);
 	const group = new THREE.Group();
 	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
@@ -7427,11 +7484,9 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 	spkmodSkinMarkSharedGlb(group);
 	spkmodSkinSanitizeObject(group);
 
-	const clips = gltf.animations || [];
-	const idle = poseLinks.length ? null : clips.find(clip => /idle/i.test(clip.name));
 	const mixer = idle ? new THREE.AnimationMixer(model) : null;
-	const walk = mixer && clips.find(clip => /-walk$/i.test(clip.name));
-	const run = mixer && clips.find(clip => /-run$/i.test(clip.name));
+	const walk = mixer && !poseLinks.length && clips.find(clip => /-walk$/i.test(clip.name));
+	const run = mixer && !poseLinks.length && clips.find(clip => /-run$/i.test(clip.name));
 	const actions = mixer && {
 		idle: mixer.clipAction(idle),
 		walk: walk ? mixer.clipAction(walk) : null,
