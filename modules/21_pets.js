@@ -596,15 +596,15 @@ const SPKMOD_PET_CATALOG = [
 		source: "Speakov",
 		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
 	}))),
-	{ level: 30, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
+	{ level: 1, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
 		defaultName: "Melun", source: "Original Pet", spec: { kind: "procedural", builder: "melun" } },
 	{ level: 20, id: "uni", icon: "🌹", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62,
 		defaultName: "Uni", source: "Original Pet", spec: { kind: "procedural", builder: "uni" } },
-	{ level: 40, id: "kidian", icon: "🐉", moveMode: "bounce", voiceType: "npc", targetHeight: 0.63,
+	{ level: 30, id: "kidian", icon: "🐉", moveMode: "bounce", voiceType: "npc", targetHeight: 0.63,
 		defaultName: "Kidian?", source: "Original Pet", spec: { kind: "procedural", builder: "kidian" } },
 	{ level: 10, id: "xion", icon: "🍞", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
 		defaultName: "Xion?", source: "Original Pet", spec: { kind: "procedural", builder: "xion" } },
-	{ level: 50, id: "epicon", icon: "🦄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.68,
+	{ level: 40, id: "epicon", icon: "🦄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.68,
 		defaultName: "Epicon", source: "Original Pet", spec: { kind: "procedural", builder: "epicon" } }
 ];
 

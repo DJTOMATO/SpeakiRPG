@@ -534,12 +534,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "uifiFrog" }
 	},
 	{
-		code: 102, id: "epicon", level: 50, category: "stealth", icon: "🦄", accent: "#f5b3cf",
+		code: 102, id: "epicon", level: 40, category: "stealth", icon: "🦄", accent: "#f5b3cf",
 		defaultName: "Epicon", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "bell",
 		spec: { kind: "procedural", builder: "epicon" }
 	},
 	{
-		code: 103, id: "melun", level: 30, category: "stealth", icon: "🍈", accent: "#d0e3aa",
+		code: 103, id: "melun", level: 1, category: "stealth", icon: "🍈", accent: "#d0e3aa",
 		defaultName: "Melun", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "melun" }
 	},
@@ -549,7 +549,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "uni" }
 	},
 	{
-		code: 105, id: "kidian", level: 40, category: "stealth", icon: "🐉", accent: "#766a80",
+		code: 105, id: "kidian", level: 30, category: "stealth", icon: "🐉", accent: "#766a80",
 		defaultName: "Kidian?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "kidian" }
 	},
