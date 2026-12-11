@@ -599,7 +599,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 20, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
 		defaultName: "Melun", source: "Original Pet", spec: { kind: "procedural", builder: "melun" } },
 	{ level: 20, id: "uni", icon: "🌹", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62,
-		defaultName: "Uni", source: "Original Pet", spec: { kind: "procedural", builder: "uni" } }
+		defaultName: "Uni", source: "Original Pet", spec: { kind: "procedural", builder: "uni" } },
+	{ level: 20, id: "kidian", icon: "🐉", moveMode: "bounce", voiceType: "npc", targetHeight: 0.63,
+		defaultName: "Kidian?", source: "Original Pet", spec: { kind: "procedural", builder: "kidian" } }
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -1205,6 +1207,293 @@ function spkmodBuildUni(THREE, group, targetHeight) {
 	spkmodNormalizeObjectSize(group, targetHeight);
 }
 
+// Keep the eye artwork and the eyebrows on the fringe in the same reference coordinates.
+const SPKMOD_KIDIAN_FACE_TRACE = { scaleX: 1.53, scaleY: 2.60, offsetX: 22, offsetY: -20 };
+
+function spkmodDrawKidianFace(ctx) {
+	ctx.fillStyle = "#f8e3dd";
+	ctx.fillRect(0, 0, 512, 512);
+	ctx.lineCap = "round";
+	ctx.lineJoin = "round";
+
+	for (const [x, y] of [[98, 298], [401, 307]]) {
+		ctx.fillStyle = "#f1aaa2";
+		ctx.beginPath();
+		ctx.ellipse(x, y, 53, 61, -0.32, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.strokeStyle = "#e89289";
+		ctx.lineWidth = 5;
+		ctx.beginPath();
+		for (const shift of [-16, 0, 16]) {
+			ctx.moveTo(x + shift + 5, y - 11);
+			ctx.lineTo(x + shift - 4, y + 4);
+		}
+		ctx.stroke();
+	}
+
+	const { scaleX, scaleY, offsetX, offsetY } = SPKMOD_KIDIAN_FACE_TRACE;
+	ctx.save();
+	ctx.transform(scaleX, 0, 0, scaleY, offsetX, offsetY);
+	const iris = new Path2D("M80 81 C74 91 75 104 81 115 C88 126 97 128 106 121 C116 115 120 102 119 92 Q119 85 115 81Z");
+	const lid = new Path2D("M49 83 C63 75 75 72 87 71 C101 68 113 72 122 79 Q127 84 122 85 C99 81 75 80 49 83Z");
+	const centerX = (256 - offsetX) / scaleX;
+	for (const side of [1, -1]) {
+		ctx.save();
+		ctx.translate(centerX, 5);
+		ctx.scale(side, 1);
+		ctx.translate(-centerX, 0);
+		const color = ctx.createLinearGradient(0, 81, 0, 126);
+		color.addColorStop(0, "#4c4358");
+		color.addColorStop(0.54, "#646579");
+		color.addColorStop(0.81, "#6a7f94");
+		color.addColorStop(1, "#728fad");
+		ctx.fillStyle = color;
+		ctx.fill(iris);
+		ctx.save();
+		ctx.clip(iris);
+		ctx.fillStyle = "#86a8bc";
+		ctx.beginPath();
+		ctx.ellipse(97, 118, 11, 5, 0.14, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = "#fff8f4";
+		ctx.beginPath();
+		ctx.ellipse(87, 97, 4.5, 6.5, 0.40, 0, Math.PI * 2);
+		ctx.moveTo(82.6, 103);
+		ctx.ellipse(81, 103, 1.6, 1.8, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+		ctx.strokeStyle = "#443441";
+		ctx.lineWidth = 2.6;
+		ctx.stroke(iris);
+		ctx.fillStyle = "#483847";
+		ctx.fill(lid);
+		ctx.restore();
+	}
+	ctx.strokeStyle = "#695052";
+	ctx.lineWidth = 1.8;
+	ctx.stroke(new Path2D("M134 137 Q137 136 140 138"));
+	ctx.restore();
+}
+
+function spkmodBuildKidian(THREE, group, targetHeight) {
+	const matte = color => new THREE.MeshStandardMaterial({ color, roughness: 0.87 });
+	const mane = matte(0x64586f);
+	const fringe = matte(0x766a80);
+	const shadowHair = matte(0x574c64);
+	const horn = matte(0x453c50);
+	const braid = matte(0x615365);
+	const clasp = matte(0xa38365);
+	const wingBone = matte(0x655058);
+	const membrane = matte(0xc3a477);
+	const skin = matte(0xf8e3dd);
+
+	const mesh = (geometry, material, x = 0, y = 0, z = 0, parent = group) => {
+		const model = new THREE.Mesh(geometry, material);
+		model.position.set(x, y, z);
+		parent.add(model);
+		return model;
+	};
+	const round = new THREE.SphereGeometry(1, 32, 20);
+	const oval = (material, x, y, z, sx, sy, sz) => {
+		const model = mesh(round, material, x, y, z);
+		model.scale.set(sx, sy, sz);
+		return model;
+	};
+	oval(mane, 0, 0.76, -0.03, 1.045, 0.65, 0.83);
+	oval(shadowHair, 0, 0.40, -0.12, 0.87, 0.33, 0.73);
+
+	const art = document.createElement("canvas");
+	art.width = art.height = 512;
+	const ctx = art.getContext("2d");
+	const faceGeometry = round.clone();
+	let faceMaterial = skin;
+	if (ctx) {
+		spkmodDrawKidianFace(ctx);
+		const texture = new THREE.CanvasTexture(art);
+		if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+		const { position, uv } = faceGeometry.attributes;
+		for (let i = 0; i < position.count; i++) {
+			const u = position.getZ(i) >= 0 ? (position.getX(i) + 1) * 0.5 : 0.02;
+			uv.setXY(i, u, (position.getY(i) + 1) * 0.5);
+		}
+		faceMaterial = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.87 });
+	}
+	const face = mesh(faceGeometry, faceMaterial, -0.012, 0.67, 0.30);
+	face.scale.set(0.94, 0.535, 0.61);
+
+	// The locks sit on the rounded forehead. Each has a beveled edge and a full back.
+	const shellZ = (x, y, cx, cy, cz, sx, sy, sz) => {
+		const r = 1 - ((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2;
+		return cz + sz * Math.sqrt(Math.max(0, r));
+	};
+	const foreheadZ = (x, y) => Math.max(shellZ(x, y, -0.012, 0.67, 0.30, 0.94, 0.535, 0.61),
+		shellZ(x, y, 0, 0.76, -0.03, 1.045, 0.65, 0.83));
+	const locks = [];
+	const lock = (material, start, curves, relief) => {
+		const shape = new THREE.Shape();
+		shape.moveTo(...start);
+		for (const curve of curves) shape.bezierCurveTo(...curve);
+		shape.closePath();
+		const cut = new THREE.ExtrudeGeometry(shape, { depth: 0.028, bevelSize: 0.017, bevelThickness: 0.018, bevelSegments: 3, curveSegments: 12 });
+		const source = cut.attributes.position;
+		const vertices = [];
+		const faceVertices = [];
+		const addTriangle = (a, b, c, steps) => {
+			if (steps > 0) {
+				const ab = a.clone().lerp(b, 0.5);
+				const bc = b.clone().lerp(c, 0.5);
+				const ca = c.clone().lerp(a, 0.5);
+				addTriangle(a, ab, ca, steps - 1);
+				addTriangle(ab, b, bc, steps - 1);
+				addTriangle(ca, bc, c, steps - 1);
+				addTriangle(ab, bc, ca, steps - 1);
+				return;
+			}
+			const isFront = a.z > 0.04 && a.z === b.z && b.z === c.z;
+			for (const { x, y, z } of [a, b, c]) {
+				vertices.push(x, y, foreheadZ(x, y) + relief + z);
+				faceVertices.push(isFront);
+			}
+		};
+		// Subdivide before wrapping the locks so their broad surfaces follow the forehead.
+		for (let i = 0; i < source.count; i += 3) {
+			addTriangle(new THREE.Vector3().fromBufferAttribute(source, i), new THREE.Vector3().fromBufferAttribute(source, i + 1),
+				new THREE.Vector3().fromBufferAttribute(source, i + 2), 2);
+		}
+		cut.dispose();
+		const geometry = new THREE.BufferGeometry();
+		geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+		geometry.computeVertexNormals();
+		const normal = new THREE.Vector3();
+		for (let i = 0; i < faceVertices.length; i++) {
+			if (!faceVertices[i]) continue;
+			const x = vertices[i * 3];
+			const y = vertices[i * 3 + 1];
+			normal.set(foreheadZ(x - 0.007, y) - foreheadZ(x + 0.007, y),
+				foreheadZ(x, y - 0.007) - foreheadZ(x, y + 0.007), 0.014).normalize();
+			geometry.attributes.normal.setXYZ(i, normal.x, normal.y, normal.z);
+		}
+		locks.push(mesh(geometry, material));
+	};
+	lock(mane, [-0.44, 1.31], [[-0.77, 1.33, -0.99, 1.13, -0.96, 0.87], [-1.02, 0.69, -0.89, 0.52, -0.82, 0.53],
+		[-0.91, 0.76, -0.65, 0.83, -0.55, 0.99], [-0.46, 1.13, -0.40, 1.22, -0.44, 1.31]], 0.006);
+	lock(fringe, [-0.27, 1.34], [[-0.44, 1.40, -0.68, 1.24, -0.65, 1.03], [-0.64, 0.97, -0.61, 0.92, -0.56, 0.92],
+		[-0.57, 1.05, -0.38, 1.08, -0.27, 1.34]], 0.018);
+	lock(fringe, [0.14, 1.36], [[-0.07, 1.45, -0.33, 1.40, -0.33, 1.12], [-0.33, 0.94, -0.24, 0.85, -0.08, 0.88],
+		[-0.21, 0.99, -0.04, 1.08, 0.14, 1.36]], 0.036);
+	lock(mane, [0.59, 1.29], [[0.43, 1.45, 0.11, 1.43, 0.08, 1.18], [0.06, 1.03, 0.15, 0.92, 0.31, 0.91],
+		[0.23, 0.97, 0.24, 1.00, 0.24, 1.04], [0.33, 0.95, 0.44, 0.94, 0.53, 0.94], [0.47, 1.08, 0.67, 1.12, 0.59, 1.29]], 0.028);
+
+	// Project the traced brow contours onto the modeled locks that cross the forehead.
+	group.updateMatrixWorld(true);
+	const { scaleX, scaleY, offsetX, offsetY } = SPKMOD_KIDIAN_FACE_TRACE;
+	const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, -1));
+	const browPoint = (u, v, lift) => {
+		const x = face.position.x + face.scale.x * ((u * scaleX + offsetX) / 256 - 1);
+		const y = face.position.y + face.scale.y * (1 - (v * scaleY + offsetY) / 256);
+		ray.ray.origin.set(x, y, 2);
+		const hits = ray.intersectObjects(locks, false);
+		const z = hits[0]?.point.z ?? foreheadZ(x, y);
+		return new THREE.Vector3(x, y, z + lift);
+	};
+	const browInk = matte(0x4b3843);
+	const browFill = matte(0x716073);
+	for (const [start, curves] of [
+		[[99, 40], [[104, 34, 117, 32, 122, 36], [125, 40, 120, 44, 111, 44], [104, 45, 99, 44, 99, 40]]],
+		[[179, 43], [[182, 38, 193, 40, 200, 46], [207, 52, 205, 56, 196, 54], [188, 53, 179, 49, 179, 43]]]
+	]) {
+		const shape = new THREE.Shape();
+		shape.moveTo(...start);
+		for (const curve of curves) shape.bezierCurveTo(...curve);
+		const surface = new THREE.ShapeGeometry(shape, 7);
+		const { position } = surface.attributes;
+		for (let i = 0; i < position.count; i++) {
+			const point = browPoint(position.getX(i), position.getY(i), 0.013);
+			position.setXYZ(i, point.x, point.y, point.z);
+		}
+		// The reference image's Y axis points down, which reverses the face winding.
+		const triangles = surface.index;
+		for (let i = 0; i < triangles.count; i += 3) {
+			const second = triangles.getX(i + 1);
+			triangles.setX(i + 1, triangles.getX(i + 2));
+			triangles.setX(i + 2, second);
+		}
+		surface.computeVertexNormals();
+		mesh(surface, browFill);
+		const loop = new THREE.CatmullRomCurve3(shape.getSpacedPoints(26).slice(0, -1).map(point => browPoint(point.x, point.y, 0.018)), true);
+		mesh(new THREE.TubeGeometry(loop, 36, 0.0055, 7, true), browInk);
+	}
+	oval(fringe, 0.72, 0.77, 0.53, 0.25, 0.45, 0.33).rotation.z = 0.28;
+	oval(mane, 0.83, 0.66, 0.23, 0.23, 0.38, 0.30).rotation.z = 0.18;
+
+	const taper = (material, points, startRadius, endRadius) => {
+		const path = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
+		const segments = 24;
+		const sides = 12;
+		const geometry = new THREE.TubeGeometry(path, segments, startRadius, sides);
+		const { position } = geometry.attributes;
+		const vertex = new THREE.Vector3();
+		for (let ring = 0; ring <= segments; ring++) {
+			const fraction = ring / segments;
+			const center = path.getPointAt(fraction);
+			const scale = (endRadius + (startRadius - endRadius) * (1 - fraction ** 1.48)) / startRadius;
+			for (let side = 0; side <= sides; side++) {
+				const i = ring * (sides + 1) + side;
+				vertex.fromBufferAttribute(position, i).sub(center).multiplyScalar(scale).add(center);
+				position.setXYZ(i, vertex.x, vertex.y, vertex.z);
+			}
+		}
+		geometry.computeVertexNormals();
+		mesh(geometry, material);
+	};
+	taper(horn, [[-0.57, 1.23, 0.20], [-0.68, 1.47, 0.18], [-0.57, 1.61, 0.15], [-0.36, 1.59, 0.18]], 0.145, 0.004);
+	taper(horn, [[0.45, 1.22, 0.20], [0.64, 1.49, 0.16], [0.86, 1.56, 0.15], [1.00, 1.45, 0.19]], 0.172, 0.004);
+	taper(mane, [[0.02, 1.34, 0.18], [0.065, 1.53, 0.19], [0.21, 1.54, 0.20]], 0.051, 0.003);
+
+	for (const [x, y, z, size] of [[-0.69, 1.34, 0.29, 0.061], [-0.57, 1.31, 0.34, 0.069], [-0.44, 1.32, 0.32, 0.061],
+		[0.47, 1.36, 0.34, 0.06], [0.59, 1.32, 0.36, 0.071], [0.72, 1.29, 0.32, 0.06],
+		[-0.65, 1.17, 0.63, 0.046], [0.06, 1.30, 0.63, 0.035], [0.20, 1.26, 0.68, 0.059], [0.36, 1.22, 0.68, 0.037]]) {
+		oval(braid, x, y, z, size, size * 0.83, size * 0.65);
+	}
+
+	for (const side of [-1, 1]) {
+		oval(skin, side * 0.34, 0.18, 0.57, 0.102, 0.177, 0.133).rotation.z = side * 0.18;
+		oval(skin, side * 0.62, 0.19, -0.04, 0.101, 0.148, 0.14);
+		oval(clasp, side * 0.74, 0.28, 0.00, 0.13, 0.109, 0.124).rotation.z = side * 0.4;
+		taper(shadowHair, [[side * 0.73, 0.23, 0.03], [side * 0.91, 0.15, -0.14],
+			[side * 1.17, 0.14, -0.32], [side * 1.32, 0.18, -0.52]], 0.127, 0.003);
+
+		const wing = new THREE.Group();
+		wing.position.set(side * 0.70, 0.94, side === 1 ? -0.27 : -0.61);
+		wing.rotation.y = side * 0.31;
+		wing.scale.x = side;
+		group.add(wing);
+		const profile = new THREE.Shape();
+		profile.moveTo(0, 0);
+		profile.quadraticCurveTo(0.25, 0.13, 0.35, 0.36);
+		profile.quadraticCurveTo(0.64, 0.36, 0.79, 0.12);
+		profile.quadraticCurveTo(0.60, 0.24, 0.59, 0.005);
+		profile.quadraticCurveTo(0.43, 0.13, 0.35, -0.045);
+		profile.quadraticCurveTo(0.18, 0.05, 0, 0);
+		mesh(new THREE.ExtrudeGeometry(profile, { depth: 0.055, bevelSize: 0.023, bevelThickness: 0.016, bevelSegments: 2 }), wingBone, 0, 0, 0, wing);
+		const panels = new THREE.Shape();
+		panels.moveTo(0.16, 0.035);
+		panels.quadraticCurveTo(0.31, 0.15, 0.363, 0.309);
+		panels.quadraticCurveTo(0.51, 0.16, 0.543, 0.058);
+		panels.quadraticCurveTo(0.44, 0.109, 0.343, -0.005);
+		panels.quadraticCurveTo(0.26, 0.044, 0.16, 0.035);
+		const outer = new THREE.Shape();
+		outer.moveTo(0.409, 0.308);
+		outer.quadraticCurveTo(0.57, 0.29, 0.712, 0.174);
+		outer.quadraticCurveTo(0.593, 0.199, 0.572, 0.072);
+		outer.quadraticCurveTo(0.526, 0.198, 0.409, 0.308);
+		mesh(new THREE.ShapeGeometry([panels, outer]), membrane, 0, 0, 0.075, wing);
+	}
+	taper(mane, [[0.32, 0.31, -0.50], [0.70, 0.23, -0.79], [1.01, 0.27, -0.99], [1.18, 0.42, -1.02]], 0.119, 0.052);
+	taper(skin, [[1.09, 0.35, -1.00], [1.21, 0.43, -1.02], [1.38, 0.55, -0.99]], 0.082, 0.003);
+	spkmodNormalizeObjectSize(group, targetHeight);
+}
+
 function spkmodBuildProceduralPet(pet) {
 	const THREE = window.THREE;
 	if (!THREE) return null;
@@ -1218,6 +1507,8 @@ function spkmodBuildProceduralPet(pet) {
 		animations = spkmodBuildMelun(THREE, group, pet.targetHeight);
 	} else if (bType === "uni") {
 		spkmodBuildUni(THREE, group, pet.targetHeight);
+	} else if (bType === "kidian") {
+		spkmodBuildKidian(THREE, group, pet.targetHeight);
 	} else if (bType === "knife" && typeof spkmodCreateKnifeProp === "function") {
 		const k = spkmodCreateKnifeProp();
 		if (k) { k.position.set(0, 0.25, 0); k.scale.setScalar(2.2); group.add(k); }

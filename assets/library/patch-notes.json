@@ -1,11 +1,19 @@
 {
   "releases": [
     {
+      "id": "3.3.5",
+      "version": "SpeakiMod+ 3.3.5",
+      "notes": [
+        "Aligned Kidian?’s eyes at the same height and size, and added eyebrows traced from the reference on both the stealth vehicle and mini pet."
+      ]
+    },
+    {
       "id": "3.3.4",
       "version": "SpeakiMod+ 3.3.4",
       "notes": [
         "Added Melun and Uni as stealth vehicles in the Garage at level 50, with mini pet versions in the Pet Browser at level 20.",
-        "Updated Uni’s facial features to capture her shy expression on both the vehicle and the mini pet."
+        "Updated Uni’s facial features to capture her shy expression on both the vehicle and the mini pet.",
+        "Added Kidian? as a stealth vehicle in the Garage at level 50 and a mini pet in the Pet Browser at level 20."
       ]
     },
     {

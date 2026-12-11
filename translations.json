@@ -1237,7 +1237,8 @@
       "chibi_speaki_purepumpkin": "Mini Pure Pumpkin Cuayo",
       "raid9_taecho_root": "Mini Taecho Witherroot",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "skinsSystemToggleLabel": "Enable Skins System",
     "skinsSystemToggleDesc": "Enable or disable the 3D Skin & Body Wardrobe system, HUD button, Alt+S hotkey, and skin sync",
@@ -1799,7 +1800,8 @@
       "uifi_frog": "Ui-Fi Frog (Wi-Fi)",
       "epicon": "Epicon",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "vehicleColors": {
       "red": "Crimson Red",
@@ -3090,7 +3092,8 @@
       "chibi_speaki_purepumpkin": "ミニ純粋かぼちゃクアヨ",
       "raid9_taecho_root": "ミニ太初の枯根",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "skinsSystemToggleLabel": "スキンシステムを有効化",
     "skinsSystemToggleDesc": "3Dスキン＆体型ワードローブ、HUDボタン、Alt+Sショートカット、スキン同期を有効または無効にします",
@@ -3652,7 +3655,8 @@
       "uifi_frog": "ウイファイ・カエル (Ui-Fi)",
       "epicon": "Epicon",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "vehicleColors": {
       "red": "クリムゾンレッド",
@@ -4913,7 +4917,8 @@
       "chibi_speaki_purepumpkin": "미니 순수 호박 쿠아요",
       "raid9_taecho_root": "미니 태초의 마른뿌리",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "skinsSystemToggleLabel": "스킨 시스템 활성화",
     "skinsSystemToggleDesc": "3D 스킨 및 체형 옷장, HUD 버튼, Alt+S 단축키, 스킨 동기화를 켜거나 끕니다",
@@ -5475,7 +5480,8 @@
       "uifi_frog": "우이파이 개구리 (Ui-Fi)",
       "epicon": "Epicon",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "vehicleColors": {
       "red": "크림슨 레드",
@@ -6736,7 +6742,8 @@
       "chibi_speaki_purepumpkin": "迷你純淨南瓜庫阿優",
       "raid9_taecho_root": "迷你太初枯根",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "skinsSystemToggleLabel": "啟用外觀造型系統",
     "skinsSystemToggleDesc": "啟用或停用 3D 造型與體型衣櫥、HUD 按鈕、Alt+S 快捷鍵與造型同步",
@@ -7298,7 +7305,8 @@
       "uifi_frog": "烏伊Wi-Fi青蛙 (Ui-Fi)",
       "epicon": "Epicon",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "vehicleColors": {
       "red": "緋紅色",
@@ -8559,7 +8567,8 @@
       "chibi_speaki_purepumpkin": "迷你纯净南瓜库阿优",
       "raid9_taecho_root": "迷你太初枯根",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "skinsSystemToggleLabel": "启用外观皮肤系统",
     "skinsSystemToggleDesc": "启用或禁用 3D 皮肤与体型衣橱、HUD 按钮、Alt+S 快捷键与皮肤同步",
@@ -9121,7 +9130,8 @@
       "uifi_frog": "乌伊Wi-Fi青蛙 (Ui-Fi)",
       "epicon": "Epicon",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "vehicleColors": {
       "red": "绯红色",
@@ -10382,7 +10392,8 @@
       "chibi_speaki_purepumpkin": "Mini Cuayo Calabaza Pura",
       "raid9_taecho_root": "Mini Raíz Marchita Taecho",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "skinsSystemToggleLabel": "Activar sistema de skins",
     "skinsSystemToggleDesc": "Activa o desactiva el armario 3D de skins y cuerpo, el botón del HUD, la tecla Alt+S y la sincronización",
@@ -10942,7 +10953,8 @@
       "uifi_frog": "Rana Ui-Fi (Wi-Fi)",
       "epicon": "Epicon",
       "melun": "Melun",
-      "uni": "Uni"
+      "uni": "Uni",
+      "kidian": "Kidian?"
     },
     "vehicleColors": {
       "red": "Rojo Carmesí",
