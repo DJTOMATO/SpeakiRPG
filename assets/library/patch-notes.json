@@ -1,6 +1,13 @@
 {
   "releases": [
     {
+      "id": "3.3.3",
+      "version": "SpeakiMod+ 3.3.3",
+      "notes": [
+        "Added Epicon, a pink unicorn stealth vehicle with a blue mane and two animated tambourines. Unlock it in the Garage at level 50."
+      ]
+    },
+    {
       "id": "3.3.2",
       "version": "SpeakiMod+ 3.3.2",
       "notes": [

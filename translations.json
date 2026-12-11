@@ -1794,7 +1794,8 @@
       "crescent_moon": "Dreamy Crescent Moon",
       "royal_throne": "Royal Golden Throne",
       "starfighter": "Orbital Starfighter",
-      "uifi_frog": "Ui-Fi Frog (Wi-Fi)"
+      "uifi_frog": "Ui-Fi Frog (Wi-Fi)",
+      "epicon": "Epicon"
     },
     "vehicleColors": {
       "red": "Crimson Red",
@@ -3642,7 +3643,8 @@
       "crescent_moon": "ゆめかわ三日月",
       "royal_throne": "黄金のロイヤル玉座",
       "starfighter": "オービタル・スターファイター",
-      "uifi_frog": "ウイファイ・カエル (Ui-Fi)"
+      "uifi_frog": "ウイファイ・カエル (Ui-Fi)",
+      "epicon": "Epicon"
     },
     "vehicleColors": {
       "red": "クリムゾンレッド",
@@ -5460,7 +5462,8 @@
       "crescent_moon": "몽환적인 초승달",
       "royal_throne": "황금 왕실 옥좌",
       "starfighter": "오비탈 스타파이터",
-      "uifi_frog": "우이파이 개구리 (Ui-Fi)"
+      "uifi_frog": "우이파이 개구리 (Ui-Fi)",
+      "epicon": "Epicon"
     },
     "vehicleColors": {
       "red": "크림슨 레드",
@@ -7278,7 +7281,8 @@
       "crescent_moon": "夢幻新月彎月",
       "royal_throne": "黃金皇家王座",
       "starfighter": "軌道星際戰機",
-      "uifi_frog": "烏伊Wi-Fi青蛙 (Ui-Fi)"
+      "uifi_frog": "烏伊Wi-Fi青蛙 (Ui-Fi)",
+      "epicon": "Epicon"
     },
     "vehicleColors": {
       "red": "緋紅色",
@@ -9096,7 +9100,8 @@
       "crescent_moon": "梦幻弯弯新月",
       "royal_throne": "黄金皇家王座",
       "starfighter": "轨道星际战机",
-      "uifi_frog": "乌伊Wi-Fi青蛙 (Ui-Fi)"
+      "uifi_frog": "乌伊Wi-Fi青蛙 (Ui-Fi)",
+      "epicon": "Epicon"
     },
     "vehicleColors": {
       "red": "绯红色",
@@ -10912,7 +10917,8 @@
       "crescent_moon": "Luna Creciente de Ensueño",
       "royal_throne": "Trono Real Dorado",
       "starfighter": "Caza Estelar Orbital",
-      "uifi_frog": "Rana Ui-Fi (Wi-Fi)"
+      "uifi_frog": "Rana Ui-Fi (Wi-Fi)",
+      "epicon": "Epicon"
     },
     "vehicleColors": {
       "red": "Rojo Carmesí",

@@ -61675,6 +61675,11 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 101, id: "uifi_frog", level: 50, category: "stealth", icon: "🐸", accent: "#f9a8d4",
 		defaultName: "Ui-Fi Frog (Wi-Fi)", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "uifi",
 		spec: { kind: "procedural", builder: "uifiFrog" }
+	},
+	{
+		code: 102, id: "epicon", level: 50, category: "stealth", icon: "🦄", accent: "#f5b3cf",
+		defaultName: "Epicon", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "bell",
+		spec: { kind: "procedural", builder: "epicon" }
 	}
 ];
 
@@ -64519,6 +64524,8 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 			animParts.push({ type: "flamePulse", node: thr });
 		}
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
+	} else if (builderName === "epicon") {
+		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
 	} else if (builderName === "uifiFrog") {
 		// Iconic Trickcal "Ui-Fi" smooth metaball-SDF sculpted mochi frog (plump round head, broad brow pillows, fat round cheeks, flush glossy eyes, sequential 1-2-3 Wi-Fi waves!)
 		const uifiTex = spkmodGetUifiTextures(THREE);
@@ -64706,6 +64713,109 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 	return null;
 }
 
+function spkmodBuildEpicon(THREE, bodyGroup, animParts) {
+	const pink = spkmodVehMat(THREE, 0xf5b3cf);
+	const muzzle = spkmodVehMat(THREE, 0xffc6dc);
+	const rose = spkmodVehMat(THREE, 0xe887ad);
+	const blush = spkmodVehMat(THREE, 0xffa29f);
+	const cream = spkmodVehMat(THREE, 0xfff7f1);
+	const blue = spkmodVehMat(THREE, 0xaedcf4);
+	const brown = spkmodVehMat(THREE, 0x49252e);
+	const gold = spkmodVehMat(THREE, 0xffcf66);
+	const brass = spkmodVehMat(THREE, 0xb2783b);
+	const silver = spkmodVehMat(THREE, 0xffe7ae);
+
+	const addMesh = (parent, geometry, material, x, y, z) => {
+		const mesh = new THREE.Mesh(geometry, material);
+		mesh.position.set(x, y, z);
+		parent.add(mesh);
+		return mesh;
+	};
+	const oval = (parent, material, x, y, z, sx, sy, sz) => {
+		const mesh = addMesh(parent, new THREE.SphereGeometry(1, 24, 16), material, x, y, z);
+		mesh.scale.set(sx, sy, sz);
+		return mesh;
+	};
+
+	oval(bodyGroup, pink, 0, 0.67, 0, 0.44, 0.55, 0.39);
+	oval(bodyGroup, cream, 0, 0.64, 0.295, 0.335, 0.435, 0.15);
+	oval(bodyGroup, blue, 0, 0.39, -0.40, 0.17, 0.14, 0.25).rotation.x = -0.4;
+	oval(bodyGroup, blue, 0, 1.41, -0.21, 0.34, 0.40, 0.27).rotation.x = 0.28;
+	oval(bodyGroup, blue, 0, 1.16, -0.26, 0.27, 0.29, 0.20).rotation.x = -0.26;
+	oval(bodyGroup, pink, 0, 1.36, 0.10, 0.46, 0.37, 0.43);
+	oval(bodyGroup, muzzle, 0, 1.32, 0.425, 0.379, 0.275, 0.39);
+
+	// The tapered horn has a raised spiral, like the horn in the reference.
+	const hornProfile = [[0, 0], [0.105, 0], [0.103, 0.045], [0.078, 0.135], [0.04, 0.237], [0.02, 0.278], [0, 0.29]];
+	const horn = new THREE.Group();
+	horn.position.set(0, 1.63, 0.31);
+	horn.rotation.x = 0.23;
+	bodyGroup.add(horn);
+	const profile = hornProfile.map(([radius, y]) => new THREE.Vector2(radius, y));
+	addMesh(horn, new THREE.LatheGeometry(profile, 32), rose, 0, 0, 0);
+	const spiral = Array.from({ length: 32 }, (_, i) => {
+		const fraction = i / 31;
+		const y = 0.037 + fraction * 0.216;
+		const upper = hornProfile.findIndex(([, height]) => height > y);
+		const [lowRadius, lowY] = hornProfile[upper - 1];
+		const [highRadius, highY] = hornProfile[upper];
+		const radius = lowRadius + (highRadius - lowRadius) * (y - lowY) / (highY - lowY);
+		const angle = fraction * Math.PI * 4 + Math.PI;
+		return new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+	});
+	addMesh(horn, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral), 40, 0.009, 8, false), muzzle, 0, 0, 0);
+
+	for (const side of [-1, 1]) {
+		const ear = new THREE.Group();
+		ear.position.set(side * 0.31, 1.66, 0.045);
+		ear.rotation.z = -side * 0.38;
+		bodyGroup.add(ear);
+		oval(ear, pink, 0, 0.058, 0, 0.105, 0.206, 0.09);
+		oval(ear, rose, 0, 0.083, 0.066, 0.061, 0.127, 0.032);
+
+		const eye = oval(bodyGroup, brown, side * 0.395, 1.481, 0.267, 0.035, 0.061, 0.017);
+		eye.rotation.y = side * 1.0;
+		const cheek = oval(bodyGroup, blush, side * 0.437, 1.341, 0.23, 0.102, 0.067, 0.026);
+		cheek.rotation.y = side * 1.21;
+		const nostril = oval(bodyGroup, brown, side * 0.211, 1.391, 0.739, 0.017, 0.01, 0.012);
+		nostril.rotation.y = side * 0.55;
+
+		const foot = new THREE.Group();
+		foot.position.set(side * 0.218, 0.252, 0.015);
+		bodyGroup.add(foot);
+		oval(foot, pink, 0, -0.08, 0.055, 0.159, 0.171, 0.198);
+		animParts.push({ type: "legWalk", node: foot, side });
+
+		const arm = new THREE.Group();
+		arm.position.set(side * 0.339, 0.935, 0.155);
+		arm.rotation.z = side * 0.12;
+		bodyGroup.add(arm);
+		oval(arm, pink, side * 0.115, 0.075, 0.18, 0.139, 0.133, 0.247).rotation.y = side * 0.62;
+		oval(arm, pink, side * 0.218, 0.123, 0.357, 0.12, 0.116, 0.112);
+
+		const tambourine = new THREE.Group();
+		tambourine.position.set(side * 0.378, 0.243, 0.391);
+		tambourine.rotation.set(-0.13, side * 0.44, 0);
+		arm.add(tambourine);
+		const radius = 0.199;
+		addMesh(tambourine, new THREE.TorusGeometry(radius, 0.035, 12, 40), brass, 0, 0, 0);
+		addMesh(tambourine, new THREE.TorusGeometry(radius, 0.021, 12, 40), gold, 0, 0, 0.029);
+		for (let i = 0; i < 6; i++) {
+			const angle = i * Math.PI / 3;
+			const x = Math.cos(angle) * (radius + 0.024);
+			const y = Math.sin(angle) * (radius + 0.024);
+			for (const z of [-0.015, 0.014]) {
+				const jingle = addMesh(tambourine, new THREE.CylinderGeometry(0.039, 0.039, 0.012, 16), silver, x, y, z);
+				jingle.rotation.x = Math.PI / 2;
+			}
+		}
+		spkmodVehMergeStaticScope(THREE, arm, new Set());
+		animParts.push({ type: "wingFlap", node: arm, baseZ: side * 0.12, side, speed: 5.8, amp: 0.17 });
+	}
+
+	return { seatOffsetY: 0, extra: { hopAmp: 0.025, alertBaseY: 2.31 } };
+}
+
 function spkmodAttachVehicleAlertSprite(THREE, built, vehicle) {
 	if (!built || !built.root || !THREE || typeof THREE.Sprite !== "function" || typeof THREE.SpriteMaterial !== "function") {
 		return built;
@@ -64723,9 +64833,9 @@ function spkmodAttachVehicleAlertSprite(THREE, built, vehicle) {
 	alertSprite.name = "spkmod_vehicle_alert_sprite";
 	alertSprite.userData = Object.assign(alertSprite.userData || {}, { spkmodVehicleAlert: true, spkmodSkipNametagClear: true });
 	alertSprite.renderOrder = 999;
-	const alertBaseY = vehicle?.hidePlayer
+	const alertBaseY = built.alertBaseY ?? (vehicle?.hidePlayer
 		? 1.92
-		: Math.max(1.85, (built.seatOffsetY || 0.85) + (built.hoverY || 0) + 1.55);
+		: Math.max(1.85, (built.seatOffsetY || 0.85) + (built.hoverY || 0) + 1.55));
 	alertSprite.position.set(0, alertBaseY, 0);
 	alertSprite.scale.set(0.75, 0.75, 1);
 	alertSprite.visible = false;
