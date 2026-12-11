@@ -552,6 +552,11 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 105, id: "kidian", level: 50, category: "stealth", icon: "🐉", accent: "#766a80",
 		defaultName: "Kidian?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "kidian" }
+	},
+	{
+		code: 106, id: "xion", level: 50, category: "stealth", icon: "🍞", accent: "#f1cb6f",
+		defaultName: "Xion?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
+		spec: { kind: "procedural", builder: "xion" }
 	}
 ];
 
@@ -3398,7 +3403,7 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
 	} else if (builderName === "epicon") {
 		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
-	} else if (builderName === "melun" || builderName === "uni" || builderName === "kidian") {
+	} else if (builderName === "melun" || builderName === "uni" || builderName === "kidian" || builderName === "xion") {
 		const model = new THREE.Group();
 		bodyGroup.add(model);
 		if (builderName === "melun") {
@@ -3409,8 +3414,10 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 			);
 		} else if (builderName === "uni") {
 			spkmodBuildUni(THREE, model, 1.76);
-		} else {
+		} else if (builderName === "kidian") {
 			spkmodBuildKidian(THREE, model, 1.76);
+		} else {
+			spkmodBuildXion(THREE, model, 1.76);
 		}
 		return { seatOffsetY: 0, extra: { hopAmp: 0.035, alertBaseY: 2.27 } };
 	} else if (builderName === "uifiFrog") {

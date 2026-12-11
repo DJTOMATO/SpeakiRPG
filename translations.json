@@ -1238,7 +1238,8 @@
       "raid9_taecho_root": "Mini Taecho Witherroot",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "skinsSystemToggleLabel": "Enable Skins System",
     "skinsSystemToggleDesc": "Enable or disable the 3D Skin & Body Wardrobe system, HUD button, Alt+S hotkey, and skin sync",
@@ -1801,7 +1802,8 @@
       "epicon": "Epicon",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "vehicleColors": {
       "red": "Crimson Red",
@@ -3093,7 +3095,8 @@
       "raid9_taecho_root": "ミニ太初の枯根",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "skinsSystemToggleLabel": "スキンシステムを有効化",
     "skinsSystemToggleDesc": "3Dスキン＆体型ワードローブ、HUDボタン、Alt+Sショートカット、スキン同期を有効または無効にします",
@@ -3656,7 +3659,8 @@
       "epicon": "Epicon",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "vehicleColors": {
       "red": "クリムゾンレッド",
@@ -4918,7 +4922,8 @@
       "raid9_taecho_root": "미니 태초의 마른뿌리",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "skinsSystemToggleLabel": "스킨 시스템 활성화",
     "skinsSystemToggleDesc": "3D 스킨 및 체형 옷장, HUD 버튼, Alt+S 단축키, 스킨 동기화를 켜거나 끕니다",
@@ -5481,7 +5486,8 @@
       "epicon": "Epicon",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "vehicleColors": {
       "red": "크림슨 레드",
@@ -6743,7 +6749,8 @@
       "raid9_taecho_root": "迷你太初枯根",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "skinsSystemToggleLabel": "啟用外觀造型系統",
     "skinsSystemToggleDesc": "啟用或停用 3D 造型與體型衣櫥、HUD 按鈕、Alt+S 快捷鍵與造型同步",
@@ -7306,7 +7313,8 @@
       "epicon": "Epicon",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "vehicleColors": {
       "red": "緋紅色",
@@ -8568,7 +8576,8 @@
       "raid9_taecho_root": "迷你太初枯根",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "skinsSystemToggleLabel": "启用外观皮肤系统",
     "skinsSystemToggleDesc": "启用或禁用 3D 皮肤与体型衣橱、HUD 按钮、Alt+S 快捷键与皮肤同步",
@@ -9131,7 +9140,8 @@
       "epicon": "Epicon",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "vehicleColors": {
       "red": "绯红色",
@@ -10393,7 +10403,8 @@
       "raid9_taecho_root": "Mini Raíz Marchita Taecho",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "skinsSystemToggleLabel": "Activar sistema de skins",
     "skinsSystemToggleDesc": "Activa o desactiva el armario 3D de skins y cuerpo, el botón del HUD, la tecla Alt+S y la sincronización",
@@ -10954,7 +10965,8 @@
       "epicon": "Epicon",
       "melun": "Melun",
       "uni": "Uni",
-      "kidian": "Kidian?"
+      "kidian": "Kidian?",
+      "xion": "Xion?"
     },
     "vehicleColors": {
       "red": "Rojo Carmesí",

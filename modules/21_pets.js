@@ -601,7 +601,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 20, id: "uni", icon: "🌹", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62,
 		defaultName: "Uni", source: "Original Pet", spec: { kind: "procedural", builder: "uni" } },
 	{ level: 20, id: "kidian", icon: "🐉", moveMode: "bounce", voiceType: "npc", targetHeight: 0.63,
-		defaultName: "Kidian?", source: "Original Pet", spec: { kind: "procedural", builder: "kidian" } }
+		defaultName: "Kidian?", source: "Original Pet", spec: { kind: "procedural", builder: "kidian" } },
+	{ level: 20, id: "xion", icon: "🍞", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
+		defaultName: "Xion?", source: "Original Pet", spec: { kind: "procedural", builder: "xion" } }
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -1494,6 +1496,150 @@ function spkmodBuildKidian(THREE, group, targetHeight) {
 	spkmodNormalizeObjectSize(group, targetHeight);
 }
 
+function spkmodBuildXion(THREE, group, targetHeight) {
+	// Keep the illustration in its original 944px coordinate space so the tilt and spacing survive the transfer.
+	const size = 944;
+	const unitsPerPixel = 0.003;
+	const ink = "#33384f";
+	const bun = [
+		[7, 535], [8, 459, 34, 416, 77, 393], [114, 334, 163, 311, 221, 302],
+		[271, 257, 336, 242, 394, 244], [536, 253, 709, 300, 810, 390],
+		[900, 454, 932, 530, 934, 608], [939, 721, 889, 818, 794, 877],
+		[712, 935, 618, 943, 490, 943], [381, 945, 280, 937, 208, 915],
+		[112, 888, 45, 847, 16, 781], [-7, 712, -3, 609, 7, 535]
+	];
+	const head = [
+		[300, 448], [344, 376, 376, 283, 420, 198], [442, 154, 477, 117, 497, 110],
+		[508, 106, 518, 118, 527, 123], [536, 102, 539, 78, 554, 91],
+		[562, 95, 569, 98, 575, 96], [594, 82, 607, 53, 621, 63],
+		[642, 74, 647, 118, 642, 137], [669, 132, 675, 108, 706, 104],
+		[735, 104, 739, 87, 758, 86], [780, 86, 791, 66, 799, 74],
+		[804, 83, 800, 103, 791, 111], [808, 108, 822, 93, 830, 97],
+		[839, 109, 825, 142, 803, 153], [791, 163, 788, 167, 783, 183],
+		[839, 226, 888, 301, 871, 363], [863, 391, 844, 409, 827, 422],
+		[822, 453, 782, 489, 754, 484], [735, 519, 710, 548, 682, 568],
+		[684, 556, 687, 545, 691, 533], [669, 556, 650, 566, 638, 576],
+		[656, 548, 663, 525, 671, 508], [590, 515, 486, 490, 433, 432],
+		[425, 446, 409, 470, 397, 482], [390, 476, 390, 462, 388, 455],
+		[379, 467, 375, 458, 376, 445], [346, 455, 322, 472, 302, 483],
+		[297, 523, 315, 545, 339, 561], [355, 573, 338, 576, 311, 586],
+		[296, 606, 278, 599, 267, 587], [257, 574, 275, 561, 271, 546],
+		[256, 519, 268, 500, 282, 480], [282, 460, 293, 456, 300, 448]
+	];
+
+	const cutout = (contour, depth, bevel, z, sideColor, paint) => {
+		const canvas = document.createElement("canvas");
+		canvas.width = canvas.height = size;
+		const ctx = canvas.getContext("2d");
+		const material = new THREE.MeshStandardMaterial({ color: sideColor, roughness: 0.91 });
+		const shape = new THREE.Shape();
+		const path = new Path2D();
+		const [[x, y], ...curves] = contour;
+		shape.moveTo(x, size - y);
+		path.moveTo(x, y);
+		for (const [ax, ay, bx, by, cx, cy] of curves) {
+			shape.bezierCurveTo(ax, size - ay, bx, size - by, cx, size - cy);
+			path.bezierCurveTo(ax, ay, bx, by, cx, cy);
+		}
+		shape.closePath();
+		path.closePath();
+		const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 10 });
+		let front = material;
+		if (ctx) {
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			paint(ctx, path);
+			const map = new THREE.CanvasTexture(canvas);
+			if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+			front = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.21, roughness: 0.89 });
+		}
+		const { position, uv, normal } = geometry.attributes;
+		geometry.clearGroups();
+		let start = 0;
+		let slot = normal.getZ(0) > 0.99 ? 0 : 1;
+		for (let i = 0; i < position.count; i += 3) {
+			const nextSlot = normal.getZ(i) > 0.99 ? 0 : 1;
+			if (nextSlot !== slot) {
+				geometry.addGroup(start, i - start, slot);
+				start = i;
+				slot = nextSlot;
+			}
+			for (let j = i; j < i + 3; j++) uv.setXY(j, position.getX(j) / size, position.getY(j) / size);
+		}
+		geometry.addGroup(start, position.count - start, slot);
+		geometry.translate(-size / 2, 0, 0);
+		geometry.scale(unitsPerPixel, unitsPerPixel, unitsPerPixel);
+		const mesh = new THREE.Mesh(geometry, [front, material]);
+		mesh.position.z = z * unitsPerPixel;
+		group.add(mesh);
+	};
+
+	cutout(bun, 104, 14, 0, 0xdbad50, (ctx, path) => {
+		const crumb = ctx.createRadialGradient(487, 552, 85, 490, 548, 572);
+		crumb.addColorStop(0, "#ffe58b");
+		crumb.addColorStop(0.75, "#f4d472");
+		crumb.addColorStop(1, "#eac05d");
+		ctx.fillStyle = crumb;
+		ctx.fillRect(0, 0, size, size);
+		ctx.save();
+		ctx.clip(path);
+		ctx.strokeStyle = "#dfb556";
+		ctx.lineWidth = 35;
+		ctx.stroke(new Path2D("M116 435 C254 522 410 650 525 824 M254 314 C436 422 639 540 751 775 M448 259 C655 352 831 475 871 669 M23 568 C137 448 292 349 446 293 M133 731 C248 560 477 418 669 383 M360 814 C457 679 630 583 845 488"));
+		ctx.fillStyle = "#fff0a3";
+		for (const [x, y, r] of [[234, 484, 9], [335, 622, 10], [411, 613, 14], [557, 693, 12], [658, 705, 9], [467, 799, 8], [237, 754, 10], [780, 604, 8]]) {
+			ctx.beginPath();
+			ctx.arc(x, y, r, 0, Math.PI * 2);
+			ctx.fill();
+		}
+		ctx.restore();
+	});
+
+	cutout(head, 69, 8, 92, 0x4d4d70, (ctx, outline) => {
+		const draw = (data, fill, line = ink, width = 6) => {
+			const path = new Path2D(data);
+			if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+			ctx.strokeStyle = line;
+			ctx.lineWidth = width;
+			ctx.stroke(path);
+			return path;
+		};
+		ctx.fillStyle = "#626285";
+		ctx.fillRect(0, 0, size, size);
+		draw("M302 482 C298 526 316 548 342 564 Q354 574 310 586 Q294 607 272 592 Q257 581 269 563 Q276 548 268 536 Q259 513 282 480Z", "#7185bb");
+		const face = draw("M476 315 Q485 294 503 280 Q546 272 580 258 Q575 279 570 307 Q618 331 672 350 Q683 325 695 306 C720 356 738 387 776 394 C798 393 813 399 820 416 C828 452 792 485 755 487 Q724 507 672 508 C574 516 469 474 433 433 Q398 395 413 352 Q429 320 476 315Z", "#fbf7f6");
+		ctx.save();
+		ctx.clip(face);
+		ctx.fillStyle = "#ecc7cf";
+		for (const [x, y, rx, ry] of [[448, 377, 57, 58], [665, 468, 43, 58]]) {
+			ctx.beginPath();
+			ctx.ellipse(x, y, rx, ry, 0.27, 0, Math.PI * 2);
+			ctx.fill();
+		}
+		draw("M435 371 L431 381 M448 378 L444 389 M462 384 L458 395 M659 466 L657 478 M672 468 L670 481", null, "#dcaebc", 4);
+		ctx.restore();
+		draw("M491 304 C516 286 548 294 575 325 M636 352 C661 336 689 345 708 365", null, "#343247", 7);
+		draw("M477 352 C479 331 497 315 515 313 C539 310 556 332 558 354 C560 371 548 393 532 389 C521 387 516 400 501 399 C486 399 494 381 485 375 Q475 366 477 352Z", "#ce87a6", "#4a354d", 7);
+		draw("M619 405 C623 383 645 360 665 363 C685 365 701 382 704 403 C709 421 690 435 667 433 Q663 451 651 447 Q643 445 643 433 C631 426 619 420 619 405Z", "#abddec", "#38445a", 7);
+		ctx.fillStyle = "#fff9fc";
+		ctx.fill(new Path2D("M527 329 Q529 348 541 360 Q522 360 507 379 Q510 359 495 346 Q516 347 527 329Z"));
+		draw("M580 414 Q590 410 601 416 Q594 437 582 447 Q567 449 580 414Z", "#d498a4", "#ac7989", 4);
+		// Long pointed side locks, wedge-shaped bangs, bow and dark folded crown.
+		draw("M303 479 Q331 435 357 369 C382 304 400 259 440 224 Q471 201 500 205 Q478 229 455 252 Q508 216 555 208 L586 223 Q596 238 581 258 Q549 270 504 279 Q492 294 476 315 Q429 316 414 350 Q399 388 433 432 Q412 465 398 481 Q391 476 388 454 Q381 464 377 460 L377 446Q330 475 303 479Z", "#626285");
+		draw("M579 313 Q577 289 603 256 Q582 302 587 320 Q627 343 671 350 Q693 319 717 268 Q694 318 705 336 Q712 361 724 376 Q754 336 767 274 Q751 351 724 421 Q682 514 639 575 Q670 558 691 534 Q687 553 684 568 Q729 530 754 483 Q778 437 799 400 Q824 358 826 315", "#626285");
+		draw("M433 260 Q454 229 494 212 M517 254 Q535 230 555 212 M672 302 Q693 302 711 319 M751 382 Q773 329 793 286", null, "#4d4e70", 5);
+		draw("M516 175 Q507 158 525 121 Q535 101 547 89 Q562 87 565 100 Q593 81 608 64 Q620 54 632 78 Q647 104 642 139 Q606 147 577 162Z", "#7386bd");
+		draw("M554 92 Q574 106 590 123 Q604 140 601 151", null, "#566b9d", 5);
+		draw("M586 199 Q575 185 592 157 Q615 132 642 139 Q662 130 675 115 Q690 105 714 103 Q739 97 752 87 Q776 86 793 72 Q807 74 799 99 L788 114 Q813 106 829 96 Q842 104 825 133 Q819 145 797 157 Q785 169 781 183 Q763 215 725 216 Q696 215 691 225 Q680 235 672 229 Q666 219 649 219 L619 221 Q610 204 600 199Z", "#535573");
+		draw("M637 146 Q660 126 681 121 Q728 121 790 156 L784 178 Q734 149 695 147 Q651 161 637 146Z", "#464863");
+		draw("M687 176 Q695 157 708 158 Q724 166 733 181 Q719 195 703 194 Q686 193 687 176Z", "#434661", ink, 5);
+		ctx.strokeStyle = ink;
+		ctx.lineWidth = 7;
+		ctx.stroke(outline);
+	});
+	spkmodNormalizeObjectSize(group, targetHeight);
+}
+
 function spkmodBuildProceduralPet(pet) {
 	const THREE = window.THREE;
 	if (!THREE) return null;
@@ -1509,6 +1655,8 @@ function spkmodBuildProceduralPet(pet) {
 		spkmodBuildUni(THREE, group, pet.targetHeight);
 	} else if (bType === "kidian") {
 		spkmodBuildKidian(THREE, group, pet.targetHeight);
+	} else if (bType === "xion") {
+		spkmodBuildXion(THREE, group, pet.targetHeight);
 	} else if (bType === "knife" && typeof spkmodCreateKnifeProp === "function") {
 		const k = spkmodCreateKnifeProp();
 		if (k) { k.position.set(0, 0.25, 0); k.scale.setScalar(2.2); group.add(k); }
