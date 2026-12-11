@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "id": "3.3.7",
+      "version": "SpeakiMod+ 3.3.7",
+      "notes": [
+        "Added Epicon as a mini pet",
+        "Each character’s vehicle and mini pet now unlock at the same level. Xion? unlocks at level 10, Uni at 20, Melun at 30, Kidian? at 40, and Epicon at 50.",
+        "Fixed off-center Speakov NPC skins, including Captain, Outfitter, Mechanic, and Armorer."
+      ]
+    },
+    {
       "id": "3.3.6",
       "version": "SpeakiMod+ 3.3.6",
       "notes": [

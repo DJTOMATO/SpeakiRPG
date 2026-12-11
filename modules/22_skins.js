@@ -7470,7 +7470,8 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 			idle = new THREE.AnimationClip(authoredIdle.name, authoredIdle.duration, tracks);
 		}
 	}
-	spkmodNormalizeObjectSize(model, 1);
+	// Speakov NPC rigs are centered at the authored origin. Held props can skew the mesh bounds.
+	spkmodNormalizeObjectSize(model, 1, false, { centerHorizontally: !character.npc });
 	const group = new THREE.Group();
 	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
 	const facing = root.getWorldQuaternion(new THREE.Quaternion()).multiply(root.quaternion.clone().invert());

@@ -539,22 +539,22 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "epicon" }
 	},
 	{
-		code: 103, id: "melun", level: 50, category: "stealth", icon: "🍈", accent: "#d0e3aa",
+		code: 103, id: "melun", level: 30, category: "stealth", icon: "🍈", accent: "#d0e3aa",
 		defaultName: "Melun", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "melun" }
 	},
 	{
-		code: 104, id: "uni", level: 50, category: "stealth", icon: "🌹", accent: "#9291aa",
+		code: 104, id: "uni", level: 20, category: "stealth", icon: "🌹", accent: "#9291aa",
 		defaultName: "Uni", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "uni" }
 	},
 	{
-		code: 105, id: "kidian", level: 50, category: "stealth", icon: "🐉", accent: "#766a80",
+		code: 105, id: "kidian", level: 40, category: "stealth", icon: "🐉", accent: "#766a80",
 		defaultName: "Kidian?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "kidian" }
 	},
 	{
-		code: 106, id: "xion", level: 50, category: "stealth", icon: "🍞", accent: "#f1cb6f",
+		code: 106, id: "xion", level: 10, category: "stealth", icon: "🍞", accent: "#f1cb6f",
 		defaultName: "Xion?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "xion" }
 	}
@@ -3607,17 +3607,17 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 	return null;
 }
 
-function spkmodBuildEpicon(THREE, bodyGroup, animParts) {
-	const pink = spkmodVehMat(THREE, 0xf5b3cf);
-	const muzzle = spkmodVehMat(THREE, 0xffc6dc);
-	const rose = spkmodVehMat(THREE, 0xe887ad);
-	const blush = spkmodVehMat(THREE, 0xffa29f);
-	const cream = spkmodVehMat(THREE, 0xfff7f1);
-	const blue = spkmodVehMat(THREE, 0xaedcf4);
-	const brown = spkmodVehMat(THREE, 0x49252e);
-	const gold = spkmodVehMat(THREE, 0xffcf66);
-	const brass = spkmodVehMat(THREE, 0xb2783b);
-	const silver = spkmodVehMat(THREE, 0xffe7ae);
+function spkmodBuildEpicon(THREE, bodyGroup, animParts, makeMaterial = color => spkmodVehMat(THREE, color)) {
+	const pink = makeMaterial(0xf5b3cf);
+	const muzzle = makeMaterial(0xffc6dc);
+	const rose = makeMaterial(0xe887ad);
+	const blush = makeMaterial(0xffa29f);
+	const cream = makeMaterial(0xfff7f1);
+	const blue = makeMaterial(0xaedcf4);
+	const brown = makeMaterial(0x49252e);
+	const gold = makeMaterial(0xffcf66);
+	const brass = makeMaterial(0xb2783b);
+	const silver = makeMaterial(0xffe7ae);
 
 	const addMesh = (parent, geometry, material, x, y, z) => {
 		const mesh = new THREE.Mesh(geometry, material);

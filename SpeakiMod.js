@@ -40826,14 +40826,16 @@ const SPKMOD_PET_CATALOG = [
 		source: "Speakov",
 		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
 	}))),
-	{ level: 20, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
+	{ level: 30, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
 		defaultName: "Melun", source: "Original Pet", spec: { kind: "procedural", builder: "melun" } },
 	{ level: 20, id: "uni", icon: "🌹", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62,
 		defaultName: "Uni", source: "Original Pet", spec: { kind: "procedural", builder: "uni" } },
-	{ level: 20, id: "kidian", icon: "🐉", moveMode: "bounce", voiceType: "npc", targetHeight: 0.63,
+	{ level: 40, id: "kidian", icon: "🐉", moveMode: "bounce", voiceType: "npc", targetHeight: 0.63,
 		defaultName: "Kidian?", source: "Original Pet", spec: { kind: "procedural", builder: "kidian" } },
-	{ level: 20, id: "xion", icon: "🍞", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
-		defaultName: "Xion?", source: "Original Pet", spec: { kind: "procedural", builder: "xion" } }
+	{ level: 10, id: "xion", icon: "🍞", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
+		defaultName: "Xion?", source: "Original Pet", spec: { kind: "procedural", builder: "xion" } },
+	{ level: 50, id: "epicon", icon: "🦄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.68,
+		defaultName: "Epicon", source: "Original Pet", spec: { kind: "procedural", builder: "epicon" } }
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -41012,7 +41014,7 @@ function spkmodComputeAnimatedMinY(root) {
 	return minY;
 }
 
-function spkmodNormalizeObjectSize(obj, targetSize = 0.6, useMaxDim = false) {
+function spkmodNormalizeObjectSize(obj, targetSize = 0.6, useMaxDim = false, { centerHorizontally = true } = {}) {
 	const THREE = window.THREE;
 	if (!THREE || !obj) return;
 	obj.traverse(n => {
@@ -41040,9 +41042,11 @@ function spkmodNormalizeObjectSize(obj, targetSize = 0.6, useMaxDim = false) {
 		});
 		obj.updateMatrixWorld(true);
 		const box2 = new THREE.Box3().setFromObject(obj);
-		const center = box2.getCenter(new THREE.Vector3());
-		if (isFinite(center.x)) obj.position.x -= center.x;
-		if (isFinite(center.z)) obj.position.z -= center.z;
+		if (centerHorizontally) {
+			const center = box2.getCenter(new THREE.Vector3());
+			if (isFinite(center.x)) obj.position.x -= center.x;
+			if (isFinite(center.z)) obj.position.z -= center.z;
+		}
 		if (isFinite(box2.min.y)) obj.position.y -= box2.min.y;
 		obj.updateMatrixWorld(true);
 	}
@@ -41870,6 +41874,31 @@ function spkmodBuildXion(THREE, group, targetHeight) {
 	spkmodNormalizeObjectSize(group, targetHeight);
 }
 
+function spkmodBuildEpiconPet(THREE, group, targetHeight) {
+	const parts = [];
+	// Pet instances dispose their own materials, so give them copies of the vehicle palette.
+	spkmodBuildEpicon(THREE, group, parts, color => spkmodVehMat(THREE, color).clone());
+	spkmodNormalizeObjectSize(group, targetHeight);
+	const cycle = [0, 0.24, 0.48, 0.72, 0.96];
+	const idleTracks = [];
+	const walkTracks = [];
+	for (const part of parts) {
+		if (part.type === "wingFlap") {
+			const { node, baseZ, amp, side } = part;
+			const target = `${node.uuid}.rotation[z]`;
+			const swing = amount => [baseZ, baseZ + side * amount, baseZ, baseZ - side * amount, baseZ];
+			idleTracks.push(new THREE.NumberKeyframeTrack(target, [0, 0.45, 0.90, 1.35, 1.80], swing(amp * 0.45), THREE.InterpolateSmooth));
+			walkTracks.push(new THREE.NumberKeyframeTrack(target, cycle, swing(amp), THREE.InterpolateSmooth));
+		} else if (part.type === "legWalk") {
+			walkTracks.push(new THREE.NumberKeyframeTrack(`${part.node.uuid}.rotation[x]`, cycle, [0, part.side * 0.4, 0, -part.side * 0.4, 0], THREE.InterpolateSmooth));
+		}
+	}
+	return {
+		idle: new THREE.AnimationClip("Epicon Idle", 1.80, idleTracks),
+		walk: new THREE.AnimationClip("Epicon Walk", 0.96, walkTracks)
+	};
+}
+
 function spkmodBuildProceduralPet(pet) {
 	const THREE = window.THREE;
 	if (!THREE) return null;
@@ -41887,6 +41916,8 @@ function spkmodBuildProceduralPet(pet) {
 		spkmodBuildKidian(THREE, group, pet.targetHeight);
 	} else if (bType === "xion") {
 		spkmodBuildXion(THREE, group, pet.targetHeight);
+	} else if (bType === "epicon") {
+		animations = spkmodBuildEpiconPet(THREE, group, pet.targetHeight);
 	} else if (bType === "knife" && typeof spkmodCreateKnifeProp === "function") {
 		const k = spkmodCreateKnifeProp();
 		if (k) { k.position.set(0, 0.25, 0); k.scale.setScalar(2.2); group.add(k); }
@@ -54025,7 +54056,8 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 			idle = new THREE.AnimationClip(authoredIdle.name, authoredIdle.duration, tracks);
 		}
 	}
-	spkmodNormalizeObjectSize(model, 1);
+	// Speakov NPC rigs are centered at the authored origin. Held props can skew the mesh bounds.
+	spkmodNormalizeObjectSize(model, 1, false, { centerHorizontally: !character.npc });
 	const group = new THREE.Group();
 	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
 	const facing = root.getWorldQuaternion(new THREE.Quaternion()).multiply(root.quaternion.clone().invert());
@@ -62504,22 +62536,22 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "epicon" }
 	},
 	{
-		code: 103, id: "melun", level: 50, category: "stealth", icon: "🍈", accent: "#d0e3aa",
+		code: 103, id: "melun", level: 30, category: "stealth", icon: "🍈", accent: "#d0e3aa",
 		defaultName: "Melun", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "melun" }
 	},
 	{
-		code: 104, id: "uni", level: 50, category: "stealth", icon: "🌹", accent: "#9291aa",
+		code: 104, id: "uni", level: 20, category: "stealth", icon: "🌹", accent: "#9291aa",
 		defaultName: "Uni", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "uni" }
 	},
 	{
-		code: 105, id: "kidian", level: 50, category: "stealth", icon: "🐉", accent: "#766a80",
+		code: 105, id: "kidian", level: 40, category: "stealth", icon: "🐉", accent: "#766a80",
 		defaultName: "Kidian?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "kidian" }
 	},
 	{
-		code: 106, id: "xion", level: 50, category: "stealth", icon: "🍞", accent: "#f1cb6f",
+		code: 106, id: "xion", level: 10, category: "stealth", icon: "🍞", accent: "#f1cb6f",
 		defaultName: "Xion?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "xion" }
 	}
@@ -65572,17 +65604,17 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 	return null;
 }
 
-function spkmodBuildEpicon(THREE, bodyGroup, animParts) {
-	const pink = spkmodVehMat(THREE, 0xf5b3cf);
-	const muzzle = spkmodVehMat(THREE, 0xffc6dc);
-	const rose = spkmodVehMat(THREE, 0xe887ad);
-	const blush = spkmodVehMat(THREE, 0xffa29f);
-	const cream = spkmodVehMat(THREE, 0xfff7f1);
-	const blue = spkmodVehMat(THREE, 0xaedcf4);
-	const brown = spkmodVehMat(THREE, 0x49252e);
-	const gold = spkmodVehMat(THREE, 0xffcf66);
-	const brass = spkmodVehMat(THREE, 0xb2783b);
-	const silver = spkmodVehMat(THREE, 0xffe7ae);
+function spkmodBuildEpicon(THREE, bodyGroup, animParts, makeMaterial = color => spkmodVehMat(THREE, color)) {
+	const pink = makeMaterial(0xf5b3cf);
+	const muzzle = makeMaterial(0xffc6dc);
+	const rose = makeMaterial(0xe887ad);
+	const blush = makeMaterial(0xffa29f);
+	const cream = makeMaterial(0xfff7f1);
+	const blue = makeMaterial(0xaedcf4);
+	const brown = makeMaterial(0x49252e);
+	const gold = makeMaterial(0xffcf66);
+	const brass = makeMaterial(0xb2783b);
+	const silver = makeMaterial(0xffe7ae);
 
 	const addMesh = (parent, geometry, material, x, y, z) => {
 		const mesh = new THREE.Mesh(geometry, material);
