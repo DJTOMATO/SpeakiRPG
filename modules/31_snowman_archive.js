@@ -147,12 +147,20 @@ const spkSnowmanArchive = (() => {
 	}
 
 	async function submitDiscussion(path, body) {
-		const token = getAuthToken();
+		let token = getAuthToken()?.trim();
+		if (!token && typeof window.refreshAuthToken === 'function') {
+			await window.refreshAuthToken();
+			token = getAuthToken()?.trim();
+		}
 		if (!token) throw Object.assign(new Error('Sign-in required'), { status: 401 });
 		try { return await request(SPKMOD_SERVER_URL, path, body, 'no-store', token); }
 		catch (error) {
-			if (error.status !== 401 || typeof window.refreshAuthToken !== 'function' || !await window.refreshAuthToken()) throw error;
-			const refreshed = getAuthToken();
+			if (error.status !== 401) throw error;
+			let refreshed = getAuthToken()?.trim();
+			if (refreshed === token && typeof window.refreshAuthToken === 'function') {
+				await window.refreshAuthToken();
+				refreshed = getAuthToken()?.trim();
+			}
 			if (!refreshed || refreshed === token) throw error;
 			return request(SPKMOD_SERVER_URL, path, body, 'no-store', refreshed);
 		}

@@ -182,7 +182,7 @@ const spkSnowmanGallery = (() => {
 			credentials: 'omit', signal: AbortSignal.timeout(12000), cache,
 			...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
 			...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })
-		});
+		}, token ? 12000 : undefined);
 		if (!response.ok) throw Object.assign(new Error(`Archive request failed (${response.status})`), { status: response.status });
 		return response.json();
 	}

@@ -40215,7 +40215,7 @@ const SPKMOD_SPEAKOV_CHARACTERS = [
 	{ id: "speakov_archivist", level: 50, name: "Archivist", icon: "📚", accent: "#c084fc", npc: "archivist" },
 	{ id: "speakov_outfitter", level: 40, name: "Outfitter", icon: "🧥", accent: "#67e8f9", npc: "outfitter" },
 	{ id: "speakov_captain", level: 30, name: "Captain", icon: "🎖️", accent: "#facc15", npc: "commander" },
-	{ id: "speakov_merc_shield", level: 20, name: "Shield Mercenary", icon: "🛡️", accent: "#86efac", enemy: "speakov_enemy_merc_shield" },
+	{ id: "speakov_merc_shield", level: 20, name: "Shield Mercenary", icon: "🛡️", accent: "#86efac", enemy: "speakov_enemy_merc_shield", useModelAnimations: true },
 	{ id: "speakov_merc_commander", level: 10, name: "Mercenary Commander", icon: "⭐", accent: "#f87171", enemy: "speakov_boss_merc_commander" }
 ].map(character => ({
 	...character,
@@ -40363,7 +40363,6 @@ const SPKMOD_PET_UI_FALLBACK_EN = {
 	modeBounce: "🟢 Bouncer",
 	modeFly: "🕊️ Flyer",
 	reqLevel: "Req. Lv.{0}",
-	milestoneBadge: "★ MILESTONE",
 	bonusRewardBadge: "★ LV.90 BONUS",
 	nextUnlockBadge: "🔥 UPCOMING",
 	hypeTitle: "Keep leveling up to unlock more!",
@@ -45349,8 +45348,7 @@ function spkmodRenderPetsGrid() {
 			extraTagText = spkmodGetPetUiText("bonusRewardBadge");
 			extraTagColor = "#f472b6";
 		} else if (isMilestone) {
-			extraTagText = spkmodGetPetUiText("milestoneBadge");
-			extraTagColor = "#ffd54a";
+			extraTagText = "★";
 		}
 		const extraTagHtml = (extraTagText && extraTagText.trim().toLowerCase() !== String(pet.source || "").trim().toLowerCase())
 			? `<span style="font-size: 9px; font-weight: 800; color: ${extraTagColor}; white-space: nowrap; flex-shrink: 0;">${extraTagText}</span>`
@@ -53057,7 +53055,9 @@ function spkmodSkinCharacterPoseLinks(root, sourceMeshes, model, skeletons, char
 	for (const mesh of sourceMeshes) {
 		const { bones, boneInverses } = mesh.skeleton;
 		bones.forEach((bone, index) => {
-			if (boneInverses[index] && !sourceBinds.has(bone)) sourceBinds.set(bone, boneInverses[index].clone().invert());
+			if (boneInverses[index] && !sourceBinds.has(bone)) {
+				sourceBinds.set(bone, { mesh, matrix: boneInverses[index].clone().invert() });
+			}
 		});
 	}
 	const targetBones = new Set([...skeletons].flatMap(skeleton => skeleton.bones));
@@ -53078,7 +53078,7 @@ function spkmodSkinCharacterPoseLinks(root, sourceMeshes, model, skeletons, char
 		const offset = target.getWorldQuaternion(new THREE.Quaternion()).premultiply(facing);
 		if (bind) {
 			const sourceRotation = new THREE.Quaternion();
-			bind.decompose(position, sourceRotation, scale);
+			bind.matrix.decompose(position, sourceRotation, scale);
 			offset.premultiply(sourceRotation.invert());
 		} else {
 			// The native mesh omits unweighted Biped joints that share the NPC's bind axes.
@@ -53086,11 +53086,14 @@ function spkmodSkinCharacterPoseLinks(root, sourceMeshes, model, skeletons, char
 		}
 		links.push({
 			source, target, offset,
-			sourcePelvisBind: key === "bip001pelvis" && bind ? position.clone() : null,
-			targetPelvisRest: key === "bip001pelvis" ? target.position.clone() : null
+			pelvis: key === "bip001pelvis" && bind ? {
+				mesh: bind.mesh,
+				sourceRest: position.clone().applyMatrix4(bind.mesh.bindMatrix.clone().invert()),
+				targetRest: target.position.clone()
+			} : null
 		});
 	});
-	return links.some(link => link.sourcePelvisBind) ? links : [];
+	return links.some(link => link.pelvis) ? links : [];
 }
 
 async function spkmodSkinApplyCharacter(entry, character, isAborted) {
@@ -53108,13 +53111,20 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 	root.updateWorldMatrix(true, true);
 	const bounds = new THREE.Box3();
 	const meshBounds = new THREE.Box3();
+	let bodyMesh;
 	for (const [mesh, visible] of hiddenMeshes) {
 		if (!visible || !mesh.geometry) continue;
+		bodyMesh ??= mesh;
 		if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
 		// Measure the original geometry so equipping during a floor emote cannot shrink the skin.
 		bounds.union(meshBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
 	}
-	const worldScale = root.getWorldScale(new THREE.Vector3());
+	if (!bodyMesh) return false;
+	// The native resizer scales the visual branch, while the avatar root stays at ground level.
+	let visualBranch = bodyMesh;
+	while (visualBranch.parent !== root) visualBranch = visualBranch.parent;
+	const visualParent = visualBranch.isMesh || visualBranch.isBone ? root : visualBranch;
+	const worldScale = visualParent.getWorldScale(new THREE.Vector3());
 	const height = (bounds.max.y - bounds.min.y) / Math.abs(worldScale.y);
 	if (!Number.isFinite(height) || height <= 0) return false;
 
@@ -53123,15 +53133,17 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 	model.traverse(node => {
 		if (node.isSkinnedMesh && node.skeleton) skeletons.add(node.skeleton);
 	});
-	const poseLinks = spkmodSkinCharacterPoseLinks(root, hiddenMeshes.keys(), model, skeletons, character, THREE);
+	// The Shield Mercenary's forearm carries the shield. Use its authored poses to keep it upright.
+	const poseLinks = character.useModelAnimations ? [] : spkmodSkinCharacterPoseLinks(root, hiddenMeshes.keys(), model, skeletons, character, THREE);
 	spkmodNormalizeObjectSize(model, 1);
 	const group = new THREE.Group();
 	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
-	group.quaternion.copy(root.quaternion).invert();
+	const facing = root.getWorldQuaternion(new THREE.Quaternion()).multiply(root.quaternion.clone().invert());
+	group.quaternion.copy(visualParent.getWorldQuaternion(new THREE.Quaternion())).invert().multiply(facing);
 	group.rotateY(character.yawOffset || 0);
 	const foot = root.getWorldPosition(new THREE.Vector3());
 	foot.y = bounds.min.y;
-	group.position.copy(root.worldToLocal(foot));
+	group.position.copy(visualParent.worldToLocal(foot));
 	group.scale.setScalar(height);
 	group.add(model);
 	spkmodSkinMarkSharedGlb(group);
@@ -53156,7 +53168,7 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 		lastFrame: null
 	};
 	entry.attachments.push({ node: group });
-	root.add(group);
+	visualParent.add(group);
 	for (const mesh of hiddenMeshes.keys()) mesh.visible = false;
 	entry.hideMagicStaff = true;
 	spkmodSkinHideMagicStaff(entry);
@@ -53168,15 +53180,14 @@ function spkmodSkinAnimateCharacter(entry, nowMs, position) {
 	const character = entry.character;
 	const { poseLinks, mixer, actions, poseRotation, parentRotation, poseScale, pelvisWorld, pelvisDelta } = character;
 	if (poseLinks.length) entry.root.updateWorldMatrix(true, true);
-	for (const { source, target, offset, sourcePelvisBind, targetPelvisRest } of poseLinks) {
+	for (const { source, target, offset, pelvis } of poseLinks) {
 		source.matrixWorld.decompose(position, poseRotation, poseScale);
 		target.parent.getWorldQuaternion(parentRotation);
 		target.quaternion.copy(parentRotation.invert()).multiply(poseRotation).multiply(offset);
-		if (sourcePelvisBind) {
-			pelvisDelta.copy(sourcePelvisBind);
-			entry.root.parent?.localToWorld(pelvisDelta);
-			pelvisDelta.negate().add(position);
-			pelvisWorld.copy(targetPelvisRest);
+		if (pelvis) {
+			// Compare against the native mesh's bind pose under its current potion scale.
+			pelvisDelta.copy(pelvis.sourceRest).applyMatrix4(pelvis.mesh.matrixWorld).negate().add(position);
+			pelvisWorld.copy(pelvis.targetRest);
 			target.parent.localToWorld(pelvisWorld).add(pelvisDelta);
 			target.position.copy(target.parent.worldToLocal(pelvisWorld));
 		}
@@ -68666,7 +68677,7 @@ const spkSnowmanGallery = (() => {
 			credentials: 'omit', signal: AbortSignal.timeout(12000), cache,
 			...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
 			...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })
-		});
+		}, token ? 12000 : undefined);
 		if (!response.ok) throw Object.assign(new Error(`Archive request failed (${response.status})`), { status: response.status });
 		return response.json();
 	}
@@ -69071,12 +69082,20 @@ const spkSnowmanArchive = (() => {
 	}
 
 	async function submitDiscussion(path, body) {
-		const token = getAuthToken();
+		let token = getAuthToken()?.trim();
+		if (!token && typeof window.refreshAuthToken === 'function') {
+			await window.refreshAuthToken();
+			token = getAuthToken()?.trim();
+		}
 		if (!token) throw Object.assign(new Error('Sign-in required'), { status: 401 });
 		try { return await request(SPKMOD_SERVER_URL, path, body, 'no-store', token); }
 		catch (error) {
-			if (error.status !== 401 || typeof window.refreshAuthToken !== 'function' || !await window.refreshAuthToken()) throw error;
-			const refreshed = getAuthToken();
+			if (error.status !== 401) throw error;
+			let refreshed = getAuthToken()?.trim();
+			if (refreshed === token && typeof window.refreshAuthToken === 'function') {
+				await window.refreshAuthToken();
+				refreshed = getAuthToken()?.trim();
+			}
 			if (!refreshed || refreshed === token) throw error;
 			return request(SPKMOD_SERVER_URL, path, body, 'no-store', refreshed);
 		}

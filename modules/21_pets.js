@@ -135,7 +135,6 @@ const SPKMOD_PET_UI_FALLBACK_EN = {
 	modeBounce: "🟢 Bouncer",
 	modeFly: "🕊️ Flyer",
 	reqLevel: "Req. Lv.{0}",
-	milestoneBadge: "★ MILESTONE",
 	bonusRewardBadge: "★ LV.90 BONUS",
 	nextUnlockBadge: "🔥 UPCOMING",
 	hypeTitle: "Keep leveling up to unlock more!",
@@ -5121,8 +5120,7 @@ function spkmodRenderPetsGrid() {
 			extraTagText = spkmodGetPetUiText("bonusRewardBadge");
 			extraTagColor = "#f472b6";
 		} else if (isMilestone) {
-			extraTagText = spkmodGetPetUiText("milestoneBadge");
-			extraTagColor = "#ffd54a";
+			extraTagText = "★";
 		}
 		const extraTagHtml = (extraTagText && extraTagText.trim().toLowerCase() !== String(pet.source || "").trim().toLowerCase())
 			? `<span style="font-size: 9px; font-weight: 800; color: ${extraTagColor}; white-space: nowrap; flex-shrink: 0;">${extraTagText}</span>`
