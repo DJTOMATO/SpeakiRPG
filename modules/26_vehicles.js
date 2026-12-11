@@ -537,6 +537,16 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 102, id: "epicon", level: 50, category: "stealth", icon: "🦄", accent: "#f5b3cf",
 		defaultName: "Epicon", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "bell",
 		spec: { kind: "procedural", builder: "epicon" }
+	},
+	{
+		code: 103, id: "melun", level: 50, category: "stealth", icon: "🍈", accent: "#d0e3aa",
+		defaultName: "Melun", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
+		spec: { kind: "procedural", builder: "melun" }
+	},
+	{
+		code: 104, id: "uni", level: 50, category: "stealth", icon: "🌹", accent: "#9291aa",
+		defaultName: "Uni", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
+		spec: { kind: "procedural", builder: "uni" }
 	}
 ];
 
@@ -3383,6 +3393,19 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
 	} else if (builderName === "epicon") {
 		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
+	} else if (builderName === "melun" || builderName === "uni") {
+		const model = new THREE.Group();
+		bodyGroup.add(model);
+		if (builderName === "melun") {
+			spkmodBuildMelun(THREE, model, 1.82, false);
+			animParts.push(
+				{ type: "legWalk", node: model.getObjectByName("melunFootLeft"), side: -1 },
+				{ type: "legWalk", node: model.getObjectByName("melunFootRight"), side: 1 }
+			);
+		} else {
+			spkmodBuildUni(THREE, model, 1.76);
+		}
+		return { seatOffsetY: 0, extra: { hopAmp: 0.035, alertBaseY: 2.27 } };
 	} else if (builderName === "uifiFrog") {
 		// Iconic Trickcal "Ui-Fi" smooth metaball-SDF sculpted mochi frog (plump round head, broad brow pillows, fat round cheeks, flush glossy eyes, sequential 1-2-3 Wi-Fi waves!)
 		const uifiTex = spkmodGetUifiTextures(THREE);

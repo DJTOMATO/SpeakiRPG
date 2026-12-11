@@ -40825,7 +40825,11 @@ const SPKMOD_PET_CATALOG = [
 		defaultName: `Mini ${character.name}`,
 		source: "Speakov",
 		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
-	})))
+	}))),
+	{ level: 20, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
+		defaultName: "Melun", source: "Original Pet", spec: { kind: "procedural", builder: "melun" } },
+	{ level: 20, id: "uni", icon: "🌹", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.62,
+		defaultName: "Uni", source: "Original Pet", spec: { kind: "procedural", builder: "uni" } }
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -41063,6 +41067,374 @@ async function spkmodLoadGlbScene(url) {
 	return promise;
 }
 
+function spkmodDrawMelunFace(ctx) {
+	const ink = "#3c3f32";
+	ctx.lineCap = "round";
+	ctx.lineJoin = "round";
+	ctx.strokeStyle = "#eaf4c7";
+	ctx.lineWidth = 9;
+	const rindLines = [
+		[91, 69, 166, 161, 197, 305, 298, 461],
+		[213, 41, 245, 139, 292, 321, 416, 423],
+		[328, 55, 319, 143, 383, 220, 469, 252],
+		[94, 374, 168, 320, 159, 202, 234, 71],
+		[157, 438, 244, 342, 267, 183, 387, 59],
+		[268, 467, 346, 385, 382, 291, 457, 179]
+	];
+	for (const [x, y, cx1, cy1, cx2, cy2, endX, endY] of rindLines) {
+		ctx.beginPath();
+		ctx.moveTo(x, y);
+		ctx.bezierCurveTo(cx1, cy1, cx2, cy2, endX, endY);
+		ctx.stroke();
+	}
+
+	ctx.strokeStyle = ink;
+	ctx.lineWidth = 9;
+	ctx.fillStyle = "#fff0e9";
+	ctx.beginPath();
+	ctx.moveTo(117, 264);
+	ctx.bezierCurveTo(110, 207, 141, 141, 202, 123);
+	ctx.bezierCurveTo(275, 101, 358, 129, 375, 194);
+	ctx.bezierCurveTo(395, 275, 356, 347, 294, 357);
+	ctx.bezierCurveTo(255, 363, 176, 361, 148, 337);
+	ctx.quadraticCurveTo(110, 312, 117, 264);
+	ctx.fill();
+	ctx.stroke();
+
+	// The melon hood and its irregular little fringe share the face's curved surface.
+	ctx.fillStyle = "#e0ebd4";
+	ctx.beginPath();
+	ctx.moveTo(120, 232);
+	ctx.bezierCurveTo(130, 181, 159, 138, 202, 123);
+	ctx.bezierCurveTo(278, 101, 357, 128, 375, 194);
+	ctx.quadraticCurveTo(381, 216, 380, 238);
+	ctx.quadraticCurveTo(341, 235, 313, 185);
+	ctx.quadraticCurveTo(297, 202, 291, 235);
+	ctx.quadraticCurveTo(275, 234, 259, 213);
+	ctx.quadraticCurveTo(246, 235, 228, 238);
+	ctx.quadraticCurveTo(208, 237, 190, 181);
+	ctx.quadraticCurveTo(144, 195, 120, 232);
+	ctx.fill();
+	ctx.stroke();
+
+	ctx.lineWidth = 8;
+	ctx.fillStyle = "#839478";
+	for (const [x, y, angle] of [[178, 262, -0.27], [309, 264, 0.20]]) {
+		ctx.beginPath();
+		ctx.ellipse(x, y, 24, 12, angle, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+	}
+	ctx.fillStyle = "#f1c9c0";
+	for (const x of [155, 336]) {
+		ctx.beginPath();
+		ctx.ellipse(x, 287, 15, 6, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.strokeStyle = "#90b9d1";
+	ctx.lineWidth = 8;
+	ctx.beginPath();
+	ctx.moveTo(267, 298);
+	ctx.quadraticCurveTo(274, 306, 270, 326);
+	ctx.stroke();
+	ctx.fillStyle = "#bc827e";
+	ctx.strokeStyle = ink;
+	ctx.beginPath();
+	ctx.moveTo(217, 295);
+	ctx.quadraticCurveTo(214, 313, 234, 302);
+	ctx.quadraticCurveTo(248, 291, 260, 306);
+	ctx.quadraticCurveTo(266, 310, 272, 300);
+	ctx.quadraticCurveTo(258, 284, 241, 289);
+	ctx.quadraticCurveTo(231, 297, 217, 295);
+	ctx.fill();
+	ctx.stroke();
+}
+
+function spkmodBuildMelun(THREE, group, targetHeight, animate = true) {
+	const outline = new THREE.MeshBasicMaterial({ color: 0x383c30, side: THREE.BackSide });
+	const rind = new THREE.MeshStandardMaterial({ color: 0xd0e3aa, roughness: 0.9 });
+	const skin = new THREE.MeshStandardMaterial({ color: 0xffe9df, roughness: 0.88 });
+	const stem = new THREE.MeshStandardMaterial({ color: 0x8e9a77, roughness: 0.9 });
+	const outlinedMesh = (parent, geometry, material, x, y, z, sx = 1, sy = 1, sz = 1, outlineScale = 1.06, centerY = 0) => {
+		const mesh = new THREE.Mesh(geometry, material);
+		mesh.position.set(x, y, z);
+		mesh.scale.set(sx, sy, sz);
+		const edge = new THREE.Mesh(geometry, outline);
+		edge.scale.setScalar(outlineScale);
+		edge.position.y = centerY * (1 - outlineScale);
+		mesh.add(edge);
+		parent.add(mesh);
+		return mesh;
+	};
+
+	// A shallow, rounded base and a full dome keep the costume's squat silhouette.
+	const profile = new THREE.SplineCurve([
+		[0, 0.12], [0.44, 0.12], [0.70, 0.16], [0.88, 0.26], [0.99, 0.47], [1.01, 0.69],
+		[0.96, 0.95], [0.82, 1.22], [0.61, 1.44], [0.34, 1.59], [0.16, 1.636], [0, 1.64]
+	].map(([radius, y]) => new THREE.Vector2(radius, y))).getPoints(84);
+	// Preserve a monotonic profile for looking up the rind surface beneath the face.
+	profile.forEach((point, index) => {
+		if (index > 0) point.y = Math.max(point.y, profile[index - 1].y);
+	});
+	const depth = 0.76;
+	const costume = new THREE.Group();
+	costume.name = "melunCostume";
+	group.add(costume);
+	outlinedMesh(costume, new THREE.LatheGeometry(profile, 64), rind, 0, 0, 0, 1, 1, depth, 1.019, 0.82);
+
+	const art = document.createElement("canvas");
+	art.width = art.height = 512;
+	const ctx = art.getContext("2d");
+	if (ctx) {
+		spkmodDrawMelunFace(ctx);
+		const texture = new THREE.CanvasTexture(art);
+		if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+		const face = new THREE.PlaneGeometry(1.49, 1.03, 48, 36);
+		const vertices = face.attributes.position;
+		for (let i = 0; i < vertices.count; i++) {
+			const x = vertices.getX(i) - 0.045;
+			const y = vertices.getY(i) + 0.965;
+			const upper = profile.findIndex(point => point.y >= y);
+			const a = profile[upper - 1];
+			const b = profile[upper];
+			const radius = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
+			const dome = depth * Math.sqrt(Math.max(0, radius * radius - x * x));
+			vertices.setXYZ(i, x, y, dome + 0.009);
+		}
+		face.computeVertexNormals();
+		costume.add(new THREE.Mesh(face, new THREE.MeshStandardMaterial({ map: texture, alphaTest: 0.38, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 })));
+	}
+
+	const stemGroup = new THREE.Group();
+	stemGroup.name = "melunStem";
+	stemGroup.position.set(0.19, 1.57, -0.03);
+	costume.add(stemGroup);
+	const round = new THREE.SphereGeometry(1, 24, 16);
+	const leftTip = [-0.25, 0.33, 0.01];
+	const rightTip = [0.30, 0.34, -0.04];
+	const branch = new THREE.CatmullRomCurve3([leftTip, [-0.14, 0.26, 0.02], [0, 0.23, 0], [0.18, 0.27, -0.02], rightTip]
+		.map(point => new THREE.Vector3(...point)));
+	outlinedMesh(stemGroup, new THREE.CylinderGeometry(0.055, 0.06, 0.25, 16), stem, 0, 0.12, 0);
+	outlinedMesh(stemGroup, new THREE.TubeGeometry(branch, 28, 0.055, 12), stem, 0, 0, 0, 1, 1, 1, 1.05, 0.25);
+	outlinedMesh(stemGroup, round, stem, ...leftTip, 0.056, 0.055, 0.055);
+	outlinedMesh(stemGroup, round, stem, ...rightTip, 0.056, 0.055, 0.055);
+
+	for (const side of [-1, 1]) {
+		const suffix = side < 0 ? "Left" : "Right";
+		const arm = new THREE.Group();
+		arm.name = "melunArm" + suffix;
+		arm.position.set(side * 0.87, 0.87, 0.35);
+		arm.rotation.z = side * 0.30;
+		costume.add(arm);
+		outlinedMesh(arm, round, skin, side * 0.035, -0.10, 0.038, 0.105, 0.202, 0.099);
+		const foot = new THREE.Group();
+		foot.name = "melunFoot" + suffix;
+		foot.position.set(side * 0.49, 0.16, 0.37);
+		foot.rotation.z = side * 0.15;
+		costume.add(foot);
+		outlinedMesh(foot, round, skin, side * 0.03, -0.043, 0.09, 0.147, 0.108, 0.206);
+	}
+	spkmodNormalizeObjectSize(group, targetHeight);
+	if (!animate) return;
+
+	// Opposing steps and a lagging stem echo the reference's shuffle.
+	const track = (property, frames) => new THREE.NumberKeyframeTrack(property, [0, 0.20, 0.40, 0.60, 0.80], frames, THREE.InterpolateSmooth);
+	const walk = new THREE.AnimationClip("Melun Shuffle", 0.8, [
+		track("melunCostume.rotation[z]", [0, 0.10, 0, -0.10, 0]),
+		track("melunStem.rotation[z]", [0.09, 0, -0.09, 0, 0.09]),
+		track("melunArmLeft.rotation[x]", [0, -0.75, 0, 0.55, 0]),
+		track("melunArmRight.rotation[x]", [0, 0.55, 0, -0.75, 0]),
+		track("melunFootLeft.rotation[x]", [0, -0.52, 0, 0.30, 0]),
+		track("melunFootRight.rotation[x]", [0, 0.30, 0, -0.52, 0]),
+		track("melunFootLeft.position[y]", [0.16, 0.25, 0.16, 0.16, 0.16]),
+		track("melunFootRight.position[y]", [0.16, 0.16, 0.16, 0.25, 0.16])
+	]);
+	const idle = new THREE.AnimationClip("Melun Idle", 2.8, [
+		new THREE.NumberKeyframeTrack("melunCostume.scale[y]", [0, 1.4, 2.8], [1, 1.016, 1], THREE.InterpolateSmooth),
+		new THREE.NumberKeyframeTrack("melunStem.rotation[z]", [0, 1.4, 2.8], [0, 0.055, 0], THREE.InterpolateSmooth)
+	]);
+	return { idle, walk };
+}
+
+function spkmodDrawUniFace(ctx) {
+	ctx.fillStyle = "#9291aa";
+	ctx.fillRect(0, 0, 512, 512);
+	ctx.save();
+	ctx.transform(0.96, 0, 0, 1.24, 20, -52);
+	ctx.lineCap = "round";
+	ctx.lineJoin = "round";
+	const ink = "#252333";
+	const eyes = [
+		{
+			outline: "M116 259 Q146 249 183 252 C181 274 178 290 169 298 Q151 304 128 301 Q119 298 116 259Z",
+			iris: "M123 253 L178 251 Q178 287 152 289 Q127 289 123 253Z",
+			lid: "M91 257 Q99 264 114 260 C147 250 179 241 196 256",
+			lash: "M103 262 Q100 274 104 281",
+			highlight: [150, 264, 9, 5]
+		},
+		{
+			outline: "M267 257 Q298 252 331 271 Q327 293 314 308 Q292 309 269 301 Q263 289 267 257Z",
+			iris: "M274 252 L327 263 Q323 295 298 296 Q272 295 274 252Z",
+			lid: "M253 262 C276 242 309 250 334 266 Q346 275 358 273",
+			lash: "M349 275 Q351 284 346 291",
+			highlight: [294, 270, 10, 5]
+		}
+	];
+	for (const { outline, iris, lid, lash, highlight } of eyes) {
+		const eye = new Path2D(outline);
+		ctx.fillStyle = "#e9e8fa";
+		ctx.fill(eye);
+		ctx.save();
+		ctx.clip(eye);
+		const blue = ctx.createLinearGradient(0, 253, 0, 294);
+		blue.addColorStop(0, "#44498b");
+		blue.addColorStop(0.57, "#727ed8");
+		blue.addColorStop(1, "#a1aaf0");
+		ctx.fillStyle = blue;
+		ctx.fill(new Path2D(iris));
+		ctx.fillStyle = "#fcfaff";
+		ctx.beginPath();
+		ctx.ellipse(...highlight, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+		ctx.strokeStyle = ink;
+		ctx.lineWidth = 6.5;
+		ctx.stroke(eye);
+		ctx.lineWidth = 8;
+		ctx.stroke(new Path2D(lid));
+		ctx.lineWidth = 5.5;
+		ctx.stroke(new Path2D(lash));
+	}
+
+	// The inner ends sit higher to give Uni the hesitant expression in the reference.
+	ctx.fillStyle = ink;
+	ctx.fill(new Path2D("M143 195 Q160 192 175 182 Q171 199 146 203 Q140 203 143 195Z"));
+	ctx.fill(new Path2D("M280 185 Q290 193 311 197 Q315 201 310 205 Q288 203 281 193 Q278 189 280 185Z"));
+	ctx.lineWidth = 4;
+	ctx.stroke(new Path2D("M126 241 Q154 227 184 233 M274 237 Q297 230 328 247"));
+	ctx.fill(new Path2D("M208 316 Q217 322 229 316 Q237 314 234 322 Q230 330 220 330 Q209 328 206 322 Q204 318 208 316Z"));
+
+	ctx.strokeStyle = "#eba2b0";
+	ctx.lineWidth = 4.5;
+	ctx.stroke(new Path2D("M80 303 L86 300 M92 303 L98 300 M104 303 L110 300 M349 311 L355 308 M362 312 L368 309 M375 313 L381 310"));
+	ctx.restore();
+}
+
+function spkmodBuildUni(THREE, group, targetHeight) {
+	const outline = new THREE.MeshBasicMaterial({ color: 0x272534, side: THREE.BackSide });
+	const bodyColor = 0x9291aa;
+	const bodyMaterial = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.89 });
+	const art = document.createElement("canvas");
+	art.width = art.height = 512;
+	const ctx = art.getContext("2d");
+	let faceMaterial = bodyMaterial;
+	if (ctx) {
+		spkmodDrawUniFace(ctx);
+		const texture = new THREE.CanvasTexture(art);
+		if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+		faceMaterial = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.89 });
+	}
+
+	// Sculpt the uneven urchin outline as a rounded solid with a fuller front than back.
+	const centerY = 0.77;
+	const outlinePoints = [[0.03, 1.66], [0.27, 1.32], [0.47, 1.24], [0.69, 1.32], [0.75, 1.05],
+		[0.99, 0.79], [0.79, 0.59], [0.74, 0.25], [0.43, 0.29], [0.23, 0.13], [-0.04, 0.22],
+		[-0.31, 0.15], [-0.48, 0.28], [-0.79, 0.32], [-0.77, 0.58], [-0.97, 0.75],
+		[-0.74, 0.98], [-0.76, 1.31], [-0.38, 1.34]];
+	const contour = new THREE.CatmullRomCurve3(outlinePoints.map(([x, y]) => new THREE.Vector3(x, y - centerY, 0)), true, "catmullrom", 0.22);
+	const samples = 114;
+	const perimeter = Array.from({ length: samples }, (_, i) => contour.getPoint(i / samples));
+	const profile = [[0, 0.35], [0.46, 0.35], [0.72, 0.343], [0.90, 0.26], [0.98, 0.12],
+		[1, 0], [0.98, -0.09], [0.88, -0.19], [0.65, -0.27], [0.33, -0.30], [0, -0.31]];
+	const vertices = [], uv = [], indices = [];
+	for (const [radius, z] of profile) {
+		for (const point of perimeter) {
+			const x = radius * point.x;
+			const y = centerY + radius * point.y;
+			const dome = z > 0 ? 0.12 * (x * x + (y - centerY) ** 2) * (1 - radius ** 3) : 0;
+			vertices.push(x, y, z - dome);
+			uv.push((x + 1) * 0.5, y / 1.69);
+		}
+	}
+	for (let ring = 0; ring < profile.length - 1; ring++) {
+		for (let i = 0; i < samples; i++) {
+			const a = ring * samples + i;
+			const b = ring * samples + (i + 1) % samples;
+			indices.push(a, b, a + samples, b, b + samples, a + samples);
+		}
+	}
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+	geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+	geometry.setIndex(indices);
+	geometry.addGroup(0, 5 * samples * 6, 0);
+	geometry.addGroup(5 * samples * 6, 5 * samples * 6, 1);
+	geometry.computeVertexNormals();
+	// Keep the center of the face softly lit while preserving the ridges on the tips.
+	const normals = geometry.attributes.normal;
+	const surfaceNormal = new THREE.Vector3();
+	const smoothNormal = new THREE.Vector3();
+	for (let ring = 0; ring < 4; ring++) {
+		const weight = [1, 1, 0.86, 0.28][ring];
+		for (let i = ring * samples; i < (ring + 1) * samples; i++) {
+			const x = vertices[i * 3];
+			const y = vertices[i * 3 + 1] - centerY;
+			smoothNormal.set(0.21 * x, 0.21 * y, 1).normalize();
+			surfaceNormal.fromBufferAttribute(normals, i).lerp(smoothNormal, weight).normalize();
+			normals.setXYZ(i, surfaceNormal.x, surfaceNormal.y, surfaceNormal.z);
+		}
+	}
+	group.add(new THREE.Mesh(geometry, [faceMaterial, bodyMaterial]));
+	const bodyEdge = new THREE.Mesh(geometry, [outline, outline]);
+	bodyEdge.scale.set(1.024, 1.024, 1.018);
+	bodyEdge.position.y = centerY * (1 - bodyEdge.scale.y);
+	group.add(bodyEdge);
+
+	const rose = new THREE.Group();
+	rose.position.set(0.55, 1.29, 0.28);
+	rose.rotation.set(-0.08, 0.17, -0.16);
+	rose.scale.setScalar(0.90);
+	group.add(rose);
+	const bevelShape = (points, depth, bevel) => {
+		const shape = new THREE.Shape();
+		shape.moveTo(...points[0]);
+		for (const point of points.slice(1)) shape.lineTo(...point);
+		shape.closePath();
+		return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, steps: 1 });
+	};
+	const ribbon = new THREE.MeshStandardMaterial({ color: 0x252532, roughness: 0.83 });
+	for (const points of [[[-0.04, -0.04], [0.06, -0.12], [-0.09, -0.50], [-0.15, -0.39], [-0.24, -0.40]],
+		[[0.024, -0.07], [0.12, -0.08], [0.24, -0.44], [0.14, -0.40], [0.07, -0.48]]]) {
+		const tail = new THREE.Mesh(bevelShape(points, 0.025, 0.008), ribbon);
+		tail.position.z = -0.02;
+		rose.add(tail);
+	}
+	const petalGeometry = bevelShape([[-0.089, -0.082], [0.070, -0.085], [0.119, -0.004],
+		[0.101, 0.087], [0.035, 0.129], [-0.052, 0.109], [-0.112, 0.042]], 0.030, 0.017);
+	const cobalt = new THREE.MeshStandardMaterial({ color: 0x4e60bf, roughness: 0.84 });
+	const periwinkle = new THREE.MeshStandardMaterial({ color: 0x8290d8, roughness: 0.81 });
+	const lilac = new THREE.MeshStandardMaterial({ color: 0xa8a4d2, roughness: 0.8 });
+	const whorls = [
+		{ count: 6, radius: 0.181, z: 0.018, scale: 1.11, twist: 0.35, material: cobalt },
+		{ count: 5, radius: 0.115, z: 0.078, scale: 0.90, twist: 0.8, material: periwinkle },
+		{ count: 3, radius: 0.052, z: 0.138, scale: 0.62, twist: 1.08, material: lilac }
+	];
+	for (const { count, radius, z, scale, twist, material } of whorls) {
+		for (let i = 0; i < count; i++) {
+			const angle = i * Math.PI * 2 / count + twist;
+			const petal = new THREE.Mesh(petalGeometry, material);
+			petal.position.set(-Math.sin(angle) * radius, Math.cos(angle) * radius, z);
+			petal.rotation.set(-0.26, 0, angle, "ZXY");
+			petal.scale.setScalar(scale);
+			const rim = new THREE.Mesh(petalGeometry, outline);
+			rim.scale.set(1.07, 1.07, 1.12);
+			petal.add(rim);
+			rose.add(petal);
+		}
+	}
+	spkmodNormalizeObjectSize(group, targetHeight);
+}
+
 function spkmodBuildProceduralPet(pet) {
 	const THREE = window.THREE;
 	if (!THREE) return null;
@@ -41071,7 +41443,12 @@ function spkmodBuildProceduralPet(pet) {
 	const spinningParts = [];
 	const wheels = [];
 
-	if (bType === "knife" && typeof spkmodCreateKnifeProp === "function") {
+	let animations;
+	if (bType === "melun") {
+		animations = spkmodBuildMelun(THREE, group, pet.targetHeight);
+	} else if (bType === "uni") {
+		spkmodBuildUni(THREE, group, pet.targetHeight);
+	} else if (bType === "knife" && typeof spkmodCreateKnifeProp === "function") {
 		const k = spkmodCreateKnifeProp();
 		if (k) { k.position.set(0, 0.25, 0); k.scale.setScalar(2.2); group.add(k); }
 	} else if (bType === "pan" && typeof spkmodCreatePanProp === "function") {
@@ -41339,7 +41716,7 @@ function spkmodBuildProceduralPet(pet) {
 	}
 
 	spkmodDisableRaycastAndSanitize(group, false);
-	return { root: group, spinningParts, wheels };
+	return { root: group, spinningParts, wheels, animations };
 }
 
 async function spkmodInstantiatePetVisual(pet, instance) {
@@ -41358,6 +41735,12 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 			instance.modelHolder.add(built.root);
 			instance.spinningParts = built.spinningParts || [];
 			instance.wheels = built.wheels || [];
+			if (built.animations) {
+				instance.mixer = new THREE.AnimationMixer(built.root);
+				instance.idleAction = instance.mixer.clipAction(built.animations.idle);
+				instance.walkAction = instance.mixer.clipAction(built.animations.walk);
+				instance.activeGlbAction = instance.idleAction.play();
+			}
 			instance._ownsVisualResources = true;
 			instance._peakVisualTopY = 0;
 			instance._cachedVisualTopY = 0;
@@ -61680,6 +62063,16 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 102, id: "epicon", level: 50, category: "stealth", icon: "🦄", accent: "#f5b3cf",
 		defaultName: "Epicon", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "bell",
 		spec: { kind: "procedural", builder: "epicon" }
+	},
+	{
+		code: 103, id: "melun", level: 50, category: "stealth", icon: "🍈", accent: "#d0e3aa",
+		defaultName: "Melun", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
+		spec: { kind: "procedural", builder: "melun" }
+	},
+	{
+		code: 104, id: "uni", level: 50, category: "stealth", icon: "🌹", accent: "#9291aa",
+		defaultName: "Uni", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
+		spec: { kind: "procedural", builder: "uni" }
 	}
 ];
 
@@ -64526,6 +64919,19 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
 	} else if (builderName === "epicon") {
 		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
+	} else if (builderName === "melun" || builderName === "uni") {
+		const model = new THREE.Group();
+		bodyGroup.add(model);
+		if (builderName === "melun") {
+			spkmodBuildMelun(THREE, model, 1.82, false);
+			animParts.push(
+				{ type: "legWalk", node: model.getObjectByName("melunFootLeft"), side: -1 },
+				{ type: "legWalk", node: model.getObjectByName("melunFootRight"), side: 1 }
+			);
+		} else {
+			spkmodBuildUni(THREE, model, 1.76);
+		}
+		return { seatOffsetY: 0, extra: { hopAmp: 0.035, alertBaseY: 2.27 } };
 	} else if (builderName === "uifiFrog") {
 		// Iconic Trickcal "Ui-Fi" smooth metaball-SDF sculpted mochi frog (plump round head, broad brow pillows, fat round cheeks, flush glossy eyes, sequential 1-2-3 Wi-Fi waves!)
 		const uifiTex = spkmodGetUifiTextures(THREE);
