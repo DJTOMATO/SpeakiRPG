@@ -2034,6 +2034,7 @@ function hookBlockedUserVoice() {
 
             if (isSilencedPlayer(remotePlayer)) return;
 
+            if (remotePlayer) window.spkmodStopRemoteWinterEmote?.(remotePlayer);
             return originalHandleEmote.call(this, e);
         };
 

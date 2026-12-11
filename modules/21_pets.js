@@ -3705,6 +3705,10 @@ function spkmodComputePetBroadcastWaitMs(now, entry) {
 	if (!spkmodIsAnyPetOrSkinChatSharingEnabled()) {
 		return Infinity;
 	}
+	return spkmodComputeHiddenChatWaitMs(now, entry);
+}
+
+function spkmodComputeHiddenChatWaitMs(now, entry) {
 	if (typeof gameState === "undefined" || !gameState || typeof gameState.trySendChat !== "function" || gameState.zoneId == null) {
 		return SPKMOD_PET_CHAT_RECHECK_MS;
 	}
@@ -4243,6 +4247,11 @@ async function spkmodSpawnOrUpdateRemotePet(playerId, playerName, petId) {
 }
 
 window.spkmodHandleIncomingPetTrigger = function(playerId, playerName, rawMsg) {
+	const winterEmote = typeof rawMsg === "string" && /^:m_emote_(snow|cocoa|stop):$/i.exec(rawMsg.trim());
+	if (winterEmote) {
+		window.spkmodHandleWinterEmote?.(playerId, playerName, winterEmote[1].toLowerCase());
+		return;
+	}
 	const parsed = spkmodParseUnifiedSyncMessage(rawMsg);
 	if (!parsed) return;
 

@@ -3843,6 +3843,7 @@ function hookBlockedUserVoice() {
 
             if (isSilencedPlayer(remotePlayer)) return;
 
+            if (remotePlayer) window.spkmodStopRemoteWinterEmote?.(remotePlayer);
             return originalHandleEmote.call(this, e);
         };
 
@@ -43934,6 +43935,10 @@ function spkmodComputePetBroadcastWaitMs(now, entry) {
 	if (!spkmodIsAnyPetOrSkinChatSharingEnabled()) {
 		return Infinity;
 	}
+	return spkmodComputeHiddenChatWaitMs(now, entry);
+}
+
+function spkmodComputeHiddenChatWaitMs(now, entry) {
 	if (typeof gameState === "undefined" || !gameState || typeof gameState.trySendChat !== "function" || gameState.zoneId == null) {
 		return SPKMOD_PET_CHAT_RECHECK_MS;
 	}
@@ -44472,6 +44477,11 @@ async function spkmodSpawnOrUpdateRemotePet(playerId, playerName, petId) {
 }
 
 window.spkmodHandleIncomingPetTrigger = function(playerId, playerName, rawMsg) {
+	const winterEmote = typeof rawMsg === "string" && /^:m_emote_(snow|cocoa|stop):$/i.exec(rawMsg.trim());
+	if (winterEmote) {
+		window.spkmodHandleWinterEmote?.(playerId, playerName, winterEmote[1].toLowerCase());
+		return;
+	}
 	const parsed = spkmodParseUnifiedSyncMessage(rawMsg);
 	if (!parsed) return;
 
@@ -67821,12 +67831,11 @@ const spkmodWinter = (function () {
 	}
 
 	// ---- facial expression (game's faceExpression override; the mod's locked expression is restored afterwards) ----
-	function setFace(key) {
-		const av = gs() && gs().localAvatar;
+	function setFace(av, key) {
 		if (!av) return;
 		try {
 			if (typeof setAvatarFacialExpression === "function") {
-				setAvatarFacialExpression(av, key || (typeof lunLockedFacialExpression !== "undefined" ? lunLockedFacialExpression : "none"));
+				setAvatarFacialExpression(av, key);
 				return;
 			}
 			const fe = av.faceExpression;
@@ -67879,7 +67888,7 @@ const spkmodWinter = (function () {
 	}
 	async function attachProp(state, e) {
 		const tpl = await loadProp(e.prop.url);
-		if (!tpl || looping !== state) return;                                                        // emote stopped while loading
+		if (!tpl || !state.active) return;                                                         // emote stopped while loading
 		let root = null; try { root = state.act.getMixer().getRoot(); } catch (err) {}
 		const bone = root && findBone(root, e.prop.bone);
 		if (!bone) return;
@@ -67972,16 +67981,49 @@ const spkmodWinter = (function () {
 
 	let looping = null;                    // { id, act, ctrl, prev, timer, t0, prop, steam, face } while an emote runs
 	const INTERRUPT_GRACE = 600;           // ms after the start before a vanished clip counts as "taken over by the game"
+	const remoteLoops = new Map();
+	let syncTimer = null;
+	let lastBroadcast = null;
 
-	// remove everything the emote added (prop, steam, face); handBack = return the character to the game's idle / walk
-	function stopLoop(handBack = true) {
-		if (!looping) return;
-		const { act, ctrl, prev, timer, prop, face, steam } = looping;
-		looping = null;
+	function queueEmoteSync(delay = 0) {
+		clearTimeout(syncTimer);
+		syncTimer = setTimeout(flushEmoteSync, delay);
+	}
+
+	function flushEmoteSync() {
+		syncTimer = null;
+		const g = gs(), zoneId = g?.zoneId, socket = g?.socket?.socket || g?.socket;
+		if (lastBroadcast && (lastBroadcast.socket !== socket || lastBroadcast.zoneId !== zoneId)) lastBroadcast = null;
+		const state = looping && looping.game === g && looping.zoneId === zoneId ? looping : null;
+		if ((lastBroadcast?.state || null) === state || !inZone() || socket?.readyState !== 1) return;
+		try {
+			if (new URL(socket.url).searchParams.get("mod") !== "1") return;
+		} catch (_) { return; }
+
+		const now = Date.now();
+		const wait = spkmodComputeHiddenChatWaitMs(now);
+		if (!Number.isFinite(wait)) return;
+		if (wait > 0) {
+			queueEmoteSync(Math.ceil(wait));
+			return;
+		}
+		try {
+			g.trySendChat(`:m_emote_${state?.id || "stop"}:`);
+			lastBroadcast = state ? { state, zoneId, socket } : null;
+			window.__spkmodLastHiddenSyncBroadcastMs = now;
+		} catch (err) {
+			console.warn("[SpeakiMod+] Failed to broadcast winter emote:", err);
+		}
+	}
+
+	// Remove the effects and return control to the game's idle/walk when the emote still owns the animation.
+	function releasePlayback(state, handBack, restoreFace) {
+		const { act, ctrl, prev, timer, prop, face, steam, avatar } = state;
+		state.active = false;
 		clearInterval(timer);
 		if (prop && prop.parent) prop.parent.remove(prop);
 		removeSteam(steam);
-		if (face) setFace(null);
+		if (face) setFace(avatar, restoreFace);
 		if (!handBack) return;                // the game already plays something else (e.g. dance chosen from the radial)
 		if (ctrl) {
 			try {
@@ -67993,6 +68035,20 @@ const spkmodWinter = (function () {
 		act.fadeOut(EMOTE_FADE);
 		for (const a of prev) { a.stopFading(); a.enabled = true; a.fadeIn(EMOTE_FADE).play(); }
 	}
+
+	function stopLoop(handBack = true) {
+		if (!looping) return;
+		const state = looping;
+		looping = null;
+		const locked = typeof lunLockedFacialExpression !== "undefined" ? lunLockedFacialExpression : null;
+		releasePlayback(state, handBack, locked);
+		queueEmoteSync();
+	}
+
+	function interrupted(state) {
+		return performance.now() - state.t0 > INTERRUPT_GRACE && (!state.act.isRunning() || state.act.getEffectiveWeight() < 0.05);
+	}
+
 	// one timer while running: model replaced (re-scale) / game took over (other emote, dance, ...) / moved / zone / vehicle
 	function watchLoop(pc) {
 		const x0 = pc.position.x, z0 = pc.position.z;
@@ -68000,8 +68056,8 @@ const spkmodWinter = (function () {
 			const lp = looping; if (!lp) return;
 			let root = null; try { root = lp.act.getMixer().getRoot(); } catch (e) {}
 			if (!isUnder(root, pc)) { lp.act.stop(); stopLoop(false); return; }
-			if (performance.now() - lp.t0 > INTERRUPT_GRACE && (!lp.act.isRunning() || lp.act.getEffectiveWeight() < 0.05)) { stopLoop(false); return; }
-			if ((STOP_ON_MOVE && Math.hypot(pc.position.x - x0, pc.position.z - z0) > MOVE_EPS) || !emoteAllowed()) stopLoop();
+			if (interrupted(lp)) { stopLoop(false); return; }
+			if (lp.game !== gs() || lp.zoneId !== gs()?.zoneId || (STOP_ON_MOVE && Math.hypot(pc.position.x - x0, pc.position.z - z0) > MOVE_EPS) || !emoteAllowed()) stopLoop();
 		}, LOOP_CHECK_MS);
 	}
 
@@ -68027,26 +68083,18 @@ const spkmodWinter = (function () {
 		return true;
 	}
 
-	function play(id) {
-		const same = looping && looping.id === id;
-		if (looping) stopLoop(same);           // switching emotes: no hand-back in between
-		if (same) return;                      // pressing the running emote again stops it
-		const e = emoteById(id);
-		if (!e || !emoteAllowed()) return;
-		const pc = gs().playerContainer;
-		const mixer = mixerFor(pc, null, true, performance.now(), true).m;
-		if (!mixer) return;
-		hookSendEmote();
+	function startPlayback(e, mixer, ctrl, avatar) {
 		const act = customAction(mixer, e);
-		if (!act) return;
+		if (!act) return null;
 		act.setLoop(e.loop ? 2201 : 2200, e.loop ? Infinity : 1);   // THREE.LoopRepeat / LoopOnce
 		act.clampWhenFinished = !e.loop;
-		let ctrl = localCtrl(), prev = [];
+		let prev = [];
 		if (ctrl && ctrl.mixer === mixer && registerAction(ctrl, e.clip, act) && typeof (e.loop ? ctrl.playCastLoop : ctrl.playOneShot) === "function") {
 			// the game ends its current state (dance, emote, ...) and blends to our clip itself
 			try {
 				if (typeof ctrl.exitEmoteIdle === "function") ctrl.exitEmoteIdle();
-				if (e.loop) ctrl.playCastLoop(e.clip); else ctrl.playOneShot(e.clip, "emote");
+				const played = e.loop ? ctrl.playCastLoop(e.clip) : ctrl.playOneShot(e.clip, "emote");
+				if (played === false) return null;
 			} catch (err) { ctrl = null; }
 		} else ctrl = null;
 		if (!ctrl) {                          // fallback without the controller API: blend by hand
@@ -68055,19 +68103,83 @@ const spkmodWinter = (function () {
 			act.reset();
 			act.fadeIn(EMOTE_FADE).play();
 		}
-		const state = looping = { id: id, act: act, ctrl: ctrl, prev: prev, timer: 0, t0: performance.now(), prop: null, steam: null, face: !!e.face };
-		state.timer = watchLoop(pc);
-		if (e.face) setFace(e.face);
-		else clearGameFace();                 // no own expression: drop a face left over from a game emote (e.g. dance)
+		const state = { id: e.id, act, ctrl, prev, timer: 0, t0: performance.now(), prop: null, steam: null, face: !!e.face, avatar, active: true };
+		if (e.face) setFace(avatar, e.face);
 		if (e.prop) attachProp(state, e);
+		return state;
+	}
+
+	function play(id) {
+		const same = looping && looping.id === id;
+		if (looping) stopLoop(same);           // switching emotes: no hand-back in between
+		if (same) return;                      // pressing the running emote again stops it
+		const e = emoteById(id);
+		if (!e || !emoteAllowed()) return;
+		const g = gs(), pc = g.playerContainer;
+		const mixer = mixerFor(pc, null, true, performance.now(), true).m;
+		if (!mixer) return;
+		hookSendEmote();
+		const state = startPlayback(e, mixer, localCtrl(), g.localAvatar);
+		if (!state) return;
+		looping = state;
+		state.game = g;
+		state.zoneId = g.zoneId;
+		state.timer = watchLoop(pc);
+		if (!e.face) clearGameFace();           // drop a face left over from a game emote (e.g. dance)
+		queueEmoteSync();
 		if (!e.loop) {
 			const done = ev => {
-				if (ev.action !== act) return;
+				if (ev.action !== state.act) return;
 				mixer.removeEventListener("finished", done);
 				if (looping === state) stopLoop();
 			};
 			mixer.addEventListener("finished", done);
 		}
+	}
+
+	function stopRemoteLoop(player, handBack = true) {
+		const state = remoteLoops.get(player);
+		if (!state) return;
+		remoteLoops.delete(player);
+		const face = getRemotePlayerTargetExpression(player) || lunAllPlayersFacialExpression;
+		releasePlayback(state, handBack && !interrupted(state), face);
+	}
+
+	function receiveEmote(playerId, playerName, id) {
+		const g = gs();
+		if (!emoteOn || !inZone() || spkmodIsInIsolatedMinigame() || String(playerId) === String(g.myPlayerId)) return;
+		if (playerId == null) playerId = spkmodCanonicalizeRemotePetIdentity(null, playerName).playerId;
+		const player = playerId == null ? null : resolveRemotePlayerById(playerId);
+		const pc = player?.container, avatar = player?.avatar;
+		if (!pc) return;
+		if (id === "stop") {
+			stopRemoteLoop(player);
+			return;
+		}
+		const e = emoteById(id), now = performance.now();
+		if (!e || isSilencedPlayer(player) || mounted(pc, playerId, player, false, now)) return;
+		if (remoteLoops.get(player)?.id === id) return; // Chat log and overhead bubble can both deliver the same packet.
+		const mixer = mixerFor(pc, player, false, now, true).m;
+		if (!mixer) return;
+		stopRemoteLoop(player);
+		const ctrl = avatar?.animationController || player.animationController || pc.controller;
+		const state = startPlayback(e, mixer, ctrl, avatar);
+		if (!state) return;
+		remoteLoops.set(player, state);
+
+		const zoneId = g.zoneId, x = pc.position.x, z = pc.position.z;
+		state.timer = setInterval(() => {
+			if (gs() !== g || g.zoneId !== zoneId || resolveRemotePlayerById(playerId) !== player ||
+				player.container !== pc || !isUnder(mixer.getRoot(), pc)) {
+				state.act.stop();
+				stopRemoteLoop(player, false);
+			} else if (interrupted(state)) {
+				stopRemoteLoop(player, false);
+			} else if (Math.hypot(pc.position.x - x, pc.position.z - z) > MOVE_EPS ||
+				mounted(pc, playerId, player, false, performance.now()) || spkmodIsInIsolatedMinigame()) {
+				stopRemoteLoop(player);
+			}
+		}, LOOP_CHECK_MS);
 	}
 
 	function setEmote(v) {
@@ -68086,6 +68198,7 @@ const spkmodWinter = (function () {
 			startFrames();
 		} else {
 			stopLoop();
+			for (const player of remoteLoops.keys()) stopRemoteLoop(player);
 			cancelAnimationFrame(raf); raf = 0;
 			clearInterval(poll); poll = 0;
 			unwatchRing(); mo = null;
@@ -68125,10 +68238,13 @@ const spkmodWinter = (function () {
 	window.spkmodSetSnowTrailEnabled = (on, silentToast = false) => applySnowEnabled(!!on, true, silentToast);
 	window.spkmodSetOrbsEnabled = (on, silentToast = false) => applyOrbsEnabled(!!on, true, silentToast);
 	window.spkmodSetEmoteEnabled = (on, silentToast = false) => applyEmoteEnabled(!!on, true, silentToast);
+	window.spkmodHandleWinterEmote = receiveEmote;
+	window.spkmodStopRemoteWinterEmote = stopRemoteLoop;
 	window[KEY] = function () {
 		snowEnabled = false; orbsOn = false;
 		clearInterval(timer);
 		snowTeardown(); orbsRemove(); setEmote(false);
+		clearTimeout(syncTimer);
 	};
 
 	// start: everything on unless switched off before (localStorage / window flag)
