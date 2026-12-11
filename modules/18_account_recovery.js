@@ -718,6 +718,7 @@ function onInGameReady() {
 
 	injectQuickLoginIntoSettingsModal();
 	initQuickLoginInGamePrompt();
+	queueMicrotask(() => spkmodLibrary.openNewPatchNotes());
 	if (typeof lunFontPreset !== "undefined" && lunFontPreset !== "default" && typeof window.spkmodForceNametagRedraw === "function") {
 		setTimeout(() => {
 			if (typeof window.spkmodForceNametagRedraw === "function") window.spkmodForceNametagRedraw();

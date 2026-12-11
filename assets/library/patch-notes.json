@@ -1,0 +1,52 @@
+{
+  "releases": [
+    {
+      "id": "3.3.0-library",
+      "version": "SpeakiMod+ 3.3.0",
+      "notes": [
+        "Added a Patch Notes tab to the Library. It opens once per update after you sign in and translates the notes into your selected language.",
+        "Fixed the Shield Mercenary's shield pose. Speakov skins now stay grounded when using Giant or Mini potions.",
+        "The Pet Browser now uses a single star for milestone badges so they fit on the cards.",
+        "Improved game-session verification for snowman comments and likes.",
+        "The Snowman Archive groups identical designs captured at different sizes. The two confirmed versions of Jeremy's snowman share one card, with both links, comments and hearts preserved."
+      ]
+    },
+    {
+      "id": "desktop-1.2.1",
+      "version": "Desktop 1.2.1 · SpeakiMod+ 3.2.9",
+      "notes": [
+        "Added a 3D Snowman Archive with hearts and comments. The web gallery also displays snowman artwork upright.",
+        "Added moveable, resizable minigame ranking windows and a Community Library for survey results and Q&A.",
+        "Added 10 Speakov skins and 10 matching pets. Press F6 in Speakov for first-person mode.",
+        "You can export mining resource packs from the desktop client.",
+        "Press Enter to filter the friend list and double right-click to pin or remove shortcuts.",
+        "Improved reconnects and moved game-page updates to startup so fixes can arrive without another installer."
+      ]
+    },
+    {
+      "id": "3.2.6-to-3.2.7",
+      "version": "SpeakiMod+ 3.2.6–3.2.7",
+      "notes": [
+        "Fixed snow effects and improved how the mod reconnects to the game."
+      ]
+    },
+    {
+      "id": "3.2.1-to-3.2.4",
+      "version": "SpeakiMod+ 3.2.1–3.2.4",
+      "notes": [
+        "Added toggles for coordinates, chunk loading and chunk borders to the Speakicraft menu (O).",
+        "Added snow trails, winter lights, and the Snow Angel and Hot Cocoa emotes.",
+        "Fixed click handling in the emote menu and improved several panels."
+      ]
+    },
+    {
+      "id": "3.1-series",
+      "version": "SpeakiMod+ 3.1",
+      "notes": [
+        "Expanded the skin, vehicle and pet collections, including 50 new pets. The Santa vehicle unlocks at level 10.",
+        "Added the Revival Capsule shortcut on 7 and fixed several hats, wings and backpacks.",
+        "The Jukebox remembers your selected track. Added the mod update checker and improved the world map and HUD controls."
+      ]
+    }
+  ]
+}
