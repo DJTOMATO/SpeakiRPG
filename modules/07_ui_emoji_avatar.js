@@ -805,8 +805,8 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 	style.textContent = `
 		.sr-player-card__portrait-wrap:has(> .spkmod-avatar-button) { position: relative; }
 		.sr-player-card__portrait-wrap > .spkmod-avatar-button { position:absolute; inset:0; width:100%; height:100%; border:0; padding:0; border-radius:50%; overflow:hidden; background:transparent; cursor:pointer; z-index:1; }
-		body.sr-hud-v2 .sr-dock .sr-player-card__portrait-wrap > .spkmod-avatar-button { inset:0 0 auto auto; width:28px; height:28px; }
-		body.sr-hud-v2 .sr-dock .sr-player-card__name { padding-right:32px; }
+		body.sr-hud-v2 .sr-dock .sr-player-card__portrait-wrap > .spkmod-avatar-button { inset:0 auto auto 0; width:28px; height:28px; }
+		body.sr-hud-v2 .sr-dock .sr-player-card__name { padding-right:36px; }
 		.sr-player-card__portrait-wrap > .sr-player-card__lv-badge { z-index:2; pointer-events:none; }
 		.sr-player-card__portrait-wrap > .sr-player-card__class-badge { z-index:2; }
 		.spkmod-avatar-button:focus-visible { outline:3px solid #ffd54a; outline-offset:3px; }
@@ -990,6 +990,28 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 		refreshDialog = () => { renderGrid(); updatePreview(); };
 		document.body.appendChild(modal); refreshDialog(); modal.showModal();
 	}
+	function positionAvatarNextToName() {
+		if (!button || !document.body.classList.contains("sr-hud-v2")) return;
+		const card = button.closest(".sr-player-card");
+		const name = card?.querySelector(".sr-player-card__name");
+		if (!card || !name) return;
+		const cardRect = card.getBoundingClientRect();
+		const nameRect = name.getBoundingClientRect();
+		const scaleX = card.offsetWidth ? cardRect.width / card.offsetWidth : 1;
+		const scaleY = card.offsetHeight ? cardRect.height / card.offsetHeight : 1;
+		if (!scaleX || !scaleY) return;
+		const range = document.createRange();
+		range.selectNodeContents(name);
+		const textRect = range.getBoundingClientRect();
+		const paddingRight = Number.parseFloat(getComputedStyle(name).paddingRight) || 0;
+		const availableTextRight = nameRect.right - paddingRight * scaleX;
+		const textRight = textRect.width
+			? Math.min(textRect.right, availableTextRight)
+			: nameRect.left;
+		const centerY = nameRect.top + nameRect.height / 2;
+		button.style.left = `${Math.round(Math.max(0, (Math.max(nameRect.left, textRight) - cardRect.left) / scaleX + 6))}px`;
+		button.style.top = `${Math.round((centerY - cardRect.top) / scaleY - 14)}px`;
+	}
 	function sync() {
 		const current = getPlayer();
 		const id = current?.id != null && String(current.id).trim() ? String(current.id) : null;
@@ -1018,6 +1040,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 				portrait.parentElement.appendChild(button);
 			}
 		}
+		positionAvatarNextToName();
 		renderPortrait();
 	}
 	return { sync, open, refreshCatalog() { renderPortrait(); refreshDialog(); } };
