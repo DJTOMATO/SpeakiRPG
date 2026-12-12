@@ -15235,10 +15235,45 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 	style.textContent = `
 		.sr-player-card__portrait-wrap:has(> .spkmod-avatar-button) { position: relative; }
 		.sr-player-card__portrait-wrap > .spkmod-avatar-button { position:absolute; inset:0; width:100%; height:100%; border:0; padding:0; border-radius:50%; overflow:hidden; background:transparent; cursor:pointer; z-index:1; }
-		body.sr-hud-v2 .sr-dock .sr-player-card__portrait-wrap > .spkmod-avatar-button { inset:0 auto auto 0; width:28px; height:28px; }
-		body.sr-hud-v2 .sr-dock .sr-player-card__name { padding-right:36px; }
 		.sr-player-card__portrait-wrap > .sr-player-card__lv-badge { z-index:2; pointer-events:none; }
 		.sr-player-card__portrait-wrap > .sr-player-card__class-badge { z-index:2; }
+		/* HUD v2 uses display: contents on the portrait wrapper. */
+		body.sr-hud-v2 .sr-dock .sr-player-card:has(.spkmod-avatar-button) {
+			--spkmod-avatar-size: 1.375rem;
+		}
+		body.sr-hud-v2 .sr-dock .sr-player-card:has(.spkmod-avatar-button) :is(.sr-player-card__portrait, .spkmod-avatar-button) {
+			display: flex; grid-area: 1 / 1; position: static;
+			box-sizing: border-box; width: var(--spkmod-avatar-size); height: var(--spkmod-avatar-size);
+			font-size: min(1.2rem, calc(var(--spkmod-avatar-size) / 2)); line-height: 1;
+		}
+		body.sr-hud-v2 .sr-dock .sr-player-card:has(.spkmod-avatar-button) .sr-player-card__lv-badge {
+			margin-left: calc(var(--spkmod-avatar-size) + var(--sr-space-1));
+		}
+		body.sr-hud-v2 .sr-dock .sr-player-card__portrait:has(~ .spkmod-avatar-button img) { color: transparent; }
+		body.sr-hud-v2 .sr-dock .sr-player-card--dead :is(.sr-player-card__portrait, .spkmod-avatar-button) { filter: grayscale(); }
+
+		body.sr-hud-v2.sr-mobile-layout:not(.sr-snow-zone-hud) .sr-dock .sr-player-card:has(.spkmod-avatar-button) {
+			--spkmod-avatar-size: 2.5rem;
+		}
+		body.sr-hud-v2.sr-mobile-layout:not(.sr-snow-zone-hud) .sr-dock .sr-player-card:has(.spkmod-avatar-button) :is(.sr-player-card__portrait, .spkmod-avatar-button) {
+			grid-area: 1 / 1 / 3 / 2; align-self: center;
+		}
+		body.sr-hud-v2.sr-mobile-layout:not(.sr-snow-zone-hud) .sr-dock .sr-player-card:has(.spkmod-avatar-button) .sr-hp-gauge {
+			margin-left: calc(var(--spkmod-avatar-size) + var(--sr-space-1));
+		}
+
+		body.sr-hud-v2:not(.sr-mobile-layout) .sr-dock__left:has(.spkmod-avatar-button) { container: spkmod-player / inline-size; }
+		@container spkmod-player (min-width: 17rem) {
+			body.sr-hud-v2 .sr-dock .sr-player-card:has(.spkmod-avatar-button) {
+				--spkmod-avatar-size: min(15cqi, 3.5rem);
+				padding-left: calc(var(--sr-space-1) + var(--spkmod-avatar-size) + var(--sr-space-2));
+			}
+			body.sr-hud-v2.sr-snow-zone-hud .sr-dock .sr-player-card:has(.spkmod-avatar-button) { --spkmod-avatar-size: 2rem; }
+			body.sr-hud-v2 .sr-dock .sr-player-card:has(.spkmod-avatar-button) :is(.sr-player-card__portrait, .spkmod-avatar-button) {
+				grid-area: auto; position: absolute; inset: 50% auto auto var(--sr-space-1); transform: translateY(-50%);
+			}
+			body.sr-hud-v2 .sr-dock .sr-player-card:has(.spkmod-avatar-button) .sr-player-card__lv-badge { margin-left: 0; }
+		}
 		.spkmod-avatar-button:focus-visible { outline:3px solid #ffd54a; outline-offset:3px; }
 		.spkmod-avatar-button img, .spkmod-avatar-preview img, .spkmod-avatar-choice img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; border-radius:50%; }
 		.spkmod-avatar-dialog { box-sizing:border-box; width:min(480px, calc(100vw - 28px)); max-height:85vh; padding:20px; color:#f8fafc; background:#172033; border:1px solid #475569; border-radius:16px; font:14px/1.5 sans-serif; box-shadow:0 20px 60px #0008; overscroll-behavior:contain; overflow-y:auto; }
@@ -15420,28 +15455,6 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 		refreshDialog = () => { renderGrid(); updatePreview(); };
 		document.body.appendChild(modal); refreshDialog(); modal.showModal();
 	}
-	function positionAvatarNextToName() {
-		if (!button || !document.body.classList.contains("sr-hud-v2")) return;
-		const card = button.closest(".sr-player-card");
-		const name = card?.querySelector(".sr-player-card__name");
-		if (!card || !name) return;
-		const cardRect = card.getBoundingClientRect();
-		const nameRect = name.getBoundingClientRect();
-		const scaleX = card.offsetWidth ? cardRect.width / card.offsetWidth : 1;
-		const scaleY = card.offsetHeight ? cardRect.height / card.offsetHeight : 1;
-		if (!scaleX || !scaleY) return;
-		const range = document.createRange();
-		range.selectNodeContents(name);
-		const textRect = range.getBoundingClientRect();
-		const paddingRight = Number.parseFloat(getComputedStyle(name).paddingRight) || 0;
-		const availableTextRight = nameRect.right - paddingRight * scaleX;
-		const textRight = textRect.width
-			? Math.min(textRect.right, availableTextRight)
-			: nameRect.left;
-		const centerY = nameRect.top + nameRect.height / 2;
-		button.style.left = `${Math.round(Math.max(0, (Math.max(nameRect.left, textRight) - cardRect.left) / scaleX + 6))}px`;
-		button.style.top = `${Math.round((centerY - cardRect.top) / scaleY - 17)}px`;
-	}
 	function sync() {
 		const current = getPlayer();
 		const id = current?.id != null && String(current.id).trim() ? String(current.id) : null;
@@ -15470,7 +15483,6 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 				portrait.parentElement.appendChild(button);
 			}
 		}
-		positionAvatarNextToName();
 		renderPortrait();
 	}
 	return { sync, open, refreshCatalog() { renderPortrait(); refreshDialog(); } };
