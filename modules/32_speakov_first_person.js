@@ -396,7 +396,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			button = document.createElement('button');
 			button.type = 'button';
 			button.id = 'spkmod-speakov-first-person';
-			button.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483644;padding:7px 12px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto';
+			button.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px);left:50%;transform:translateX(-50%);z-index:2147483644;padding:7px 12px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto';
 			button.onclick = event => {
 				event.stopPropagation();
 				return current?.toggle();
