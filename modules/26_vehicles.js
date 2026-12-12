@@ -557,6 +557,11 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 106, id: "xion", level: 10, category: "stealth", icon: "🍞", accent: "#f1cb6f",
 		defaultName: "Xion?", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "xion" }
+	},
+	{
+		code: 107, id: "urorong", level: 50, category: "stealth", icon: "🐍", accent: "#b90e26",
+		defaultName: "우로롱 (Urorong)", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
+		spec: { kind: "procedural", builder: "urorong" }
 	}
 ];
 
@@ -3403,6 +3408,12 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
 	} else if (builderName === "epicon") {
 		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
+	} else if (builderName === "urorong") {
+		const model = new THREE.Group(); bodyGroup.add(model);
+		spkmodBuildUrorong(THREE, model, 1.76, false);
+		animParts.push({ type: "urorongSway", node: model.getObjectByName("urorongTail") },
+			{ type: "wingFlap", node: model.getObjectByName("urorongTongue"), amp: 0.10, speed: 3.5 });
+		return { seatOffsetY: 0, extra: { hopAmp: 0.008, alertBaseY: 2.20 } };
 	} else if (builderName === "melun" || builderName === "uni" || builderName === "kidian" || builderName === "xion") {
 		const model = new THREE.Group();
 		bodyGroup.add(model);
@@ -4389,7 +4400,13 @@ function spkmodTickVehicleEntry(entry, isLocal, container, playerId, avatarRoot,
 			spkmodExitVehicleMountSit(ctrl);
 		}
 
-		if (entry.isUifiFrog) {
+		if (entry.vehicle.id === "urorong") {
+			entry.stealthLift = 0;
+			entry.walkPhase += dt * (2.6 + moveBlend * 4.4);
+			entry.bodyGroup.position.y = Math.abs(Math.sin(entry.walkPhase)) * 0.008 * moveBlend;
+			entry.bodyGroup.rotation.z = Math.sin(entry.walkPhase) * 0.018 * moveBlend;
+			entry.bodyGroup.rotation.x = 0;
+		} else if (entry.isUifiFrog) {
 			// Dedicated smooth frog hop: grounded pause + soft C1-continuous arch, ZERO diagonal box-waddle!
 			entry.stealthLift = 0;
 			if (moveBlend > 0.005) {
@@ -4485,6 +4502,8 @@ function spkmodTickVehicleEntry(entry, isLocal, container, playerId, avatarRoot,
 				if (dist > 0.0001) {
 					p.node.rotation.x += dist / Math.max(0.1, (p.radius || 0.5) * ownerScale);
 				}
+			} else if (p.type === "urorongSway" && p.node) {
+				p.node.rotation.y = Math.sin(tSec * (isMoving ? 7 : 2.6)) * (isMoving ? 0.24 : 0.08);
 			} else if (p.type === "wingFlap" && p.node) {
 				p.node.rotation.z = (p.baseZ || 0) + Math.sin(tSec * (p.speed || 7.0)) * (p.amp || 0.25) * (p.side || 1);
 			} else if (p.type === "wifiWave" && Array.isArray(p.tiers)) {

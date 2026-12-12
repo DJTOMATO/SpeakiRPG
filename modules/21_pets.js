@@ -605,7 +605,9 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 10, id: "xion", icon: "🍞", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
 		defaultName: "Xion?", source: "Original Pet", spec: { kind: "procedural", builder: "xion" } },
 	{ level: 40, id: "epicon", icon: "🦄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.68,
-		defaultName: "Epicon", source: "Original Pet", spec: { kind: "procedural", builder: "epicon" } }
+		defaultName: "Epicon", source: "Original Pet", spec: { kind: "procedural", builder: "epicon" } },
+	{ level: 50, id: "urorong", icon: "🐍", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
+		defaultName: "우로롱 (Urorong)", source: "Trickcal", spec: { kind: "procedural", builder: "urorong" } }
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
@@ -1644,6 +1646,212 @@ function spkmodBuildXion(THREE, group, targetHeight) {
 	spkmodNormalizeObjectSize(group, targetHeight);
 }
 
+// Shared by the Garage transformation and mini pet. Reference artwork is drawn locally.
+function spkmodDrawUrorongFace(ctx) {
+	ctx.clearRect(0, 0, 512, 512);
+	const ink = "#641e2b";
+	ctx.lineCap = ctx.lineJoin = "round";
+	const path = (d, fill, stroke = null, width = 5) => {
+		const p = new Path2D(d);
+		if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
+		if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(p); }
+	};
+	for (const x of [92, 420]) {
+		ctx.fillStyle = "#f3b7b8";
+		ctx.beginPath(); ctx.ellipse(x, 281, 48, 43, 0, 0, Math.PI * 2); ctx.fill();
+		ctx.strokeStyle = "#e99a9f"; ctx.lineWidth = 3.2;
+		for (const dx of [-16, 0, 16]) {
+			ctx.beginPath(); ctx.moveTo(x + dx - 5, 289); ctx.lineTo(x + dx + 4, 273); ctx.stroke();
+		}
+	}
+	// Broad sleepy ovals and narrow ivory corners, traced in the reference's burgundy ink.
+	for (const [x, angle] of [[145, 0.07], [367, -0.07]]) {
+		ctx.save(); ctx.translate(x, 217); ctx.rotate(angle);
+		path("M-69 1 C-59 -25 -29 -35 3 -33 C36 -32 60 -18 68 2 C40 24 -38 29 -69 1Z", "#fff8f2", ink, 5);
+		path("M-43 -25 C-20 -38 24 -35 42 -20 C51 -6 49 12 39 20 C16 28 -21 26 -43 16 C-49 4 -49 -14 -43 -25Z", ink);
+		path("M-56 -10 Q-62 0 -53 10", null, "#fff9f3", 4);
+		ctx.restore();
+	}
+	path("M222 270 Q224 283 239 278 Q250 291 265 277 Q279 284 280 270", null, ink, 7);
+	path("M231 283 Q249 298 272 281 Q297 289 293 309 Q286 335 260 332 Q238 326 231 283Z", "#b85b71", ink, 6);
+	path("M241 300 Q260 290 281 302 Q294 311 278 322 Q257 329 241 300Z", "#efa0ad");
+}
+
+function spkmodBuildUrorong(THREE, group, targetHeight, animate = true) {
+	const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
+	const ivory = mat(0xfff6f0), hair = mat(0xf2f8f6), red = mat(0xb9192c);
+	const gold = mat(0xd8b873), pink = mat(0xee9cab), burgundy = mat(0x702333);
+	const mint = mat(0xc4e9de), seam = mat(0xbec9c8);
+	const sphere = new THREE.SphereGeometry(1, 48, 32);
+	const mesh = (parent, geometry, material, position, scale) => {
+		const node = new THREE.Mesh(geometry, material);
+		if (position) node.position.set(...position);
+		if (scale) node.scale.set(...scale);
+		parent.add(node); return node;
+	};
+	const tube = (parent, points, material, radius = 0.012, closed = false) => mesh(parent,
+		new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), closed), Math.max(24, points.length * 2), radius, 6, closed), material);
+	const surface = (columns, rows, point) => {
+		const vertices = [], uv = [], indices = [];
+		for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
+			vertices.push(...point(i / columns, j / rows)); uv.push(i / columns, j / rows);
+			if (i < columns && j < rows) {
+				const a = j * (columns + 1) + i, b = a + columns + 1;
+				indices.push(a, a + 1, b, a + 1, b + 1, b);
+			}
+		}
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+		geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+		geo.setIndex(indices); geo.computeVertexNormals(); return geo;
+	};
+	const artMaterial = draw => {
+		const canvas = document.createElement("canvas"); canvas.width = canvas.height = 512;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return ivory;
+		draw(ctx);
+		const texture = new THREE.CanvasTexture(canvas);
+		if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+		return new THREE.MeshStandardMaterial({ map: texture, transparent: true, depthWrite: false,
+			roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+	};
+	const body = new THREE.Group(); body.name = "urorongBody"; group.add(body);
+	mesh(body, sphere, hair, [0, 0.69, -0.67], [0.72, 0.68, 1.32]);
+	mesh(body, sphere, red, [0, 0.14, -0.73], [0.62, 0.12, 1.24]);
+	// A broad, softly flattened face and round cheeks, with a short neck above the robe.
+	const head = sphere.clone(), hp = head.attributes.position;
+	for (let i = 0; i < hp.count; i++) {
+		const z = hp.getZ(i);
+		hp.setXYZ(i, hp.getX(i) * 0.71, 1.19 + hp.getY(i) * 0.73, 0.40 + (z > 0 ? Math.pow(z, 0.55) : z) * 0.53);
+	}
+	head.computeVertexNormals(); mesh(body, head, ivory);
+	const frontZ = (x, y) => 0.40 + 0.53 * Math.pow(Math.max(0.005, 1 - (x / 0.71) ** 2 - ((y - 1.19) / 0.73) ** 2), 0.275);
+	mesh(body, surface(48, 40, (u, v) => {
+		const x = (u - 0.5) * 1.30, y = 0.68 + v * 1.30;
+		return [x, y, frontZ(x, y) + 0.004];
+	}), artMaterial(spkmodDrawUrorongFace));
+
+	// A single curved bob shell: the uneven hem forms the fringe and the long side locks.
+	// Angle zero is the face. The sides fall vertically instead of shrinking like a sphere.
+	const fringe = [[0, 1.60], [0.09, 1.53], [0.26, 1.53], [0.30, 1.61], [0.37, 1.54],
+		[0.53, 1.51], [0.59, 1.63], [0.69, 1.40], [0.76, 1.04], [1.15, 0.99], [Math.PI, 0.96]];
+	const hemY = angle => {
+		const a = Math.abs(angle);
+		for (let i = 1; i < fringe.length; i++) if (a <= fringe[i][0]) {
+			const [a0, y0] = fringe[i - 1], [a1, y1] = fringe[i];
+			return y0 + (y1 - y0) * (a - a0) / (a1 - a0) + (angle < -0.2 && a < 0.7 ? 0.035 : 0);
+		}
+		return 0.96;
+	};
+	const hairPoint = (angle, t, inset = 0) => {
+		const theta = t * Math.acos((hemY(angle) - 1.30) / 0.75);
+		const r = Math.sin(Math.min(theta, Math.PI / 2));
+		return [Math.sin(angle) * (0.81 - inset) * r, 1.30 + 0.75 * Math.cos(theta),
+			0.28 + Math.cos(angle) * (0.76 - inset) * r];
+	};
+	const hairShell = surface(160, 40, (u, v) => hairPoint((u - 0.5) * Math.PI * 2, 1 - v));
+	hair.side = THREE.DoubleSide;
+	mesh(body, hairShell, hair);
+	// Close and softly round the cut edge of the bob.
+	const hem = Array.from({ length: 161 }, (_, i) => hairPoint((i / 160 - 0.5) * Math.PI * 2, 1));
+	tube(body, hem, hair, 0.024);
+	for (const side of [-1, 1]) {
+		const edge = [];
+		for (let i = 0; i <= 15; i++) edge.push(hairPoint(side * (0.77 + i / 15 * 0.25), 1));
+		tube(body, edge, seam, 0.007);
+	}
+	// Subtle pearly mint markings lie directly on the crown.
+	for (const [angle, t, width] of [[-0.42, 0.43, 0.13], [0.18, 0.32, 0.10], [0.65, 0.50, 0.11]]) {
+		const points = [[angle, t - 0.06], [angle - width, t], [angle, t + 0.06], [angle + width, t], [angle, t - 0.06]]
+			.map(([a, v]) => hairPoint(a, v, -0.008));
+		tube(body, points, mint, 0.012);
+	}
+
+	// Rounded open mouth with a little curled tongue; its root sits inside the drawn smile.
+	const tongue = new THREE.Group(); tongue.name = "urorongTongue";
+	tongue.position.set(0.036, 1.235, frontZ(0.036, 1.235) + 0.008); body.add(tongue);
+	const tongueShape = new THREE.Shape();
+	tongueShape.moveTo(-0.085, 0.026); tongueShape.quadraticCurveTo(-0.01, 0.002, 0.073, 0.043);
+	tongueShape.bezierCurveTo(0.126, 0.036, 0.125, -0.035, 0.064, -0.065);
+	tongueShape.bezierCurveTo(-0.002, -0.095, -0.065, -0.05, -0.085, 0.026);
+	const tongueGeo = new THREE.ExtrudeGeometry(tongueShape, { depth: 0.023, bevelEnabled: true, bevelSize: 0.009, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 16 });
+	const tp = tongueGeo.attributes.position;
+	for (let i = 0; i < tp.count; i++) tp.setZ(i, tp.getZ(i) + Math.max(0, -tp.getY(i)) * 0.65);
+	tongueGeo.computeVertexNormals(); mesh(tongue, tongueGeo, pink);
+	const tongueRim = tongueShape.getPoints(40).map(p => [p.x, p.y, 0.023 + Math.max(0, -p.y) * 0.65]);
+	tube(tongue, tongueRim, burgundy, 0.006);
+	tube(tongue, [[-0.048, 0.008, 0.035], [0.005, -0.021, 0.053], [0.047, -0.024, 0.057]], mat(0xd3788e), 0.005);
+
+	// A flared collar wraps all the way around the neck, with a dipped front and red lining.
+	mesh(body, sphere, red, [0, 0.38, 0.43], [0.61, 0.36, 0.48]);
+	const collarPoint = (a, t, inset = 0) => {
+		const top = 0.55 + 0.51 * Math.pow(Math.abs(Math.sin(a / 2)), 0.55);
+		const radius = 0.62 + 0.20 * t * t - inset;
+		return [Math.sin(a) * radius, 0.14 + t * (top - 0.14), 0.36 + Math.cos(a) * (radius * 0.84)];
+	};
+	mesh(body, surface(96, 14, (u, v) => collarPoint((u - 0.5) * Math.PI * 2, v)), hair);
+	const lining = red.clone(); lining.side = THREE.DoubleSide;
+	mesh(body, surface(96, 8, (u, v) => collarPoint((u - 0.5) * Math.PI * 2, 0.64 + v * 0.36, -0.007)), lining);
+	tube(body, Array.from({ length: 97 }, (_, i) => collarPoint((i / 96 - 0.5) * Math.PI * 2, 1, -0.012)), hair, 0.026);
+	for (const side of [-1, 1]) {
+		// Curved front lapel edges and crossed red chest folds.
+		tube(body, [[side * 0.53, 0.84, 0.90], [side * 0.33, 0.66, 0.99], [side * 0.06, 0.55, 1.06], [side * 0.025, 0.17, 0.89]], hair, 0.032);
+		const clasp = mesh(body, new THREE.OctahedronGeometry(0.09), gold, [side * 0.47, 0.49, 0.86], [1, 1.3, 0.38]);
+		mesh(clasp, sphere, red, [0, 0, 0.075], [0.043, 0.046, 0.07]);
+		const tassel = new THREE.Group(); tassel.name = side < 0 ? "urorongTasselLeft" : "urorongTasselRight";
+		tassel.position.set(side * 0.47, 0.40, 0.88); body.add(tassel);
+		tube(tassel, [[0, 0, 0], [0, -0.07, 0.025]], red, 0.018);
+		mesh(tassel, new THREE.CylinderGeometry(0.025, 0.084, 0.24, 20), red, [0, -0.18, 0.025]);
+		for (let i = 0; i < 12; i++) {
+			const a = i / 12 * Math.PI * 2;
+			tube(tassel, [[Math.cos(a) * 0.026, -0.06, 0.025 + Math.sin(a) * 0.026],
+				[Math.cos(a) * 0.084, -0.30, 0.025 + Math.sin(a) * 0.084]], mat(0xd54b50), 0.003);
+		}
+	}
+
+	const tail = new THREE.Group(); tail.name = "urorongTail"; tail.position.set(0, 0.28, -1.55); body.add(tail);
+	const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [0.10, 0.02, -0.40], [0.24, 0.18, -0.79],
+		[0.23, 0.51, -1.04], [0.10, 0.86, -1.06]].map(p => new THREE.Vector3(...p)));
+	const frames = curve.computeFrenetFrames(48, false);
+	mesh(tail, surface(24, 48, (u, t) => {
+		const i = Math.round(t * 48), p = curve.getPointAt(t), r = 0.35 * Math.pow(1 - t, 0.72) + 0.002;
+		p.addScaledVector(frames.normals[i], Math.cos(u * Math.PI * 2) * r)
+			.addScaledVector(frames.binormals[i], Math.sin(u * Math.PI * 2) * r);
+		return [p.x, p.y, p.z];
+	}), hair);
+	const ornament = artMaterial(ctx => {
+		ctx.lineCap = ctx.lineJoin = "round";
+		ctx.strokeStyle = "#ddc78f"; ctx.lineWidth = 9;
+		for (const r of [77, 112, 148]) {
+			ctx.beginPath(); ctx.moveTo(256 - r, 410); ctx.lineTo(256 - r, 246);
+			ctx.bezierCurveTo(256 - r, 246 - r * 1.45, 256 + r, 246 - r * 1.45, 256 + r, 246);
+			ctx.lineTo(256 + r, 410); ctx.stroke();
+		}
+		ctx.fillStyle = "#bc1b29";
+		for (const [x, y, r] of [[161, 365, 25], [255, 287, 22], [312, 398, 27]]) {
+			ctx.beginPath(); ctx.ellipse(x, y, r * 1.7, r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+			ctx.beginPath(); ctx.ellipse(x + 5, y - r * 0.64, r, r * 0.84, 0, 0, Math.PI * 2); ctx.fill();
+			ctx.beginPath(); ctx.ellipse(x - r, y - r * 0.3, r * 0.8, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+		}
+		ctx.strokeStyle = "#bc1b29"; ctx.lineWidth = 13;
+		for (const [x, y] of [[150, 131], [238, 88], [333, 125]]) {
+			ctx.beginPath(); ctx.moveTo(x + 13, y - 14); ctx.lineTo(x, y); ctx.lineTo(x + 19, y + 6); ctx.stroke();
+		}
+	});
+	for (const side of [-1, 1]) mesh(body, surface(40, 36, (u, v) => {
+		const lon = -1.12 + u * 1.60, lat = -1.04 + v * 1.94;
+		return [side * (0.724 * Math.cos(lon) * Math.cos(lat)), 0.69 + 0.684 * Math.sin(lat), -0.67 + 1.324 * Math.sin(lon) * Math.cos(lat)];
+	}), ornament);
+	spkmodNormalizeObjectSize(group, targetHeight);
+	if (!animate) return;
+	const clip = (name, duration, amplitude) => new THREE.AnimationClip(name, duration, [
+		new THREE.NumberKeyframeTrack("urorongTail.rotation[y]", [0, duration / 4, duration / 2, duration * 3 / 4, duration], [0, amplitude, 0, -amplitude, 0], THREE.InterpolateSmooth),
+		new THREE.NumberKeyframeTrack("urorongTongue.rotation[x]", [0, duration / 2, duration], [-0.08, 0.09, -0.08], THREE.InterpolateSmooth)
+	]);
+	return { idle: clip("Urorong Idle", 2.4, 0.08), walk: clip("Urorong Slither", 0.85, 0.24) };
+}
+
+
 function spkmodBuildEpiconPet(THREE, group, targetHeight) {
 	const parts = [];
 	// Pet instances dispose their own materials, so give them copies of the vehicle palette.
@@ -1688,6 +1896,8 @@ function spkmodBuildProceduralPet(pet) {
 		spkmodBuildXion(THREE, group, pet.targetHeight);
 	} else if (bType === "epicon") {
 		animations = spkmodBuildEpiconPet(THREE, group, pet.targetHeight);
+	} else if (bType === "urorong") {
+		animations = spkmodBuildUrorong(THREE, group, pet.targetHeight);
 	} else if (bType === "knife" && typeof spkmodCreateKnifeProp === "function") {
 		const k = spkmodCreateKnifeProp();
 		if (k) { k.position.set(0, 0.25, 0); k.scale.setScalar(2.2); group.add(k); }
@@ -3878,6 +4088,12 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 		const targetPitch = isMoving ? Math.min(0.24, moveSpeedMps * 0.04) : Math.sin(inst.idlePhase * 0.7) * 0.04;
 		poseRotX = inst.modelHolder.rotation.x + (targetPitch - inst.modelHolder.rotation.x) * Math.min(1, dt * 8);
 		poseRotZ = Math.cos(inst.idlePhase * 0.8) * 0.06;
+	} else if (inst.pet.id === "urorong") {
+		// A snake glides close to the ground; the clip supplies the tail movement.
+		inst.walkPhase += dt * (isMoving ? 7 : 2.6);
+		poseY = Math.abs(Math.sin(inst.walkPhase)) * 0.008 * hopScale;
+		poseRotX = 0;
+		poseRotZ = Math.sin(inst.walkPhase) * (isMoving ? 0.018 : 0.006);
 	} else if (isMoving) {
 		// Poring-style walking bounce!
 		inst.walkPhase += dt * Math.min(13.5, Math.max(7.2, moveSpeedMps * 2.15));
