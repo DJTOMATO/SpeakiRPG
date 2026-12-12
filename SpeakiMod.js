@@ -15440,7 +15440,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 			: nameRect.left;
 		const centerY = nameRect.top + nameRect.height / 2;
 		button.style.left = `${Math.round(Math.max(0, (Math.max(nameRect.left, textRight) - cardRect.left) / scaleX + 6))}px`;
-		button.style.top = `${Math.round((centerY - cardRect.top) / scaleY - 14)}px`;
+		button.style.top = `${Math.round((centerY - cardRect.top) / scaleY - 17)}px`;
 	}
 	function sync() {
 		const current = getPlayer();
