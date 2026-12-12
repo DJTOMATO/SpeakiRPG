@@ -15235,6 +15235,8 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 	style.textContent = `
 		.sr-player-card__portrait-wrap:has(> .spkmod-avatar-button) { position: relative; }
 		.sr-player-card__portrait-wrap > .spkmod-avatar-button { position:absolute; inset:0; width:100%; height:100%; border:0; padding:0; border-radius:50%; overflow:hidden; background:transparent; cursor:pointer; z-index:1; }
+		body.sr-hud-v2 .sr-dock .sr-player-card__portrait-wrap > .spkmod-avatar-button { inset:0 0 auto auto; width:28px; height:28px; }
+		body.sr-hud-v2 .sr-dock .sr-player-card__name { padding-right:32px; }
 		.sr-player-card__portrait-wrap > .sr-player-card__lv-badge { z-index:2; pointer-events:none; }
 		.sr-player-card__portrait-wrap > .sr-player-card__class-badge { z-index:2; }
 		.spkmod-avatar-button:focus-visible { outline:3px solid #ffd54a; outline-offset:3px; }
