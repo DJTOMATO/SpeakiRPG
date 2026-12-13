@@ -1131,6 +1131,188 @@ function executeGamepadAction(actionName) {
 
 
 // --- SpeakiMod+ Local Effects (Code by Chan, adapted) ---
+// Gold/violet aura from the Guardian preview, attached to the local player.
+let spkmodAuraState = null;
+
+function spkmodUpdateAuraButton() {
+	const button = lunPanelElements.auraBtn;
+	if (!button) return;
+	setText(button, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
+	button.setAttribute("aria-pressed", String(!!spkmodAuraState));
+}
+
+window.spkmodToggleAura = async function () {
+	if (spkmodAuraState) {
+		spkmodAuraState.stop();
+		return;
+	}
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	if (!game?.playerContainer?.parent) {
+		if (typeof chatLog === "function") chatLog("Enter the game before enabling the aura.");
+		return;
+	}
+	let effects, glow, frame, stopped = false;
+	let attackAt = -Infinity;
+	let boundControllers = [];
+	const patches = [];
+	const state = { stop };
+	function restoreControllers() {
+		patches.splice(0).reverse().forEach(reset => reset());
+	}
+	function stop() {
+		if (stopped) return;
+		stopped = true;
+		cancelAnimationFrame(frame);
+		restoreControllers();
+		effects?.removeFromParent();
+		effects?.traverse(node => {
+			node.geometry?.dispose();
+			node.material?.dispose();
+		});
+		glow?.dispose();
+		if (spkmodAuraState === state) spkmodAuraState = null;
+		spkmodUpdateAuraButton();
+	}
+	function bindControllers(controllers) {
+		restoreControllers();
+		boundControllers = controllers;
+		for (const controller of controllers) {
+			for (const method of ["playBasicAttack", "playCastClip"]) {
+				const original = controller[method];
+				if (typeof original !== "function") continue;
+				const owned = Object.prototype.hasOwnProperty.call(controller, method);
+				const wrapper = function (...args) {
+					const result = original.apply(this, args);
+					if (!stopped && (method !== "playCastClip" || result)) {
+						const now = performance.now() / 1000;
+						if (now - attackAt >= 0.08) attackAt = now;
+					}
+					return result;
+				};
+				controller[method] = wrapper;
+				patches.push(() => {
+					if (controller[method] !== wrapper) return;
+					if (owned) controller[method] = original;
+					else delete controller[method];
+				});
+			}
+		}
+	}
+	spkmodAuraState = state;
+	spkmodUpdateAuraButton();
+	try {
+		const T = await spkmodEnsureThree();
+		if (stopped) return;
+		if (!T?.Points || !T?.CanvasTexture) throw Error("Aura effects are unavailable in this client.");
+		effects = new T.Group();
+		effects.name = "SpeakiMod local aura";
+		const canvas = document.createElement("canvas");
+		canvas.width = canvas.height = 64;
+		const ctx = canvas.getContext("2d");
+		const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+		gradient.addColorStop(0, "rgba(255,255,255,1)");
+		gradient.addColorStop(0.25, "rgba(255,255,255,.7)");
+		gradient.addColorStop(1, "rgba(255,255,255,0)");
+		ctx.fillStyle = gradient;
+		ctx.fillRect(0, 0, 64, 64);
+		glow = new T.CanvasTexture(canvas);
+
+		const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
+		const geometry = new T.BufferGeometry();
+		const points = new Float32Array(112 * 3);
+		const colors = new Float32Array(points.length);
+		const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
+		const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
+		geometry.setAttribute("position", positions);
+		geometry.setAttribute("color", shades);
+		const sparks = new T.Points(geometry, new T.PointsMaterial({
+		  ...blend, map: glow, size: 0.14, vertexColors: true
+		}));
+		sparks.frustumCulled = false;
+		effects.add(sparks);
+
+		function ring(inner, outer, color, y) {
+		  const mesh = new T.Mesh(
+		    new T.RingGeometry(inner, outer, 80),
+		    new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide })
+		  );
+		  mesh.rotation.x = -Math.PI / 2;
+		  mesh.position.y = y;
+		  effects.add(mesh);
+		  return mesh;
+		}
+
+		const gold = ring(1.27, 1.33, 0xffc35b, 0.035);
+		const violet = ring(0.92, 0.95, 0x9d85ff, 0.04);
+		const wave = ring(0.9, 1, 0xffd47b, 0.045);
+		const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: 0x7862ff }));
+		halo.position.y = 0.85;
+		effects.add(halo);
+
+		const light = new T.PointLight(0xffb85c, 2.5, 4, 2);
+		light.position.set(0, 1.25, 0.25);
+		effects.add(light);
+
+
+		function draw(ms) {
+			if (stopped) return;
+			if (gameState !== game || !game.playerContainer?.parent) return stop();
+			if (effects.parent !== game.playerContainer) game.playerContainer.add(effects);
+			const controllers = [...new Set([
+				game.localAnimationController, game.localAvatar?.animationController
+			].filter(Boolean))];
+			if (controllers.length !== boundControllers.length || controllers.some((c, i) => c !== boundControllers[i])) {
+				bindControllers(controllers);
+			}
+			const t = ms / 1000;
+			const age = t - attackAt;
+			const flash = Math.exp(-Math.max(0, age) * 5);
+			const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+			gold.material.opacity = 0.48 + 0.18 * pulse;
+			violet.material.opacity = 0.32 + 0.2 * (1 - pulse);
+			wave.visible = age >= 0 && age < 0.65;
+			if (wave.visible) {
+			  wave.scale.setScalar(1 + age * 3.8);
+			  wave.material.opacity = 0.8 * (1 - age / 0.65);
+			}
+			halo.scale.setScalar(2.7 + 0.55 * flash);
+			halo.material.opacity = 0.13 + 0.15 * flash;
+			light.intensity = 2 + pulse + 16 * flash;
+
+			for (let i = 0; i < points.length / 3; i++) {
+			  const trail = i < 64;
+			  const tail = (i % 32) / 32;
+			  const angle = trail
+			    ? t * 2.6 - tail * 2 + Math.floor(i / 32) * Math.PI
+			    : i * 2.4 + t * 0.68;
+			  const radius = (trail
+			    ? 0.91 + 0.22 * Math.sin(angle * 1.4)
+			    : 0.6 + (i % 9) * 0.095) + flash * 0.4;
+			  const energy = trail ? (1 - tail) ** 1.4 : 0.25 + 0.75 * Math.sin(t * 5 + i) ** 2;
+			  const j = i * 3;
+
+			  points[j] = Math.cos(angle) * radius;
+			  points[j + 1] = trail
+			    ? 1.1 + 0.68 * Math.sin(angle)
+			    : 0.12 + ((i * 0.233 + t * 0.34) % 1) * 2.45;
+			  points[j + 2] = Math.sin(angle) * radius;
+			  colors[j] = energy * (i < 32 ? 1 : 0.48);
+			  colors[j + 1] = energy * (i < 32 ? 0.69 : 0.56);
+			  colors[j + 2] = energy * (i < 32 ? 0.22 : 1);
+			}
+
+			positions.needsUpdate = shades.needsUpdate = true;
+
+			frame = requestAnimationFrame(draw);
+		}
+		draw(performance.now());
+	} catch (error) {
+		stop();
+		console.error("[SpeakiMod+ Local Effects] Aura:", error);
+		if (typeof chatLog === "function") chatLog("Could not enable aura: " + error.message);
+	}
+};
+
 const lunDeathControllerStates = new WeakMap();
 const lunDeathLocks = new WeakSet();
 

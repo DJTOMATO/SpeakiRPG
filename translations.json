@@ -1,5 +1,7 @@
 {
   "en": {
+    "auraBtn": "Aura (Self)",
+    "auraBtnActive": "Aura (Self): ON",
     "langName": "English",
     "infoBtnTooltip": "Info & News",
     "avatarTitle": "Choose your avatar",
@@ -1830,6 +1832,8 @@
     }
   },
   "ja": {
+    "auraBtn": "???????",
+    "auraBtnActive": "??????????",
     "langName": "日本語",
     "infoBtnTooltip": "情報＆ニュース",
     "avatarTitle": "アイコンを選択",
@@ -3690,6 +3694,8 @@
     }
   },
   "ko": {
+    "auraBtn": "?? (??)",
+    "auraBtnActive": "?? (??): ??",
     "langName": "한국어",
     "infoBtnTooltip": "정보 및 뉴스",
     "avatarTitle": "프로필 이미지 선택",
@@ -5520,6 +5526,8 @@
     }
   },
   "zh-TW": {
+    "auraBtn": "??????",
+    "auraBtnActive": "?????????",
     "langName": "繁體中文",
     "infoBtnTooltip": "資訊與新聞",
     "avatarTitle": "選擇你的頭貼",
@@ -7350,6 +7358,8 @@
     }
   },
   "zh-CN": {
+    "auraBtn": "??????",
+    "auraBtnActive": "?????????",
     "langName": "简体中文",
     "infoBtnTooltip": "资讯与新闻",
     "avatarTitle": "选择你的头像",
@@ -9180,6 +9190,8 @@
     }
   },
   "es-419": {
+    "auraBtn": "Aura (propia)",
+    "auraBtnActive": "Aura (propia): activada",
     "langName": "Español",
     "infoBtnTooltip": "Información y Noticias",
     "avatarTitle": "Elige tu avatar",

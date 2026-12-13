@@ -810,6 +810,7 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.localEffectsBtn) setText(lunPanelElements.localEffectsBtn, t("localEffectsBtn"));
 	if (lunPanelElements.effectsModalTitle) setText(lunPanelElements.effectsModalTitle, t("localEffectsTitle"));
 	if (lunPanelElements.effectsWarning) setText(lunPanelElements.effectsWarning, t("localEffectsWarning"));
+	if (lunPanelElements.auraBtn) setText(lunPanelElements.auraBtn, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
 	if (lunPanelElements.danceEveryoneBtn) setText(lunPanelElements.danceEveryoneBtn, t("danceEveryoneBtn"));

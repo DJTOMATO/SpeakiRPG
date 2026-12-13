@@ -18520,6 +18520,188 @@ function executeGamepadAction(actionName) {
 
 
 // --- SpeakiMod+ Local Effects (Code by Chan, adapted) ---
+// Gold/violet aura from the Guardian preview, attached to the local player.
+let spkmodAuraState = null;
+
+function spkmodUpdateAuraButton() {
+	const button = lunPanelElements.auraBtn;
+	if (!button) return;
+	setText(button, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
+	button.setAttribute("aria-pressed", String(!!spkmodAuraState));
+}
+
+window.spkmodToggleAura = async function () {
+	if (spkmodAuraState) {
+		spkmodAuraState.stop();
+		return;
+	}
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	if (!game?.playerContainer?.parent) {
+		if (typeof chatLog === "function") chatLog("Enter the game before enabling the aura.");
+		return;
+	}
+	let effects, glow, frame, stopped = false;
+	let attackAt = -Infinity;
+	let boundControllers = [];
+	const patches = [];
+	const state = { stop };
+	function restoreControllers() {
+		patches.splice(0).reverse().forEach(reset => reset());
+	}
+	function stop() {
+		if (stopped) return;
+		stopped = true;
+		cancelAnimationFrame(frame);
+		restoreControllers();
+		effects?.removeFromParent();
+		effects?.traverse(node => {
+			node.geometry?.dispose();
+			node.material?.dispose();
+		});
+		glow?.dispose();
+		if (spkmodAuraState === state) spkmodAuraState = null;
+		spkmodUpdateAuraButton();
+	}
+	function bindControllers(controllers) {
+		restoreControllers();
+		boundControllers = controllers;
+		for (const controller of controllers) {
+			for (const method of ["playBasicAttack", "playCastClip"]) {
+				const original = controller[method];
+				if (typeof original !== "function") continue;
+				const owned = Object.prototype.hasOwnProperty.call(controller, method);
+				const wrapper = function (...args) {
+					const result = original.apply(this, args);
+					if (!stopped && (method !== "playCastClip" || result)) {
+						const now = performance.now() / 1000;
+						if (now - attackAt >= 0.08) attackAt = now;
+					}
+					return result;
+				};
+				controller[method] = wrapper;
+				patches.push(() => {
+					if (controller[method] !== wrapper) return;
+					if (owned) controller[method] = original;
+					else delete controller[method];
+				});
+			}
+		}
+	}
+	spkmodAuraState = state;
+	spkmodUpdateAuraButton();
+	try {
+		const T = await spkmodEnsureThree();
+		if (stopped) return;
+		if (!T?.Points || !T?.CanvasTexture) throw Error("Aura effects are unavailable in this client.");
+		effects = new T.Group();
+		effects.name = "SpeakiMod local aura";
+		const canvas = document.createElement("canvas");
+		canvas.width = canvas.height = 64;
+		const ctx = canvas.getContext("2d");
+		const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+		gradient.addColorStop(0, "rgba(255,255,255,1)");
+		gradient.addColorStop(0.25, "rgba(255,255,255,.7)");
+		gradient.addColorStop(1, "rgba(255,255,255,0)");
+		ctx.fillStyle = gradient;
+		ctx.fillRect(0, 0, 64, 64);
+		glow = new T.CanvasTexture(canvas);
+
+		const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
+		const geometry = new T.BufferGeometry();
+		const points = new Float32Array(112 * 3);
+		const colors = new Float32Array(points.length);
+		const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
+		const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
+		geometry.setAttribute("position", positions);
+		geometry.setAttribute("color", shades);
+		const sparks = new T.Points(geometry, new T.PointsMaterial({
+		  ...blend, map: glow, size: 0.14, vertexColors: true
+		}));
+		sparks.frustumCulled = false;
+		effects.add(sparks);
+
+		function ring(inner, outer, color, y) {
+		  const mesh = new T.Mesh(
+		    new T.RingGeometry(inner, outer, 80),
+		    new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide })
+		  );
+		  mesh.rotation.x = -Math.PI / 2;
+		  mesh.position.y = y;
+		  effects.add(mesh);
+		  return mesh;
+		}
+
+		const gold = ring(1.27, 1.33, 0xffc35b, 0.035);
+		const violet = ring(0.92, 0.95, 0x9d85ff, 0.04);
+		const wave = ring(0.9, 1, 0xffd47b, 0.045);
+		const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: 0x7862ff }));
+		halo.position.y = 0.85;
+		effects.add(halo);
+
+		const light = new T.PointLight(0xffb85c, 2.5, 4, 2);
+		light.position.set(0, 1.25, 0.25);
+		effects.add(light);
+
+
+		function draw(ms) {
+			if (stopped) return;
+			if (gameState !== game || !game.playerContainer?.parent) return stop();
+			if (effects.parent !== game.playerContainer) game.playerContainer.add(effects);
+			const controllers = [...new Set([
+				game.localAnimationController, game.localAvatar?.animationController
+			].filter(Boolean))];
+			if (controllers.length !== boundControllers.length || controllers.some((c, i) => c !== boundControllers[i])) {
+				bindControllers(controllers);
+			}
+			const t = ms / 1000;
+			const age = t - attackAt;
+			const flash = Math.exp(-Math.max(0, age) * 5);
+			const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+			gold.material.opacity = 0.48 + 0.18 * pulse;
+			violet.material.opacity = 0.32 + 0.2 * (1 - pulse);
+			wave.visible = age >= 0 && age < 0.65;
+			if (wave.visible) {
+			  wave.scale.setScalar(1 + age * 3.8);
+			  wave.material.opacity = 0.8 * (1 - age / 0.65);
+			}
+			halo.scale.setScalar(2.7 + 0.55 * flash);
+			halo.material.opacity = 0.13 + 0.15 * flash;
+			light.intensity = 2 + pulse + 16 * flash;
+
+			for (let i = 0; i < points.length / 3; i++) {
+			  const trail = i < 64;
+			  const tail = (i % 32) / 32;
+			  const angle = trail
+			    ? t * 2.6 - tail * 2 + Math.floor(i / 32) * Math.PI
+			    : i * 2.4 + t * 0.68;
+			  const radius = (trail
+			    ? 0.91 + 0.22 * Math.sin(angle * 1.4)
+			    : 0.6 + (i % 9) * 0.095) + flash * 0.4;
+			  const energy = trail ? (1 - tail) ** 1.4 : 0.25 + 0.75 * Math.sin(t * 5 + i) ** 2;
+			  const j = i * 3;
+
+			  points[j] = Math.cos(angle) * radius;
+			  points[j + 1] = trail
+			    ? 1.1 + 0.68 * Math.sin(angle)
+			    : 0.12 + ((i * 0.233 + t * 0.34) % 1) * 2.45;
+			  points[j + 2] = Math.sin(angle) * radius;
+			  colors[j] = energy * (i < 32 ? 1 : 0.48);
+			  colors[j + 1] = energy * (i < 32 ? 0.69 : 0.56);
+			  colors[j + 2] = energy * (i < 32 ? 0.22 : 1);
+			}
+
+			positions.needsUpdate = shades.needsUpdate = true;
+
+			frame = requestAnimationFrame(draw);
+		}
+		draw(performance.now());
+	} catch (error) {
+		stop();
+		console.error("[SpeakiMod+ Local Effects] Aura:", error);
+		if (typeof chatLog === "function") chatLog("Could not enable aura: " + error.message);
+	}
+};
+
 const lunDeathControllerStates = new WeakMap();
 const lunDeathLocks = new WeakSet();
 
@@ -22002,6 +22184,12 @@ document.body.appendChild(
 				lunPanelElements.effectsWarning = buildElement("div", {
 					innerText: t("localEffectsWarning"),
 					style: "color: #ff9999; font-size: 10px; text-align: center; border-bottom: 1px solid #555; padding-bottom: 6px; margin-bottom: 4px; white-space: pre-line;"
+				}),
+				lunPanelElements.auraBtn = buildElement("button", {
+					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
+					innerText: t("auraBtn"),
+					title: "Toggle gold and violet particles, rings, halo, and attack flashes on yourself",
+					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
 				}),
 				lunPanelElements.killEveryoneBtn = buildElement("button", {
 					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px;",
@@ -27120,6 +27308,7 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.localEffectsBtn) setText(lunPanelElements.localEffectsBtn, t("localEffectsBtn"));
 	if (lunPanelElements.effectsModalTitle) setText(lunPanelElements.effectsModalTitle, t("localEffectsTitle"));
 	if (lunPanelElements.effectsWarning) setText(lunPanelElements.effectsWarning, t("localEffectsWarning"));
+	if (lunPanelElements.auraBtn) setText(lunPanelElements.auraBtn, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
 	if (lunPanelElements.danceEveryoneBtn) setText(lunPanelElements.danceEveryoneBtn, t("danceEveryoneBtn"));
@@ -41913,171 +42102,211 @@ function spkmodBuildXion(THREE, group, targetHeight) {
 	spkmodNormalizeObjectSize(group, targetHeight);
 }
 
-// Shared by the Garage transformation and mini pet. All artwork is drawn locally.
+// Shared by the Garage transformation and mini pet. Reference artwork is drawn locally.
 function spkmodDrawUrorongFace(ctx) {
-	ctx.fillStyle = "#fff5ef";
-	ctx.fillRect(0, 0, 512, 512);
-	ctx.save(); ctx.translate(0, -64);
-	const draw = (path, fill, stroke, width = 7) => {
-		const shape = new Path2D(path);
-		if (fill) { ctx.fillStyle = fill; ctx.fill(shape); }
-		if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(shape); }
-	};
+	ctx.clearRect(0, 0, 512, 512);
+	const ink = "#641e2b";
 	ctx.lineCap = ctx.lineJoin = "round";
-	for (const x of [100, 412]) {
-		ctx.fillStyle = "#f7b8ba";
-		ctx.beginPath(); ctx.ellipse(x, 306, 49, 40, 0, 0, Math.PI * 2); ctx.fill();
-		ctx.strokeStyle = "#e8929d"; ctx.lineWidth = 4;
-		for (const dx of [-17, 0, 17]) {
-			ctx.beginPath(); ctx.moveTo(x + dx - 4, 312); ctx.lineTo(x + dx + 4, 297); ctx.stroke();
+	const path = (d, fill, stroke = null, width = 5) => {
+		const p = new Path2D(d);
+		if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
+		if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(p); }
+	};
+	for (const x of [92, 420]) {
+		ctx.fillStyle = "#f3b7b8";
+		ctx.beginPath(); ctx.ellipse(x, 281, 48, 43, 0, 0, Math.PI * 2); ctx.fill();
+		ctx.strokeStyle = "#e99a9f"; ctx.lineWidth = 3.2;
+		for (const dx of [-16, 0, 16]) {
+			ctx.beginPath(); ctx.moveTo(x + dx - 5, 289); ctx.lineTo(x + dx + 4, 273); ctx.stroke();
 		}
 	}
-	const ink = "#641c2b";
-	for (const x of [149, 363]) {
-		ctx.save(); ctx.translate(x, 244);
-		draw("M-69 0 C-48 -44 38 -44 69 0 C42 30 -43 31 -69 0Z", "#fff8f1", ink, 6);
-		ctx.fillStyle = ink;
-		ctx.beginPath(); ctx.ellipse(0, -4, 48, 30, 0, 0, Math.PI * 2); ctx.fill();
+	// Broad sleepy ovals and narrow ivory corners, traced in the reference's burgundy ink.
+	for (const [x, angle] of [[145, 0.07], [367, -0.07]]) {
+		ctx.save(); ctx.translate(x, 217); ctx.rotate(angle);
+		path("M-69 1 C-59 -25 -29 -35 3 -33 C36 -32 60 -18 68 2 C40 24 -38 29 -69 1Z", "#fff8f2", ink, 5);
+		path("M-43 -25 C-20 -38 24 -35 42 -20 C51 -6 49 12 39 20 C16 28 -21 26 -43 16 C-49 4 -49 -14 -43 -25Z", ink);
+		path("M-56 -10 Q-62 0 -53 10", null, "#fff9f3", 4);
 		ctx.restore();
 	}
-	draw("M217 292 Q223 308 239 296 Q253 314 270 295", null, ink, 8);
-	// The open mouth remains visible behind the separate, protruding tongue mesh.
-	draw("M230 306 Q263 297 281 319 Q294 344 264 353 Q236 354 230 306Z", "#ce7284", ink, 7);
-	ctx.restore();
+	path("M222 270 Q224 283 239 278 Q250 291 265 277 Q279 284 280 270", null, ink, 7);
+	path("M231 283 Q249 298 272 281 Q297 289 293 309 Q286 335 260 332 Q238 326 231 283Z", "#b85b71", ink, 6);
+	path("M241 300 Q260 290 281 302 Q294 311 278 322 Q257 329 241 300Z", "#efa0ad");
 }
 
 function spkmodBuildUrorong(THREE, group, targetHeight, animate = true) {
-	const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.78 });
-	const ivory = mat(0xfff5ef), hair = mat(0xf4faf9), red = mat(0xb90e26);
-	const gold = mat(0xe5c783), pink = mat(0xf09ba9);
-	const mint = mat(0xc6e9df);
-	const round = new THREE.SphereGeometry(1, 32, 24);
+	const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
+	const ivory = mat(0xfff6f0), hair = mat(0xf2f8f6), red = mat(0xb9192c);
+	const gold = mat(0xd8b873), pink = mat(0xee9cab), burgundy = mat(0x702333);
+	const mint = mat(0xc4e9de), seam = mat(0xbec9c8);
+	const sphere = new THREE.SphereGeometry(1, 48, 32);
 	const mesh = (parent, geometry, material, position, scale) => {
 		const node = new THREE.Mesh(geometry, material);
 		if (position) node.position.set(...position);
 		if (scale) node.scale.set(...scale);
-		parent.add(node);
-		return node;
+		parent.add(node); return node;
 	};
-	const solid = (parent, points, material, depth = 0.055, bevel = 0.025) => {
-		const shape = new THREE.Shape(); shape.moveTo(...points[0]);
-		for (const p of points.slice(1)) shape.lineTo(...p);
-		shape.closePath();
-		return mesh(parent, new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true,
-			bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, steps: 1 }), material);
-	};
-	const line = (parent, points, material, radius = 0.012) => mesh(parent,
-		new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))), 24, radius, 6, false), material);
-	const body = new THREE.Group(); body.name = "urorongBody"; group.add(body);
-	// +Z faces forward; the long body trails behind the player, along -Z.
-	mesh(body, round, hair, [0, 0.60, -0.62], [0.66, 0.59, 1.30]);
-	mesh(body, round, red, [0, 0.19, -0.68], [0.59, 0.17, 1.23]);
-	mesh(body, round, ivory, [0, 1.12, 0.39], [0.58, 0.79, 0.46]);
-	const tail = new THREE.Group(); tail.name = "urorongTail"; tail.position.set(0, 0.28, -1.53); body.add(tail);
-	// Tapered curved tail, with an upturned tip rather than a constant-width tube.
-	const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [0.13, 0.02, -0.38], [0.28, 0.16, -0.76],
-		[0.30, 0.43, -1.00], [0.19, 0.75, -1.06]].map(p => new THREE.Vector3(...p)));
-	const frames = curve.computeFrenetFrames(40, false), vertices = [], indices = [];
-	for (let i = 0; i <= 40; i++) {
-		const t = i / 40, center = curve.getPointAt(t), radius = 0.32 * Math.pow(1 - t, 0.72) + 0.004;
-		for (let j = 0; j <= 20; j++) {
-			const a = j / 20 * Math.PI * 2;
-			const p = center.clone().addScaledVector(frames.normals[i], Math.cos(a) * radius)
-				.addScaledVector(frames.binormals[i], Math.sin(a) * radius);
-			vertices.push(p.x, p.y, p.z);
-			if (i < 40 && j < 20) { const n = i * 21 + j; indices.push(n, n + 21, n + 1, n + 1, n + 21, n + 22); }
-		}
-	}
-	const tailGeometry = new THREE.BufferGeometry();
-	tailGeometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-	tailGeometry.setIndex(indices); tailGeometry.computeVertexNormals(); mesh(tail, tailGeometry, hair);
-
-	// Project the drawn face onto a shallow curved front surface, avoiding spherical UV distortion.
-	const art = document.createElement("canvas"); art.width = art.height = 512;
-	const ctx = art.getContext("2d");
-	if (ctx) {
-		spkmodDrawUrorongFace(ctx);
-		const texture = new THREE.CanvasTexture(art);
-		if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
-		const geo = new THREE.PlaneGeometry(1.02, 1.13, 24, 24), pos = geo.attributes.position;
-		for (let i = 0; i < pos.count; i++) {
-			const x = pos.getX(i), y = pos.getY(i);
-			pos.setZ(i, 0.39 + 0.46 * Math.sqrt(Math.max(0.025, 1 - (x / 0.58) ** 2 - (y / 0.79) ** 2)) + 0.008);
-		}
-		geo.computeVertexNormals();
-		mesh(body, geo, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85 }), [0, 1.12, 0]);
-	}
-	const tongue = new THREE.Group(); tongue.name = "urorongTongue"; tongue.position.set(0.025, 1.105, 0.85); body.add(tongue);
-	mesh(tongue, round, pink, [0, -0.018, 0.037], [0.081, 0.042, 0.105]);
-	line(tongue, [[0, 0.024, 0.03], [0.012, 0.020, 0.07], [0.019, 0.009, 0.108]], mat(0xd87c90), 0.005);
-
-	// Rounded crown and rear bob, with individually shaped blunt fringe locks.
-	mesh(body, new THREE.SphereGeometry(1, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), hair,
-		[0, 1.48, 0.35], [0.66, 0.55, 0.53]);
-	mesh(body, round, hair, [0, 1.30, 0.13], [0.64, 0.63, 0.40]);
-	for (const side of [-1, 1]) {
-		const lock = solid(body, [[side * 0.43, 1.81], [side * 0.59, 1.57], [side * 0.63, 1.02],
-			[side * 0.45, 1.02], [side * 0.48, 1.37]], hair, 0.09, 0.065);
-		lock.position.z = 0.53;
-	}
-	for (const [x, width, bottom] of [[-0.36, 0.18, 1.50], [-0.17, 0.19, 1.57], [0.03, 0.19, 1.54], [0.23, 0.20, 1.51]]) {
-		const bang = solid(body, [[x, 1.86], [x + width, 1.83], [x + width + 0.025, bottom],
-			[x + 0.025, bottom + 0.014]], hair, 0.065, 0.023);
-		const pos = bang.geometry.attributes.position;
-		for (let i = 0; i < pos.count; i++) {
-			const px = pos.getX(i), py = Math.max(0, pos.getY(i) - 1.48);
-			pos.setZ(i, pos.getZ(i) + 0.35 + 0.55 * Math.sqrt(Math.max(0.06, 1 - (px / 0.68) ** 2 - (py / 0.57) ** 2)));
-		}
-		bang.geometry.computeVertexNormals();
-	}
-	line(body, [[-0.34, 1.88, 0.66], [-0.43, 1.83, 0.68], [-0.39, 1.77, 0.72], [-0.28, 1.81, 0.73]], mint, 0.015);
-	line(body, [[0.08, 1.95, 0.62], [0.18, 1.89, 0.68], [0.12, 1.83, 0.74], [0.03, 1.87, 0.72], [0.08, 1.95, 0.62]], mint, 0.012);
-
-	// Two raised lapels, red lining and gold clasps with hanging tassels.
-	for (const side of [-1, 1]) {
-		const points = [[0.02, 0.22], [0.57, 0.23], [0.62, 0.70], [0.75, 0.90], [0.35, 0.76], [0.02, 0.48]];
-		const lapel = solid(body, points.map(([x, y]) => [side * x, y]), hair, 0.06, 0.035); lapel.position.z = 0.69;
-		const lining = solid(body, [[0.04, 0.46], [0.36, 0.71], [0.72, 0.86], [0.61, 0.69], [0.35, 0.60], [0.04, 0.28]].map(([x, y]) => [side * x, y]), red, 0.018, 0.01);
-		lining.position.z = 0.78;
-		const clasp = solid(body, [[0, 0.12], [0.08, 0], [0, -0.10], [-0.08, 0]], gold, 0.025, 0.01);
-		clasp.position.set(side * 0.40, 0.48, 0.80);
-		mesh(body, round, red, [side * 0.40, 0.48, 0.85], [0.042, 0.055, 0.027]);
-		const tassel = new THREE.Group(); tassel.name = side < 0 ? "urorongTasselLeft" : "urorongTasselRight";
-		tassel.position.set(side * 0.40, 0.39, 0.84); body.add(tassel);
-		line(tassel, [[0, 0, 0], [0, -0.09, 0]], red, 0.017);
-		mesh(tassel, new THREE.CylinderGeometry(0.025, 0.085, 0.22, 12), red, [0, -0.18, 0]);
-		for (let i = 0; i < 7; i++) {
-			const a = i / 7 * Math.PI * 2;
-			line(tassel, [[Math.cos(a) * 0.026, -0.08, Math.sin(a) * 0.026],
-				[Math.cos(a) * 0.082, -0.29, Math.sin(a) * 0.082]], mat(0xdc3c46), 0.004);
-		}
-	}
-	// Side ornaments follow the curved flank so they read from both sides.
-	for (const side of [-1, 1]) {
-		const flank = (u, v) => {
-			const y = 0.60 + v * 0.50, z = -0.62 + u * 1.12;
-			return [side * (0.66 * Math.sqrt(Math.max(0.02, 1 - (v * 0.50 / 0.59) ** 2 - (u * 1.12 / 1.30) ** 2)) + 0.012), y, z];
-		};
-		for (const radius of [0.32, 0.48, 0.64]) {
-			const points = [];
-			for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; points.push(flank(-0.13 + Math.cos(a) * radius, -0.27 + Math.sin(a) * radius * 1.5)); }
-			line(body, points, gold, 0.014);
-		}
-		for (const [u, v] of [[-0.5, -0.5], [-0.25, -0.1], [0.05, -0.5]]) {
-			for (const [du, dv, size] of [[-0.06, 0, 0.065], [0, 0.07, 0.085], [0.07, 0, 0.06]]) {
-				mesh(body, round, red, flank(u + du, v + dv), [0.025, size, size * 1.4]);
+	const tube = (parent, points, material, radius = 0.012, closed = false) => mesh(parent,
+		new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), closed), Math.max(24, points.length * 2), radius, 6, closed), material);
+	const surface = (columns, rows, point) => {
+		const vertices = [], uv = [], indices = [];
+		for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
+			vertices.push(...point(i / columns, j / rows)); uv.push(i / columns, j / rows);
+			if (i < columns && j < rows) {
+				const a = j * (columns + 1) + i, b = a + columns + 1;
+				indices.push(a, a + 1, b, a + 1, b + 1, b);
 			}
 		}
-		for (const u of [-0.4, -0.1, 0.2]) line(body, [flank(u + 0.07, 0.70), flank(u, 0.62), flank(u + 0.09, 0.59)], red, 0.022);
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+		geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+		geo.setIndex(indices); geo.computeVertexNormals(); return geo;
+	};
+	const artMaterial = draw => {
+		const canvas = document.createElement("canvas"); canvas.width = canvas.height = 512;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return ivory;
+		draw(ctx);
+		const texture = new THREE.CanvasTexture(canvas);
+		if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+		return new THREE.MeshStandardMaterial({ map: texture, transparent: true, depthWrite: false,
+			roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+	};
+	const body = new THREE.Group(); body.name = "urorongBody"; group.add(body);
+	mesh(body, sphere, hair, [0, 0.69, -0.67], [0.72, 0.68, 1.32]);
+	mesh(body, sphere, red, [0, 0.14, -0.73], [0.62, 0.12, 1.24]);
+	// A broad, softly flattened face and round cheeks, with a short neck above the robe.
+	const head = sphere.clone(), hp = head.attributes.position;
+	for (let i = 0; i < hp.count; i++) {
+		const z = hp.getZ(i);
+		hp.setXYZ(i, hp.getX(i) * 0.71, 1.19 + hp.getY(i) * 0.73, 0.40 + (z > 0 ? Math.pow(z, 0.55) : z) * 0.53);
 	}
+	head.computeVertexNormals(); mesh(body, head, ivory);
+	const frontZ = (x, y) => 0.40 + 0.53 * Math.pow(Math.max(0.005, 1 - (x / 0.71) ** 2 - ((y - 1.19) / 0.73) ** 2), 0.275);
+	mesh(body, surface(48, 40, (u, v) => {
+		const x = (u - 0.5) * 1.30, y = 0.68 + v * 1.30;
+		return [x, y, frontZ(x, y) + 0.004];
+	}), artMaterial(spkmodDrawUrorongFace));
+
+	// A single curved bob shell: the uneven hem forms the fringe and the long side locks.
+	// Angle zero is the face. The sides fall vertically instead of shrinking like a sphere.
+	const fringe = [[0, 1.60], [0.09, 1.53], [0.26, 1.53], [0.30, 1.61], [0.37, 1.54],
+		[0.53, 1.51], [0.59, 1.63], [0.69, 1.40], [0.76, 1.04], [1.15, 0.99], [Math.PI, 0.96]];
+	const hemY = angle => {
+		const a = Math.abs(angle);
+		for (let i = 1; i < fringe.length; i++) if (a <= fringe[i][0]) {
+			const [a0, y0] = fringe[i - 1], [a1, y1] = fringe[i];
+			return y0 + (y1 - y0) * (a - a0) / (a1 - a0) + (angle < -0.2 && a < 0.7 ? 0.035 : 0);
+		}
+		return 0.96;
+	};
+	const hairPoint = (angle, t, inset = 0) => {
+		const theta = t * Math.acos((hemY(angle) - 1.30) / 0.75);
+		const r = Math.sin(Math.min(theta, Math.PI / 2));
+		return [Math.sin(angle) * (0.81 - inset) * r, 1.30 + 0.75 * Math.cos(theta),
+			0.28 + Math.cos(angle) * (0.76 - inset) * r];
+	};
+	const hairShell = surface(160, 40, (u, v) => hairPoint((u - 0.5) * Math.PI * 2, 1 - v));
+	hair.side = THREE.DoubleSide;
+	mesh(body, hairShell, hair);
+	// Close and softly round the cut edge of the bob.
+	const hem = Array.from({ length: 161 }, (_, i) => hairPoint((i / 160 - 0.5) * Math.PI * 2, 1));
+	tube(body, hem, hair, 0.024);
+	for (const side of [-1, 1]) {
+		const edge = [];
+		for (let i = 0; i <= 15; i++) edge.push(hairPoint(side * (0.77 + i / 15 * 0.25), 1));
+		tube(body, edge, seam, 0.007);
+	}
+	// Subtle pearly mint markings lie directly on the crown.
+	for (const [angle, t, width] of [[-0.42, 0.43, 0.13], [0.18, 0.32, 0.10], [0.65, 0.50, 0.11]]) {
+		const points = [[angle, t - 0.06], [angle - width, t], [angle, t + 0.06], [angle + width, t], [angle, t - 0.06]]
+			.map(([a, v]) => hairPoint(a, v, -0.008));
+		tube(body, points, mint, 0.012);
+	}
+
+	// Rounded open mouth with a little curled tongue; its root sits inside the drawn smile.
+	const tongue = new THREE.Group(); tongue.name = "urorongTongue";
+	tongue.position.set(0.036, 1.235, frontZ(0.036, 1.235) + 0.008); body.add(tongue);
+	const tongueShape = new THREE.Shape();
+	tongueShape.moveTo(-0.085, 0.026); tongueShape.quadraticCurveTo(-0.01, 0.002, 0.073, 0.043);
+	tongueShape.bezierCurveTo(0.126, 0.036, 0.125, -0.035, 0.064, -0.065);
+	tongueShape.bezierCurveTo(-0.002, -0.095, -0.065, -0.05, -0.085, 0.026);
+	const tongueGeo = new THREE.ExtrudeGeometry(tongueShape, { depth: 0.023, bevelEnabled: true, bevelSize: 0.009, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 16 });
+	const tp = tongueGeo.attributes.position;
+	for (let i = 0; i < tp.count; i++) tp.setZ(i, tp.getZ(i) + Math.max(0, -tp.getY(i)) * 0.65);
+	tongueGeo.computeVertexNormals(); mesh(tongue, tongueGeo, pink);
+	const tongueRim = tongueShape.getPoints(40).map(p => [p.x, p.y, 0.023 + Math.max(0, -p.y) * 0.65]);
+	tube(tongue, tongueRim, burgundy, 0.006);
+	tube(tongue, [[-0.048, 0.008, 0.035], [0.005, -0.021, 0.053], [0.047, -0.024, 0.057]], mat(0xd3788e), 0.005);
+
+	// A flared collar wraps all the way around the neck, with a dipped front and red lining.
+	mesh(body, sphere, red, [0, 0.38, 0.43], [0.61, 0.36, 0.48]);
+	const collarPoint = (a, t, inset = 0) => {
+		const top = 0.55 + 0.51 * Math.pow(Math.abs(Math.sin(a / 2)), 0.55);
+		const radius = 0.62 + 0.20 * t * t - inset;
+		return [Math.sin(a) * radius, 0.14 + t * (top - 0.14), 0.36 + Math.cos(a) * (radius * 0.84)];
+	};
+	mesh(body, surface(96, 14, (u, v) => collarPoint((u - 0.5) * Math.PI * 2, v)), hair);
+	const lining = red.clone(); lining.side = THREE.DoubleSide;
+	mesh(body, surface(96, 8, (u, v) => collarPoint((u - 0.5) * Math.PI * 2, 0.64 + v * 0.36, -0.007)), lining);
+	tube(body, Array.from({ length: 97 }, (_, i) => collarPoint((i / 96 - 0.5) * Math.PI * 2, 1, -0.012)), hair, 0.026);
+	for (const side of [-1, 1]) {
+		// Curved front lapel edges and crossed red chest folds.
+		tube(body, [[side * 0.53, 0.84, 0.90], [side * 0.33, 0.66, 0.99], [side * 0.06, 0.55, 1.06], [side * 0.025, 0.17, 0.89]], hair, 0.032);
+		const clasp = mesh(body, new THREE.OctahedronGeometry(0.09), gold, [side * 0.47, 0.49, 0.86], [1, 1.3, 0.38]);
+		mesh(clasp, sphere, red, [0, 0, 0.075], [0.043, 0.046, 0.07]);
+		const tassel = new THREE.Group(); tassel.name = side < 0 ? "urorongTasselLeft" : "urorongTasselRight";
+		tassel.position.set(side * 0.47, 0.40, 0.88); body.add(tassel);
+		tube(tassel, [[0, 0, 0], [0, -0.07, 0.025]], red, 0.018);
+		mesh(tassel, new THREE.CylinderGeometry(0.025, 0.084, 0.24, 20), red, [0, -0.18, 0.025]);
+		for (let i = 0; i < 12; i++) {
+			const a = i / 12 * Math.PI * 2;
+			tube(tassel, [[Math.cos(a) * 0.026, -0.06, 0.025 + Math.sin(a) * 0.026],
+				[Math.cos(a) * 0.084, -0.30, 0.025 + Math.sin(a) * 0.084]], mat(0xd54b50), 0.003);
+		}
+	}
+
+	const tail = new THREE.Group(); tail.name = "urorongTail"; tail.position.set(0, 0.28, -1.55); body.add(tail);
+	const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [0.10, 0.02, -0.40], [0.24, 0.18, -0.79],
+		[0.23, 0.51, -1.04], [0.10, 0.86, -1.06]].map(p => new THREE.Vector3(...p)));
+	const frames = curve.computeFrenetFrames(48, false);
+	mesh(tail, surface(24, 48, (u, t) => {
+		const i = Math.round(t * 48), p = curve.getPointAt(t), r = 0.35 * Math.pow(1 - t, 0.72) + 0.002;
+		p.addScaledVector(frames.normals[i], Math.cos(u * Math.PI * 2) * r)
+			.addScaledVector(frames.binormals[i], Math.sin(u * Math.PI * 2) * r);
+		return [p.x, p.y, p.z];
+	}), hair);
+	const ornament = artMaterial(ctx => {
+		ctx.lineCap = ctx.lineJoin = "round";
+		ctx.strokeStyle = "#ddc78f"; ctx.lineWidth = 9;
+		for (const r of [77, 112, 148]) {
+			ctx.beginPath(); ctx.moveTo(256 - r, 410); ctx.lineTo(256 - r, 246);
+			ctx.bezierCurveTo(256 - r, 246 - r * 1.45, 256 + r, 246 - r * 1.45, 256 + r, 246);
+			ctx.lineTo(256 + r, 410); ctx.stroke();
+		}
+		ctx.fillStyle = "#bc1b29";
+		for (const [x, y, r] of [[161, 365, 25], [255, 287, 22], [312, 398, 27]]) {
+			ctx.beginPath(); ctx.ellipse(x, y, r * 1.7, r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+			ctx.beginPath(); ctx.ellipse(x + 5, y - r * 0.64, r, r * 0.84, 0, 0, Math.PI * 2); ctx.fill();
+			ctx.beginPath(); ctx.ellipse(x - r, y - r * 0.3, r * 0.8, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+		}
+		ctx.strokeStyle = "#bc1b29"; ctx.lineWidth = 13;
+		for (const [x, y] of [[150, 131], [238, 88], [333, 125]]) {
+			ctx.beginPath(); ctx.moveTo(x + 13, y - 14); ctx.lineTo(x, y); ctx.lineTo(x + 19, y + 6); ctx.stroke();
+		}
+	});
+	for (const side of [-1, 1]) mesh(body, surface(40, 36, (u, v) => {
+		const lon = -1.12 + u * 1.60, lat = -1.04 + v * 1.94;
+		return [side * (0.724 * Math.cos(lon) * Math.cos(lat)), 0.69 + 0.684 * Math.sin(lat), -0.67 + 1.324 * Math.sin(lon) * Math.cos(lat)];
+	}), ornament);
 	spkmodNormalizeObjectSize(group, targetHeight);
 	if (!animate) return;
 	const clip = (name, duration, amplitude) => new THREE.AnimationClip(name, duration, [
 		new THREE.NumberKeyframeTrack("urorongTail.rotation[y]", [0, duration / 4, duration / 2, duration * 3 / 4, duration], [0, amplitude, 0, -amplitude, 0], THREE.InterpolateSmooth),
-		new THREE.NumberKeyframeTrack("urorongTongue.rotation[x]", [0, duration / 2, duration], [-0.10, 0.12, -0.10], THREE.InterpolateSmooth)
+		new THREE.NumberKeyframeTrack("urorongTongue.rotation[x]", [0, duration / 2, duration], [-0.08, 0.09, -0.08], THREE.InterpolateSmooth)
 	]);
 	return { idle: clip("Urorong Idle", 2.4, 0.08), walk: clip("Urorong Slither", 0.85, 0.24) };
 }
+
 
 function spkmodBuildEpiconPet(THREE, group, targetHeight) {
 	const parts = [];

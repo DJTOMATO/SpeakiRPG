@@ -587,6 +587,12 @@ document.body.appendChild(
 					innerText: t("localEffectsWarning"),
 					style: "color: #ff9999; font-size: 10px; text-align: center; border-bottom: 1px solid #555; padding-bottom: 6px; margin-bottom: 4px; white-space: pre-line;"
 				}),
+				lunPanelElements.auraBtn = buildElement("button", {
+					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
+					innerText: t("auraBtn"),
+					title: "Toggle gold and violet particles, rings, halo, and attack flashes on yourself",
+					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
+				}),
 				lunPanelElements.killEveryoneBtn = buildElement("button", {
 					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px;",
 					innerText: t("killEveryoneBtn"),
