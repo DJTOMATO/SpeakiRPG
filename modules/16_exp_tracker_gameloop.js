@@ -234,7 +234,7 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
-	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodUpdateAuraButton(); }
+	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodAuraTick(); }
 	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {

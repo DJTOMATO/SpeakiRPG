@@ -1113,7 +1113,7 @@ function positionModalNicely(modal) {
 	} else if (modal.id === "spkmod-cinema-modal") {
 		targetW = isMobile ? Math.min(380, window.innerWidth - 20) : 400;
 		targetH = isMobile ? Math.min(500, window.innerHeight - 30) : 560;
-	} else if (modal.id === "spkmod-pets-modal" || modal.id === "spkmod-skins-modal" || modal.id === "spkmod-sparks-modal") {
+	} else if (modal.id === "spkmod-pets-modal" || modal.id === "spkmod-skins-modal" || modal.id === "spkmod-sparks-modal" || modal.id === "spkmod-auras-modal") {
 		targetW = isMobile ? Math.min(780, window.innerWidth - 20) : Math.min(900, window.innerWidth - 40);
 		targetH = isMobile ? Math.min(520, window.innerHeight - 30) : Math.min(640, window.innerHeight - 40);
 	} else if (modal.id === "spkmod-cart-skins-modal") {
@@ -1155,6 +1155,7 @@ function positionModalNicely(modal) {
 		modal === lunHudElements.cartSkinsModal || modal.id === "spkmod-cart-skins-modal" ||
 		modal === lunHudElements.vehiclesModal || modal.id === "spkmod-vehicles-modal" ||
 		modal === lunHudElements.sparksModal || modal.id === "spkmod-sparks-modal" ||
+		modal === lunHudElements.aurasModal || modal.id === "spkmod-auras-modal" ||
 		modal.id === "spkmod-cinema-modal") {
 		const safeLeft = Math.max(10, Math.min(window.innerWidth - targetW - 10, (modal.id === "spkmod-cinema-modal" && !isMobile) ? (window.innerWidth - targetW - 25) : Math.round((window.innerWidth - targetW) / 2)));
 		const safeTop = Math.max(15, Math.min(window.innerHeight - targetH - 10, Math.round((window.innerHeight - targetH) / 2)));
@@ -1273,6 +1274,7 @@ function resetWindowPositions() {
 		lunHudElements.skinsModal || document.getElementById("spkmod-skins-modal"),
 		lunHudElements.cartSkinsModal || document.getElementById("spkmod-cart-skins-modal"),
 		lunHudElements.vehiclesModal || document.getElementById("spkmod-vehicles-modal"),
+		lunHudElements.aurasModal || document.getElementById("spkmod-auras-modal"),
 		lunHudElements.sparksModal || document.getElementById("spkmod-sparks-modal"),
 		typeof lunEmojiPickerPanel !== "undefined" ? lunEmojiPickerPanel : null,
 		typeof mapModalElements !== "undefined" ? mapModalElements.modalWindow : null,
@@ -1329,6 +1331,7 @@ function resetWindowPositions() {
 		lunHudElements.skinsModal || document.getElementById("spkmod-skins-modal"),
 		lunHudElements.cartSkinsModal || document.getElementById("spkmod-cart-skins-modal"),
 		lunHudElements.vehiclesModal || document.getElementById("spkmod-vehicles-modal"),
+		lunHudElements.aurasModal || document.getElementById("spkmod-auras-modal"),
 		lunHudElements.sparksModal || document.getElementById("spkmod-sparks-modal")
 	];
 
@@ -1426,6 +1429,11 @@ const SPKMOD_SETTINGS_KEYS = new Set([
 	"spkmod-spark-share-chat",
 	"spkmod-spark-show-remote",
 	"spkmod-spark-favorites",
+	"spkmod-aura-equipped",
+	"spkmod-aura-share",
+	"spkmod-aura-show-remote",
+	"spkmod-aura-favorites",
+	"spkmod-pos-spkmod-auras-modal",
 	"spkmod-step-trail-enabled",
 	"spkmod-step-trail-type",
 	"spkmod-pos-spkmod-bbs-modal",

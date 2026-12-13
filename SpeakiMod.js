@@ -2295,6 +2295,7 @@ var lunHudElements = {
 	resourcePackModal: null,
 	cartSkinsModal: null,
 	vehiclesModal: null,
+	aurasModal: null,
 	sparksModal: null
 };
 var customCssModalElements = {
@@ -2485,6 +2486,7 @@ var lunPanelElements = {
 	cartSkinsBtn: null,
 	vehiclesBtn: null,
 	sparksBtn: null,
+	aurasBtn: null,
 	carSystemToggleLabel: null,
 	carSystemToggleInput: null,
 	burgerFatCustomersToggleLabel: null,
@@ -3140,6 +3142,8 @@ function isKnownBotName(name, level, accountId) {
 	
 	let isBot = false;
 	const parsedLevel = typeof level === "number" ? level : parseInt(level);
+	// Level 5 players are exempt even when their name remains on a bot list.
+	if (parsedLevel >= 5) return false;
 	
 	if (lunKnownBotNameSet.has(lowerName)) {
 		isBot = true;
@@ -5217,7 +5221,7 @@ function positionModalNicely(modal) {
 	} else if (modal.id === "spkmod-cinema-modal") {
 		targetW = isMobile ? Math.min(380, window.innerWidth - 20) : 400;
 		targetH = isMobile ? Math.min(500, window.innerHeight - 30) : 560;
-	} else if (modal.id === "spkmod-pets-modal" || modal.id === "spkmod-skins-modal" || modal.id === "spkmod-sparks-modal") {
+	} else if (modal.id === "spkmod-pets-modal" || modal.id === "spkmod-skins-modal" || modal.id === "spkmod-sparks-modal" || modal.id === "spkmod-auras-modal") {
 		targetW = isMobile ? Math.min(780, window.innerWidth - 20) : Math.min(900, window.innerWidth - 40);
 		targetH = isMobile ? Math.min(520, window.innerHeight - 30) : Math.min(640, window.innerHeight - 40);
 	} else if (modal.id === "spkmod-cart-skins-modal") {
@@ -5259,6 +5263,7 @@ function positionModalNicely(modal) {
 		modal === lunHudElements.cartSkinsModal || modal.id === "spkmod-cart-skins-modal" ||
 		modal === lunHudElements.vehiclesModal || modal.id === "spkmod-vehicles-modal" ||
 		modal === lunHudElements.sparksModal || modal.id === "spkmod-sparks-modal" ||
+		modal === lunHudElements.aurasModal || modal.id === "spkmod-auras-modal" ||
 		modal.id === "spkmod-cinema-modal") {
 		const safeLeft = Math.max(10, Math.min(window.innerWidth - targetW - 10, (modal.id === "spkmod-cinema-modal" && !isMobile) ? (window.innerWidth - targetW - 25) : Math.round((window.innerWidth - targetW) / 2)));
 		const safeTop = Math.max(15, Math.min(window.innerHeight - targetH - 10, Math.round((window.innerHeight - targetH) / 2)));
@@ -5377,6 +5382,7 @@ function resetWindowPositions() {
 		lunHudElements.skinsModal || document.getElementById("spkmod-skins-modal"),
 		lunHudElements.cartSkinsModal || document.getElementById("spkmod-cart-skins-modal"),
 		lunHudElements.vehiclesModal || document.getElementById("spkmod-vehicles-modal"),
+		lunHudElements.aurasModal || document.getElementById("spkmod-auras-modal"),
 		lunHudElements.sparksModal || document.getElementById("spkmod-sparks-modal"),
 		typeof lunEmojiPickerPanel !== "undefined" ? lunEmojiPickerPanel : null,
 		typeof mapModalElements !== "undefined" ? mapModalElements.modalWindow : null,
@@ -5433,6 +5439,7 @@ function resetWindowPositions() {
 		lunHudElements.skinsModal || document.getElementById("spkmod-skins-modal"),
 		lunHudElements.cartSkinsModal || document.getElementById("spkmod-cart-skins-modal"),
 		lunHudElements.vehiclesModal || document.getElementById("spkmod-vehicles-modal"),
+		lunHudElements.aurasModal || document.getElementById("spkmod-auras-modal"),
 		lunHudElements.sparksModal || document.getElementById("spkmod-sparks-modal")
 	];
 
@@ -5530,6 +5537,11 @@ const SPKMOD_SETTINGS_KEYS = new Set([
 	"spkmod-spark-share-chat",
 	"spkmod-spark-show-remote",
 	"spkmod-spark-favorites",
+	"spkmod-aura-equipped",
+	"spkmod-aura-share",
+	"spkmod-aura-show-remote",
+	"spkmod-aura-favorites",
+	"spkmod-pos-spkmod-auras-modal",
 	"spkmod-step-trail-enabled",
 	"spkmod-step-trail-type",
 	"spkmod-pos-spkmod-bbs-modal",
@@ -11439,6 +11451,12 @@ document.body.appendChild(
 					onclick: _ => {
 						if (typeof window.spkmodToggleSparksModal === "function") window.spkmodToggleSparksModal();
 					}
+				}),
+				lunPanelElements.aurasBtn = buildElement("button", {
+					id: "spkmod-auras-btn", className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🔮", title: t("auraBrowserTitle"),
+					onclick: () => window.spkmodToggleAurasModal?.()
 				}),
 				lunPanelElements.jukeboxBtn = buildElement("button", {
 					id: "spkmod-jukebox-btn",
@@ -18520,7 +18538,7 @@ function executeGamepadAction(actionName) {
 
 
 // --- SpeakiMod+ Local Effects (Code by Chan, adapted) ---
-// Shared level auras. Tier is derived from the player's real level, with no VIP bypass.
+// Shared selectable auras. Unlocks use the player's real level, with no VIP bypass.
 const SPKMOD_AURA_TIERS = [
 	{ name: "auraTier1", colors: [0x8dff86, 0xfff4a3], motion: "fireflies" },
 	{ name: "auraTier2", colors: [0x72eaff, 0xd8ffff], motion: "frost" },
@@ -18549,18 +18567,61 @@ function spkmodAuraTierForLevel(level) {
 function spkmodLocalAuraTier() {
 	return spkmodAuraTierForLevel(typeof gameState !== "undefined" ? gameState?.myStat?.level : 0);
 }
-function spkmodAuraButtonText() {
-	const tier = spkmodLocalAuraTier();
-	if (!tier) return t("auraLocked");
-	return t(spkmodAuraState ? "auraBtnActive" : "auraBtn", tier * 10, t(SPKMOD_AURA_TIERS[tier - 1].name));
-}
+function spkmodAuraButtonText() { return t("auraBrowserTitle"); }
 function spkmodUpdateAuraButton() {
-	const button = lunPanelElements.auraBtn;
-	if (!button) return;
-	setText(button, spkmodAuraButtonText());
-	button.title = t("auraTip");
-	button.disabled = !spkmodAuraState && !spkmodLocalAuraTier();
-	button.setAttribute("aria-pressed", String(!!spkmodAuraState));
+	const button = lunPanelElements.aurasBtn;
+	if (button) {
+		button.title = t("auraBrowserTitle");
+		button.setAttribute("aria-label", t("auraBrowserTitle"));
+	}
+}
+function spkmodReadAuraSetting(key, fallback) {
+	try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); }
+	catch (_) { return fallback; }
+}
+function spkmodSaveAuraSetting(key, value) {
+	try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+}
+const spkmodAuraSettings = {
+	equipped: spkmodReadAuraSetting("spkmod-aura-equipped", 0),
+	favorites: spkmodReadAuraSetting("spkmod-aura-favorites", []),
+	share: spkmodReadAuraSetting("spkmod-aura-share", true) !== false,
+	showRemote: spkmodReadAuraSetting("spkmod-aura-show-remote", true) !== false
+};
+if (!Number.isInteger(spkmodAuraSettings.equipped) || spkmodAuraSettings.equipped < 0 || spkmodAuraSettings.equipped > 10) spkmodAuraSettings.equipped = 0;
+spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites)
+	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= 10))] : [];
+let spkmodAuraPreview = null;
+let spkmodAuraRestoreGame = null, spkmodAuraRestoreKey = "";
+function spkmodStopAuraPreview() {
+	spkmodAuraPreview = null;
+	spkmodRemoveAuraInstance("preview");
+	const self = spkmodAuraInstances.get("self");
+	if (self) self.root.visible = true;
+}
+async function spkmodPreviewAura(tier) {
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
+	if (!Number.isInteger(tier) || tier < 1 || tier > 10) return;
+	spkmodCheckAuraWorld(game);
+	spkmodStopAuraPreview();
+	spkmodAuraPreview = { tier, expires: performance.now() + 5000 };
+	await spkmodStartAuraLoop();
+}
+function spkmodAuraTick() {
+	spkmodUpdateAuraButton();
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	spkmodCheckAuraWorld(game);
+	if (game?.playerContainer?.parent && game.myStat?.level != null) {
+		const key = spkmodAuraIdentity(game) + ":" + game.myStat.level;
+		if (spkmodAuraRestoreGame !== game || spkmodAuraRestoreKey !== key) {
+			spkmodAuraRestoreGame = game; spkmodAuraRestoreKey = key;
+			if (!spkmodAuraState && spkmodAuraSettings.equipped > 0 && spkmodAuraSettings.equipped <= spkmodLocalAuraTier()) {
+				void spkmodEquipAura(spkmodAuraSettings.equipped);
+			}
+		}
+	}
+	if (typeof spkmodRefreshAurasIfChanged === "function") spkmodRefreshAurasIfChanged();
 }
 function spkmodQueueAuraSync(reason = "aura", passive = false) {
 	window.spkmodQueueUnifiedModSyncBroadcast?.({
@@ -18570,7 +18631,7 @@ function spkmodQueueAuraSync(reason = "aura", passive = false) {
 }
 window.spkmodGetActiveAuraBroadcastState = function () {
 	const game = typeof gameState !== "undefined" ? gameState : null;
-	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? spkmodLocalAuraTier() : 0;
+	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? (spkmodAuraSettings.share && spkmodAuraState.tier <= spkmodLocalAuraTier() ? spkmodAuraState.tier : 0) : 0;
 	return { enabled: true, shareInChat: true, tier, hadBroadcastAura: spkmodAuraHadBroadcast };
 };
 window.spkmodMarkAuraBroadcastSent = function (active) { spkmodAuraHadBroadcast = !!active; };
@@ -18592,6 +18653,7 @@ function spkmodCheckAuraWorld(game) {
 	if (spkmodAuraWorld === game && spkmodAuraZone === game?.zoneId && spkmodAuraWorldIdentity === identity) return;
 	for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
 	spkmodRemoteAuras.clear();
+	spkmodStopAuraPreview();
 	spkmodAuraRemoteIds.clear();
 	if (spkmodAuraState && (spkmodAuraState.game !== game || spkmodAuraState.identity !== spkmodAuraIdentity(game))) {
 		spkmodStopLocalAura(false);
@@ -18602,17 +18664,32 @@ function spkmodCheckAuraWorld(game) {
 	spkmodAuraWorldIdentity = identity;
 	if (spkmodAuraState) spkmodQueueAuraSync("aura_zone", true);
 }
-window.spkmodToggleAura = async function () {
-	if (spkmodAuraState) { spkmodStopLocalAura(); return; }
+async function spkmodEquipAura(tier) {
+	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return false;
+	if (tier === 0) {
+		spkmodAuraSettings.equipped = 0;
+		spkmodSaveAuraSetting("spkmod-aura-equipped", 0);
+		spkmodStopAuraPreview(); spkmodStopLocalAura();
+		window.spkmodRefreshAurasModalUI?.();
+		return true;
+	}
 	const game = typeof gameState !== "undefined" ? gameState : null;
-	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
-	const tier = spkmodLocalAuraTier();
-	if (!tier) { chatLog(t("auraLocked")); return; }
+	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return false; }
+	if (tier > spkmodLocalAuraTier()) { chatLog(t("auraRequiresLevel", tier * 10)); return false; }
 	spkmodCheckAuraWorld(game);
+	spkmodStopAuraPreview();
+	spkmodAuraSettings.equipped = tier;
+	spkmodSaveAuraSetting("spkmod-aura-equipped", tier);
 	spkmodAuraState = { game, identity: spkmodAuraIdentity(game), tier };
-	spkmodUpdateAuraButton();
 	spkmodQueueAuraSync();
 	await spkmodStartAuraLoop();
+	window.spkmodRefreshAurasModalUI?.();
+	return !!spkmodAuraState;
+}
+window.spkmodEquipAura = spkmodEquipAura;
+window.spkmodToggleAura = () => {
+	if (!spkmodAuraState && !spkmodLocalAuraTier()) { chatLog(t("auraLocked")); return; }
+	return spkmodEquipAura(spkmodAuraState ? 0 : spkmodLocalAuraTier());
 };
 
 function spkmodResolveAuraPlayer(id, name) {
@@ -18770,8 +18847,7 @@ function spkmodAuraLoop(ms) {
 		spkmodAuraRemoteIds = ids;
 		if (spkmodAuraState) {
 			const tier = spkmodLocalAuraTier();
-			if (!tier) spkmodStopLocalAura();
-			else if (tier !== spkmodAuraState.tier) { spkmodAuraState.tier = tier; spkmodQueueAuraSync(); }
+			if (spkmodAuraState.tier > tier) spkmodStopLocalAura();
 			spkmodUpdateAuraButton();
 		}
 		for (const [key, state] of spkmodRemoteAuras) {
@@ -18781,14 +18857,19 @@ function spkmodAuraLoop(ms) {
 			else if (ms - state.receivedAt > 15000) { spkmodRemoteAuras.delete(key); spkmodRemoveAuraInstance("remote:" + key); }
 		}
 	}
-	if (spkmodAuraState) spkmodEnsureAuraInstance("self", game?.playerContainer, spkmodLocalAuraTier(), [game?.localAnimationController, game?.localAvatar?.animationController]);
+	if (spkmodAuraState) spkmodEnsureAuraInstance("self", game?.playerContainer, spkmodAuraState.tier, [game?.localAnimationController, game?.localAvatar?.animationController]);
 	for (const [key, state] of spkmodRemoteAuras) {
 		const rp = state.player;
-		const tier = Math.min(state.tier, spkmodAuraTierForLevel(rp?.info?.level ?? rp?.level));
+		const allowed = spkmodAuraTierForLevel(rp?.info?.level ?? rp?.level);
+		const tier = spkmodAuraSettings.showRemote && state.tier <= allowed ? state.tier : 0;
 		spkmodEnsureAuraInstance("remote:" + key, rp?.container, tier, [rp?.avatar?.animationController, rp?.animationController]);
 	}
+	if (spkmodAuraPreview && ms >= spkmodAuraPreview.expires) spkmodStopAuraPreview();
+	if (spkmodAuraPreview) spkmodEnsureAuraInstance("preview", game?.playerContainer, spkmodAuraPreview.tier, []);
+	const self = spkmodAuraInstances.get("self");
+	if (self) self.root.visible = !spkmodAuraPreview;
 	if (!document.hidden) for (const inst of spkmodAuraInstances.values()) inst.draw(ms);
-	if (spkmodAuraState || spkmodRemoteAuras.size) spkmodAuraFrame = requestAnimationFrame(spkmodAuraLoop);
+	if (spkmodAuraState || spkmodAuraPreview || spkmodRemoteAuras.size) spkmodAuraFrame = requestAnimationFrame(spkmodAuraLoop);
 }
 async function spkmodStartAuraLoop() {
 	if (spkmodAuraLoading || spkmodAuraFrame !== null) return;
@@ -18803,6 +18884,7 @@ async function spkmodStartAuraLoop() {
 		if (spkmodAuraState) { spkmodStopLocalAura(); chatLog(t("auraFailed")); }
 		for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
 		spkmodRemoteAuras.clear();
+		spkmodStopAuraPreview();
 	} finally { spkmodAuraLoading = false; }
 }
 
@@ -22590,12 +22672,6 @@ document.body.appendChild(
 					innerText: t("localEffectsWarning"),
 					style: "color: #ff9999; font-size: 10px; text-align: center; border-bottom: 1px solid #555; padding-bottom: 6px; margin-bottom: 4px; white-space: pre-line;"
 				}),
-				lunPanelElements.auraBtn = buildElement("button", {
-					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
-					innerText: spkmodAuraButtonText(),
-					title: t("auraTip"),
-					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
-				}),
 				lunPanelElements.gmBossBtn = buildElement("button", {
                     className: "spkmod-panel-btn", style: "display: none; padding: 6px; font-size: 11px; color: #c4b5fd;",
                     innerText: t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"),
@@ -23054,7 +23130,6 @@ setTimeout(() => {
 function toggleEffectsModal() {
 	if (!lunHudElements.effectsModal) return;
 	spkmodUpdateGmBossButton();
-	spkmodUpdateAuraButton();
 	const isClosed = lunHudElements.effectsModal.classList.contains("hidden");
 	if (isClosed) {
 		lunHudElements.effectsModal.classList.remove("hidden");
@@ -27725,9 +27800,9 @@ spkmodI18nRenderers.push(() => {
         setText(lunPanelElements.gmBossBtn, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
         lunPanelElements.gmBossBtn.title = t("gmBossTip");
     }
-	if (lunPanelElements.auraBtn) {
-		setText(lunPanelElements.auraBtn, spkmodAuraButtonText());
-		lunPanelElements.auraBtn.title = t("auraTip");
+	if (lunPanelElements.aurasBtn) {
+		lunPanelElements.aurasBtn.title = t("auraBrowserTitle");
+		lunPanelElements.aurasBtn.setAttribute("aria-label", t("auraBrowserTitle"));
 	}
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
@@ -27985,6 +28060,7 @@ spkmodI18nRenderers.push(() => {
 	if (typeof window.spkmodRefreshCartSkinsModalUI === "function") window.spkmodRefreshCartSkinsModalUI();
 	if (typeof window.spkmodRefreshVehiclesModalUI === "function") window.spkmodRefreshVehiclesModalUI();
 	if (typeof window.spkmodRefreshSparksModalUI === "function") window.spkmodRefreshSparksModalUI();
+	if (typeof window.spkmodRefreshAurasModalUI === "function") window.spkmodRefreshAurasModalUI();
 	if (lunPanelElements.carSystemToggleLabel) {
 		setText(lunPanelElements.carSystemToggleLabel, "🚗 " + (t("carSystemToggleLabel") || "Enable Cars (Display & Sync)"));
 		lunPanelElements.carSystemToggleLabel.title = t("carSystemToggleDesc") || "Enable or disable 3D car display, HUD button, and multiplayer car sync";
@@ -30376,7 +30452,7 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
-	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodUpdateAuraButton(); }
+	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodAuraTick(); }
 	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {
@@ -60700,6 +60776,189 @@ if (typeof window !== "undefined") {
 		spkmodStartCartSkinsLoopIfEnabled();
 	}
 }
+
+
+// Aura wardrobe, using the same card, tab, drag and resize conventions as other cosmetics.
+let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
+const SPKMOD_AURA_ICONS = ["🟢", "❄️", "🔥", "🌊", "⚡", "🌸", "🌀", "☀️", "🌠", "🌈"];
+function spkmodAuraUiNode(tag, options = {}, children = []) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(options)) {
+		if (key === "text") setText(node, value);
+		else if (key === "style") node.style.cssText = value;
+		else node[key] = value;
+	}
+	children.forEach(child => node.appendChild(child));
+	return node;
+}
+function spkmodAuraUiButton(text, onclick, title = text) {
+	return spkmodAuraUiNode("button", { type: "button", className: "spkmod-panel-btn", text, title, onclick });
+}
+function spkmodSetAuraSharing(value) {
+	spkmodAuraSettings.share = !!value;
+	spkmodSaveAuraSetting("spkmod-aura-share", !!value);
+	spkmodQueueAuraSync();
+	spkmodRefreshAurasModalUI();
+}
+function spkmodSetRemoteAurasVisible(value) {
+	spkmodAuraSettings.showRemote = !!value;
+	spkmodSaveAuraSetting("spkmod-aura-show-remote", !!value);
+	if (!value) {
+		for (const key of spkmodAuraInstances.keys()) if (key.startsWith("remote:")) spkmodRemoveAuraInstance(key);
+	} else void spkmodStartAuraLoop();
+	spkmodRefreshAurasModalUI();
+}
+function spkmodBuildAurasModal() {
+	const existing = document.getElementById("spkmod-auras-modal");
+	if (existing) return existing;
+	const style = spkmodAuraUiNode("style", { id: "spkmod-auras-styles", textContent: `
+		#spkmod-auras-modal {position:fixed;width:min(880px,calc(100vw - 24px));height:min(620px,calc(100vh - 32px));background:var(--spkmod-bg,rgba(15,23,42,.94));backdrop-filter:var(--spkmod-blur,blur(10px));border:2px solid var(--spkmod-accent,#ffd54a);border-radius:12px;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.65);z-index:2147483645;font-family:Pretendard,system-ui,sans-serif;}
+		#spkmod-auras-modal.hidden,body.spkmod-ui-hidden #spkmod-auras-modal {display:none!important;}
+		#spkmod-auras-header {display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(15,23,42,.95);border-bottom:1px solid #ffffff20;cursor:move;user-select:none;}
+		#spkmod-auras-title {font-size:14px;font-weight:800;color:var(--spkmod-accent,#ffd54a);}
+		#spkmod-auras-status,#spkmod-auras-controls {padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #ffffff15;font-size:12px;}
+		#spkmod-auras-controls {flex-direction:column;align-items:stretch;background:rgba(15,23,42,.75);}
+		#spkmod-auras-description {font-size:11px;color:#cbd5e1;margin:0;}
+		#spkmod-auras-search {flex:1 1 180px;min-width:120px;padding:5px 10px;border-radius:8px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;}
+		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:10px 14px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
+		.spkmod-aura-card {background:rgba(30,41,59,.78);border:1.5px solid #94a3b83d;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 14px #4ade8047;}
+		.spkmod-aura-card.locked {opacity:.62;}
+		.spkmod-aura-card .spkmod-panel-btn {padding:4px 6px;font-size:11px;}
+		#spkmod-auras-tabs {display:flex;gap:5px;flex-wrap:wrap;}
+		#spkmod-auras-tabs button {padding:4px 9px;font-size:11px;}
+		#spkmod-auras-tabs button.active {background:var(--spkmod-accent,#ffd54a);color:#0f172a;}
+		#spkmod-auras-resize {position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;color:#94a3b8;user-select:none;}
+	` });
+	document.head.appendChild(style);
+	const title = spkmodAuraUiNode("div", { id: "spkmod-auras-title" });
+	const close = spkmodAuraUiButton("×", () => window.spkmodToggleAurasModal(false));
+	close.id = "spkmod-auras-close";
+	const header = spkmodAuraUiNode("div", { id: "spkmod-auras-header" }, [title, close]);
+	const status = spkmodAuraUiNode("div", { id: "spkmod-auras-status" });
+	const search = spkmodAuraUiNode("input", { id: "spkmod-auras-search", type: "search", value: spkmodAuraSearch });
+	search.oninput = () => { spkmodAuraSearch = search.value; spkmodRenderAurasGrid(); };
+	search.onkeydown = e => e.stopPropagation();
+	function toggle(id, checked, change) {
+		const input = spkmodAuraUiNode("input", { id, type: "checkbox", checked, onchange: e => change(e.target.checked) });
+		return spkmodAuraUiNode("label", { style: "display:inline-flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;" }, [input, spkmodAuraUiNode("span", { id: id + "-label" })]);
+	}
+	const top = spkmodAuraUiNode("div", { style: "display:flex;flex-wrap:wrap;gap:10px;align-items:center;" }, [search,
+		toggle("spkmod-auras-share", spkmodAuraSettings.share, spkmodSetAuraSharing),
+		toggle("spkmod-auras-remote", spkmodAuraSettings.showRemote, spkmodSetRemoteAurasVisible)]);
+	const controls = spkmodAuraUiNode("div", { id: "spkmod-auras-controls" }, [top,
+		spkmodAuraUiNode("div", { id: "spkmod-auras-tabs" }), spkmodAuraUiNode("p", { id: "spkmod-auras-description" })]);
+	const grid = spkmodAuraUiNode("div", { id: "spkmod-auras-grid" });
+	const scroll = spkmodAuraUiNode("div", { id: "spkmod-auras-scroll" }, [grid]);
+	const resize = spkmodAuraUiNode("div", { id: "spkmod-auras-resize", text: "◢" });
+	const modal = spkmodAuraUiNode("div", { id: "spkmod-auras-modal", className: "spkmod-modal hidden" }, [header, status, controls, scroll, resize]);
+	modal.setAttribute("role", "dialog"); modal.setAttribute("aria-labelledby", title.id);
+	document.body.appendChild(modal);
+	lunHudElements.aurasModal = modal;
+	if (typeof makeDraggable === "function") makeDraggable(modal, [header]);
+	if (typeof makeResizable === "function") makeResizable(modal, resize, 320, 320);
+	for (const el of [status, controls, scroll]) {
+		for (const event of ["pointerdown", "mousedown", "keydown"]) el.addEventListener(event, e => e.stopPropagation());
+	}
+	for (const el of [scroll, modal]) {
+		for (const event of ["wheel", "touchmove"]) el.addEventListener(event, e => e.stopPropagation(), { passive: true });
+	}
+	modal.addEventListener("mouseenter", () => { if (document.pointerLockElement) document.exitPointerLock?.(); });
+	return modal;
+}
+function spkmodRenderAurasGrid() {
+	const grid = document.getElementById("spkmod-auras-grid");
+	if (!grid) return;
+	const scroll = document.getElementById("spkmod-auras-scroll"), scrollTop = scroll.scrollTop;
+	grid.replaceChildren();
+	const unlocked = spkmodLocalAuraTier(), query = spkmodAuraSearch.trim().toLowerCase();
+	const tiers = SPKMOD_AURA_TIERS.map((theme, i) => ({ ...theme, tier: i + 1 }));
+	const filtered = tiers.filter(theme => {
+		if (spkmodAuraTab === "unlocked" && theme.tier > unlocked) return false;
+		if (spkmodAuraTab === "favorites" && !spkmodAuraSettings.favorites.includes(theme.tier)) return false;
+		return !query || `${t(theme.name)} ${theme.motion} ${theme.tier * 10}`.toLowerCase().includes(query);
+	}).sort((a, b) => Number(spkmodAuraSettings.favorites.includes(b.tier)) - Number(spkmodAuraSettings.favorites.includes(a.tier)) || a.tier - b.tier);
+	let hidden = 0;
+	for (const theme of filtered) {
+		const tier = theme.tier, available = tier <= unlocked, equipped = spkmodAuraState?.tier === tier;
+		if (!query && spkmodAuraTab === "all" && tier > unlocked + 1) { hidden++; continue; }
+		const card = spkmodAuraUiNode("div", { className: "spkmod-aura-card" + (equipped ? " equipped" : "") + (!available ? " locked" : "") });
+		const favorite = spkmodAuraSettings.favorites.includes(tier);
+		const fav = spkmodAuraUiButton(favorite ? "★" : "☆", () => {
+			spkmodAuraSettings.favorites = favorite ? spkmodAuraSettings.favorites.filter(n => n !== tier) : [...spkmodAuraSettings.favorites, tier];
+			spkmodSaveAuraSetting("spkmod-aura-favorites", spkmodAuraSettings.favorites);
+			spkmodRenderAurasGrid();
+		}, t(favorite ? "auraFavRemove" : "auraFavAdd"));
+		fav.setAttribute("aria-label", fav.title); fav.setAttribute("aria-pressed", String(favorite));
+		const badges = [spkmodAuraUiNode("span", { text: t("auraLevel", tier * 10), style: "color:#7dd3fc;font-size:11px;font-weight:800;" }), fav];
+		if (tier === unlocked + 1) badges.splice(1, 0, spkmodAuraUiNode("span", { text: t("auraUpcoming"), style: "font-size:10px;color:#fcd34d;" }));
+		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:4px;" }, badges));
+		card.appendChild(spkmodAuraUiNode("div", { text: SPKMOD_AURA_ICONS[tier - 1] + " " + t(theme.name), style: "font-weight:800;font-size:12px;" }));
+		const swatches = theme.colors.map(color => spkmodAuraUiNode("span", { style: `display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff60;background:#${color.toString(16).padStart(6, "0")};` }));
+		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;gap:5px;" }, swatches));
+		const equip = spkmodAuraUiButton(t(!available ? "auraRequiresLevel" : equipped ? "auraEquipped" : "auraEquip", tier * 10), () => void spkmodEquipAura(equipped ? 0 : tier));
+		equip.disabled = !available; equip.style.flex = "1";
+		const preview = spkmodAuraUiButton("✨", () => void spkmodPreviewAura(tier), t("auraPreview"));
+		preview.setAttribute("aria-label", t("auraPreview"));
+		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;gap:4px;" }, [equip, preview]));
+		grid.appendChild(card);
+	}
+	if (!filtered.length) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraEmpty"), style: "grid-column:1/-1;text-align:center;padding:24px;color:#94a3b8;" }));
+	if (hidden) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraMoreLocked", hidden, (unlocked + 1) * 10), style: "grid-column:1/-1;padding:14px;border:1px dashed #facc1570;border-radius:10px;color:#fde047;font-size:12px;" }));
+	scroll.scrollTop = scrollTop;
+}
+function spkmodRefreshAurasModalUI() {
+	const modal = document.getElementById("spkmod-auras-modal");
+	if (!modal) return;
+	const set = (id, key, ...args) => { const el = document.getElementById(id); if (el) setText(el, t(key, ...args)); };
+	set("spkmod-auras-title", "auraBrowserTitle");
+	set("spkmod-auras-description", "auraTip");
+	set("spkmod-auras-share-label", "auraShare"); set("spkmod-auras-remote-label", "auraShowRemote");
+	const close = document.getElementById("spkmod-auras-close");
+	if (close) { close.title = t("auraClose"); close.setAttribute("aria-label", t("auraClose")); }
+	const search = document.getElementById("spkmod-auras-search");
+	if (search) { search.placeholder = t("auraSearch"); search.setAttribute("aria-label", t("auraSearch")); }
+	for (const [id, value] of [["spkmod-auras-share", spkmodAuraSettings.share], ["spkmod-auras-remote", spkmodAuraSettings.showRemote]]) {
+		const checkbox = document.getElementById(id); if (checkbox) checkbox.checked = value;
+	}
+	const status = document.getElementById("spkmod-auras-status");
+	if (status) {
+		const tier = spkmodAuraState?.tier;
+		status.replaceChildren(spkmodAuraUiNode("span", { text: t("auraStatus", spkmodLocalAuraTier(), tier ? t(SPKMOD_AURA_TIERS[tier - 1].name) : t("auraNone")) }));
+		if (tier) status.appendChild(spkmodAuraUiButton(t("auraUnequip"), () => void spkmodEquipAura(0)));
+		const sync = spkmodAuraUiButton(t("auraResync"), () => spkmodQueueAuraSync("aura_manual_sync"));
+		sync.disabled = !tier || !spkmodAuraSettings.share; status.appendChild(sync);
+	}
+	const tabs = document.getElementById("spkmod-auras-tabs");
+	if (tabs) {
+		tabs.replaceChildren();
+		for (const [id, key] of [["all", "auraAll"], ["unlocked", "auraUnlocked"], ["favorites", "auraFavorites"]]) {
+			const button = spkmodAuraUiButton(t(key), () => { spkmodAuraTab = id; spkmodRefreshAurasModalUI(); });
+			button.classList.toggle("active", spkmodAuraTab === id); button.setAttribute("aria-pressed", String(spkmodAuraTab === id)); tabs.appendChild(button);
+		}
+	}
+	spkmodRenderAurasGrid();
+	spkmodAuraUiSignature = spkmodGetAuraUiSignature();
+}
+function spkmodGetAuraUiSignature() {
+	return JSON.stringify([spkmodLocalAuraTier(), spkmodAuraState?.tier || 0, spkmodAuraSettings]);
+}
+function spkmodRefreshAurasIfChanged() {
+	const modal = document.getElementById("spkmod-auras-modal");
+	if (modal && !modal.classList.contains("hidden") && spkmodAuraUiSignature !== spkmodGetAuraUiSignature()) spkmodRefreshAurasModalUI();
+}
+window.spkmodRefreshAurasModalUI = spkmodRefreshAurasModalUI;
+window.spkmodToggleAurasModal = function (force) {
+	const modal = spkmodBuildAurasModal();
+	const open = force === undefined ? modal.classList.contains("hidden") : !!force;
+	modal.classList.toggle("hidden", !open);
+	if (open) {
+		spkmodRefreshAurasModalUI();
+		if (typeof positionModalNicely === "function") positionModalNicely(modal);
+		if (typeof bringToFront === "function") bringToFront(modal);
+	} else spkmodStopAuraPreview();
+};
 
 
 // ============================================================================

@@ -814,9 +814,9 @@ spkmodI18nRenderers.push(() => {
         setText(lunPanelElements.gmBossBtn, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
         lunPanelElements.gmBossBtn.title = t("gmBossTip");
     }
-	if (lunPanelElements.auraBtn) {
-		setText(lunPanelElements.auraBtn, spkmodAuraButtonText());
-		lunPanelElements.auraBtn.title = t("auraTip");
+	if (lunPanelElements.aurasBtn) {
+		lunPanelElements.aurasBtn.title = t("auraBrowserTitle");
+		lunPanelElements.aurasBtn.setAttribute("aria-label", t("auraBrowserTitle"));
 	}
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
@@ -1074,6 +1074,7 @@ spkmodI18nRenderers.push(() => {
 	if (typeof window.spkmodRefreshCartSkinsModalUI === "function") window.spkmodRefreshCartSkinsModalUI();
 	if (typeof window.spkmodRefreshVehiclesModalUI === "function") window.spkmodRefreshVehiclesModalUI();
 	if (typeof window.spkmodRefreshSparksModalUI === "function") window.spkmodRefreshSparksModalUI();
+	if (typeof window.spkmodRefreshAurasModalUI === "function") window.spkmodRefreshAurasModalUI();
 	if (lunPanelElements.carSystemToggleLabel) {
 		setText(lunPanelElements.carSystemToggleLabel, "🚗 " + (t("carSystemToggleLabel") || "Enable Cars (Display & Sync)"));
 		lunPanelElements.carSystemToggleLabel.title = t("carSystemToggleDesc") || "Enable or disable 3D car display, HUD button, and multiplayer car sync";

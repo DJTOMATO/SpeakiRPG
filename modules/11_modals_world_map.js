@@ -587,12 +587,6 @@ document.body.appendChild(
 					innerText: t("localEffectsWarning"),
 					style: "color: #ff9999; font-size: 10px; text-align: center; border-bottom: 1px solid #555; padding-bottom: 6px; margin-bottom: 4px; white-space: pre-line;"
 				}),
-				lunPanelElements.auraBtn = buildElement("button", {
-					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
-					innerText: spkmodAuraButtonText(),
-					title: t("auraTip"),
-					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
-				}),
 				lunPanelElements.gmBossBtn = buildElement("button", {
                     className: "spkmod-panel-btn", style: "display: none; padding: 6px; font-size: 11px; color: #c4b5fd;",
                     innerText: t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"),
@@ -1051,7 +1045,6 @@ setTimeout(() => {
 function toggleEffectsModal() {
 	if (!lunHudElements.effectsModal) return;
 	spkmodUpdateGmBossButton();
-	spkmodUpdateAuraButton();
 	const isClosed = lunHudElements.effectsModal.classList.contains("hidden");
 	if (isClosed) {
 		lunHudElements.effectsModal.classList.remove("hidden");

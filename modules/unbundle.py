@@ -220,6 +220,13 @@ MODULE_SPECS = [
         ]
     },
     {
+        "name": "25_auras.js",
+        "anchors": [
+            "// Aura wardrobe, using the same card, tab, drag and resize conventions as other cosmetics.",
+            "function spkmodAuraUiNode(tag, options = {}, children = []) {"
+        ]
+    },
+    {
         "name": "25_spark_fx.js",
         "anchors": [
             "// ============================================================================\n// IN-GAME 3D SPARK FX WALKING TRAILS SYSTEM (100 LEVELS PROGRESSION + SYNC)",

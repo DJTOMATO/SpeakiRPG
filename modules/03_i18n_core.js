@@ -486,6 +486,7 @@ var lunHudElements = {
 	resourcePackModal: null,
 	cartSkinsModal: null,
 	vehiclesModal: null,
+	aurasModal: null,
 	sparksModal: null
 };
 var customCssModalElements = {
@@ -676,6 +677,7 @@ var lunPanelElements = {
 	cartSkinsBtn: null,
 	vehiclesBtn: null,
 	sparksBtn: null,
+	aurasBtn: null,
 	carSystemToggleLabel: null,
 	carSystemToggleInput: null,
 	burgerFatCustomersToggleLabel: null,

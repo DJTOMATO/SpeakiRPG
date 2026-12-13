@@ -2389,6 +2389,12 @@ document.body.appendChild(
 						if (typeof window.spkmodToggleSparksModal === "function") window.spkmodToggleSparksModal();
 					}
 				}),
+				lunPanelElements.aurasBtn = buildElement("button", {
+					id: "spkmod-auras-btn", className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🔮", title: t("auraBrowserTitle"),
+					onclick: () => window.spkmodToggleAurasModal?.()
+				}),
 				lunPanelElements.jukeboxBtn = buildElement("button", {
 					id: "spkmod-jukebox-btn",
 					className: "spkmod-panel-btn",
