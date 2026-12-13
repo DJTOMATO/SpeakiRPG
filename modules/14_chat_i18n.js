@@ -814,7 +814,10 @@ spkmodI18nRenderers.push(() => {
         setText(lunPanelElements.gmBossBtn, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
         lunPanelElements.gmBossBtn.title = t("gmBossTip");
     }
-	if (lunPanelElements.auraBtn) setText(lunPanelElements.auraBtn, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
+	if (lunPanelElements.auraBtn) {
+		setText(lunPanelElements.auraBtn, spkmodAuraButtonText());
+		lunPanelElements.auraBtn.title = t("auraTip");
+	}
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
 	if (lunPanelElements.danceEveryoneBtn) setText(lunPanelElements.danceEveryoneBtn, t("danceEveryoneBtn"));

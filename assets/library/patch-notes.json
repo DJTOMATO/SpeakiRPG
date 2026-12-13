@@ -1,10 +1,10 @@
 {
   "releases": [
           {
-            "id": "3.3.9",
-            "version": "SpeakiMod+ 3.3.9",
+            "id": "3.4.0",
+            "version": "SpeakiMod+ 3.4.0",
             "notes": [
-              "Final boss local effect"
+              "Aura in Local Effects now syncs with other SpeakiMod+ players in your area. Unlock it at level 10 and automatically gain a new style every 10 levels through level 100.",
             ]
           },
       {

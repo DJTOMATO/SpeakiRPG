@@ -234,6 +234,7 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
+	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodUpdateAuraButton(); }
 	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {
@@ -976,7 +977,7 @@ const SPKMOD_ANNIVERSARY_I18N = {
 function spkmodIsVipUser(playerName) {
 	if (!playerName) return false;
 	const n = String(playerName).toLowerCase().trim();
-	return n === "glas" || n === "sp1cky" || n === "gmdt" || n === "peiyu" || n === "obagi" || n === "0age";
+	return n === "glas" || n === "sp1cky" || n === "gmdt" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202";
 }
 window.spkmodIsVipUser = spkmodIsVipUser;
 

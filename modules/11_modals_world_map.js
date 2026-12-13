@@ -589,12 +589,12 @@ document.body.appendChild(
 				}),
 				lunPanelElements.auraBtn = buildElement("button", {
 					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
-					innerText: t("auraBtn"),
-					title: "Toggle gold and violet particles, rings, halo, and attack flashes on yourself",
+					innerText: spkmodAuraButtonText(),
+					title: t("auraTip"),
 					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
 				}),
 				lunPanelElements.gmBossBtn = buildElement("button", {
-                    className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
+                    className: "spkmod-panel-btn", style: "display: none; padding: 6px; font-size: 11px; color: #c4b5fd;",
                     innerText: t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"),
                     title: t("gmBossTip"),
                     onclick: () => window.spkmodToggleGmBoss()
@@ -1050,6 +1050,8 @@ setTimeout(() => {
 
 function toggleEffectsModal() {
 	if (!lunHudElements.effectsModal) return;
+	spkmodUpdateGmBossButton();
+	spkmodUpdateAuraButton();
 	const isClosed = lunHudElements.effectsModal.classList.contains("hidden");
 	if (isClosed) {
 		lunHudElements.effectsModal.classList.remove("hidden");

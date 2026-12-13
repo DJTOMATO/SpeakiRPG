@@ -2854,15 +2854,14 @@ function fetchFriendsList(force = false) {
 	})();
 }
 
-const lunKnownBotNames = ["GniloeAlo3", "Gniloe41o3", "Gniloe41oe", "GniloeA1oe", "GniloeA1o3", "GniloeA103", "toufufuton", "uhu", "clay79", 
+const lunKnownBotNames = ["GniloeAlo3", "Gniloe41o3", "Gniloe41oe", "GniloeA1oe", "GniloeA1o3", "GniloeA103", "uhu", "clay79", 
 	"key7catace", "6air9dog5", "53lake", "1sealace", "2wave0bay1", "19owlfern", "red17wave", "nekomaru2", "king9SPK5", "ash6mist7", "takutaku8", 
 	"스핔이3984", "SPKtree21", "SPKleaf37", "3clayowl5", "3bayhero9", "99duckdog", "cow6SPK2", "fire8SPK7", "Takutaku3", "Takutaku4", "kutakuta", 
-	"0birdice2", "wind2SPK8", "SPKbay23", "3sky8king", "star2bat04", "map3kite4", "FrznTeardrop", "sun9SPK0", "5SPKsnow2", "SPKclay15", "frogfox40", 
+	"0birdice2", "wind2SPK8", "SPKbay23", "3sky8king", "star2bat04", "map3kite4", "sun9SPK0", "5SPKsnow2", "SPKclay15", "frogfox40", 
 	"5air7moon", "SPKair00", "SPKblue88", "moss4ant36", "9gem4wind", "SPKjade05", "SPKfin06", "SPKdeer69", "OO0OOOOO72", "llIlIIll62", "lIllIIIl39", 
-	"IIlIIIlI45", "00OO0OO099", "sorakara", "karakaze", "rainant78", "SPKlake78", "takutaku7", "rnmrrnvrm2", "SPKfern89", "llIIllll38", "SPKtree03", 
-	"OO0O00OO30", "SPKecho92", "OOOOO0O081", "takutaku6", "kutakuta2", "GOODSPIKI", "BADSPIKI", "NEXThobagi", "QAZWSXEDC", "kqland", "SPKsun83", 
+	"IIlIIIlI45", "00OO0OO099", "rainant78", "SPKlake78", "takutaku7", "rnmrrnvrm2", "SPKfern89", "llIIllll38", "SPKtree03", 
+	"OO0O00OO30", "SPKecho92", "OOOOO0O081", "takutaku6", "kutakuta2", "GOODSPIKI", "BADSPIKI", "NEXThobagi", "QAZWSXEDC", "SPKsun83", 
 	"CHOWAYOHOBAG", "AdmiralSPK", "xHunterSPKx", "HOBAGIRENGOU", "TOKAlhobagi", "chowayooo5", "NELSPK", "TOKAIhobagi", "hobagihouse", "NORDSPEAKI", 
-	"LOGIN", "FunnySPK", "JpTHEspeaki", "MEXICOSPK", "JAXNOTD", "DDDDDDAA", "NOMUT", "alexasojk", "gotobasupk", "Nyandal", "amejiso", "SPKcalm33", 
 	"SPKtree51", "snowfin05", "fernhat76", "SPKhero04", "jadenet92", "000OO00O82", "00O000O081", "frogbee79", "00O000O081", "OOOOOO0030", "OOOOOO0081", 
 	"IIIIIII06", "lllllll06", "IIIIIII47", "lllllll47", "SPKecho92", "SPKtree03", "SPKstar65", "blueash78", "SPKfrog11", "OOOOOOO030", "OOOOOOO081", 
 	"IIIIIIII06", "IIIIIIII47", "IIlIIIll47", "OO0O00OO30", "IIlIIIll47", "OO0O00OO30", "llIIlIll06", "IIlIIIll47", "OOOOO0O081", "llIIlIll06", 
@@ -18521,194 +18520,304 @@ function executeGamepadAction(actionName) {
 
 
 // --- SpeakiMod+ Local Effects (Code by Chan, adapted) ---
-// Gold/violet aura from the Guardian preview, attached to the local player.
+// Shared level auras. Tier is derived from the player's real level, with no VIP bypass.
+const SPKMOD_AURA_TIERS = [
+	{ name: "auraTier1", colors: [0x8dff86, 0xfff4a3], motion: "fireflies" },
+	{ name: "auraTier2", colors: [0x72eaff, 0xd8ffff], motion: "frost" },
+	{ name: "auraTier3", colors: [0xff7936, 0xffdf62], motion: "flame" },
+	{ name: "auraTier4", colors: [0x278dff, 0x72ffe4], motion: "tide" },
+	{ name: "auraTier5", colors: [0xb28aff, 0xf3edff], motion: "thunder" },
+	{ name: "auraTier6", colors: [0xff88c8, 0xffdfed], motion: "blossom" },
+	{ name: "auraTier7", colors: [0x794aff, 0xe263ff], motion: "vortex" },
+	{ name: "auraTier8", colors: [0xffcc45, 0xfff7bf], motion: "solar" },
+	{ name: "auraTier9", colors: [0x80bfff, 0xf2e4ff], motion: "celestial" },
+	{ name: "auraTier10", colors: [0xffc35b, 0x9d85ff], motion: "prismatic" }
+];
 let spkmodAuraState = null;
+let spkmodAuraHadBroadcast = false;
+const spkmodRemoteAuras = new Map();
+const spkmodAuraInstances = new Map();
+let spkmodAuraFrame = null, spkmodAuraLoading = false, spkmodAuraThree = null;
+let spkmodAuraWorld = null, spkmodAuraZone = null, spkmodAuraLastCheck = -Infinity;
+let spkmodAuraWorldIdentity = "";
+let spkmodAuraRemoteIds = new Set();
 
+function spkmodAuraTierForLevel(level) {
+	const n = Number(level);
+	return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.floor(n / 10))) : 0;
+}
+function spkmodLocalAuraTier() {
+	return spkmodAuraTierForLevel(typeof gameState !== "undefined" ? gameState?.myStat?.level : 0);
+}
+function spkmodAuraButtonText() {
+	const tier = spkmodLocalAuraTier();
+	if (!tier) return t("auraLocked");
+	return t(spkmodAuraState ? "auraBtnActive" : "auraBtn", tier * 10, t(SPKMOD_AURA_TIERS[tier - 1].name));
+}
 function spkmodUpdateAuraButton() {
 	const button = lunPanelElements.auraBtn;
 	if (!button) return;
-	setText(button, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
+	setText(button, spkmodAuraButtonText());
+	button.title = t("auraTip");
+	button.disabled = !spkmodAuraState && !spkmodLocalAuraTier();
 	button.setAttribute("aria-pressed", String(!!spkmodAuraState));
 }
-
-window.spkmodToggleAura = async function () {
-	if (spkmodAuraState) {
-		spkmodAuraState.stop();
-		return;
-	}
+function spkmodQueueAuraSync(reason = "aura", passive = false) {
+	window.spkmodQueueUnifiedModSyncBroadcast?.({
+		includeAuraState: true, reason, priority: passive ? "passive" : "explicit",
+		delayMs: passive ? 2000 : 1100, forceResend: true
+	});
+}
+window.spkmodGetActiveAuraBroadcastState = function () {
 	const game = typeof gameState !== "undefined" ? gameState : null;
-	if (!game?.playerContainer?.parent) {
-		if (typeof chatLog === "function") chatLog("Enter the game before enabling the aura.");
-		return;
-	}
-	let effects, glow, frame, stopped = false;
-	let attackAt = -Infinity;
-	let boundControllers = [];
-	const patches = [];
-	const state = { stop };
-	function restoreControllers() {
-		patches.splice(0).reverse().forEach(reset => reset());
-	}
-	function stop() {
-		if (stopped) return;
-		stopped = true;
-		cancelAnimationFrame(frame);
-		restoreControllers();
-		effects?.removeFromParent();
-		effects?.traverse(node => {
-			node.geometry?.dispose();
-			node.material?.dispose();
-		});
-		glow?.dispose();
-		if (spkmodAuraState === state) spkmodAuraState = null;
-		spkmodUpdateAuraButton();
-	}
-	function bindControllers(controllers) {
-		restoreControllers();
-		boundControllers = controllers;
-		for (const controller of controllers) {
-			for (const method of ["playBasicAttack", "playCastClip"]) {
-				const original = controller[method];
-				if (typeof original !== "function") continue;
-				const owned = Object.prototype.hasOwnProperty.call(controller, method);
-				const wrapper = function (...args) {
-					const result = original.apply(this, args);
-					if (!stopped && (method !== "playCastClip" || result)) {
-						const now = performance.now() / 1000;
-						if (now - attackAt >= 0.08) attackAt = now;
-					}
-					return result;
-				};
-				controller[method] = wrapper;
-				patches.push(() => {
-					if (controller[method] !== wrapper) return;
-					if (owned) controller[method] = original;
-					else delete controller[method];
-				});
-			}
-		}
-	}
-	spkmodAuraState = state;
-	spkmodUpdateAuraButton();
-	try {
-		const T = await spkmodEnsureThree();
-		if (stopped) return;
-		if (!T?.Points || !T?.CanvasTexture) throw Error("Aura effects are unavailable in this client.");
-		effects = new T.Group();
-		effects.name = "SpeakiMod local aura";
-		const canvas = document.createElement("canvas");
-		canvas.width = canvas.height = 64;
-		const ctx = canvas.getContext("2d");
-		const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-		gradient.addColorStop(0, "rgba(255,255,255,1)");
-		gradient.addColorStop(0.25, "rgba(255,255,255,.7)");
-		gradient.addColorStop(1, "rgba(255,255,255,0)");
-		ctx.fillStyle = gradient;
-		ctx.fillRect(0, 0, 64, 64);
-		glow = new T.CanvasTexture(canvas);
-
-		const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
-		const geometry = new T.BufferGeometry();
-		const points = new Float32Array(112 * 3);
-		const colors = new Float32Array(points.length);
-		const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
-		const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
-		geometry.setAttribute("position", positions);
-		geometry.setAttribute("color", shades);
-		const sparks = new T.Points(geometry, new T.PointsMaterial({
-		  ...blend, map: glow, size: 0.14, vertexColors: true
-		}));
-		sparks.frustumCulled = false;
-		effects.add(sparks);
-
-		function ring(inner, outer, color, y) {
-		  const mesh = new T.Mesh(
-		    new T.RingGeometry(inner, outer, 80),
-		    new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide })
-		  );
-		  mesh.rotation.x = -Math.PI / 2;
-		  mesh.position.y = y;
-		  effects.add(mesh);
-		  return mesh;
-		}
-
-		const gold = ring(1.27, 1.33, 0xffc35b, 0.035);
-		const violet = ring(0.92, 0.95, 0x9d85ff, 0.04);
-		const wave = ring(0.9, 1, 0xffd47b, 0.045);
-		const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: 0x7862ff }));
-		halo.position.y = 0.85;
-		effects.add(halo);
-
-		const light = new T.PointLight(0xffb85c, 2.5, 4, 2);
-		light.position.set(0, 1.25, 0.25);
-		effects.add(light);
-
-
-		function draw(ms) {
-			if (stopped) return;
-			if (gameState !== game || !game.playerContainer?.parent) return stop();
-			if (effects.parent !== game.playerContainer) game.playerContainer.add(effects);
-			const controllers = [...new Set([
-				game.localAnimationController, game.localAvatar?.animationController
-			].filter(Boolean))];
-			if (controllers.length !== boundControllers.length || controllers.some((c, i) => c !== boundControllers[i])) {
-				bindControllers(controllers);
-			}
-			const t = ms / 1000;
-			const age = t - attackAt;
-			const flash = Math.exp(-Math.max(0, age) * 5);
-			const pulse = 0.5 + 0.5 * Math.sin(t * 3);
-			gold.material.opacity = 0.48 + 0.18 * pulse;
-			violet.material.opacity = 0.32 + 0.2 * (1 - pulse);
-			wave.visible = age >= 0 && age < 0.65;
-			if (wave.visible) {
-			  wave.scale.setScalar(1 + age * 3.8);
-			  wave.material.opacity = 0.8 * (1 - age / 0.65);
-			}
-			halo.scale.setScalar(2.7 + 0.55 * flash);
-			halo.material.opacity = 0.13 + 0.15 * flash;
-			light.intensity = 2 + pulse + 16 * flash;
-
-			for (let i = 0; i < points.length / 3; i++) {
-			  const trail = i < 64;
-			  const tail = (i % 32) / 32;
-			  const angle = trail
-			    ? t * 2.6 - tail * 2 + Math.floor(i / 32) * Math.PI
-			    : i * 2.4 + t * 0.68;
-			  const radius = (trail
-			    ? 0.91 + 0.22 * Math.sin(angle * 1.4)
-			    : 0.6 + (i % 9) * 0.095) + flash * 0.4;
-			  const energy = trail ? (1 - tail) ** 1.4 : 0.25 + 0.75 * Math.sin(t * 5 + i) ** 2;
-			  const j = i * 3;
-
-			  points[j] = Math.cos(angle) * radius;
-			  points[j + 1] = trail
-			    ? 1.1 + 0.68 * Math.sin(angle)
-			    : 0.12 + ((i * 0.233 + t * 0.34) % 1) * 2.45;
-			  points[j + 2] = Math.sin(angle) * radius;
-			  colors[j] = energy * (i < 32 ? 1 : 0.48);
-			  colors[j + 1] = energy * (i < 32 ? 0.69 : 0.56);
-			  colors[j + 2] = energy * (i < 32 ? 0.22 : 1);
-			}
-
-			positions.needsUpdate = shades.needsUpdate = true;
-
-			frame = requestAnimationFrame(draw);
-		}
-		draw(performance.now());
-	} catch (error) {
-		stop();
-		console.error("[SpeakiMod+ Local Effects] Aura:", error);
-		if (typeof chatLog === "function") chatLog("Could not enable aura: " + error.message);
-	}
+	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? spkmodLocalAuraTier() : 0;
+	return { enabled: true, shareInChat: true, tier, hadBroadcastAura: spkmodAuraHadBroadcast };
 };
+window.spkmodMarkAuraBroadcastSent = function (active) { spkmodAuraHadBroadcast = !!active; };
+function spkmodAuraIdentity(game) {
+	return String(game?.myPlayerId ?? game?.myPlayerName ?? game?.myStat?.name ?? "");
+}
+function spkmodRemoveAuraInstance(key) {
+	spkmodAuraInstances.get(key)?.dispose();
+	spkmodAuraInstances.delete(key);
+}
+function spkmodStopLocalAura(broadcast = true) {
+	spkmodAuraState = null;
+	spkmodRemoveAuraInstance("self");
+	spkmodUpdateAuraButton();
+	if (broadcast) spkmodQueueAuraSync();
+}
+function spkmodCheckAuraWorld(game) {
+	const identity = spkmodAuraIdentity(game);
+	if (spkmodAuraWorld === game && spkmodAuraZone === game?.zoneId && spkmodAuraWorldIdentity === identity) return;
+	for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
+	spkmodRemoteAuras.clear();
+	spkmodAuraRemoteIds.clear();
+	if (spkmodAuraState && (spkmodAuraState.game !== game || spkmodAuraState.identity !== spkmodAuraIdentity(game))) {
+		spkmodStopLocalAura(false);
+		spkmodAuraHadBroadcast = false;
+	}
+	spkmodAuraWorld = game;
+	spkmodAuraZone = game?.zoneId;
+	spkmodAuraWorldIdentity = identity;
+	if (spkmodAuraState) spkmodQueueAuraSync("aura_zone", true);
+}
+window.spkmodToggleAura = async function () {
+	if (spkmodAuraState) { spkmodStopLocalAura(); return; }
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
+	const tier = spkmodLocalAuraTier();
+	if (!tier) { chatLog(t("auraLocked")); return; }
+	spkmodCheckAuraWorld(game);
+	spkmodAuraState = { game, identity: spkmodAuraIdentity(game), tier };
+	spkmodUpdateAuraButton();
+	spkmodQueueAuraSync();
+	await spkmodStartAuraLoop();
+};
+
+function spkmodResolveAuraPlayer(id, name) {
+	const players = typeof gameState !== "undefined" ? gameState?.remotePlayers?.remotePlayers : null;
+	if (!players) return null;
+	const raw = id == null ? "" : String(id).replace(/^(?:remote|player|user|bubble)[_:-]+/i, "");
+	for (const key of [id, raw, raw ? Number(raw) : null]) {
+		if (key != null && key !== "" && players.has(key)) return { key: String(key), player: players.get(key) };
+	}
+	const normalized = String(name || "").trim().toLowerCase();
+	if (normalized) for (const [key, player] of players) {
+		if (String(player?.info?.__spkmodOrigName || player?.info?.name || "").trim().toLowerCase() === normalized) return { key: String(key), player };
+	}
+	return null;
+}
+window.spkmodHandleIncomingAuraState = function (id, name, tier) {
+	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return;
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	if (!game) return;
+	spkmodCheckAuraWorld(game);
+	const resolved = spkmodResolveAuraPlayer(id, name);
+	const key = resolved?.key ?? (id != null ? String(id) : (name ? "name:" + String(name).trim().toLowerCase() : ""));
+	if (!key) return;
+	// Collapse name-based packets and id-based packets for the same player.
+	for (const [oldKey, old] of spkmodRemoteAuras) {
+		if (oldKey === key || (name && String(old.name).trim().toLowerCase() === String(name).trim().toLowerCase()) ||
+			(resolved && spkmodResolveAuraPlayer(old.id, old.name)?.player === resolved.player)) {
+			spkmodRemoteAuras.delete(oldKey);
+			if (!tier || oldKey !== key) spkmodRemoveAuraInstance("remote:" + oldKey);
+		}
+	}
+	if (tier) spkmodRemoteAuras.set(key, { id, name, tier, receivedAt: performance.now() });
+	else spkmodRemoveAuraInstance("remote:" + key);
+	void spkmodStartAuraLoop();
+};
+
+function spkmodCreateAuraInstance(T, container, tier) {
+	const theme = SPKMOD_AURA_TIERS[tier - 1];
+	const root = new T.Group();
+	root.name = "SpeakiMod aura tier " + tier;
+	let stopped = false, controllers = [], attackAt = -Infinity;
+	const patches = [];
+	const canvas = document.createElement("canvas");
+	canvas.width = canvas.height = 32;
+	const ctx = canvas.getContext("2d");
+	const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+	gradient.addColorStop(0, "rgba(255,255,255,1)");
+	gradient.addColorStop(0.3, "rgba(255,255,255,.6)");
+	gradient.addColorStop(1, "rgba(255,255,255,0)");
+	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
+	const glow = new T.CanvasTexture(canvas);
+	const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
+	const count = 24 + tier * 8;
+	const points = new Float32Array(count * 3), colors = new Float32Array(count * 3);
+	const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
+	const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
+	const geometry = new T.BufferGeometry();
+	geometry.setAttribute("position", positions); geometry.setAttribute("color", shades);
+	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.08 + tier * 0.006, vertexColors: true }));
+	sparks.frustumCulled = false;
+	root.add(sparks);
+	function ring(radius, color) {
+		const mesh = new T.Mesh(new T.RingGeometry(radius, radius + 0.025, 48), new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide }));
+		mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.04;
+		root.add(mesh); return mesh;
+	}
+	const rings = Array.from({ length: 1 + Math.floor((tier - 1) / 4) }, (_, i) => ring(0.68 + i * 0.22, theme.colors[i % 2]));
+	const wave = ring(0.65, theme.colors[0]);
+	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
+	halo.position.y = 0.9; root.add(halo);
+	container.add(root);
+	function restore() { patches.splice(0).reverse().forEach(fn => fn()); }
+	function bind(next) {
+		next = [...new Set(next.filter(Boolean))];
+		if (next.length === controllers.length && next.every((c, i) => c === controllers[i])) return;
+		restore(); controllers = next;
+		for (const controller of controllers) for (const method of ["playBasicAttack", "playCastClip"]) {
+			const original = controller[method];
+			if (typeof original !== "function") continue;
+			const owned = Object.prototype.hasOwnProperty.call(controller, method);
+			const wrapper = function (...args) {
+				const result = original.apply(this, args);
+				if (!stopped && (method !== "playCastClip" || result)) attackAt = performance.now() / 1000;
+				return result;
+			};
+			controller[method] = wrapper;
+			patches.push(() => { if (controller[method] === wrapper) { if (owned) controller[method] = original; else delete controller[method]; } });
+		}
+	}
+	return {
+		root, tier, container, bind,
+		dispose() {
+			if (stopped) return;
+			stopped = true; restore(); root.removeFromParent();
+			root.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
+			glow.dispose();
+		},
+		draw(ms) {
+			if (stopped) return;
+			const time = ms / 1000, age = time - attackAt, flash = Math.exp(-Math.max(0, age) * 5);
+			rings.forEach((mesh, i) => {
+				mesh.material.opacity = 0.3 + 0.15 * Math.sin(time * 2 + i);
+				mesh.scale.setScalar(1 + 0.04 * Math.sin(time * (i + 1)));
+				if (tier >= 9 && i > 0) { mesh.rotation.x = time * 0.4 + i; mesh.position.y = 1; }
+			});
+			wave.visible = age >= 0 && age < 0.65;
+			if (wave.visible) { wave.scale.setScalar(1 + age * 3.8); wave.material.opacity = 0.7 * (1 - age / 0.65); }
+			halo.scale.setScalar(1.8 + tier * 0.08 + flash * 0.5);
+			halo.material.opacity = 0.05 + tier * 0.006 + flash * 0.12;
+			for (let i = 0; i < count; i++) {
+				const u = i / count, phase = i * 2.39996;
+				let angle = phase + time, radius = 0.8, y = 0.1;
+				switch (theme.motion) {
+					case "fireflies": radius = 0.55 + 0.22 * Math.sin(time + i); y = 0.15 + 0.8 * (0.5 + 0.5 * Math.sin(time * 0.8 + phase)); break;
+					case "frost": angle = phase + time * 0.25; radius = 0.4 + (i % 7) * 0.1; y = 1.9 * (1 - ((u + time * 0.15) % 1)); break;
+					case "flame": y = ((u + time * 0.65) % 1) * 2; radius = (1 - y / 2.3) * 0.8; angle += Math.sin(time * 4 + i) * 0.3; break;
+					case "tide": angle = phase + time * 1.5; radius = 0.75 + 0.2 * Math.sin(angle * 3 - time); y = 0.35 + 0.24 * Math.sin(angle * 2 + time); break;
+					case "thunder": angle = u * Math.PI * 8 + time * 2; radius = 0.75 + 0.16 * Math.sin(i * 13 + Math.floor(time * 12)); y = u * 2; break;
+					case "blossom": angle = phase - time * 0.5; radius = 0.65 + 0.3 * Math.cos(angle * 5); y = 0.2 + ((u + time * 0.18) % 1) * 1.7; break;
+					case "vortex": y = ((u + time * 0.25) % 1) * 2; radius = 0.25 + y * 0.45; angle = phase - time * 3 + y * 3; break;
+					case "solar": angle = u * Math.PI * 2 + time * 0.3; radius = 0.9 + 0.22 * Math.sin(angle * 12 + time * 2); y = 1.25 + 0.65 * Math.sin(phase); break;
+					case "celestial": angle = u * Math.PI * 4 + time * 1.5; radius = 0.9; y = 1.1 + 0.8 * Math.sin(angle + (i % 2) * Math.PI); break;
+					case "prismatic": angle = phase + time * 2.2; radius = 0.85 + 0.25 * Math.sin(angle * 3); y = 0.15 + ((u + time * 0.3) % 1) * 2.4; break;
+				}
+				radius += flash * 0.3;
+				const j = i * 3;
+				points[j] = Math.cos(angle) * radius; points[j + 1] = y; points[j + 2] = Math.sin(angle) * radius;
+				const color = theme.colors[i % 2], energy = 0.4 + 0.6 * Math.sin(time * 3 + i) ** 2;
+				for (let c = 0; c < 3; c++) colors[j + c] = tier === 10
+					? energy * (0.55 + 0.45 * Math.sin(time + u * 6.28 + c * 2.094))
+					: energy * ((color >> (16 - c * 8)) & 255) / 255;
+			}
+			positions.needsUpdate = shades.needsUpdate = true;
+		}
+	};
+}
+function spkmodEnsureAuraInstance(key, container, tier, controllers) {
+	let inst = spkmodAuraInstances.get(key);
+	if (!container?.parent || !tier) { spkmodRemoveAuraInstance(key); return; }
+	if (inst && (inst.container !== container || inst.tier !== tier)) { spkmodRemoveAuraInstance(key); inst = null; }
+	if (!inst) {
+		inst = spkmodCreateAuraInstance(spkmodAuraThree, container, tier);
+		spkmodAuraInstances.set(key, inst);
+	}
+	inst.bind(controllers);
+}
+function spkmodAuraLoop(ms) {
+	spkmodAuraFrame = null;
+	const game = typeof gameState !== "undefined" ? gameState : null;
+	spkmodCheckAuraWorld(game);
+	if (ms - spkmodAuraLastCheck >= 250) {
+		spkmodAuraLastCheck = ms;
+		const ids = new Set(game?.remotePlayers?.remotePlayers?.keys() || []);
+		if (spkmodAuraState && [...ids].some(id => !spkmodAuraRemoteIds.has(id))) spkmodQueueAuraSync("remote_join", true);
+		spkmodAuraRemoteIds = ids;
+		if (spkmodAuraState) {
+			const tier = spkmodLocalAuraTier();
+			if (!tier) spkmodStopLocalAura();
+			else if (tier !== spkmodAuraState.tier) { spkmodAuraState.tier = tier; spkmodQueueAuraSync(); }
+			spkmodUpdateAuraButton();
+		}
+		for (const [key, state] of spkmodRemoteAuras) {
+			const resolved = spkmodResolveAuraPlayer(state.id, state.name);
+			state.player = resolved?.player;
+			if (state.player) state.receivedAt = ms;
+			else if (ms - state.receivedAt > 15000) { spkmodRemoteAuras.delete(key); spkmodRemoveAuraInstance("remote:" + key); }
+		}
+	}
+	if (spkmodAuraState) spkmodEnsureAuraInstance("self", game?.playerContainer, spkmodLocalAuraTier(), [game?.localAnimationController, game?.localAvatar?.animationController]);
+	for (const [key, state] of spkmodRemoteAuras) {
+		const rp = state.player;
+		const tier = Math.min(state.tier, spkmodAuraTierForLevel(rp?.info?.level ?? rp?.level));
+		spkmodEnsureAuraInstance("remote:" + key, rp?.container, tier, [rp?.avatar?.animationController, rp?.animationController]);
+	}
+	if (!document.hidden) for (const inst of spkmodAuraInstances.values()) inst.draw(ms);
+	if (spkmodAuraState || spkmodRemoteAuras.size) spkmodAuraFrame = requestAnimationFrame(spkmodAuraLoop);
+}
+async function spkmodStartAuraLoop() {
+	if (spkmodAuraLoading || spkmodAuraFrame !== null) return;
+	spkmodAuraLoading = true;
+	try {
+		spkmodAuraThree = await spkmodEnsureThree();
+		if (!spkmodAuraThree?.Points || !spkmodAuraThree?.CanvasTexture) throw Error("Aura renderer unavailable");
+		spkmodAuraLastCheck = -Infinity;
+		spkmodAuraLoop(performance.now());
+	} catch (error) {
+		console.error("[SpeakiMod+] Aura:", error);
+		if (spkmodAuraState) { spkmodStopLocalAura(); chatLog(t("auraFailed")); }
+		for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
+		spkmodRemoteAuras.clear();
+	} finally { spkmodAuraLoading = false; }
+}
 
 // Local-only GMDT replacement for the selected final boss.
 let spkmodGmBossState = null;
 
+function spkmodCanUseGmBoss() {
+  const game = typeof gameState !== "undefined" ? gameState : null;
+  return typeof spkmodIsVipUser === "function" && spkmodIsVipUser(game?.myPlayerName || game?.myStat?.name || "");
+}
+
 function spkmodUpdateGmBossButton() {
   const button = lunPanelElements.gmBossBtn;
   if (!button) return;
+  button.style.display = spkmodCanUseGmBoss() ? "" : "none";
   setText(button, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
   button.setAttribute("aria-pressed", String(!!spkmodGmBossState));
 }
@@ -18719,6 +18828,7 @@ window.spkmodToggleGmBoss = async function () {
     return;
   }
   const game = typeof gameState !== "undefined" ? gameState : null;
+  if (!spkmodCanUseGmBoss()) return;
   if (!game) { chatLog(t("gmBossSelect")); return; }
   game.updateHud?.();
   const id = game.targetMonsterId;
@@ -22482,12 +22592,12 @@ document.body.appendChild(
 				}),
 				lunPanelElements.auraBtn = buildElement("button", {
 					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
-					innerText: t("auraBtn"),
-					title: "Toggle gold and violet particles, rings, halo, and attack flashes on yourself",
+					innerText: spkmodAuraButtonText(),
+					title: t("auraTip"),
 					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
 				}),
 				lunPanelElements.gmBossBtn = buildElement("button", {
-                    className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
+                    className: "spkmod-panel-btn", style: "display: none; padding: 6px; font-size: 11px; color: #c4b5fd;",
                     innerText: t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"),
                     title: t("gmBossTip"),
                     onclick: () => window.spkmodToggleGmBoss()
@@ -22943,6 +23053,8 @@ setTimeout(() => {
 
 function toggleEffectsModal() {
 	if (!lunHudElements.effectsModal) return;
+	spkmodUpdateGmBossButton();
+	spkmodUpdateAuraButton();
 	const isClosed = lunHudElements.effectsModal.classList.contains("hidden");
 	if (isClosed) {
 		lunHudElements.effectsModal.classList.remove("hidden");
@@ -27613,7 +27725,10 @@ spkmodI18nRenderers.push(() => {
         setText(lunPanelElements.gmBossBtn, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
         lunPanelElements.gmBossBtn.title = t("gmBossTip");
     }
-	if (lunPanelElements.auraBtn) setText(lunPanelElements.auraBtn, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
+	if (lunPanelElements.auraBtn) {
+		setText(lunPanelElements.auraBtn, spkmodAuraButtonText());
+		lunPanelElements.auraBtn.title = t("auraTip");
+	}
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
 	if (lunPanelElements.danceEveryoneBtn) setText(lunPanelElements.danceEveryoneBtn, t("danceEveryoneBtn"));
@@ -30261,6 +30376,7 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
+	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodUpdateAuraButton(); }
 	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {
@@ -31003,7 +31119,7 @@ const SPKMOD_ANNIVERSARY_I18N = {
 function spkmodIsVipUser(playerName) {
 	if (!playerName) return false;
 	const n = String(playerName).toLowerCase().trim();
-	return n === "glas" || n === "sp1cky" || n === "gmdt" || n === "peiyu" || n === "obagi" || n === "0age";
+	return n === "glas" || n === "sp1cky" || n === "gmdt" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202";
 }
 window.spkmodIsVipUser = spkmodIsVipUser;
 
@@ -45038,7 +45154,7 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 }
 
 // ============================================================================
-// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>:)
+// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>:)
 //    & LEGACY (:pet_...: / :car_...:) COMPATIBILITY + CHAT-SAFE QUEUED BROADCAST
 // ============================================================================
 const SPKMOD_PET_CHAT_MIN_GAP_MS = 1600;           // Hard minimum gap (> 1s server chat CD + jitter) between hidden sync packets
@@ -45100,17 +45216,25 @@ function spkmodGetSparkBroadcastSnapshot() {
 	return { enabled: false, shareInChat: false, sparkId: null, hadBroadcastSpark: false };
 }
 
+function spkmodGetAuraBroadcastSnapshot() {
+	return typeof window.spkmodGetActiveAuraBroadcastState === "function"
+		? window.spkmodGetActiveAuraBroadcastState()
+		: { enabled: false, shareInChat: false, tier: 0, hadBroadcastAura: false };
+}
+
 function spkmodIsAnyPetOrSkinChatSharingEnabled() {
 	const petCanShare = spkmodIsPetChatSharingEnabled() && !window.spkmodPetSettings.unlockAllTest;
 	const skinSnap = spkmodGetSkinBroadcastSnapshot();
 	const cartSnap = spkmodGetCartSkinBroadcastSnapshot();
 	const carSnap = spkmodGetCarBroadcastSnapshot();
 	const sparkSnap = spkmodGetSparkBroadcastSnapshot();
+	const auraSnap = spkmodGetAuraBroadcastSnapshot();
 	return petCanShare
 		|| !!(skinSnap.enabled && skinSnap.shareInChat)
 		|| !!(cartSnap.enabled && cartSnap.shareInChat)
 		|| !!(carSnap.enabled && carSnap.shareInChat)
-		|| !!(sparkSnap.enabled && sparkSnap.shareInChat);
+		|| !!(sparkSnap.enabled && sparkSnap.shareInChat)
+		|| !!(auraSnap.enabled && auraSnap.shareInChat);
 }
 
 function spkmodResolveCodeFromWindow(fnName, val) {
@@ -45161,9 +45285,10 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 		? spkmodResolveCodeFromWindow("spkmodSparkIdToCode", state.sparkId)
 		: 0;
 
-	const hasActiveAny = (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
-	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark);
-	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark);
+	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= 10 ? state.auraTier : 0;
+	const hasActiveAny = (auraTier > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
+	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura);
+	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura);
 
 	if (!hasActiveAny) {
 		if (hadAny || forceClearAny) {
@@ -45174,6 +45299,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 				hasCart: false,
 				hasCar: false,
 				hasSpark: false,
+				hasAura: false,
 				isClearAll: true
 			};
 		}
@@ -45184,6 +45310,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 			hasCart: false,
 			hasCar: false,
 			hasSpark: false,
+			hasAura: false,
 			isClearAll: false
 		};
 	}
@@ -45206,6 +45333,9 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 	if (sparkCode > 0) tokens.push(`t${sparkCode}`);
 	else if (prev.spark || inc.spark) tokens.push("t0");
 
+	if (auraTier > 0) tokens.push(`a${auraTier}`);
+	else if (prev.aura || inc.aura) tokens.push("a0");
+
 	return {
 		code: `:m_${tokens.join("_")}:`,
 		hasPet: petCode > 0,
@@ -45213,6 +45343,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 		hasCart: cartCode > 0,
 		hasCar: carMode > 0,
 		hasSpark: sparkCode > 0,
+		hasAura: auraTier > 0,
 		isClearAll: false
 	};
 }
@@ -45222,9 +45353,11 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 	const cartSnap = extra.cartSnap || null;
 	const carSnap = extra.carSnap || null;
 	const sparkSnap = extra.sparkSnap || null;
+	const auraSnap = extra.auraSnap || null;
 	const canShareCart = !!(cartSnap && cartSnap.enabled && cartSnap.shareInChat);
 	const canShareCar = !!(carSnap && carSnap.enabled && carSnap.shareInChat);
 	const canShareSpark = !!(sparkSnap && sparkSnap.enabled && sparkSnap.shareInChat);
+	const canShareAura = !!(auraSnap && auraSnap.enabled && auraSnap.shareInChat);
 	const normPet = (!petId || petId === "none" || petId === "off") ? null : String(petId).trim().toLowerCase();
 	const hadSkin = !!(skinSnap && skinSnap.hadBroadcastSkinOrWidth);
 
@@ -45241,13 +45374,16 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 		carColorIdx: canShareCar ? (Number(carSnap.colorIdx) || 0) : 0,
 		sparkCanShare: canShareSpark,
 		sparkId: canShareSpark ? (sparkSnap.sparkId || null) : null,
+		auraCanShare: canShareAura,
+		auraTier: canShareAura ? auraSnap.tier : 0,
 		hadBroadcast: {
 			pet: !!extra.hadBroadcastPet,
 			skin: hadSkin,
 			width: hadSkin,
 			cart: !!(cartSnap && cartSnap.hadBroadcastCart),
 			car: !!(carSnap && carSnap.hadBroadcastCar),
-			spark: !!(sparkSnap && sparkSnap.hadBroadcastSpark)
+			spark: !!(sparkSnap && sparkSnap.hadBroadcastSpark),
+			aura: !!(auraSnap && auraSnap.hadBroadcastAura)
 		},
 		include: {
 			pet: !!(extra.include?.pet || normPet === null),
@@ -45255,7 +45391,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 			width: !!(includeSkinState || extra.include?.width),
 			cart: !!extra.include?.cart,
 			car: !!extra.include?.car,
-			spark: !!extra.include?.spark
+			spark: !!extra.include?.spark,
+			aura: !!extra.include?.aura
 		}
 	});
 }
@@ -45284,7 +45421,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 				carMode: 0,
 				carColorIdx: 0,
 				hasSpark: true,
-				sparkId: "none"
+				sparkId: "none",
+				hasAura: true,
+				auraTier: 0
 			};
 		}
 		const res = {
@@ -45302,6 +45441,7 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 			carMode: 0,
 			carColorIdx: 0,
 			hasSpark: false,
+			hasAura: false,
 			sparkId: null
 		};
 		let recognized = 0;
@@ -45384,6 +45524,13 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 					if (!resolved) res.hasUnknownToken = true;
 					res.sparkId = resolved || "none";
 				}
+			} else if ((tok = part.match(/^a(\d+)$/))) {
+				const tier = Number(tok[1]);
+				recognized++;
+				if (Number.isInteger(tier) && tier >= 0 && tier <= 10) {
+					res.hasAura = true;
+					res.auraTier = tier;
+				} else res.hasUnknownToken = true;
 			} else if (/^[a-z]\d+(?:[a-z]\d+)*$/.test(part)) {
 				// Forward-compatible unknown compact field from a newer mod version
 				recognized++;
@@ -45407,6 +45554,7 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 		carMode: 0,
 		carColorIdx: 0,
 		hasSpark: false,
+		hasAura: false,
 		sparkId: null
 	};
 	if (body.includes("__") || body.includes("--")) {
@@ -45648,10 +45796,12 @@ function spkmodFlushQueuedPetBroadcast() {
 	const cartSnap = spkmodGetCartSkinBroadcastSnapshot();
 	const carSnap = spkmodGetCarBroadcastSnapshot();
 	const sparkSnap = spkmodGetSparkBroadcastSnapshot();
+	const auraSnap = spkmodGetAuraBroadcastSnapshot();
 	const skinCanShare = !!(skinSnap.enabled && skinSnap.shareInChat);
 	const cartCanShare = !!(cartSnap.enabled && cartSnap.shareInChat);
 	const carCanShare = !!(carSnap.enabled && carSnap.shareInChat);
 	const sparkCanShare = !!(sparkSnap.enabled && sparkSnap.shareInChat);
+	const auraCanShare = !!(auraSnap.enabled && auraSnap.shareInChat);
 
 	// Re-resolve passive broadcasts against the latest equipped cosmetics so we never send stale state
 	const rawPetId = petCanShare
@@ -45668,7 +45818,7 @@ function spkmodFlushQueuedPetBroadcast() {
 	const hasAnyCart = cartCanShare && !!cartSnap.cartId;
 	const hasAnyCar = carCanShare && (Number(carSnap.modeIdx) > 0);
 	const hasAnySpark = sparkCanShare && !!sparkSnap.sparkId;
-	const hasAnyActive = !!(effectivePetId || hasAnySkinOrWidth || hasAnyCart || hasAnyCar || hasAnySpark);
+	const hasAnyActive = !!(effectivePetId || hasAnySkinOrWidth || hasAnyCart || hasAnyCar || hasAnySpark || (auraCanShare && auraSnap.tier > 0));
 	if (entry.priority === "passive" && !hasAnyActive) return;
 
 	const normalizedId = (effectivePetId && effectivePetId !== "none" && effectivePetId !== "off") ? effectivePetId : null;
@@ -45678,7 +45828,8 @@ function spkmodFlushQueuedPetBroadcast() {
 		width: !!entry.includeSkinState,
 		cart: !!entry.includeCartState,
 		car: !!entry.includeCarState,
-		spark: !!entry.includeSparkState
+		spark: !!entry.includeSparkState,
+		aura: !!entry.includeAuraState
 	}, entry.include || {});
 
 	const built = spkmodBuildUnifiedSyncCode({
@@ -45694,13 +45845,16 @@ function spkmodFlushQueuedPetBroadcast() {
 		carColorIdx: carCanShare ? (Number(carSnap.colorIdx) || 0) : 0,
 		sparkCanShare,
 		sparkId: sparkCanShare ? (sparkSnap.sparkId || null) : null,
+		auraCanShare,
+		auraTier: auraCanShare ? auraSnap.tier : 0,
 		hadBroadcast: {
 			pet: _spkmodPetHadBroadcast,
 			skin: !!skinSnap.hadBroadcastSkinOrWidth,
 			width: !!skinSnap.hadBroadcastSkinOrWidth,
 			cart: !!cartSnap.hadBroadcastCart,
 			car: !!carSnap.hadBroadcastCar,
-			spark: !!sparkSnap.hadBroadcastSpark
+			spark: !!sparkSnap.hadBroadcastSpark,
+			aura: !!auraSnap.hadBroadcastAura
 		},
 		include: includeFlags
 	});
@@ -45731,6 +45885,8 @@ function spkmodFlushQueuedPetBroadcast() {
 	if (typeof window.spkmodMarkSparkBroadcastSent === "function") {
 		window.spkmodMarkSparkBroadcastSent(built.hasSpark);
 	}
+
+	window.spkmodMarkAuraBroadcastSent?.(built.hasAura);
 
 	try {
 		gameState.trySendChat(built.code);
@@ -45854,6 +46010,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 	const includeCartState = !!opts.includeCartState;
 	const includeCarState = !!opts.includeCarState;
 	const includeSparkState = !!opts.includeSparkState;
+	const includeAuraState = !!opts.includeAuraState;
 	const normalizedId = (!petId || petId === "none" || petId === "off") ? "none" : String(petId);
 
 	// Never let a passive background resync clobber a pending explicit equip/unequip
@@ -45870,7 +46027,8 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		width: !!(prev.include?.width || prev.includeSkinState || includeSkinState || opts.include?.width),
 		cart: !!(prev.include?.cart || prev.includeCartState || includeCartState || opts.include?.cart),
 		car: !!(prev.include?.car || prev.includeCarState || includeCarState || opts.include?.car),
-		spark: !!(prev.include?.spark || prev.includeSparkState || includeSparkState || opts.include?.spark)
+		spark: !!(prev.include?.spark || prev.includeSparkState || includeSparkState || opts.include?.spark),
+		aura: !!(prev.include?.aura || prev.includeAuraState || includeAuraState || opts.include?.aura)
 	};
 
 	_spkmodQueuedPetBroadcast = {
@@ -45883,6 +46041,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		includeCartState: mergedInclude.cart,
 		includeCarState: mergedInclude.car,
 		includeSparkState: mergedInclude.spark,
+		includeAuraState: mergedInclude.aura,
 		include: mergedInclude,
 		reason
 	};
@@ -46114,6 +46273,7 @@ window.spkmodHandleIncomingPetTrigger = function(playerId, playerName, rawMsg) {
 	if (parsed.hasSpark && typeof window.spkmodHandleIncomingSparkState === "function") {
 		window.spkmodHandleIncomingSparkState(playerId, playerName, parsed.sparkId);
 	}
+	if (parsed.hasAura) window.spkmodHandleIncomingAuraState?.(playerId, playerName, parsed.auraTier);
 	if (parsed.hasUnknownToken && typeof window.spkmodNotifyUnknownSyncToken === "function") {
 		window.spkmodNotifyUnknownSyncToken();
 	}
