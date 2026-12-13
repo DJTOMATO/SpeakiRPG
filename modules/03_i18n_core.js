@@ -693,6 +693,7 @@ var lunPanelElements = {
 	settingsCatGeneral: null,
 	settingsCatHUD: null,
 	localEffectsBtn: null,
+	gmBossBtn: null,
 	localEditsBtn: null,
 	editsModalTitle: null,
 	exportSettingsBtn: null,

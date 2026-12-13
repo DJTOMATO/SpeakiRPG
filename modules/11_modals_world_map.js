@@ -593,6 +593,12 @@ document.body.appendChild(
 					title: "Toggle gold and violet particles, rings, halo, and attack flashes on yourself",
 					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
 				}),
+				lunPanelElements.gmBossBtn = buildElement("button", {
+                    className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
+                    innerText: t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"),
+                    title: t("gmBossTip"),
+                    onclick: () => window.spkmodToggleGmBoss()
+                }),
 				lunPanelElements.killEveryoneBtn = buildElement("button", {
 					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px;",
 					innerText: t("killEveryoneBtn"),

@@ -2502,6 +2502,7 @@ var lunPanelElements = {
 	settingsCatGeneral: null,
 	settingsCatHUD: null,
 	localEffectsBtn: null,
+	gmBossBtn: null,
 	localEditsBtn: null,
 	editsModalTitle: null,
 	exportSettingsBtn: null,
@@ -18702,6 +18703,300 @@ window.spkmodToggleAura = async function () {
 	}
 };
 
+// Local-only GMDT replacement for the selected final boss.
+let spkmodGmBossState = null;
+
+function spkmodUpdateGmBossButton() {
+  const button = lunPanelElements.gmBossBtn;
+  if (!button) return;
+  setText(button, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
+  button.setAttribute("aria-pressed", String(!!spkmodGmBossState));
+}
+
+window.spkmodToggleGmBoss = async function () {
+  if (spkmodGmBossState) {
+    spkmodGmBossState.stop();
+    return;
+  }
+  const game = typeof gameState !== "undefined" ? gameState : null;
+  if (!game) { chatLog(t("gmBossSelect")); return; }
+  game.updateHud?.();
+  const id = game.targetMonsterId;
+  const getBoss = () => game.monsters?.get?.(id) ?? game.monsters?.monsters?.get?.(id);
+  const boss = getBoss();
+  const hud = game.hud;
+  const title = document.querySelector(".sr-target-frame__name")?.textContent?.trim();
+  if (!boss?.visual?.root || !boss.container?.parent || !title?.endsWith("The Primordial Root")) {
+    chatLog(t("gmBossSelect"));
+    return;
+  }
+
+  const rebuild = Object.getPrototypeOf(game.remotePlayers ?? {}).rebuildAvatar;
+  if (typeof rebuild !== "function" ||
+      typeof hud?.updateTargetFrame !== "function") {
+    chatLog(t("gmBossFailed"));
+    return;
+  }
+
+  const state = { stop: undo };
+  const players = new Map([[id, {
+    info: { name: "GMDT", level: 1 },
+    avatarGeneration: 0, visualScalePermille: 1000,
+    skinItemId: 0, soccerTeam: 0, classId: 0,
+    avatar: { root: null, dispose() {} },
+    avatarPose: { remove() {}, add() {} }
+  }]]);
+  let avatar, effects, glow, frame, cancelLoad, stopped = false;
+  const visualPatches = [];
+  const hudPatches = [];
+
+  function wrap(patches, object, method, change) {
+    const original = object?.[method];
+    if (typeof original !== "function") return;
+    const owned = Object.prototype.hasOwnProperty.call(object, method);
+    const wrapper = function (...args) { return stopped ? original.apply(this, args) : change(original, this, args); };
+    object[method] = wrapper;
+    patches.push(() => { if (object[method] === wrapper) { if (owned) object[method] = original; else delete object[method]; } });
+  }
+
+  function restore(patches) {
+    patches.splice(0).reverse().forEach(reset => reset());
+  }
+
+  function undo() {
+    if (stopped) return;
+    stopped = true;
+    cancelLoad?.();
+    cancelAnimationFrame(frame);
+    restore(visualPatches);
+    restore(hudPatches);
+    effects?.removeFromParent();
+    effects?.traverse(node => {
+      node.geometry?.dispose();
+      node.material?.dispose();
+    });
+    glow?.dispose();
+    avatar?.root.removeFromParent();
+    avatar?.dispose();
+    if (spkmodGmBossState === state) spkmodGmBossState = null;
+    spkmodUpdateGmBossButton();
+    if (gameState === game) game.updateHud?.();
+  }
+
+  spkmodGmBossState = state;
+  spkmodUpdateGmBossButton();
+
+  try {
+    const T = await spkmodEnsureThree();
+    if (stopped) return;
+    if (!T?.Points || !T?.CanvasTexture) throw Error("Effects unavailable");
+    avatar = await new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error, model) => {
+        if (settled) {
+          if (model && model !== avatar) { model.root?.removeFromParent(); model.dispose?.(); }
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        cancelLoad = undefined;
+        players.clear();
+        if (error) reject(error);
+        else resolve(model);
+      };
+      const timer = setTimeout(
+        () => finish(Error("Default Speaki did not load within 15 seconds.")), 15000
+      );
+      cancelLoad = () => finish(Error("Preview cancelled."));
+      try {
+        rebuild.call({
+          remotePlayers: players,
+          speakovPresentationActive: false,
+          effectiveSkinCode: () => null,
+          applyVisualState({ avatar }) { finish(null, avatar); },
+          applyPartyMembership() {},
+          applySpeakovPresentation() {}
+        }, id);
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    if (stopped) {
+      avatar.root?.removeFromParent();
+      avatar.dispose?.();
+      return;
+    }
+    const animation = avatar.animationController;
+    if (!animation?.setLocomotion || !animation?.playBasicAttack || getBoss() !== boss || gameState !== game || !boss.container.parent) {
+      throw Error("The animated Speaki model or selected Guardian is unavailable.");
+    }
+
+    avatar.setLabel("GMDT");
+    boss.container.add(avatar.root);
+    effects = new T.Group();
+    effects.name = "GMDT effects";
+    boss.container.add(effects);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.25, "rgba(255,255,255,.7)");
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    glow = new T.CanvasTexture(canvas);
+
+    const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
+    const geometry = new T.BufferGeometry();
+    const points = new Float32Array(112 * 3);
+    const colors = new Float32Array(points.length);
+    const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
+    const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute("position", positions);
+    geometry.setAttribute("color", shades);
+    const sparks = new T.Points(geometry, new T.PointsMaterial({
+      ...blend, map: glow, size: 0.14, vertexColors: true
+    }));
+    sparks.frustumCulled = false;
+    effects.add(sparks);
+
+    function ring(inner, outer, color, y) {
+      const mesh = new T.Mesh(
+        new T.RingGeometry(inner, outer, 80),
+        new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = y;
+      effects.add(mesh);
+      return mesh;
+    }
+
+    const gold = ring(1.27, 1.33, 0xffc35b, 0.035);
+    const violet = ring(0.92, 0.95, 0x9d85ff, 0.04);
+    const wave = ring(0.9, 1, 0xffd47b, 0.045);
+    const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: 0x7862ff }));
+    halo.position.y = 0.85;
+    effects.add(halo);
+
+    const light = new T.PointLight(0xffb85c, 2.5, 4, 2);
+    light.position.set(0, 1.25, 0.25);
+    effects.add(light);
+
+    let visual, attackAt = -Infinity;
+    let { x, z } = boss.container.position;
+
+    function attack() {
+      const now = performance.now() / 1000;
+      if (now - attackAt < 0.08) return;
+      attackAt = now;
+      animation.playBasicAttack();
+    }
+
+    function bindVisual() {
+      restore(visualPatches);
+      visual = boss.visual;
+      const root = visual.root;
+      const visible = root.visible;
+      root.visible = false;
+      visualPatches.push(() => { root.visible = visible; });
+
+      for (const [source, method, play] of [
+        [visual, "playBasicAttack", attack],
+        [visual.withoutSfx, "playBasicAttack", attack],
+        [visual, "playHit", () => animation.playHit?.()],
+        [visual, "playDeath", () => animation.playDeath?.()],
+        [visual.animationController, "playCastClip", played => { if (played) attack(); }]
+      ]) {
+        wrap(visualPatches, source, method, (original, self, args) => {
+          const result = original.apply(self, args);
+          play(result);
+          return result;
+        });
+      }
+
+      wrap(visualPatches, visual, "update", (original, self, args) => {
+        const result = original.apply(self, args);
+        const dt = args[0];
+        const position = boss.container.position;
+        animation.setLocomotion(Math.hypot(position.x - x, position.z - z) > 0.1 * dt);
+        x = position.x;
+        z = position.z;
+        avatar.update(dt);
+        return result;
+      });
+    }
+
+    wrap(hudPatches, hud, "updateTargetFrame", (original, self, args) => {
+      const [data, ...rest] = args;
+      const selected = data?.targetMonsterId === id && getBoss() === boss;
+      return original.call(
+        self,
+        selected ? { ...data, targetLevel: null, targetName: "LV??? GMDT" } : data,
+        ...rest
+      );
+    });
+
+    function draw(ms) {
+      if (stopped) return;
+      if (gameState !== game || getBoss() !== boss || !boss.container.parent || !boss.visual?.root) return undo();
+      if (visual !== boss.visual) bindVisual();
+      visual.root.visible = false;
+
+      const t = ms / 1000;
+      const age = t - attackAt;
+      const flash = Math.exp(-Math.max(0, age) * 5);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+      gold.material.opacity = 0.48 + 0.18 * pulse;
+      violet.material.opacity = 0.32 + 0.2 * (1 - pulse);
+      wave.visible = age >= 0 && age < 0.65;
+      if (wave.visible) {
+        wave.scale.setScalar(1 + age * 3.8);
+        wave.material.opacity = 0.8 * (1 - age / 0.65);
+      }
+      halo.scale.setScalar(2.7 + 0.55 * flash);
+      halo.material.opacity = 0.13 + 0.15 * flash;
+      light.intensity = 2 + pulse + 16 * flash;
+
+      for (let i = 0; i < points.length / 3; i++) {
+        const trail = i < 64;
+        const tail = (i % 32) / 32;
+        const angle = trail
+          ? t * 2.6 - tail * 2 + Math.floor(i / 32) * Math.PI
+          : i * 2.4 + t * 0.68;
+        const radius = (trail
+          ? 0.91 + 0.22 * Math.sin(angle * 1.4)
+          : 0.6 + (i % 9) * 0.095) + flash * 0.4;
+        const energy = trail ? (1 - tail) ** 1.4 : 0.25 + 0.75 * Math.sin(t * 5 + i) ** 2;
+        const j = i * 3;
+
+        points[j] = Math.cos(angle) * radius;
+        points[j + 1] = trail
+          ? 1.1 + 0.68 * Math.sin(angle)
+          : 0.12 + ((i * 0.233 + t * 0.34) % 1) * 2.45;
+        points[j + 2] = Math.sin(angle) * radius;
+        colors[j] = energy * (i < 32 ? 1 : 0.48);
+        colors[j + 1] = energy * (i < 32 ? 0.69 : 0.56);
+        colors[j + 2] = energy * (i < 32 ? 0.22 : 1);
+      }
+
+      positions.needsUpdate = shades.needsUpdate = true;
+      frame = requestAnimationFrame(draw);
+    }
+
+    draw(performance.now());
+    game.updateHud?.();
+
+  } catch (error) {
+    if (stopped) return;
+    undo();
+    console.error("[SpeakiMod+ Local Effects] GMDT:", error);
+    chatLog(t("gmBossFailed"));
+  }
+};
+
 const lunDeathControllerStates = new WeakMap();
 const lunDeathLocks = new WeakSet();
 
@@ -22191,6 +22486,12 @@ document.body.appendChild(
 					title: "Toggle gold and violet particles, rings, halo, and attack flashes on yourself",
 					onclick: () => window.spkmodToggleAura && window.spkmodToggleAura()
 				}),
+				lunPanelElements.gmBossBtn = buildElement("button", {
+                    className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px; color: #c4b5fd;",
+                    innerText: t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"),
+                    title: t("gmBossTip"),
+                    onclick: () => window.spkmodToggleGmBoss()
+                }),
 				lunPanelElements.killEveryoneBtn = buildElement("button", {
 					className: "spkmod-panel-btn", style: "padding: 6px; font-size: 11px;",
 					innerText: t("killEveryoneBtn"),
@@ -27308,6 +27609,10 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.localEffectsBtn) setText(lunPanelElements.localEffectsBtn, t("localEffectsBtn"));
 	if (lunPanelElements.effectsModalTitle) setText(lunPanelElements.effectsModalTitle, t("localEffectsTitle"));
 	if (lunPanelElements.effectsWarning) setText(lunPanelElements.effectsWarning, t("localEffectsWarning"));
+	if (lunPanelElements.gmBossBtn) {
+        setText(lunPanelElements.gmBossBtn, t(spkmodGmBossState ? "gmBossBtnActive" : "gmBossBtn"));
+        lunPanelElements.gmBossBtn.title = t("gmBossTip");
+    }
 	if (lunPanelElements.auraBtn) setText(lunPanelElements.auraBtn, t(spkmodAuraState ? "auraBtnActive" : "auraBtn"));
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));

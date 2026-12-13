@@ -1,5 +1,12 @@
 {
   "releases": [
+          {
+            "id": "3.3.9",
+            "version": "SpeakiMod+ 3.3.9",
+            "notes": [
+              "Final boss local effect"
+            ]
+          },
       {
         "id": "3.3.8",
         "version": "SpeakiMod+ 3.3.8",
