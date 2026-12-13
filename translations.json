@@ -1837,8 +1837,8 @@
     }
   },
   "ja": {
-    "auraBtn": "???????",
-    "auraBtnActive": "??????????",
+    "auraBtn": "オーラ（自分）",
+    "auraBtnActive": "オーラ（自分）：有効",
     "langName": "日本語",
     "infoBtnTooltip": "情報＆ニュース",
     "avatarTitle": "アイコンを選択",
@@ -3704,8 +3704,8 @@
     }
   },
   "ko": {
-    "auraBtn": "?? (??)",
-    "auraBtnActive": "?? (??): ??",
+    "auraBtn": "오라 (자신)",
+    "auraBtnActive": "오라 (자신): 켜짐",
     "langName": "한국어",
     "infoBtnTooltip": "정보 및 뉴스",
     "avatarTitle": "프로필 이미지 선택",
@@ -5541,8 +5541,8 @@
     }
   },
   "zh-TW": {
-    "auraBtn": "??????",
-    "auraBtnActive": "?????????",
+    "auraBtn": "光環（自己）",
+    "auraBtnActive": "光環（自己）：已啟用",
     "langName": "繁體中文",
     "infoBtnTooltip": "資訊與新聞",
     "avatarTitle": "選擇你的頭貼",
@@ -7378,8 +7378,8 @@
     }
   },
   "zh-CN": {
-    "auraBtn": "??????",
-    "auraBtnActive": "?????????",
+    "auraBtn": "光环（自己）",
+    "auraBtnActive": "光环（自己）：已启用",
     "langName": "简体中文",
     "infoBtnTooltip": "资讯与新闻",
     "avatarTitle": "选择你的头像",
