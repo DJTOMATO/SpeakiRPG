@@ -170,6 +170,7 @@ function spkmodRefreshAurasIfChanged() {
 }
 window.spkmodRefreshAurasModalUI = spkmodRefreshAurasModalUI;
 window.spkmodToggleAurasModal = function (force) {
+	if (!spkmodAuraSettings.enabled) return;
 	const modal = spkmodBuildAurasModal();
 	const open = force === undefined ? modal.classList.contains("hidden") : !!force;
 	modal.classList.toggle("hidden", !open);

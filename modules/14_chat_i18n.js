@@ -933,6 +933,14 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.minigameTrackerLabel) setText(lunPanelElements.minigameTrackerLabel, t("minigameTrackerToggleLabel"));
 	if (lunPanelElements.settingsCatGeneral) setText(lunPanelElements.settingsCatGeneral, "💬 " + t("settingsCatGeneral"));
 	if (lunPanelElements.settingsCatHUD) setText(lunPanelElements.settingsCatHUD, "📊 " + t("settingsCatHUD"));
+	for (const { button, key } of lunPanelElements.settingsTabs || []) {
+		if (button) setText(button, t(key));
+	}
+	if (lunPanelElements.aurasSystemToggleLabel) {
+		setText(lunPanelElements.aurasSystemToggleLabel, t("aurasSystemToggleLabel"));
+		lunPanelElements.aurasSystemToggleLabel.title = t("aurasSystemToggleDesc");
+	}
+	if (lunPanelElements.aurasSystemToggleInput) lunPanelElements.aurasSystemToggleInput.title = t("aurasSystemToggleDesc");
 	if (typeof updateHudIconTooltips === "function") {
 		updateHudIconTooltips();
 	}

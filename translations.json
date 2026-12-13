@@ -1,5 +1,13 @@
 {
   "en": {
+    "settingsTabChat": "Chat",
+    "settingsTabGameplay": "Gameplay",
+    "settingsTabAppearance": "Appearance",
+    "settingsTabCosmetics": "Cosmetics",
+    "settingsTabAudio": "Audio & Cinema",
+    "settingsTabSystem": "System",
+    "aurasSystemToggleLabel": "Enable Auras System",
+    "aurasSystemToggleDesc": "Enable or disable local and remote auras and the Aura Browser button. Your equipped aura and preferences are saved.",
     "auraBrowserTitle": "🔮 Aura Browser",
     "auraSearch": "Search auras by name or level…",
     "auraShowRemote": "Show other players’ auras",
@@ -1873,6 +1881,14 @@
     }
   },
   "ja": {
+    "settingsTabChat": "チャット",
+    "settingsTabGameplay": "ゲームプレイ",
+    "settingsTabAppearance": "外観",
+    "settingsTabCosmetics": "カスタマイズ",
+    "settingsTabAudio": "音声・シネマ",
+    "settingsTabSystem": "システム",
+    "aurasSystemToggleLabel": "オーラシステムを有効化",
+    "aurasSystemToggleDesc": "自分と他のプレイヤーのオーラ、オーラブラウザのボタンを有効または無効にします。装備中のオーラと設定は保存されます。",
     "auraBrowserTitle": "🔮 オーラ一覧",
     "auraSearch": "名前やレベルでオーラを検索…",
     "auraShowRemote": "他のプレイヤーのオーラを表示",
@@ -3776,6 +3792,14 @@
     }
   },
   "ko": {
+    "settingsTabChat": "채팅",
+    "settingsTabGameplay": "게임플레이",
+    "settingsTabAppearance": "화면 설정",
+    "settingsTabCosmetics": "꾸미기",
+    "settingsTabAudio": "오디오 및 시네마",
+    "settingsTabSystem": "시스템",
+    "aurasSystemToggleLabel": "오라 시스템 활성화",
+    "aurasSystemToggleDesc": "자신과 다른 플레이어의 오라 및 오라 브라우저 버튼을 켜거나 끕니다. 장착한 오라와 설정은 저장됩니다.",
     "auraBrowserTitle": "🔮 오라 목록",
     "auraSearch": "이름 또는 레벨로 오라 검색…",
     "auraShowRemote": "다른 플레이어의 오라 표시",
@@ -5649,6 +5673,14 @@
     }
   },
   "zh-TW": {
+    "settingsTabChat": "聊天",
+    "settingsTabGameplay": "遊戲",
+    "settingsTabAppearance": "外觀",
+    "settingsTabCosmetics": "裝飾",
+    "settingsTabAudio": "音訊與電影院",
+    "settingsTabSystem": "系統",
+    "aurasSystemToggleLabel": "啟用光環系統",
+    "aurasSystemToggleDesc": "啟用或停用自己和其他玩家的光環及光環瀏覽器按鈕。已裝備的光環與偏好設定會保留。",
     "auraBrowserTitle": "🔮 光環圖鑑",
     "auraSearch": "依名稱或等級搜尋光環…",
     "auraShowRemote": "顯示其他玩家的光環",
@@ -7522,6 +7554,14 @@
     }
   },
   "zh-CN": {
+    "settingsTabChat": "聊天",
+    "settingsTabGameplay": "游戏",
+    "settingsTabAppearance": "外观",
+    "settingsTabCosmetics": "装饰",
+    "settingsTabAudio": "音频与电影院",
+    "settingsTabSystem": "系统",
+    "aurasSystemToggleLabel": "启用光环系统",
+    "aurasSystemToggleDesc": "启用或停用自己和其他玩家的光环及光环浏览器按钮。已装备的光环与偏好设置会保留。",
     "auraBrowserTitle": "🔮 光环图鉴",
     "auraSearch": "按名称或等级搜索光环…",
     "auraShowRemote": "显示其他玩家的光环",
@@ -9395,6 +9435,14 @@
     }
   },
   "es-419": {
+    "settingsTabChat": "Chat",
+    "settingsTabGameplay": "Jugabilidad",
+    "settingsTabAppearance": "Apariencia",
+    "settingsTabCosmetics": "Cosméticos",
+    "settingsTabAudio": "Audio y cine",
+    "settingsTabSystem": "Sistema",
+    "aurasSystemToggleLabel": "Activar sistema de auras",
+    "aurasSystemToggleDesc": "Activa o desactiva las auras propias y de otros jugadores y el botón del explorador de auras. Se conservan el aura equipada y tus preferencias.",
     "auraBrowserTitle": "🔮 Catálogo de auras",
     "auraSearch": "Busca auras por nombre o nivel…",
     "auraShowRemote": "Mostrar auras de otros jugadores",

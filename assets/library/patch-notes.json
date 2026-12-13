@@ -4,6 +4,7 @@
             "id": "3.4.0",
             "version": "SpeakiMod+ 3.4.0",
             "notes": [
+              "Settings now has Chat, Gameplay, Appearance, Cosmetics, Audio & Cinema, and System tabs in a compact, scrollable window. Find the new Enable Auras System toggle under Cosmetics; disabling it keeps your saved aura choice.",
               "Open the Aura Browser with the crystal ball button beside Spark FX in the HUD. Choose any unlocked aura, save favorites, preview styles, and control sharing. Auras unlock every 10 levels from 10 to 100, and your equipped choice is saved."
             ]
           },

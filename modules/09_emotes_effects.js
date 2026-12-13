@@ -1166,6 +1166,7 @@ function spkmodUpdateAuraButton() {
 	if (button) {
 		button.title = t("auraBrowserTitle");
 		button.setAttribute("aria-label", t("auraBrowserTitle"));
+		button.classList?.toggle("hidden", !spkmodAuraSettings.enabled);
 	}
 }
 function spkmodReadAuraSetting(key, fallback) {
@@ -1176,6 +1177,7 @@ function spkmodSaveAuraSetting(key, value) {
 	try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
 }
 const spkmodAuraSettings = {
+	enabled: spkmodReadAuraSetting("spkmod-aura-enabled", true) !== false,
 	equipped: spkmodReadAuraSetting("spkmod-aura-equipped", 0),
 	favorites: spkmodReadAuraSetting("spkmod-aura-favorites", []),
 	share: spkmodReadAuraSetting("spkmod-aura-share", true) !== false,
@@ -1186,6 +1188,24 @@ spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites)
 	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= 10))] : [];
 let spkmodAuraPreview = null;
 let spkmodAuraRestoreGame = null, spkmodAuraRestoreKey = "";
+window.spkmodSetAurasSystemEnabled = function (enabled) {
+	spkmodAuraSettings.enabled = !!enabled;
+	spkmodSaveAuraSetting("spkmod-aura-enabled", !!enabled);
+	if (lunPanelElements.aurasSystemToggleInput) lunPanelElements.aurasSystemToggleInput.checked = !!enabled;
+	if (!enabled) {
+		spkmodStopAuraPreview();
+		spkmodStopLocalAura();
+		if (spkmodAuraFrame !== null) cancelAnimationFrame(spkmodAuraFrame);
+		spkmodAuraFrame = null;
+		for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
+		document.getElementById("spkmod-auras-modal")?.classList.add("hidden");
+	} else {
+		spkmodAuraRestoreKey = "";
+		spkmodAuraTick();
+		void spkmodStartAuraLoop();
+	}
+	spkmodUpdateAuraButton();
+};
 function spkmodStopAuraPreview() {
 	spkmodAuraPreview = null;
 	spkmodRemoveAuraInstance("preview");
@@ -1193,6 +1213,7 @@ function spkmodStopAuraPreview() {
 	if (self) self.root.visible = true;
 }
 async function spkmodPreviewAura(tier) {
+	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
 	if (!Number.isInteger(tier) || tier < 1 || tier > 10) return;
@@ -1203,6 +1224,7 @@ async function spkmodPreviewAura(tier) {
 }
 function spkmodAuraTick() {
 	spkmodUpdateAuraButton();
+	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	spkmodCheckAuraWorld(game);
 	if (game?.playerContainer?.parent && game.myStat?.level != null) {
@@ -1258,6 +1280,7 @@ function spkmodCheckAuraWorld(game) {
 	if (spkmodAuraState) spkmodQueueAuraSync("aura_zone", true);
 }
 async function spkmodEquipAura(tier) {
+	if (!spkmodAuraSettings.enabled) return false;
 	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return false;
 	if (tier === 0) {
 		spkmodAuraSettings.equipped = 0;
@@ -1431,6 +1454,7 @@ function spkmodEnsureAuraInstance(key, container, tier, controllers) {
 }
 function spkmodAuraLoop(ms) {
 	spkmodAuraFrame = null;
+	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	spkmodCheckAuraWorld(game);
 	if (ms - spkmodAuraLastCheck >= 250) {
@@ -1465,6 +1489,7 @@ function spkmodAuraLoop(ms) {
 	if (spkmodAuraState || spkmodAuraPreview || spkmodRemoteAuras.size) spkmodAuraFrame = requestAnimationFrame(spkmodAuraLoop);
 }
 async function spkmodStartAuraLoop() {
+	if (!spkmodAuraSettings.enabled) return;
 	if (spkmodAuraLoading || spkmodAuraFrame !== null) return;
 	spkmodAuraLoading = true;
 	try {

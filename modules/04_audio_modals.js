@@ -1430,6 +1430,7 @@ const SPKMOD_SETTINGS_KEYS = new Set([
 	"spkmod-spark-show-remote",
 	"spkmod-spark-favorites",
 	"spkmod-aura-equipped",
+	"spkmod-aura-enabled",
 	"spkmod-aura-share",
 	"spkmod-aura-show-remote",
 	"spkmod-aura-favorites",
