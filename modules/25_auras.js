@@ -1,7 +1,5 @@
 // Aura wardrobe, using the same card, tab, drag and resize conventions as other cosmetics.
 let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
-const SPKMOD_AURA_ICONS = ["🟢", "❄️", "🔥", "🌊", "⚡", "🌸", "🌀", "☀️", "🌠", "🌈"];
-const SPKMOD_AURA_FORM_ICONS = ["✦", "🌀", "🪐", "👑", "💫"];
 const spkmodAuraThumbnailCache = new Map();
 function spkmodAuraThumbnail(theme) {
 	if (spkmodAuraThumbnailCache.has(theme.level)) return spkmodAuraThumbnailCache.get(theme.level);
