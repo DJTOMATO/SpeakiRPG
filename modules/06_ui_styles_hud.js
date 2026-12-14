@@ -456,6 +456,7 @@ document.head.appendChild(buildElement(
 			-webkit-overflow-scrolling: touch;
 		}
 		#spkmod-settings-modal.spkmod-tabbed-settings {
+			min-width: 0 !important;
 			height: min(540px, calc(100dvh / max(1, var(--spkmod-scale)) - 24px));
 			max-height: calc(100dvh / max(1, var(--spkmod-scale)) - 24px) !important;
 			max-width: calc(100vw / max(1, var(--spkmod-scale)) - 20px) !important;

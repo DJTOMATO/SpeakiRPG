@@ -4408,7 +4408,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 		? spkmodResolveCodeFromWindow("spkmodSparkIdToCode", state.sparkId)
 		: 0;
 
-	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= 10 ? state.auraTier : 0;
+	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= 500 ? state.auraTier : 0;
 	const hasActiveAny = (auraTier > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
 	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura);
 	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura);
@@ -4650,7 +4650,7 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 			} else if ((tok = part.match(/^a(\d+)$/))) {
 				const tier = Number(tok[1]);
 				recognized++;
-				if (Number.isInteger(tier) && tier >= 0 && tier <= 10) {
+				if (Number.isInteger(tier) && tier >= 0 && tier <= 500) {
 					res.hasAura = true;
 					res.auraTier = tier;
 				} else res.hasUnknownToken = true;

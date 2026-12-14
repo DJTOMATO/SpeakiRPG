@@ -3142,8 +3142,6 @@ function isKnownBotName(name, level, accountId) {
 	
 	let isBot = false;
 	const parsedLevel = typeof level === "number" ? level : parseInt(level);
-	// Level 5 players are exempt even when their name remains on a bot list.
-	if (parsedLevel >= 5) return false;
 	
 	if (lunKnownBotNameSet.has(lowerName)) {
 		isBot = true;
@@ -5201,8 +5199,9 @@ function positionModalNicely(modal) {
 	let targetW = 380;
 	let targetH = 300;
 	if (modal.id === "spkmod-settings-modal") {
-		targetW = isMobile ? Math.min(740, window.innerWidth - 20) : 700;
-		targetH = isMobile ? Math.min(500, window.innerHeight - 30) : 540;
+		const bounds = modal.getBoundingClientRect();
+		targetW = bounds.width || Math.min(720, window.innerWidth - 20);
+		targetH = bounds.height || Math.min(540, window.innerHeight - 24);
 	} else if (modal.id === "spkmod-css-modal") {
 		targetW = isMobile ? Math.min(600, window.innerWidth - 20) : 580;
 		targetH = isMobile ? Math.min(460, window.innerHeight - 30) : 500;
@@ -5538,6 +5537,7 @@ const SPKMOD_SETTINGS_KEYS = new Set([
 	"spkmod-spark-show-remote",
 	"spkmod-spark-favorites",
 	"spkmod-aura-equipped",
+	"spkmod-aura-enabled",
 	"spkmod-aura-share",
 	"spkmod-aura-show-remote",
 	"spkmod-aura-favorites",
@@ -9518,6 +9518,24 @@ document.head.appendChild(buildElement(
 			user-select: none;
 			-webkit-overflow-scrolling: touch;
 		}
+		#spkmod-settings-modal.spkmod-tabbed-settings {
+			min-width: 0 !important;
+			height: min(540px, calc(100dvh / max(1, var(--spkmod-scale)) - 24px));
+			max-height: calc(100dvh / max(1, var(--spkmod-scale)) - 24px) !important;
+			max-width: calc(100vw / max(1, var(--spkmod-scale)) - 20px) !important;
+			overflow: hidden;
+			cursor: default;
+		}
+		.spkmod-settings-tabs { display: flex; gap: 5px; overflow-x: auto; flex-shrink: 0; padding-bottom: 5px; }
+		.spkmod-settings-tabs button { flex: 0 0 auto; padding: 7px 10px; cursor: pointer; }
+		.spkmod-settings-tabs button[aria-selected="true"] { background: var(--spkmod-accent, #ffd54a) !important; color: #111 !important; }
+		.spkmod-settings-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+		.spkmod-settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+		.spkmod-settings-content > [hidden] { display: none !important; }
+		.spkmod-settings-content .spkmod-settings-col { min-height: 100%; gap: 10px; }
+		.spkmod-settings-content .spkmod-panel-cat { flex-shrink: 0; }
+		.spkmod-settings-content .spkmod-panel-cat > span { white-space: normal; overflow-wrap: anywhere; }
+		.spkmod-settings-content input[type="text"], .spkmod-settings-content select { min-width: 0; max-width: 55%; }
 		.spkmod-settings-grid {
 			display: grid;
 			grid-template-columns: 1fr 1fr;
@@ -12218,6 +12236,18 @@ document.body.appendChild(
 					})
 				]),
 
+				buildElement("label", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.aurasSystemToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: t("aurasSystemToggleLabel"), title: t("aurasSystemToggleDesc")
+					}),
+					lunPanelElements.aurasSystemToggleInput = buildElement("input", {
+						type: "checkbox", checked: localStorage.getItem("spkmod-aura-enabled") !== "false",
+						title: t("aurasSystemToggleDesc"),
+						onchange: e => window.spkmodSetAurasSystemEnabled?.(e.target.checked)
+					})
+				]),
+
 				// Car System Display & Sync Master Toggle (under Pets)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
 					lunPanelElements.carSystemToggleLabel = buildElement("span", {
@@ -12698,6 +12728,66 @@ document.body.appendChild(
 
 	])
 );
+// Move existing controls intact so their handlers, values and localization references survive tab changes.
+function spkmodBuildSettingsTabs(modal) {
+	const grid = modal.querySelector(".spkmod-settings-grid");
+	if (!grid || modal.classList.contains("spkmod-tabbed-settings")) return;
+	const columns = [...grid.children];
+	const header = modal.firstElementChild;
+	const tabs = buildElement("div", { className: "spkmod-settings-tabs" });
+	tabs.setAttribute("role", "tablist");
+	const content = buildElement("div", { className: "spkmod-settings-content" });
+	const keys = ["settingsTabChat", "settingsTabGameplay", "settingsTabAppearance", "settingsTabCosmetics", "settingsTabAudio", "settingsTabSystem"];
+	const panels = [], buttons = [];
+	function select(index, focus = false) {
+		panels.forEach((panel, i) => { panel.hidden = i !== index; });
+		buttons.forEach((button, i) => {
+			button.setAttribute("aria-selected", String(i === index));
+			button.tabIndex = i === index ? 0 : -1;
+		});
+		content.scrollTop = 0;
+		if (focus) buttons[index].focus();
+	}
+	keys.forEach((key, index) => {
+		const panel = buildElement("div", { id: "spkmod-settings-page-" + index, className: "spkmod-settings-col" });
+		panel.setAttribute("role", "tabpanel");
+		panel.setAttribute("aria-labelledby", "spkmod-settings-tab-" + index);
+		const button = buildElement("button", { id: "spkmod-settings-tab-" + index, type: "button", className: "spkmod-panel-btn", innerText: t(key), onclick: () => select(index) });
+		button.setAttribute("role", "tab");
+		button.setAttribute("aria-controls", panel.id);
+		button.onkeydown = e => {
+			const next = e.key === "ArrowRight" ? (index + 1) % keys.length : e.key === "ArrowLeft" ? (index + keys.length - 1) % keys.length : e.key === "Home" ? 0 : e.key === "End" ? keys.length - 1 : -1;
+			if (next < 0) return;
+			e.preventDefault(); e.stopPropagation(); select(next, true);
+		};
+		panels.push(panel); buttons.push(button); tabs.appendChild(button); content.appendChild(panel);
+	});
+	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
+	const groups = [
+		[1, ["showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "reviveHotkeyLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel"]],
+		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
+		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
+	];
+	for (const row of [...columns[0].children]) {
+		const match = groups.find(([, refs]) => refs.some(ref => lunPanelElements[ref] && row.contains(lunPanelElements[ref])));
+		panels[match ? match[0] : 0].appendChild(row);
+	}
+	for (const row of [...columns[1].children]) panels[2].appendChild(row);
+	for (const child of [...modal.children]) {
+		if (child !== header && child !== grid && child !== lunPanelElements.settingsResizeHandle) panels[5].appendChild(child);
+	}
+	for (const [id, index] of [["spkmod-settings-accounts-btn", 5], ["spkmod-settings-css-btn", 2], ["spkmod-settings-respack-btn", 2], ["spkmod-settings-cinema-btn", 4]]) {
+		const button = modal.querySelector("#" + id);
+		if (button) panels[index].appendChild(button);
+	}
+	modal.insertBefore(tabs, grid); modal.insertBefore(content, grid); grid.remove();
+	header.style.flexShrink = "0";
+	header.style.cursor = "move";
+	modal.classList.add("spkmod-tabbed-settings");
+	select(0);
+}
+spkmodBuildSettingsTabs(lunHudElements.settingsModal);
 if (lunPanelElements.settingsResizeHandle) {
 	lunPanelElements.settingsResizeHandle.onmouseenter = () => {
 		const p = lunPanelElements.settingsResizeHandle.querySelector("path");
@@ -12710,7 +12800,7 @@ if (lunPanelElements.settingsResizeHandle) {
 }
 setTimeout(() => {
 	if (typeof makeDraggable === 'function' && lunHudElements.settingsModal) {
-		makeDraggable(lunHudElements.settingsModal, [lunHudElements.settingsModal]);
+		makeDraggable(lunHudElements.settingsModal, [lunHudElements.settingsModal.firstElementChild]);
 	}
 	if (typeof makeResizable === 'function' && lunHudElements.settingsModal && lunPanelElements.settingsResizeHandle) {
 		makeResizable(lunHudElements.settingsModal, lunPanelElements.settingsResizeHandle, {
@@ -18573,6 +18663,7 @@ function spkmodUpdateAuraButton() {
 	if (button) {
 		button.title = t("auraBrowserTitle");
 		button.setAttribute("aria-label", t("auraBrowserTitle"));
+		button.classList?.toggle("hidden", !spkmodAuraSettings.enabled);
 	}
 }
 function spkmodReadAuraSetting(key, fallback) {
@@ -18583,6 +18674,7 @@ function spkmodSaveAuraSetting(key, value) {
 	try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
 }
 const spkmodAuraSettings = {
+	enabled: spkmodReadAuraSetting("spkmod-aura-enabled", true) !== false,
 	equipped: spkmodReadAuraSetting("spkmod-aura-equipped", 0),
 	favorites: spkmodReadAuraSetting("spkmod-aura-favorites", []),
 	share: spkmodReadAuraSetting("spkmod-aura-share", true) !== false,
@@ -18593,6 +18685,24 @@ spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites)
 	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= 10))] : [];
 let spkmodAuraPreview = null;
 let spkmodAuraRestoreGame = null, spkmodAuraRestoreKey = "";
+window.spkmodSetAurasSystemEnabled = function (enabled) {
+	spkmodAuraSettings.enabled = !!enabled;
+	spkmodSaveAuraSetting("spkmod-aura-enabled", !!enabled);
+	if (lunPanelElements.aurasSystemToggleInput) lunPanelElements.aurasSystemToggleInput.checked = !!enabled;
+	if (!enabled) {
+		spkmodStopAuraPreview();
+		spkmodStopLocalAura();
+		if (spkmodAuraFrame !== null) cancelAnimationFrame(spkmodAuraFrame);
+		spkmodAuraFrame = null;
+		for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
+		document.getElementById("spkmod-auras-modal")?.classList.add("hidden");
+	} else {
+		spkmodAuraRestoreKey = "";
+		spkmodAuraTick();
+		void spkmodStartAuraLoop();
+	}
+	spkmodUpdateAuraButton();
+};
 function spkmodStopAuraPreview() {
 	spkmodAuraPreview = null;
 	spkmodRemoveAuraInstance("preview");
@@ -18600,6 +18710,7 @@ function spkmodStopAuraPreview() {
 	if (self) self.root.visible = true;
 }
 async function spkmodPreviewAura(tier) {
+	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
 	if (!Number.isInteger(tier) || tier < 1 || tier > 10) return;
@@ -18610,6 +18721,7 @@ async function spkmodPreviewAura(tier) {
 }
 function spkmodAuraTick() {
 	spkmodUpdateAuraButton();
+	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	spkmodCheckAuraWorld(game);
 	if (game?.playerContainer?.parent && game.myStat?.level != null) {
@@ -18665,6 +18777,7 @@ function spkmodCheckAuraWorld(game) {
 	if (spkmodAuraState) spkmodQueueAuraSync("aura_zone", true);
 }
 async function spkmodEquipAura(tier) {
+	if (!spkmodAuraSettings.enabled) return false;
 	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return false;
 	if (tier === 0) {
 		spkmodAuraSettings.equipped = 0;
@@ -18838,6 +18951,7 @@ function spkmodEnsureAuraInstance(key, container, tier, controllers) {
 }
 function spkmodAuraLoop(ms) {
 	spkmodAuraFrame = null;
+	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	spkmodCheckAuraWorld(game);
 	if (ms - spkmodAuraLastCheck >= 250) {
@@ -18872,6 +18986,7 @@ function spkmodAuraLoop(ms) {
 	if (spkmodAuraState || spkmodAuraPreview || spkmodRemoteAuras.size) spkmodAuraFrame = requestAnimationFrame(spkmodAuraLoop);
 }
 async function spkmodStartAuraLoop() {
+	if (!spkmodAuraSettings.enabled) return;
 	if (spkmodAuraLoading || spkmodAuraFrame !== null) return;
 	spkmodAuraLoading = true;
 	try {
@@ -27919,6 +28034,14 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.minigameTrackerLabel) setText(lunPanelElements.minigameTrackerLabel, t("minigameTrackerToggleLabel"));
 	if (lunPanelElements.settingsCatGeneral) setText(lunPanelElements.settingsCatGeneral, "💬 " + t("settingsCatGeneral"));
 	if (lunPanelElements.settingsCatHUD) setText(lunPanelElements.settingsCatHUD, "📊 " + t("settingsCatHUD"));
+	for (const { button, key } of lunPanelElements.settingsTabs || []) {
+		if (button) setText(button, t(key));
+	}
+	if (lunPanelElements.aurasSystemToggleLabel) {
+		setText(lunPanelElements.aurasSystemToggleLabel, t("aurasSystemToggleLabel"));
+		lunPanelElements.aurasSystemToggleLabel.title = t("aurasSystemToggleDesc");
+	}
+	if (lunPanelElements.aurasSystemToggleInput) lunPanelElements.aurasSystemToggleInput.title = t("aurasSystemToggleDesc");
 	if (typeof updateHudIconTooltips === "function") {
 		updateHudIconTooltips();
 	}
@@ -60950,6 +61073,7 @@ function spkmodRefreshAurasIfChanged() {
 }
 window.spkmodRefreshAurasModalUI = spkmodRefreshAurasModalUI;
 window.spkmodToggleAurasModal = function (force) {
+	if (!spkmodAuraSettings.enabled) return;
 	const modal = spkmodBuildAurasModal();
 	const open = force === undefined ? modal.classList.contains("hidden") : !!force;
 	modal.classList.toggle("hidden", !open);

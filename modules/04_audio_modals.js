@@ -1093,8 +1093,9 @@ function positionModalNicely(modal) {
 	let targetW = 380;
 	let targetH = 300;
 	if (modal.id === "spkmod-settings-modal") {
-		targetW = isMobile ? Math.min(740, window.innerWidth - 20) : 700;
-		targetH = isMobile ? Math.min(500, window.innerHeight - 30) : 540;
+		const bounds = modal.getBoundingClientRect();
+		targetW = bounds.width || Math.min(720, window.innerWidth - 20);
+		targetH = bounds.height || Math.min(540, window.innerHeight - 24);
 	} else if (modal.id === "spkmod-css-modal") {
 		targetW = isMobile ? Math.min(600, window.innerWidth - 20) : 580;
 		targetH = isMobile ? Math.min(460, window.innerHeight - 30) : 500;

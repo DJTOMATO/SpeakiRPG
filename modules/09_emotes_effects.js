@@ -1144,6 +1144,29 @@ const SPKMOD_AURA_TIERS = [
 	{ name: "auraTier9", colors: [0x80bfff, 0xf2e4ff], motion: "celestial" },
 	{ name: "auraTier10", colors: [0xffc35b, 0x9d85ff], motion: "prismatic" }
 ];
+// IDs 1–10 remain the original auras, preserving saved selections and old sync packets.
+const SPKMOD_AURA_PALETTES = [
+	[0x81f5a1, 0xeaff98], [0x78ddff, 0xe0faff], [0xff9752, 0xffe383],
+	[0x539cff, 0x7bffe0], [0xc093ff, 0xf1dcff], [0xff8fc8, 0xffdeee],
+	[0x8d79ff, 0xf397ff], [0xffd05c, 0xfff4c4], [0x78b9ff, 0xffe4fa],
+	[0xff738b, 0x8df4ff]
+];
+SPKMOD_AURA_TIERS.forEach((theme, i) => Object.assign(theme, { id: i + 1, level: (i + 1) * 10, family: i, form: 0 }));
+for (let level = 1; level <= 100; level++) {
+	const family = Math.floor((level - 1) / 10), palette = (level - 1) % 10;
+	for (let form = 0; form < 5; form++) {
+		if (level % 10 === 0 && form === 0) continue;
+		SPKMOD_AURA_TIERS.push({ id: SPKMOD_AURA_TIERS.length + 1, level, family, palette, form,
+			motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
+	}
+}
+function spkmodAuraName(theme) {
+	return theme.name ? t(theme.name) : t("auraVariantName", t("auraPalette" + theme.palette), t("auraTier" + (theme.family + 1)), t("auraForm" + theme.form));
+}
+function spkmodAuraUnlocked(id, level = gameState?.myStat?.level) {
+	const theme = SPKMOD_AURA_TIERS[id - 1];
+	return !!theme && Number(level) >= theme.level;
+}
 let spkmodAuraState = null;
 let spkmodAuraHadBroadcast = false;
 const spkmodRemoteAuras = new Map();
@@ -1155,7 +1178,7 @@ let spkmodAuraRemoteIds = new Set();
 
 function spkmodAuraTierForLevel(level) {
 	const n = Number(level);
-	return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.floor(n / 10))) : 0;
+	return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) * 5 : 0;
 }
 function spkmodLocalAuraTier() {
 	return spkmodAuraTierForLevel(typeof gameState !== "undefined" ? gameState?.myStat?.level : 0);
@@ -1183,9 +1206,9 @@ const spkmodAuraSettings = {
 	share: spkmodReadAuraSetting("spkmod-aura-share", true) !== false,
 	showRemote: spkmodReadAuraSetting("spkmod-aura-show-remote", true) !== false
 };
-if (!Number.isInteger(spkmodAuraSettings.equipped) || spkmodAuraSettings.equipped < 0 || spkmodAuraSettings.equipped > 10) spkmodAuraSettings.equipped = 0;
+if (!Number.isInteger(spkmodAuraSettings.equipped) || spkmodAuraSettings.equipped < 0 || spkmodAuraSettings.equipped > SPKMOD_AURA_TIERS.length) spkmodAuraSettings.equipped = 0;
 spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites)
-	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= 10))] : [];
+	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= SPKMOD_AURA_TIERS.length))] : [];
 let spkmodAuraPreview = null;
 let spkmodAuraRestoreGame = null, spkmodAuraRestoreKey = "";
 window.spkmodSetAurasSystemEnabled = function (enabled) {
@@ -1216,7 +1239,7 @@ async function spkmodPreviewAura(tier) {
 	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
-	if (!Number.isInteger(tier) || tier < 1 || tier > 10) return;
+	if (!Number.isInteger(tier) || tier < 1 || tier > SPKMOD_AURA_TIERS.length) return;
 	spkmodCheckAuraWorld(game);
 	spkmodStopAuraPreview();
 	spkmodAuraPreview = { tier, expires: performance.now() + 5000 };
@@ -1231,7 +1254,7 @@ function spkmodAuraTick() {
 		const key = spkmodAuraIdentity(game) + ":" + game.myStat.level;
 		if (spkmodAuraRestoreGame !== game || spkmodAuraRestoreKey !== key) {
 			spkmodAuraRestoreGame = game; spkmodAuraRestoreKey = key;
-			if (!spkmodAuraState && spkmodAuraSettings.equipped > 0 && spkmodAuraSettings.equipped <= spkmodLocalAuraTier()) {
+			if (!spkmodAuraState && spkmodAuraUnlocked(spkmodAuraSettings.equipped)) {
 				void spkmodEquipAura(spkmodAuraSettings.equipped);
 			}
 		}
@@ -1246,7 +1269,7 @@ function spkmodQueueAuraSync(reason = "aura", passive = false) {
 }
 window.spkmodGetActiveAuraBroadcastState = function () {
 	const game = typeof gameState !== "undefined" ? gameState : null;
-	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? (spkmodAuraSettings.share && spkmodAuraState.tier <= spkmodLocalAuraTier() ? spkmodAuraState.tier : 0) : 0;
+	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? (spkmodAuraSettings.share && spkmodAuraUnlocked(spkmodAuraState.tier) ? spkmodAuraState.tier : 0) : 0;
 	return { enabled: true, shareInChat: true, tier, hadBroadcastAura: spkmodAuraHadBroadcast };
 };
 window.spkmodMarkAuraBroadcastSent = function (active) { spkmodAuraHadBroadcast = !!active; };
@@ -1281,7 +1304,7 @@ function spkmodCheckAuraWorld(game) {
 }
 async function spkmodEquipAura(tier) {
 	if (!spkmodAuraSettings.enabled) return false;
-	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return false;
+	if (!Number.isInteger(tier) || tier < 0 || tier > SPKMOD_AURA_TIERS.length) return false;
 	if (tier === 0) {
 		spkmodAuraSettings.equipped = 0;
 		spkmodSaveAuraSetting("spkmod-aura-equipped", 0);
@@ -1291,7 +1314,7 @@ async function spkmodEquipAura(tier) {
 	}
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return false; }
-	if (tier > spkmodLocalAuraTier()) { chatLog(t("auraRequiresLevel", tier * 10)); return false; }
+	if (!spkmodAuraUnlocked(tier)) { chatLog(t("auraRequiresLevel", SPKMOD_AURA_TIERS[tier - 1].level)); return false; }
 	spkmodCheckAuraWorld(game);
 	spkmodStopAuraPreview();
 	spkmodAuraSettings.equipped = tier;
@@ -1305,7 +1328,8 @@ async function spkmodEquipAura(tier) {
 window.spkmodEquipAura = spkmodEquipAura;
 window.spkmodToggleAura = () => {
 	if (!spkmodAuraState && !spkmodLocalAuraTier()) { chatLog(t("auraLocked")); return; }
-	return spkmodEquipAura(spkmodAuraState ? 0 : spkmodLocalAuraTier());
+	const best = SPKMOD_AURA_TIERS.filter(theme => spkmodAuraUnlocked(theme.id)).sort((a, b) => b.level - a.level || a.id - b.id)[0];
+	return spkmodEquipAura(spkmodAuraState ? 0 : best.id);
 };
 
 function spkmodResolveAuraPlayer(id, name) {
@@ -1322,7 +1346,7 @@ function spkmodResolveAuraPlayer(id, name) {
 	return null;
 }
 window.spkmodHandleIncomingAuraState = function (id, name, tier) {
-	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return;
+	if (!Number.isInteger(tier) || tier < 0 || tier > SPKMOD_AURA_TIERS.length) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game) return;
 	spkmodCheckAuraWorld(game);
@@ -1344,6 +1368,7 @@ window.spkmodHandleIncomingAuraState = function (id, name, tier) {
 
 function spkmodCreateAuraInstance(T, container, tier) {
 	const theme = SPKMOD_AURA_TIERS[tier - 1];
+	const strength = theme.family + 1, form = theme.form;
 	const root = new T.Group();
 	root.name = "SpeakiMod aura tier " + tier;
 	let stopped = false, controllers = [], attackAt = -Infinity;
@@ -1358,13 +1383,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
 	const glow = new T.CanvasTexture(canvas);
 	const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
-	const count = 24 + tier * 8;
+	const count = 24 + strength * 8;
 	const points = new Float32Array(count * 3), colors = new Float32Array(count * 3);
 	const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
 	const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
 	const geometry = new T.BufferGeometry();
 	geometry.setAttribute("position", positions); geometry.setAttribute("color", shades);
-	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.08 + tier * 0.006, vertexColors: true }));
+	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.08 + strength * 0.006, vertexColors: true }));
 	sparks.frustumCulled = false;
 	root.add(sparks);
 	function ring(radius, color) {
@@ -1372,7 +1397,7 @@ function spkmodCreateAuraInstance(T, container, tier) {
 		mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.04;
 		root.add(mesh); return mesh;
 	}
-	const rings = Array.from({ length: 1 + Math.floor((tier - 1) / 4) }, (_, i) => ring(0.68 + i * 0.22, theme.colors[i % 2]));
+	const rings = Array.from({ length: 1 + Math.floor((strength - 1) / 4) }, (_, i) => ring(0.68 + i * 0.22, theme.colors[i % 2]));
 	const wave = ring(0.65, theme.colors[0]);
 	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
 	halo.position.y = 0.9; root.add(halo);
@@ -1409,12 +1434,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			rings.forEach((mesh, i) => {
 				mesh.material.opacity = 0.3 + 0.15 * Math.sin(time * 2 + i);
 				mesh.scale.setScalar(1 + 0.04 * Math.sin(time * (i + 1)));
-				if (tier >= 9 && i > 0) { mesh.rotation.x = time * 0.4 + i; mesh.position.y = 1; }
+				if ((strength >= 9 || form === 2) && i > 0) { mesh.rotation.x = time * 0.4 + i; mesh.position.y = 1; }
+				if (form === 3) mesh.position.y = 1.7 + i * 0.12;
 			});
 			wave.visible = age >= 0 && age < 0.65;
 			if (wave.visible) { wave.scale.setScalar(1 + age * 3.8); wave.material.opacity = 0.7 * (1 - age / 0.65); }
-			halo.scale.setScalar(1.8 + tier * 0.08 + flash * 0.5);
-			halo.material.opacity = 0.05 + tier * 0.006 + flash * 0.12;
+			halo.scale.setScalar(1.8 + strength * 0.08 + flash * 0.5);
+			halo.material.opacity = 0.05 + strength * 0.006 + flash * 0.12;
 			for (let i = 0; i < count; i++) {
 				const u = i / count, phase = i * 2.39996;
 				let angle = phase + time, radius = 0.8, y = 0.1;
@@ -1430,6 +1456,11 @@ function spkmodCreateAuraInstance(T, container, tier) {
 					case "celestial": angle = u * Math.PI * 4 + time * 1.5; radius = 0.9; y = 1.1 + 0.8 * Math.sin(angle + (i % 2) * Math.PI); break;
 					case "prismatic": angle = phase + time * 2.2; radius = 0.85 + 0.25 * Math.sin(angle * 3); y = 0.15 + ((u + time * 0.3) % 1) * 2.4; break;
 				}
+				// Each form changes the silhouette, not just its palette.
+				if (form === 1) { angle += y * 4 + time; radius *= 0.72; y *= 1.2; }
+				if (form === 2) { radius *= 1.15; y = 0.95 + Math.sin(angle * 2 + time) * 0.7; }
+				if (form === 3) { radius *= 0.65; y = 1.7 + Math.abs(Math.sin(angle * 5)) * 0.4; }
+				if (form === 4) { radius *= 0.65 + ((u + time * 0.4) % 1); y *= 0.65; angle -= time * 2; }
 				radius += flash * 0.3;
 				const j = i * 3;
 				points[j] = Math.cos(angle) * radius; points[j + 1] = y; points[j + 2] = Math.sin(angle) * radius;
@@ -1463,8 +1494,7 @@ function spkmodAuraLoop(ms) {
 		if (spkmodAuraState && [...ids].some(id => !spkmodAuraRemoteIds.has(id))) spkmodQueueAuraSync("remote_join", true);
 		spkmodAuraRemoteIds = ids;
 		if (spkmodAuraState) {
-			const tier = spkmodLocalAuraTier();
-			if (spkmodAuraState.tier > tier) spkmodStopLocalAura();
+			if (!spkmodAuraUnlocked(spkmodAuraState.tier)) spkmodStopLocalAura();
 			spkmodUpdateAuraButton();
 		}
 		for (const [key, state] of spkmodRemoteAuras) {
@@ -1477,8 +1507,7 @@ function spkmodAuraLoop(ms) {
 	if (spkmodAuraState) spkmodEnsureAuraInstance("self", game?.playerContainer, spkmodAuraState.tier, [game?.localAnimationController, game?.localAvatar?.animationController]);
 	for (const [key, state] of spkmodRemoteAuras) {
 		const rp = state.player;
-		const allowed = spkmodAuraTierForLevel(rp?.info?.level ?? rp?.level);
-		const tier = spkmodAuraSettings.showRemote && state.tier <= allowed ? state.tier : 0;
+		const tier = spkmodAuraSettings.showRemote && spkmodAuraUnlocked(state.tier, rp?.info?.level ?? rp?.level ?? 0) ? state.tier : 0;
 		spkmodEnsureAuraInstance("remote:" + key, rp?.container, tier, [rp?.avatar?.animationController, rp?.animationController]);
 	}
 	if (spkmodAuraPreview && ms >= spkmodAuraPreview.expires) spkmodStopAuraPreview();
