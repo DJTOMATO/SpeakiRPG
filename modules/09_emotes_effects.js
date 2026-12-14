@@ -1701,8 +1701,8 @@ window.spkmodToggleGmBoss = async function () {
   const getBoss = () => game.monsters?.get?.(id) ?? game.monsters?.monsters?.get?.(id);
   const boss = getBoss();
   const hud = game.hud;
-  const title = document.querySelector(".sr-target-frame__name")?.textContent?.trim();
-  if (!boss?.visual?.root || !boss.container?.parent || !title?.endsWith("The Primordial Root")) {
+  // The Primordial Root's master ID is stable across game languages.
+  if (!boss?.visual?.root || !boss.container?.parent || boss.info?.monsterMasterId !== 1400) {
     chatLog(t("gmBossSelect"));
     return;
   }

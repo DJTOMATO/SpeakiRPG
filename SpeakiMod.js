@@ -19199,8 +19199,8 @@ window.spkmodToggleGmBoss = async function () {
   const getBoss = () => game.monsters?.get?.(id) ?? game.monsters?.monsters?.get?.(id);
   const boss = getBoss();
   const hud = game.hud;
-  const title = document.querySelector(".sr-target-frame__name")?.textContent?.trim();
-  if (!boss?.visual?.root || !boss.container?.parent || !title?.endsWith("The Primordial Root")) {
+  // The Primordial Root's master ID is stable across game languages.
+  if (!boss?.visual?.root || !boss.container?.parent || boss.info?.monsterMasterId !== 1400) {
     chatLog(t("gmBossSelect"));
     return;
   }
@@ -31485,7 +31485,7 @@ const SPKMOD_ANNIVERSARY_I18N = {
 function spkmodIsVipUser(playerName) {
 	if (!playerName) return false;
 	const n = String(playerName).toLowerCase().trim();
-	return n === "glas" || n === "sp1cky" || n === "gmdt" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202" || n === "FIRO" || n === "choayoooooo" || n === "spknoi";
+	return n === "glas" || n === "sp1cky" || n === "FIRO" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202" || n === "FIRO" || n === "choayoooooo" || n === "spknoi";
 }
 window.spkmodIsVipUser = spkmodIsVipUser;
 
