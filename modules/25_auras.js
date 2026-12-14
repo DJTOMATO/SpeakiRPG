@@ -111,7 +111,7 @@ function spkmodRenderAurasGrid() {
 	if (!grid) return;
 	const scroll = document.getElementById("spkmod-auras-scroll"), scrollTop = scroll.scrollTop;
 	grid.replaceChildren();
-	const unlocked = spkmodLocalAuraTier(), level = unlocked / 5, query = spkmodAuraSearch.trim().toLowerCase();
+	const unlocked = spkmodLocalAuraTier(), level = unlocked, query = spkmodAuraSearch.trim().toLowerCase();
 	const tiers = SPKMOD_AURA_TIERS;
 	const filtered = tiers.filter(theme => {
 		if (spkmodAuraTab === "unlocked" && theme.level > level) return false;

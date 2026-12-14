@@ -1154,11 +1154,9 @@ const SPKMOD_AURA_PALETTES = [
 SPKMOD_AURA_TIERS.forEach((theme, i) => Object.assign(theme, { id: i + 1, level: (i + 1) * 10, family: i, form: 0 }));
 for (let level = 1; level <= 100; level++) {
 	const family = Math.floor((level - 1) / 10), palette = (level - 1) % 10;
-	for (let form = 0; form < 5; form++) {
-		if (level % 10 === 0 && form === 0) continue;
-		SPKMOD_AURA_TIERS.push({ id: SPKMOD_AURA_TIERS.length + 1, level, family, palette, form,
-			motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
-	}
+	if (level % 10 === 0) continue;
+	SPKMOD_AURA_TIERS.push({ id: SPKMOD_AURA_TIERS.length + 1, level, family, palette, form: Math.floor((level - 1) / 20),
+		motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
 }
 function spkmodAuraName(theme) {
 	return theme.name ? t(theme.name) : t("auraVariantName", t("auraPalette" + theme.palette), t("auraTier" + (theme.family + 1)), t("auraForm" + theme.form));
@@ -1178,7 +1176,7 @@ let spkmodAuraRemoteIds = new Set();
 
 function spkmodAuraTierForLevel(level) {
 	const n = Number(level);
-	return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) * 5 : 0;
+	return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) : 0;
 }
 function spkmodLocalAuraTier() {
 	return spkmodAuraTierForLevel(typeof gameState !== "undefined" ? gameState?.myStat?.level : 0);
@@ -1206,6 +1204,20 @@ const spkmodAuraSettings = {
 	share: spkmodReadAuraSetting("spkmod-aura-share", true) !== false,
 	showRemote: spkmodReadAuraSetting("spkmod-aura-show-remote", true) !== false
 };
+// Collapse the short-lived five-per-level catalog to its corresponding level.
+if (spkmodReadAuraSetting("spkmod-aura-catalog", 0) !== 2) {
+	const oldLevels = Array.from({ length: 10 }, (_, i) => (i + 1) * 10);
+	for (let level = 1; level <= 100; level++) {
+		for (let form = 0; form < 5; form++) if (level % 10 !== 0 || form !== 0) oldLevels.push(level);
+	}
+	const migrate = id => Number.isInteger(id) && id > 0
+		? SPKMOD_AURA_TIERS.find(theme => theme.level === oldLevels[id - 1])?.id || 0 : 0;
+	spkmodAuraSettings.equipped = migrate(spkmodAuraSettings.equipped);
+	spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites) ? spkmodAuraSettings.favorites.map(migrate).filter(Boolean) : [];
+	spkmodSaveAuraSetting("spkmod-aura-equipped", spkmodAuraSettings.equipped);
+	spkmodSaveAuraSetting("spkmod-aura-favorites", spkmodAuraSettings.favorites);
+	spkmodSaveAuraSetting("spkmod-aura-catalog", 2);
+}
 if (!Number.isInteger(spkmodAuraSettings.equipped) || spkmodAuraSettings.equipped < 0 || spkmodAuraSettings.equipped > SPKMOD_AURA_TIERS.length) spkmodAuraSettings.equipped = 0;
 spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites)
 	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= SPKMOD_AURA_TIERS.length))] : [];
@@ -1368,7 +1380,7 @@ window.spkmodHandleIncomingAuraState = function (id, name, tier) {
 
 function spkmodCreateAuraInstance(T, container, tier) {
 	const theme = SPKMOD_AURA_TIERS[tier - 1];
-	const strength = theme.family + 1, form = theme.form;
+	const level = theme.level, power = level / 100;
 	const root = new T.Group();
 	root.name = "SpeakiMod aura tier " + tier;
 	let stopped = false, controllers = [], attackAt = -Infinity;
@@ -1383,22 +1395,32 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
 	const glow = new T.CanvasTexture(canvas);
 	const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
-	const count = 24 + strength * 8;
+	const count = 12 + level * 2;
 	const points = new Float32Array(count * 3), colors = new Float32Array(count * 3);
 	const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
 	const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
 	const geometry = new T.BufferGeometry();
 	geometry.setAttribute("position", positions); geometry.setAttribute("color", shades);
-	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.08 + strength * 0.006, vertexColors: true }));
+	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.045 + power * 0.09, opacity: 0.35 + power * 0.65, vertexColors: true }));
 	sparks.frustumCulled = false;
 	root.add(sparks);
 	function ring(radius, color) {
-		const mesh = new T.Mesh(new T.RingGeometry(radius, radius + 0.025, 48), new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide }));
+		const mesh = new T.Mesh(new T.RingGeometry(radius, radius + 0.01 + power * 0.025, 48), new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide }));
 		mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.04;
 		root.add(mesh); return mesh;
 	}
-	const rings = Array.from({ length: 1 + Math.floor((strength - 1) / 4) }, (_, i) => ring(0.68 + i * 0.22, theme.colors[i % 2]));
+	const rings = Array.from({ length: Math.floor(level / 20) }, (_, i) => ring(0.5 + power * 0.25 + i * 0.16, theme.colors[i % 2]));
 	const wave = ring(0.65, theme.colors[0]);
+	// Higher levels add animated electric rays around the layered circles.
+	const rayCount = level >= 50 ? Math.floor((level - 40) / 10) : 0;
+	const rayPositions = new Float32Array(rayCount * 8 * 2 * 3);
+	const rayAttribute = new T.BufferAttribute(rayPositions, 3).setUsage(T.DynamicDrawUsage);
+	let rays = null;
+	if (rayCount) {
+		const rayGeometry = new T.BufferGeometry(); rayGeometry.setAttribute("position", rayAttribute);
+		rays = new T.LineSegments(rayGeometry, new T.LineBasicMaterial({ ...blend, color: theme.colors[1], opacity: 0.3 + power * 0.4 }));
+		rays.frustumCulled = false; root.add(rays);
+	}
 	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
 	halo.position.y = 0.9; root.add(halo);
 	container.add(root);
@@ -1422,6 +1444,7 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	}
 	return {
 		root, tier, container, bind,
+		complexity: { particles: count, circles: rings.length, rays: rayCount, power },
 		dispose() {
 			if (stopped) return;
 			stopped = true; restore(); root.removeFromParent();
@@ -1432,15 +1455,27 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			if (stopped) return;
 			const time = ms / 1000, age = time - attackAt, flash = Math.exp(-Math.max(0, age) * 5);
 			rings.forEach((mesh, i) => {
-				mesh.material.opacity = 0.3 + 0.15 * Math.sin(time * 2 + i);
+				mesh.material.opacity = 0.15 + power * 0.35 + 0.1 * Math.sin(time * 2 + i);
 				mesh.scale.setScalar(1 + 0.04 * Math.sin(time * (i + 1)));
-				if ((strength >= 9 || form === 2) && i > 0) { mesh.rotation.x = time * 0.4 + i; mesh.position.y = 1; }
-				if (form === 3) mesh.position.y = 1.7 + i * 0.12;
+				if (level >= 60 && i >= 2) { mesh.rotation.x = time * (0.2 + power * 0.3) + i; mesh.rotation.y = time * 0.3; mesh.position.y = 0.9; }
+				if (level >= 80 && i === rings.length - 1) { mesh.rotation.x = -Math.PI / 2; mesh.position.y = 1.9 + 0.12 * Math.sin(time); }
 			});
-			wave.visible = age >= 0 && age < 0.65;
+			wave.visible = level >= 20 && age >= 0 && age < 0.65;
 			if (wave.visible) { wave.scale.setScalar(1 + age * 3.8); wave.material.opacity = 0.7 * (1 - age / 0.65); }
-			halo.scale.setScalar(1.8 + strength * 0.08 + flash * 0.5);
-			halo.material.opacity = 0.05 + strength * 0.006 + flash * 0.12;
+			halo.scale.setScalar(0.8 + power * 2 + flash * power * 0.5);
+			halo.material.opacity = 0.015 + power * 0.11 + flash * power * 0.12;
+			if (rays) {
+				for (let ray = 0; ray < rayCount; ray++) for (let segment = 0; segment < 8; segment++) for (let end = 0; end < 2; end++) {
+					const step = segment + end, u = step / 8;
+					const angle = ray * Math.PI * 2 / rayCount + time * 0.6 + Math.sin(step * 2.4 + ray + Math.floor(time * 12)) * 0.12;
+					const radius = 0.7 + power * 0.35 + Math.sin(u * Math.PI) * 0.2;
+					const offset = ((ray * 8 + segment) * 2 + end) * 3;
+					rayPositions[offset] = Math.cos(angle) * radius;
+					rayPositions[offset + 1] = u * (0.8 + power * 1.4);
+					rayPositions[offset + 2] = Math.sin(angle) * radius;
+				}
+				rayAttribute.needsUpdate = true;
+			}
 			for (let i = 0; i < count; i++) {
 				const u = i / count, phase = i * 2.39996;
 				let angle = phase + time, radius = 0.8, y = 0.1;
@@ -1456,12 +1491,11 @@ function spkmodCreateAuraInstance(T, container, tier) {
 					case "celestial": angle = u * Math.PI * 4 + time * 1.5; radius = 0.9; y = 1.1 + 0.8 * Math.sin(angle + (i % 2) * Math.PI); break;
 					case "prismatic": angle = phase + time * 2.2; radius = 0.85 + 0.25 * Math.sin(angle * 3); y = 0.15 + ((u + time * 0.3) % 1) * 2.4; break;
 				}
-				// Each form changes the silhouette, not just its palette.
-				if (form === 1) { angle += y * 4 + time; radius *= 0.72; y *= 1.2; }
-				if (form === 2) { radius *= 1.15; y = 0.95 + Math.sin(angle * 2 + time) * 0.7; }
-				if (form === 3) { radius *= 0.65; y = 1.7 + Math.abs(Math.sin(angle * 5)) * 0.4; }
-				if (form === 4) { radius *= 0.65 + ((u + time * 0.4) % 1); y *= 0.65; angle -= time * 2; }
-				radius += flash * 0.3;
+				// Add orbiting sparks and a crown without replacing the underlying aura.
+				if (level >= 40 && i % 4 === 0) { angle = phase + time * 2; y = 0.9 + Math.sin(angle * 2) * 0.6; radius = 1; }
+				if (level >= 90 && i % 7 === 0) { angle = phase - time; y = 2 + Math.abs(Math.sin(angle * 6)) * 0.3; radius = 0.7; }
+				radius *= 0.45 + power * 0.75; y *= 0.4 + power * 0.7;
+				radius += flash * power * 0.3;
 				const j = i * 3;
 				points[j] = Math.cos(angle) * radius; points[j + 1] = y; points[j + 2] = Math.sin(angle) * radius;
 				const color = theme.colors[i % 2], energy = 0.4 + 0.6 * Math.sin(time * 3 + i) ** 2;
