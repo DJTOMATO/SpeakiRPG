@@ -31485,7 +31485,7 @@ const SPKMOD_ANNIVERSARY_I18N = {
 function spkmodIsVipUser(playerName) {
 	if (!playerName) return false;
 	const n = String(playerName).toLowerCase().trim();
-	return n === "glas" || n === "sp1cky" || n === "FIRO" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202" || n === "FIRO" || n === "choayoooooo" || n === "spknoi";
+	return n === "glas" || n === "sp1cky" || n === "firo" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202" || n === "FIRO" || n === "choayoooooo" || n === "spknoi";
 }
 window.spkmodIsVipUser = spkmodIsVipUser;
 
