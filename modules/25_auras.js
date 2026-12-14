@@ -1,6 +1,7 @@
 // Aura wardrobe, using the same card, tab, drag and resize conventions as other cosmetics.
 let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
 const SPKMOD_AURA_ICONS = ["🟢", "❄️", "🔥", "🌊", "⚡", "🌸", "🌀", "☀️", "🌠", "🌈"];
+const SPKMOD_AURA_FORM_ICONS = ["✦", "🌀", "🪐", "👑", "💫"];
 function spkmodAuraUiNode(tag, options = {}, children = []) {
 	const node = document.createElement(tag);
 	for (const [key, value] of Object.entries(options)) {
@@ -12,7 +13,7 @@ function spkmodAuraUiNode(tag, options = {}, children = []) {
 	return node;
 }
 function spkmodAuraUiButton(text, onclick, title = text) {
-	return spkmodAuraUiNode("button", { type: "button", className: "spkmod-panel-btn", text, title, onclick });
+	return spkmodAuraUiNode("button", { type: "button", className: "spkmod-aura-btn", text, title, onclick });
 }
 function spkmodSetAuraSharing(value) {
 	spkmodAuraSettings.share = !!value;
@@ -32,24 +33,42 @@ function spkmodBuildAurasModal() {
 	const existing = document.getElementById("spkmod-auras-modal");
 	if (existing) return existing;
 	const style = spkmodAuraUiNode("style", { id: "spkmod-auras-styles", textContent: `
-		#spkmod-auras-modal {position:fixed;width:min(880px,calc(100vw - 24px));height:min(620px,calc(100vh - 32px));background:var(--spkmod-bg,rgba(15,23,42,.94));backdrop-filter:var(--spkmod-blur,blur(10px));border:2px solid var(--spkmod-accent,#ffd54a);border-radius:12px;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.65);z-index:2147483645;font-family:Pretendard,system-ui,sans-serif;}
+		#spkmod-auras-modal {position:fixed;width:min(900px,calc(100vw - 24px));height:min(640px,calc(100dvh - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;background:var(--spkmod-bg,rgba(15,23,42,.94));backdrop-filter:var(--spkmod-blur,blur(10px));border:1px solid var(--spkmod-accent,#ffd54a);border-radius:12px;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.65);z-index:2147483645;font-family:Pretendard,system-ui,sans-serif;}
 		#spkmod-auras-modal.hidden,body.spkmod-ui-hidden #spkmod-auras-modal {display:none!important;}
 		#spkmod-auras-header {display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(15,23,42,.95);border-bottom:1px solid #ffffff20;cursor:move;user-select:none;}
 		#spkmod-auras-title {font-size:14px;font-weight:800;color:var(--spkmod-accent,#ffd54a);}
+		#spkmod-auras-header,#spkmod-auras-status,#spkmod-auras-controls {flex-shrink:0;}
+		#spkmod-auras-header {gap:12px;padding:12px 16px;}
+		#spkmod-auras-modal .spkmod-aura-btn {box-sizing:border-box;flex:0 0 auto;width:auto;min-width:0;font:inherit;font-size:11px;font-weight:700;color:#cbd5e1;background:#1e293b;border:1px solid #94a3b84d;border-radius:7px;padding:5px 10px;cursor:pointer;line-height:1.3;}
+		#spkmod-auras-modal .spkmod-aura-btn:hover {filter:brightness(1.2);border-color:#94a3b8;}
+		#spkmod-auras-modal .spkmod-aura-btn:disabled {opacity:.5;cursor:not-allowed;}
+		#spkmod-auras-modal .spkmod-aura-btn:focus-visible {outline:2px solid #7dd3fc;outline-offset:2px;}
+		#spkmod-auras-modal #spkmod-auras-close {flex:0 0 28px;width:28px;height:28px;padding:0;font-size:22px;font-weight:400;line-height:24px;background:#ef444425;border-color:#ef444470;color:#fca5a5;}
+		#spkmod-auras-status > span {flex:1 1 260px;font-weight:700;color:#cbd5e1;}
 		#spkmod-auras-status,#spkmod-auras-controls {padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #ffffff15;font-size:12px;}
 		#spkmod-auras-controls {flex-direction:column;align-items:stretch;background:rgba(15,23,42,.75);}
 		#spkmod-auras-description {font-size:11px;color:#cbd5e1;margin:0;}
 		#spkmod-auras-search {flex:1 1 180px;min-width:120px;padding:5px 10px;border-radius:8px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;}
 		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:10px 14px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
-		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
-		.spkmod-aura-card {background:rgba(30,41,59,.78);border:1.5px solid #94a3b83d;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
+		.spkmod-aura-card {min-width:0;background:linear-gradient(135deg,#1e293bf2,#182233e6);border:1px solid #94a3b83d;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+		.spkmod-aura-art {display:flex;align-items:center;gap:9px;min-width:0;}
+		.spkmod-aura-icon {width:42px;height:42px;flex:0 0 42px;border:1px solid var(--aura-color);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle,var(--aura-color),#0f172a 72%);text-shadow:0 2px 3px #000;}
+		.spkmod-aura-name {font-size:12px;font-weight:800;line-height:1.3;min-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+		.spkmod-aura-swatches {display:flex;gap:4px;margin-top:5px;}
+		#spkmod-auras-modal .spkmod-aura-fav {width:24px;height:24px;padding:0;font-size:18px;border:0;background:transparent;color:#94a3b8;}
+		#spkmod-auras-modal .spkmod-aura-fav[aria-pressed="true"] {color:#facc15;text-shadow:0 0 9px #facc1570;}
+		#spkmod-auras-modal .spkmod-aura-equip {flex:1;color:#f8fafc;background:linear-gradient(100deg,#0284c7,#2563eb);border-color:transparent;}
+		#spkmod-auras-modal .equipped .spkmod-aura-equip {background:#059669;}
+		#spkmod-auras-modal .spkmod-aura-preview {flex:0 0 30px;padding:4px;}
 		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 14px #4ade8047;}
 		.spkmod-aura-card.locked {opacity:.62;}
-		.spkmod-aura-card .spkmod-panel-btn {padding:4px 6px;font-size:11px;}
 		#spkmod-auras-tabs {display:flex;gap:5px;flex-wrap:wrap;}
 		#spkmod-auras-tabs button {padding:4px 9px;font-size:11px;}
 		#spkmod-auras-tabs button.active {background:var(--spkmod-accent,#ffd54a);color:#0f172a;}
 		#spkmod-auras-resize {position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;color:#94a3b8;user-select:none;}
+		@media(max-width:480px) { #spkmod-auras-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;} .spkmod-aura-card {padding:8px;} .spkmod-aura-art {flex-wrap:wrap;} #spkmod-auras-controls {padding:8px;} #spkmod-auras-scroll {padding:8px;} }
+		@media(max-height:480px) { #spkmod-auras-description {display:none;} #spkmod-auras-header {padding:5px 10px;} #spkmod-auras-controls,#spkmod-auras-status {padding:5px 10px;gap:5px;} }
 	` });
 	document.head.appendChild(style);
 	const title = spkmodAuraUiNode("div", { id: "spkmod-auras-title" });
@@ -77,7 +96,7 @@ function spkmodBuildAurasModal() {
 	document.body.appendChild(modal);
 	lunHudElements.aurasModal = modal;
 	if (typeof makeDraggable === "function") makeDraggable(modal, [header]);
-	if (typeof makeResizable === "function") makeResizable(modal, resize, 320, 320);
+	if (typeof makeResizable === "function") makeResizable(modal, resize, { minWidth: 320, minHeight: 280 });
 	for (const el of [status, controls, scroll]) {
 		for (const event of ["pointerdown", "mousedown", "keydown"]) el.addEventListener(event, e => e.stopPropagation());
 	}
@@ -92,17 +111,18 @@ function spkmodRenderAurasGrid() {
 	if (!grid) return;
 	const scroll = document.getElementById("spkmod-auras-scroll"), scrollTop = scroll.scrollTop;
 	grid.replaceChildren();
-	const unlocked = spkmodLocalAuraTier(), query = spkmodAuraSearch.trim().toLowerCase();
-	const tiers = SPKMOD_AURA_TIERS.map((theme, i) => ({ ...theme, tier: i + 1 }));
+	const unlocked = spkmodLocalAuraTier(), level = unlocked / 5, query = spkmodAuraSearch.trim().toLowerCase();
+	const tiers = SPKMOD_AURA_TIERS;
 	const filtered = tiers.filter(theme => {
-		if (spkmodAuraTab === "unlocked" && theme.tier > unlocked) return false;
-		if (spkmodAuraTab === "favorites" && !spkmodAuraSettings.favorites.includes(theme.tier)) return false;
-		return !query || `${t(theme.name)} ${theme.motion} ${theme.tier * 10}`.toLowerCase().includes(query);
-	}).sort((a, b) => Number(spkmodAuraSettings.favorites.includes(b.tier)) - Number(spkmodAuraSettings.favorites.includes(a.tier)) || a.tier - b.tier);
+		if (spkmodAuraTab === "unlocked" && theme.level > level) return false;
+		if (spkmodAuraTab === "favorites" && !spkmodAuraSettings.favorites.includes(theme.id)) return false;
+		if (spkmodAuraTab.startsWith("band") && Math.floor((theme.level - 1) / 20) !== Number(spkmodAuraTab.slice(4))) return false;
+		return !query || (/^\d+$/.test(query) ? theme.level === Number(query) : `${spkmodAuraName(theme)} ${t("auraTier" + (theme.family + 1))}`.toLowerCase().includes(query));
+	}).sort((a, b) => Number(spkmodAuraSettings.favorites.includes(b.id)) - Number(spkmodAuraSettings.favorites.includes(a.id)) || a.level - b.level || a.id - b.id);
 	let hidden = 0;
 	for (const theme of filtered) {
-		const tier = theme.tier, available = tier <= unlocked, equipped = spkmodAuraState?.tier === tier;
-		if (!query && spkmodAuraTab === "all" && tier > unlocked + 1) { hidden++; continue; }
+		const tier = theme.id, available = theme.level <= level, equipped = spkmodAuraState?.tier === tier;
+		if (!query && spkmodAuraTab === "all" && theme.level > level + 1) { hidden++; continue; }
 		const card = spkmodAuraUiNode("div", { className: "spkmod-aura-card" + (equipped ? " equipped" : "") + (!available ? " locked" : "") });
 		const favorite = spkmodAuraSettings.favorites.includes(tier);
 		const fav = spkmodAuraUiButton(favorite ? "★" : "☆", () => {
@@ -111,21 +131,26 @@ function spkmodRenderAurasGrid() {
 			spkmodRenderAurasGrid();
 		}, t(favorite ? "auraFavRemove" : "auraFavAdd"));
 		fav.setAttribute("aria-label", fav.title); fav.setAttribute("aria-pressed", String(favorite));
-		const badges = [spkmodAuraUiNode("span", { text: t("auraLevel", tier * 10), style: "color:#7dd3fc;font-size:11px;font-weight:800;" }), fav];
-		if (tier === unlocked + 1) badges.splice(1, 0, spkmodAuraUiNode("span", { text: t("auraUpcoming"), style: "font-size:10px;color:#fcd34d;" }));
+		fav.className += " spkmod-aura-fav";
+		const badges = [spkmodAuraUiNode("span", { text: t("auraLevel", theme.level), style: "color:#7dd3fc;font-size:10px;font-weight:800;background:#38bdf820;border-radius:5px;padding:2px 5px;" }), fav];
 		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:4px;" }, badges));
-		card.appendChild(spkmodAuraUiNode("div", { text: SPKMOD_AURA_ICONS[tier - 1] + " " + t(theme.name), style: "font-weight:800;font-size:12px;" }));
 		const swatches = theme.colors.map(color => spkmodAuraUiNode("span", { style: `display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff60;background:#${color.toString(16).padStart(6, "0")};` }));
-		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;gap:5px;" }, swatches));
-		const equip = spkmodAuraUiButton(t(!available ? "auraRequiresLevel" : equipped ? "auraEquipped" : "auraEquip", tier * 10), () => void spkmodEquipAura(equipped ? 0 : tier));
+		const name = spkmodAuraName(theme);
+		card.appendChild(spkmodAuraUiNode("div", { className: "spkmod-aura-art" }, [
+			spkmodAuraUiNode("div", { className: "spkmod-aura-icon", text: theme.name ? SPKMOD_AURA_ICONS[theme.family] : SPKMOD_AURA_FORM_ICONS[theme.form], style: `--aura-color:#${theme.colors[0].toString(16).padStart(6, "0")};` }),
+			spkmodAuraUiNode("div", { style: "min-width:0;flex:1;" }, [spkmodAuraUiNode("div", { className: "spkmod-aura-name", text: name, title: name }), spkmodAuraUiNode("div", { className: "spkmod-aura-swatches" }, swatches)])
+		]));
+		const equip = spkmodAuraUiButton(t(!available ? "auraRequiresLevel" : equipped ? "auraEquipped" : "auraEquip", theme.level), () => void spkmodEquipAura(equipped ? 0 : tier));
+		equip.className += " spkmod-aura-equip";
 		equip.disabled = !available; equip.style.flex = "1";
 		const preview = spkmodAuraUiButton("✨", () => void spkmodPreviewAura(tier), t("auraPreview"));
+		preview.className += " spkmod-aura-preview";
 		preview.setAttribute("aria-label", t("auraPreview"));
 		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;gap:4px;" }, [equip, preview]));
 		grid.appendChild(card);
 	}
 	if (!filtered.length) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraEmpty"), style: "grid-column:1/-1;text-align:center;padding:24px;color:#94a3b8;" }));
-	if (hidden) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraMoreLocked", hidden, (unlocked + 1) * 10), style: "grid-column:1/-1;padding:14px;border:1px dashed #facc1570;border-radius:10px;color:#fde047;font-size:12px;" }));
+	if (hidden) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraMoreLocked", hidden, level + 1), style: "grid-column:1/-1;padding:14px;border:1px dashed #facc1570;border-radius:10px;color:#fde047;font-size:12px;" }));
 	scroll.scrollTop = scrollTop;
 }
 function spkmodRefreshAurasModalUI() {
@@ -145,7 +170,7 @@ function spkmodRefreshAurasModalUI() {
 	const status = document.getElementById("spkmod-auras-status");
 	if (status) {
 		const tier = spkmodAuraState?.tier;
-		status.replaceChildren(spkmodAuraUiNode("span", { text: t("auraStatus", spkmodLocalAuraTier(), tier ? t(SPKMOD_AURA_TIERS[tier - 1].name) : t("auraNone")) }));
+		status.replaceChildren(spkmodAuraUiNode("span", { text: t("auraStatus", spkmodLocalAuraTier(), tier ? spkmodAuraName(SPKMOD_AURA_TIERS[tier - 1]) : t("auraNone")) }));
 		if (tier) status.appendChild(spkmodAuraUiButton(t("auraUnequip"), () => void spkmodEquipAura(0)));
 		const sync = spkmodAuraUiButton(t("auraResync"), () => spkmodQueueAuraSync("aura_manual_sync"));
 		sync.disabled = !tier || !spkmodAuraSettings.share; status.appendChild(sync);
@@ -153,8 +178,8 @@ function spkmodRefreshAurasModalUI() {
 	const tabs = document.getElementById("spkmod-auras-tabs");
 	if (tabs) {
 		tabs.replaceChildren();
-		for (const [id, key] of [["all", "auraAll"], ["unlocked", "auraUnlocked"], ["favorites", "auraFavorites"]]) {
-			const button = spkmodAuraUiButton(t(key), () => { spkmodAuraTab = id; spkmodRefreshAurasModalUI(); });
+		for (const [id, key] of [["all", "auraAll"], ["unlocked", "auraUnlocked"], ["favorites", "auraFavorites"], ...Array.from({ length: 5 }, (_, i) => ["band" + i, "auraBand" + i])]) {
+			const button = spkmodAuraUiButton(t(key), () => { spkmodAuraTab = id; const scroll = document.getElementById("spkmod-auras-scroll"); if (scroll) scroll.scrollTop = 0; spkmodRefreshAurasModalUI(); });
 			button.classList.toggle("active", spkmodAuraTab === id); button.setAttribute("aria-pressed", String(spkmodAuraTab === id)); tabs.appendChild(button);
 		}
 	}

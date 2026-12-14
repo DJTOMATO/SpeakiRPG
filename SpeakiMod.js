@@ -18641,6 +18641,29 @@ const SPKMOD_AURA_TIERS = [
 	{ name: "auraTier9", colors: [0x80bfff, 0xf2e4ff], motion: "celestial" },
 	{ name: "auraTier10", colors: [0xffc35b, 0x9d85ff], motion: "prismatic" }
 ];
+// IDs 1–10 remain the original auras, preserving saved selections and old sync packets.
+const SPKMOD_AURA_PALETTES = [
+	[0x81f5a1, 0xeaff98], [0x78ddff, 0xe0faff], [0xff9752, 0xffe383],
+	[0x539cff, 0x7bffe0], [0xc093ff, 0xf1dcff], [0xff8fc8, 0xffdeee],
+	[0x8d79ff, 0xf397ff], [0xffd05c, 0xfff4c4], [0x78b9ff, 0xffe4fa],
+	[0xff738b, 0x8df4ff]
+];
+SPKMOD_AURA_TIERS.forEach((theme, i) => Object.assign(theme, { id: i + 1, level: (i + 1) * 10, family: i, form: 0 }));
+for (let level = 1; level <= 100; level++) {
+	const family = Math.floor((level - 1) / 10), palette = (level - 1) % 10;
+	for (let form = 0; form < 5; form++) {
+		if (level % 10 === 0 && form === 0) continue;
+		SPKMOD_AURA_TIERS.push({ id: SPKMOD_AURA_TIERS.length + 1, level, family, palette, form,
+			motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
+	}
+}
+function spkmodAuraName(theme) {
+	return theme.name ? t(theme.name) : t("auraVariantName", t("auraPalette" + theme.palette), t("auraTier" + (theme.family + 1)), t("auraForm" + theme.form));
+}
+function spkmodAuraUnlocked(id, level = gameState?.myStat?.level) {
+	const theme = SPKMOD_AURA_TIERS[id - 1];
+	return !!theme && Number(level) >= theme.level;
+}
 let spkmodAuraState = null;
 let spkmodAuraHadBroadcast = false;
 const spkmodRemoteAuras = new Map();
@@ -18652,7 +18675,7 @@ let spkmodAuraRemoteIds = new Set();
 
 function spkmodAuraTierForLevel(level) {
 	const n = Number(level);
-	return Number.isFinite(n) ? Math.max(0, Math.min(10, Math.floor(n / 10))) : 0;
+	return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) * 5 : 0;
 }
 function spkmodLocalAuraTier() {
 	return spkmodAuraTierForLevel(typeof gameState !== "undefined" ? gameState?.myStat?.level : 0);
@@ -18680,9 +18703,9 @@ const spkmodAuraSettings = {
 	share: spkmodReadAuraSetting("spkmod-aura-share", true) !== false,
 	showRemote: spkmodReadAuraSetting("spkmod-aura-show-remote", true) !== false
 };
-if (!Number.isInteger(spkmodAuraSettings.equipped) || spkmodAuraSettings.equipped < 0 || spkmodAuraSettings.equipped > 10) spkmodAuraSettings.equipped = 0;
+if (!Number.isInteger(spkmodAuraSettings.equipped) || spkmodAuraSettings.equipped < 0 || spkmodAuraSettings.equipped > SPKMOD_AURA_TIERS.length) spkmodAuraSettings.equipped = 0;
 spkmodAuraSettings.favorites = Array.isArray(spkmodAuraSettings.favorites)
-	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= 10))] : [];
+	? [...new Set(spkmodAuraSettings.favorites.filter(n => Number.isInteger(n) && n >= 1 && n <= SPKMOD_AURA_TIERS.length))] : [];
 let spkmodAuraPreview = null;
 let spkmodAuraRestoreGame = null, spkmodAuraRestoreKey = "";
 window.spkmodSetAurasSystemEnabled = function (enabled) {
@@ -18713,7 +18736,7 @@ async function spkmodPreviewAura(tier) {
 	if (!spkmodAuraSettings.enabled) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return; }
-	if (!Number.isInteger(tier) || tier < 1 || tier > 10) return;
+	if (!Number.isInteger(tier) || tier < 1 || tier > SPKMOD_AURA_TIERS.length) return;
 	spkmodCheckAuraWorld(game);
 	spkmodStopAuraPreview();
 	spkmodAuraPreview = { tier, expires: performance.now() + 5000 };
@@ -18728,7 +18751,7 @@ function spkmodAuraTick() {
 		const key = spkmodAuraIdentity(game) + ":" + game.myStat.level;
 		if (spkmodAuraRestoreGame !== game || spkmodAuraRestoreKey !== key) {
 			spkmodAuraRestoreGame = game; spkmodAuraRestoreKey = key;
-			if (!spkmodAuraState && spkmodAuraSettings.equipped > 0 && spkmodAuraSettings.equipped <= spkmodLocalAuraTier()) {
+			if (!spkmodAuraState && spkmodAuraUnlocked(spkmodAuraSettings.equipped)) {
 				void spkmodEquipAura(spkmodAuraSettings.equipped);
 			}
 		}
@@ -18743,7 +18766,7 @@ function spkmodQueueAuraSync(reason = "aura", passive = false) {
 }
 window.spkmodGetActiveAuraBroadcastState = function () {
 	const game = typeof gameState !== "undefined" ? gameState : null;
-	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? (spkmodAuraSettings.share && spkmodAuraState.tier <= spkmodLocalAuraTier() ? spkmodAuraState.tier : 0) : 0;
+	const tier = spkmodAuraState?.game === game && spkmodAuraState?.identity === spkmodAuraIdentity(game) ? (spkmodAuraSettings.share && spkmodAuraUnlocked(spkmodAuraState.tier) ? spkmodAuraState.tier : 0) : 0;
 	return { enabled: true, shareInChat: true, tier, hadBroadcastAura: spkmodAuraHadBroadcast };
 };
 window.spkmodMarkAuraBroadcastSent = function (active) { spkmodAuraHadBroadcast = !!active; };
@@ -18778,7 +18801,7 @@ function spkmodCheckAuraWorld(game) {
 }
 async function spkmodEquipAura(tier) {
 	if (!spkmodAuraSettings.enabled) return false;
-	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return false;
+	if (!Number.isInteger(tier) || tier < 0 || tier > SPKMOD_AURA_TIERS.length) return false;
 	if (tier === 0) {
 		spkmodAuraSettings.equipped = 0;
 		spkmodSaveAuraSetting("spkmod-aura-equipped", 0);
@@ -18788,7 +18811,7 @@ async function spkmodEquipAura(tier) {
 	}
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game?.playerContainer?.parent) { chatLog(t("auraEnterGame")); return false; }
-	if (tier > spkmodLocalAuraTier()) { chatLog(t("auraRequiresLevel", tier * 10)); return false; }
+	if (!spkmodAuraUnlocked(tier)) { chatLog(t("auraRequiresLevel", SPKMOD_AURA_TIERS[tier - 1].level)); return false; }
 	spkmodCheckAuraWorld(game);
 	spkmodStopAuraPreview();
 	spkmodAuraSettings.equipped = tier;
@@ -18802,7 +18825,8 @@ async function spkmodEquipAura(tier) {
 window.spkmodEquipAura = spkmodEquipAura;
 window.spkmodToggleAura = () => {
 	if (!spkmodAuraState && !spkmodLocalAuraTier()) { chatLog(t("auraLocked")); return; }
-	return spkmodEquipAura(spkmodAuraState ? 0 : spkmodLocalAuraTier());
+	const best = SPKMOD_AURA_TIERS.filter(theme => spkmodAuraUnlocked(theme.id)).sort((a, b) => b.level - a.level || a.id - b.id)[0];
+	return spkmodEquipAura(spkmodAuraState ? 0 : best.id);
 };
 
 function spkmodResolveAuraPlayer(id, name) {
@@ -18819,7 +18843,7 @@ function spkmodResolveAuraPlayer(id, name) {
 	return null;
 }
 window.spkmodHandleIncomingAuraState = function (id, name, tier) {
-	if (!Number.isInteger(tier) || tier < 0 || tier > 10) return;
+	if (!Number.isInteger(tier) || tier < 0 || tier > SPKMOD_AURA_TIERS.length) return;
 	const game = typeof gameState !== "undefined" ? gameState : null;
 	if (!game) return;
 	spkmodCheckAuraWorld(game);
@@ -18841,6 +18865,7 @@ window.spkmodHandleIncomingAuraState = function (id, name, tier) {
 
 function spkmodCreateAuraInstance(T, container, tier) {
 	const theme = SPKMOD_AURA_TIERS[tier - 1];
+	const strength = theme.family + 1, form = theme.form;
 	const root = new T.Group();
 	root.name = "SpeakiMod aura tier " + tier;
 	let stopped = false, controllers = [], attackAt = -Infinity;
@@ -18855,13 +18880,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
 	const glow = new T.CanvasTexture(canvas);
 	const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
-	const count = 24 + tier * 8;
+	const count = 24 + strength * 8;
 	const points = new Float32Array(count * 3), colors = new Float32Array(count * 3);
 	const positions = new T.BufferAttribute(points, 3).setUsage(T.DynamicDrawUsage);
 	const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
 	const geometry = new T.BufferGeometry();
 	geometry.setAttribute("position", positions); geometry.setAttribute("color", shades);
-	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.08 + tier * 0.006, vertexColors: true }));
+	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.08 + strength * 0.006, vertexColors: true }));
 	sparks.frustumCulled = false;
 	root.add(sparks);
 	function ring(radius, color) {
@@ -18869,7 +18894,7 @@ function spkmodCreateAuraInstance(T, container, tier) {
 		mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.04;
 		root.add(mesh); return mesh;
 	}
-	const rings = Array.from({ length: 1 + Math.floor((tier - 1) / 4) }, (_, i) => ring(0.68 + i * 0.22, theme.colors[i % 2]));
+	const rings = Array.from({ length: 1 + Math.floor((strength - 1) / 4) }, (_, i) => ring(0.68 + i * 0.22, theme.colors[i % 2]));
 	const wave = ring(0.65, theme.colors[0]);
 	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
 	halo.position.y = 0.9; root.add(halo);
@@ -18906,12 +18931,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			rings.forEach((mesh, i) => {
 				mesh.material.opacity = 0.3 + 0.15 * Math.sin(time * 2 + i);
 				mesh.scale.setScalar(1 + 0.04 * Math.sin(time * (i + 1)));
-				if (tier >= 9 && i > 0) { mesh.rotation.x = time * 0.4 + i; mesh.position.y = 1; }
+				if ((strength >= 9 || form === 2) && i > 0) { mesh.rotation.x = time * 0.4 + i; mesh.position.y = 1; }
+				if (form === 3) mesh.position.y = 1.7 + i * 0.12;
 			});
 			wave.visible = age >= 0 && age < 0.65;
 			if (wave.visible) { wave.scale.setScalar(1 + age * 3.8); wave.material.opacity = 0.7 * (1 - age / 0.65); }
-			halo.scale.setScalar(1.8 + tier * 0.08 + flash * 0.5);
-			halo.material.opacity = 0.05 + tier * 0.006 + flash * 0.12;
+			halo.scale.setScalar(1.8 + strength * 0.08 + flash * 0.5);
+			halo.material.opacity = 0.05 + strength * 0.006 + flash * 0.12;
 			for (let i = 0; i < count; i++) {
 				const u = i / count, phase = i * 2.39996;
 				let angle = phase + time, radius = 0.8, y = 0.1;
@@ -18927,6 +18953,11 @@ function spkmodCreateAuraInstance(T, container, tier) {
 					case "celestial": angle = u * Math.PI * 4 + time * 1.5; radius = 0.9; y = 1.1 + 0.8 * Math.sin(angle + (i % 2) * Math.PI); break;
 					case "prismatic": angle = phase + time * 2.2; radius = 0.85 + 0.25 * Math.sin(angle * 3); y = 0.15 + ((u + time * 0.3) % 1) * 2.4; break;
 				}
+				// Each form changes the silhouette, not just its palette.
+				if (form === 1) { angle += y * 4 + time; radius *= 0.72; y *= 1.2; }
+				if (form === 2) { radius *= 1.15; y = 0.95 + Math.sin(angle * 2 + time) * 0.7; }
+				if (form === 3) { radius *= 0.65; y = 1.7 + Math.abs(Math.sin(angle * 5)) * 0.4; }
+				if (form === 4) { radius *= 0.65 + ((u + time * 0.4) % 1); y *= 0.65; angle -= time * 2; }
 				radius += flash * 0.3;
 				const j = i * 3;
 				points[j] = Math.cos(angle) * radius; points[j + 1] = y; points[j + 2] = Math.sin(angle) * radius;
@@ -18960,8 +18991,7 @@ function spkmodAuraLoop(ms) {
 		if (spkmodAuraState && [...ids].some(id => !spkmodAuraRemoteIds.has(id))) spkmodQueueAuraSync("remote_join", true);
 		spkmodAuraRemoteIds = ids;
 		if (spkmodAuraState) {
-			const tier = spkmodLocalAuraTier();
-			if (spkmodAuraState.tier > tier) spkmodStopLocalAura();
+			if (!spkmodAuraUnlocked(spkmodAuraState.tier)) spkmodStopLocalAura();
 			spkmodUpdateAuraButton();
 		}
 		for (const [key, state] of spkmodRemoteAuras) {
@@ -18974,8 +19004,7 @@ function spkmodAuraLoop(ms) {
 	if (spkmodAuraState) spkmodEnsureAuraInstance("self", game?.playerContainer, spkmodAuraState.tier, [game?.localAnimationController, game?.localAvatar?.animationController]);
 	for (const [key, state] of spkmodRemoteAuras) {
 		const rp = state.player;
-		const allowed = spkmodAuraTierForLevel(rp?.info?.level ?? rp?.level);
-		const tier = spkmodAuraSettings.showRemote && state.tier <= allowed ? state.tier : 0;
+		const tier = spkmodAuraSettings.showRemote && spkmodAuraUnlocked(state.tier, rp?.info?.level ?? rp?.level ?? 0) ? state.tier : 0;
 		spkmodEnsureAuraInstance("remote:" + key, rp?.container, tier, [rp?.avatar?.animationController, rp?.animationController]);
 	}
 	if (spkmodAuraPreview && ms >= spkmodAuraPreview.expires) spkmodStopAuraPreview();
@@ -45484,7 +45513,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 		? spkmodResolveCodeFromWindow("spkmodSparkIdToCode", state.sparkId)
 		: 0;
 
-	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= 10 ? state.auraTier : 0;
+	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= 500 ? state.auraTier : 0;
 	const hasActiveAny = (auraTier > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
 	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura);
 	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura);
@@ -45726,7 +45755,7 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 			} else if ((tok = part.match(/^a(\d+)$/))) {
 				const tier = Number(tok[1]);
 				recognized++;
-				if (Number.isInteger(tier) && tier >= 0 && tier <= 10) {
+				if (Number.isInteger(tier) && tier >= 0 && tier <= 500) {
 					res.hasAura = true;
 					res.auraTier = tier;
 				} else res.hasUnknownToken = true;
@@ -60904,6 +60933,7 @@ if (typeof window !== "undefined") {
 // Aura wardrobe, using the same card, tab, drag and resize conventions as other cosmetics.
 let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
 const SPKMOD_AURA_ICONS = ["🟢", "❄️", "🔥", "🌊", "⚡", "🌸", "🌀", "☀️", "🌠", "🌈"];
+const SPKMOD_AURA_FORM_ICONS = ["✦", "🌀", "🪐", "👑", "💫"];
 function spkmodAuraUiNode(tag, options = {}, children = []) {
 	const node = document.createElement(tag);
 	for (const [key, value] of Object.entries(options)) {
@@ -60915,7 +60945,7 @@ function spkmodAuraUiNode(tag, options = {}, children = []) {
 	return node;
 }
 function spkmodAuraUiButton(text, onclick, title = text) {
-	return spkmodAuraUiNode("button", { type: "button", className: "spkmod-panel-btn", text, title, onclick });
+	return spkmodAuraUiNode("button", { type: "button", className: "spkmod-aura-btn", text, title, onclick });
 }
 function spkmodSetAuraSharing(value) {
 	spkmodAuraSettings.share = !!value;
@@ -60935,24 +60965,42 @@ function spkmodBuildAurasModal() {
 	const existing = document.getElementById("spkmod-auras-modal");
 	if (existing) return existing;
 	const style = spkmodAuraUiNode("style", { id: "spkmod-auras-styles", textContent: `
-		#spkmod-auras-modal {position:fixed;width:min(880px,calc(100vw - 24px));height:min(620px,calc(100vh - 32px));background:var(--spkmod-bg,rgba(15,23,42,.94));backdrop-filter:var(--spkmod-blur,blur(10px));border:2px solid var(--spkmod-accent,#ffd54a);border-radius:12px;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.65);z-index:2147483645;font-family:Pretendard,system-ui,sans-serif;}
+		#spkmod-auras-modal {position:fixed;width:min(900px,calc(100vw - 24px));height:min(640px,calc(100dvh - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;background:var(--spkmod-bg,rgba(15,23,42,.94));backdrop-filter:var(--spkmod-blur,blur(10px));border:1px solid var(--spkmod-accent,#ffd54a);border-radius:12px;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 42px rgba(0,0,0,.65);z-index:2147483645;font-family:Pretendard,system-ui,sans-serif;}
 		#spkmod-auras-modal.hidden,body.spkmod-ui-hidden #spkmod-auras-modal {display:none!important;}
 		#spkmod-auras-header {display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(15,23,42,.95);border-bottom:1px solid #ffffff20;cursor:move;user-select:none;}
 		#spkmod-auras-title {font-size:14px;font-weight:800;color:var(--spkmod-accent,#ffd54a);}
+		#spkmod-auras-header,#spkmod-auras-status,#spkmod-auras-controls {flex-shrink:0;}
+		#spkmod-auras-header {gap:12px;padding:12px 16px;}
+		#spkmod-auras-modal .spkmod-aura-btn {box-sizing:border-box;flex:0 0 auto;width:auto;min-width:0;font:inherit;font-size:11px;font-weight:700;color:#cbd5e1;background:#1e293b;border:1px solid #94a3b84d;border-radius:7px;padding:5px 10px;cursor:pointer;line-height:1.3;}
+		#spkmod-auras-modal .spkmod-aura-btn:hover {filter:brightness(1.2);border-color:#94a3b8;}
+		#spkmod-auras-modal .spkmod-aura-btn:disabled {opacity:.5;cursor:not-allowed;}
+		#spkmod-auras-modal .spkmod-aura-btn:focus-visible {outline:2px solid #7dd3fc;outline-offset:2px;}
+		#spkmod-auras-modal #spkmod-auras-close {flex:0 0 28px;width:28px;height:28px;padding:0;font-size:22px;font-weight:400;line-height:24px;background:#ef444425;border-color:#ef444470;color:#fca5a5;}
+		#spkmod-auras-status > span {flex:1 1 260px;font-weight:700;color:#cbd5e1;}
 		#spkmod-auras-status,#spkmod-auras-controls {padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #ffffff15;font-size:12px;}
 		#spkmod-auras-controls {flex-direction:column;align-items:stretch;background:rgba(15,23,42,.75);}
 		#spkmod-auras-description {font-size:11px;color:#cbd5e1;margin:0;}
 		#spkmod-auras-search {flex:1 1 180px;min-width:120px;padding:5px 10px;border-radius:8px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;}
 		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:10px 14px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
-		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
-		.spkmod-aura-card {background:rgba(30,41,59,.78);border:1.5px solid #94a3b83d;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
+		.spkmod-aura-card {min-width:0;background:linear-gradient(135deg,#1e293bf2,#182233e6);border:1px solid #94a3b83d;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+		.spkmod-aura-art {display:flex;align-items:center;gap:9px;min-width:0;}
+		.spkmod-aura-icon {width:42px;height:42px;flex:0 0 42px;border:1px solid var(--aura-color);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle,var(--aura-color),#0f172a 72%);text-shadow:0 2px 3px #000;}
+		.spkmod-aura-name {font-size:12px;font-weight:800;line-height:1.3;min-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+		.spkmod-aura-swatches {display:flex;gap:4px;margin-top:5px;}
+		#spkmod-auras-modal .spkmod-aura-fav {width:24px;height:24px;padding:0;font-size:18px;border:0;background:transparent;color:#94a3b8;}
+		#spkmod-auras-modal .spkmod-aura-fav[aria-pressed="true"] {color:#facc15;text-shadow:0 0 9px #facc1570;}
+		#spkmod-auras-modal .spkmod-aura-equip {flex:1;color:#f8fafc;background:linear-gradient(100deg,#0284c7,#2563eb);border-color:transparent;}
+		#spkmod-auras-modal .equipped .spkmod-aura-equip {background:#059669;}
+		#spkmod-auras-modal .spkmod-aura-preview {flex:0 0 30px;padding:4px;}
 		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 14px #4ade8047;}
 		.spkmod-aura-card.locked {opacity:.62;}
-		.spkmod-aura-card .spkmod-panel-btn {padding:4px 6px;font-size:11px;}
 		#spkmod-auras-tabs {display:flex;gap:5px;flex-wrap:wrap;}
 		#spkmod-auras-tabs button {padding:4px 9px;font-size:11px;}
 		#spkmod-auras-tabs button.active {background:var(--spkmod-accent,#ffd54a);color:#0f172a;}
 		#spkmod-auras-resize {position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;color:#94a3b8;user-select:none;}
+		@media(max-width:480px) { #spkmod-auras-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;} .spkmod-aura-card {padding:8px;} .spkmod-aura-art {flex-wrap:wrap;} #spkmod-auras-controls {padding:8px;} #spkmod-auras-scroll {padding:8px;} }
+		@media(max-height:480px) { #spkmod-auras-description {display:none;} #spkmod-auras-header {padding:5px 10px;} #spkmod-auras-controls,#spkmod-auras-status {padding:5px 10px;gap:5px;} }
 	` });
 	document.head.appendChild(style);
 	const title = spkmodAuraUiNode("div", { id: "spkmod-auras-title" });
@@ -60980,7 +61028,7 @@ function spkmodBuildAurasModal() {
 	document.body.appendChild(modal);
 	lunHudElements.aurasModal = modal;
 	if (typeof makeDraggable === "function") makeDraggable(modal, [header]);
-	if (typeof makeResizable === "function") makeResizable(modal, resize, 320, 320);
+	if (typeof makeResizable === "function") makeResizable(modal, resize, { minWidth: 320, minHeight: 280 });
 	for (const el of [status, controls, scroll]) {
 		for (const event of ["pointerdown", "mousedown", "keydown"]) el.addEventListener(event, e => e.stopPropagation());
 	}
@@ -60995,17 +61043,18 @@ function spkmodRenderAurasGrid() {
 	if (!grid) return;
 	const scroll = document.getElementById("spkmod-auras-scroll"), scrollTop = scroll.scrollTop;
 	grid.replaceChildren();
-	const unlocked = spkmodLocalAuraTier(), query = spkmodAuraSearch.trim().toLowerCase();
-	const tiers = SPKMOD_AURA_TIERS.map((theme, i) => ({ ...theme, tier: i + 1 }));
+	const unlocked = spkmodLocalAuraTier(), level = unlocked / 5, query = spkmodAuraSearch.trim().toLowerCase();
+	const tiers = SPKMOD_AURA_TIERS;
 	const filtered = tiers.filter(theme => {
-		if (spkmodAuraTab === "unlocked" && theme.tier > unlocked) return false;
-		if (spkmodAuraTab === "favorites" && !spkmodAuraSettings.favorites.includes(theme.tier)) return false;
-		return !query || `${t(theme.name)} ${theme.motion} ${theme.tier * 10}`.toLowerCase().includes(query);
-	}).sort((a, b) => Number(spkmodAuraSettings.favorites.includes(b.tier)) - Number(spkmodAuraSettings.favorites.includes(a.tier)) || a.tier - b.tier);
+		if (spkmodAuraTab === "unlocked" && theme.level > level) return false;
+		if (spkmodAuraTab === "favorites" && !spkmodAuraSettings.favorites.includes(theme.id)) return false;
+		if (spkmodAuraTab.startsWith("band") && Math.floor((theme.level - 1) / 20) !== Number(spkmodAuraTab.slice(4))) return false;
+		return !query || (/^\d+$/.test(query) ? theme.level === Number(query) : `${spkmodAuraName(theme)} ${t("auraTier" + (theme.family + 1))}`.toLowerCase().includes(query));
+	}).sort((a, b) => Number(spkmodAuraSettings.favorites.includes(b.id)) - Number(spkmodAuraSettings.favorites.includes(a.id)) || a.level - b.level || a.id - b.id);
 	let hidden = 0;
 	for (const theme of filtered) {
-		const tier = theme.tier, available = tier <= unlocked, equipped = spkmodAuraState?.tier === tier;
-		if (!query && spkmodAuraTab === "all" && tier > unlocked + 1) { hidden++; continue; }
+		const tier = theme.id, available = theme.level <= level, equipped = spkmodAuraState?.tier === tier;
+		if (!query && spkmodAuraTab === "all" && theme.level > level + 1) { hidden++; continue; }
 		const card = spkmodAuraUiNode("div", { className: "spkmod-aura-card" + (equipped ? " equipped" : "") + (!available ? " locked" : "") });
 		const favorite = spkmodAuraSettings.favorites.includes(tier);
 		const fav = spkmodAuraUiButton(favorite ? "★" : "☆", () => {
@@ -61014,21 +61063,26 @@ function spkmodRenderAurasGrid() {
 			spkmodRenderAurasGrid();
 		}, t(favorite ? "auraFavRemove" : "auraFavAdd"));
 		fav.setAttribute("aria-label", fav.title); fav.setAttribute("aria-pressed", String(favorite));
-		const badges = [spkmodAuraUiNode("span", { text: t("auraLevel", tier * 10), style: "color:#7dd3fc;font-size:11px;font-weight:800;" }), fav];
-		if (tier === unlocked + 1) badges.splice(1, 0, spkmodAuraUiNode("span", { text: t("auraUpcoming"), style: "font-size:10px;color:#fcd34d;" }));
+		fav.className += " spkmod-aura-fav";
+		const badges = [spkmodAuraUiNode("span", { text: t("auraLevel", theme.level), style: "color:#7dd3fc;font-size:10px;font-weight:800;background:#38bdf820;border-radius:5px;padding:2px 5px;" }), fav];
 		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:4px;" }, badges));
-		card.appendChild(spkmodAuraUiNode("div", { text: SPKMOD_AURA_ICONS[tier - 1] + " " + t(theme.name), style: "font-weight:800;font-size:12px;" }));
 		const swatches = theme.colors.map(color => spkmodAuraUiNode("span", { style: `display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff60;background:#${color.toString(16).padStart(6, "0")};` }));
-		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;gap:5px;" }, swatches));
-		const equip = spkmodAuraUiButton(t(!available ? "auraRequiresLevel" : equipped ? "auraEquipped" : "auraEquip", tier * 10), () => void spkmodEquipAura(equipped ? 0 : tier));
+		const name = spkmodAuraName(theme);
+		card.appendChild(spkmodAuraUiNode("div", { className: "spkmod-aura-art" }, [
+			spkmodAuraUiNode("div", { className: "spkmod-aura-icon", text: theme.name ? SPKMOD_AURA_ICONS[theme.family] : SPKMOD_AURA_FORM_ICONS[theme.form], style: `--aura-color:#${theme.colors[0].toString(16).padStart(6, "0")};` }),
+			spkmodAuraUiNode("div", { style: "min-width:0;flex:1;" }, [spkmodAuraUiNode("div", { className: "spkmod-aura-name", text: name, title: name }), spkmodAuraUiNode("div", { className: "spkmod-aura-swatches" }, swatches)])
+		]));
+		const equip = spkmodAuraUiButton(t(!available ? "auraRequiresLevel" : equipped ? "auraEquipped" : "auraEquip", theme.level), () => void spkmodEquipAura(equipped ? 0 : tier));
+		equip.className += " spkmod-aura-equip";
 		equip.disabled = !available; equip.style.flex = "1";
 		const preview = spkmodAuraUiButton("✨", () => void spkmodPreviewAura(tier), t("auraPreview"));
+		preview.className += " spkmod-aura-preview";
 		preview.setAttribute("aria-label", t("auraPreview"));
 		card.appendChild(spkmodAuraUiNode("div", { style: "display:flex;gap:4px;" }, [equip, preview]));
 		grid.appendChild(card);
 	}
 	if (!filtered.length) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraEmpty"), style: "grid-column:1/-1;text-align:center;padding:24px;color:#94a3b8;" }));
-	if (hidden) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraMoreLocked", hidden, (unlocked + 1) * 10), style: "grid-column:1/-1;padding:14px;border:1px dashed #facc1570;border-radius:10px;color:#fde047;font-size:12px;" }));
+	if (hidden) grid.appendChild(spkmodAuraUiNode("div", { text: t("auraMoreLocked", hidden, level + 1), style: "grid-column:1/-1;padding:14px;border:1px dashed #facc1570;border-radius:10px;color:#fde047;font-size:12px;" }));
 	scroll.scrollTop = scrollTop;
 }
 function spkmodRefreshAurasModalUI() {
@@ -61048,7 +61102,7 @@ function spkmodRefreshAurasModalUI() {
 	const status = document.getElementById("spkmod-auras-status");
 	if (status) {
 		const tier = spkmodAuraState?.tier;
-		status.replaceChildren(spkmodAuraUiNode("span", { text: t("auraStatus", spkmodLocalAuraTier(), tier ? t(SPKMOD_AURA_TIERS[tier - 1].name) : t("auraNone")) }));
+		status.replaceChildren(spkmodAuraUiNode("span", { text: t("auraStatus", spkmodLocalAuraTier(), tier ? spkmodAuraName(SPKMOD_AURA_TIERS[tier - 1]) : t("auraNone")) }));
 		if (tier) status.appendChild(spkmodAuraUiButton(t("auraUnequip"), () => void spkmodEquipAura(0)));
 		const sync = spkmodAuraUiButton(t("auraResync"), () => spkmodQueueAuraSync("aura_manual_sync"));
 		sync.disabled = !tier || !spkmodAuraSettings.share; status.appendChild(sync);
@@ -61056,8 +61110,8 @@ function spkmodRefreshAurasModalUI() {
 	const tabs = document.getElementById("spkmod-auras-tabs");
 	if (tabs) {
 		tabs.replaceChildren();
-		for (const [id, key] of [["all", "auraAll"], ["unlocked", "auraUnlocked"], ["favorites", "auraFavorites"]]) {
-			const button = spkmodAuraUiButton(t(key), () => { spkmodAuraTab = id; spkmodRefreshAurasModalUI(); });
+		for (const [id, key] of [["all", "auraAll"], ["unlocked", "auraUnlocked"], ["favorites", "auraFavorites"], ...Array.from({ length: 5 }, (_, i) => ["band" + i, "auraBand" + i])]) {
+			const button = spkmodAuraUiButton(t(key), () => { spkmodAuraTab = id; const scroll = document.getElementById("spkmod-auras-scroll"); if (scroll) scroll.scrollTop = 0; spkmodRefreshAurasModalUI(); });
 			button.classList.toggle("active", spkmodAuraTab === id); button.setAttribute("aria-pressed", String(spkmodAuraTab === id)); tabs.appendChild(button);
 		}
 	}
