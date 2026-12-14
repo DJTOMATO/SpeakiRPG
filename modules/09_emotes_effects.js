@@ -1159,7 +1159,123 @@ for (let level = 1; level <= 100; level++) {
 		motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
 }
 function spkmodAuraName(theme) {
-	return theme.name ? t(theme.name) : t("auraVariantName", t("auraPalette" + theme.palette), t("auraTier" + (theme.family + 1)), t("auraForm" + theme.form));
+	return t("auraName" + theme.level);
+}
+// Each level has a separate silhouette and choreography. Coordinates are shared
+// by the 3D renderer and browser thumbnails; colors and density do not define identity.
+function spkmodAuraParticlePosition(level, u, time, index = 0) {
+	const tau = Math.PI * 2, a = u * tau, s = Math.sin, c = Math.cos;
+	const v = (u + time * 0.12) % 1, turn = a + time * 0.35;
+	const polar = (r, y, angle = turn) => [r * c(angle), y, r * s(angle)];
+	const heart = (scale, y, depth = 0) => [scale * s(a) ** 3, y + scale * (13*c(a)-5*c(2*a)-2*c(3*a)-c(4*a))/16, depth];
+	const polygon = (sides, radius, y, rotation = 0) => {
+		const n = u * sides, k = Math.floor(n), f = n - k;
+		const b = k * tau / sides + rotation, d = (k + 1) * tau / sides + rotation;
+		return [radius * ((1-f)*c(b)+f*c(d)), y, radius*((1-f)*s(b)+f*s(d))];
+	};
+	switch (level) {
+		case 1: return [0.12*s(time+a), 0.4+u*0.5, 0.12*c(time*0.7+a)]; // Candle mote
+		case 2: return polar(0.3+u*0.3, 1.4*(1-v), a); // Dewfall
+		case 3: return polar(0.15+v*0.8, 0.2+v, a+time*0.15); // Dandelion drift
+		case 4: return [0.7*s(a), 0.7+0.3*s(3*a+time), 0.3*s(2*a)]; // Leaf waltz
+		case 5: return polar(0.3+0.15*s(a*2), 0.8+0.45*c(a), time+a); // Lantern
+		case 6: return polar(0.65, 0.2+0.12*s(a*3+time), a+time); // Pebbles
+		case 7: return [0.4*s(a*3+time), v*1.6, 0.4*c(a*2-time)]; // Bubbles
+		case 8: return [0.7*s(a)*s(time+u), 0.8+0.4*s(2*a), 0.2*c(a)]; // Butterfly
+		case 9: return polar(0.6*Math.abs(c(2*a)), 0.12, a+time*0.15); // Clover
+		case 10: return polar(0.55+0.22*s(time+index), 0.15+0.8*(0.5+0.5*s(time*0.8+index*2.39996)), a+time); // Fireflies
+		case 11: return [0.75*c(a*0.75+Math.PI/4), 1+0.75*s(a*0.75+Math.PI/4), 0.15*s(time)]; // Crescent
+		case 12: return [(u%0.2)*7-0.7, 2*(1-v), 0.35*s(Math.floor(u*5)+time)]; // Rain curtain
+		case 13: return polar((u*6)%1, 0.16, Math.floor(u*6)*tau/6+time*0.1); // Snowflake spokes
+		case 14: { const p=polygon(4,0.85,0,time*0.2); return [p[0],1+p[2],0.15*s(a*4+time)]; } // Diamond
+		case 15: return polar(0.7*Math.abs(s(3*a)), 0.3+0.4*Math.abs(s(3*a)), a-time*0.2); // Ice lotus
+		case 16: return polar(0.8*(1-v), v*2, Math.floor(u*5)*tau/5); // Icicle spire
+		case 17: return [u*1.8-0.9, 1+0.6*s(a*2+time), 0.4*c(a+time*0.5)]; // Aurora curtain
+		case 18: { const r=Math.sqrt(1-(2*u-1)**2); return polar(r,1+2*u-1,index*2.39996+time*0.2); } // Snow globe
+		case 19: return [Math.sign(s(a))*0.9*Math.abs(s(a)),1+0.8*Math.abs(s(2*a)),0.3*c(a+time)]; // Frozen wings
+		case 20: return polar(0.4+(index%7)*0.1,1.9*(1-((u+time*0.15)%1)),a+time*0.25); // Frost
+		case 21: return polar(0.2+v*0.6,0.1+v*1.7,a*3+time); // Ember spiral
+		case 22: return [0.95*s((u-0.5)*Math.PI),0.2+1.4*c((u-0.5)*Math.PI),0.2*s(a*3+time)]; // Flame fan
+		case 23: return polar(v,0.15+1.5*4*v*(1-v),index*2.39996+time*0.3); // Forge sparks
+		case 24: return heart(0.85,1,0.25*s(a+time)); // Molten heart
+		case 25: { const q=(u*4)%1, arm=Math.floor(u*4)*Math.PI/2+time*0.25; return [q*c(arm),1+q*s(arm),0.1*s(time*3)]; } // Solar cross
+		case 26: return [0.6*s(a),0.2+1.6*u,0.3*s(a*5+time)*(1-u)]; // Feather
+		case 27: return polar(index%3===0?v:0.85,0.3,turn*2); // Cinder wheel
+		case 28: return polar(v*0.9,0.2+2.2*4*v*(1-v),a+time*0.3); // Volcano
+		case 29: return [0.5*s(a*2-time),0.3+u*1.4,0.2+u*1.1+0.2*c(a*3+time)]; // Dragon breath
+		case 30: return polar((1-v)*0.8,2*v,a+time*2+0.3*s(time*4+index)); // Flame
+		case 31: return polar(0.15+v,0.08+0.06*s(a*4-time),a); // Ripple pool
+		case 32: return [0.8*s(a),0.8+0.45*s(2*a+time),0.6*c(a)*s(time*0.4)]; // Twin tides
+		case 33: return [0.8*c(a),2*(1-v),0.6*s(a)*0.4]; // Waterfall veil
+		case 34: return polar(0.15+u*0.85,0.35+0.5*u,a*2+time*0.2); // Pearl shell
+		case 35: return polar(0.8*s(Math.PI*u),1.5-0.7*u+0.2*s(time*2),a*5); // Jellyfish bell
+		case 36: return [0.8*s(a*2-time),0.7+0.3*c(a*3),0.9*c(a-time)]; // Sea serpent
+		case 37: return polar(0.15+(1-u)*0.9,0.1+0.7*u*u,a*4-time*2); // Maelstrom eye
+		case 38: return polar(0.7+0.2*s(7*a),0.2+0.7*Math.abs(s(7*a)),a+time*0.15); // Coral crown
+		case 39: { const arm=index%3-1; return [arm*0.4,0.2+v*1.7,0.2*s(a+time)+Math.abs(arm)*0.15]; } // Trident
+		case 40: return polar(0.75+0.2*s(a*3-time),0.35+0.24*s(a*2+time),a+time*1.5); // Tide
+		case 41: return [0.12*s(Math.floor(u*10)*2+Math.floor(time*8)),u*2,0.1*c(a)]; // Lightning rod
+		case 42: return [0.85*c(a),1+0.55*s(a)*s(time),0.7*s(a)*c(time)]; // Tilted electron
+		case 43: { const p=polygon(3,0.9,0,time); return [p[0],1+p[2],0.2*s(time+a)]; } // Triangular circuit
+		case 44: return [0.85*s(a*3+time),1+0.65*s(a*2),0.4*c(a*5-time)]; // Oscilloscope
+		case 45: return polar(0.3+0.6*Math.abs(s(a*2)),u*1.8,a+Math.floor(time*6)*0.15); // Tesla coil
+		case 46: return [0.8*s(a),1+0.65*s(a)*c(a),0.25*c(time+a)]; // Infinity current
+		case 47: { const p=polygon(4,0.8,0,Math.PI/4); return [p[0],1+(index%2?0.7:-0.7),p[2]+0.1*s(time)]; } // Static cube
+		case 48: return polar(0.85,1+0.8*s(a*3+time),a+time*0.3); // Storm cage
+		case 49: return [0.75*Math.sign(s(a))*Math.abs(s(a))**0.5,0.4+1.3*Math.abs(c(a)),0.25*s(a*6+time)]; // Thunder wings
+		case 50: return polar(0.75+0.16*s(index*13+Math.floor(time*12)),u*2,a*4+time*2); // Thunder
+		case 51: return [0.8*s(a)*c(2*a),1+0.7*s(a)*s(2*a),0.25*c(a+time)]; // Petal pinwheel
+		case 52: return polar(0.3+0.5*Math.abs(s(a*4)),0.15+0.9*Math.abs(c(a*4)),a-time*0.4); // Briar chalice
+		case 53: return [Math.sign(s(a))*0.95*Math.abs(s(a)),1+0.65*s(a*4),0.35*s(time+a*2)]; // Butterfly court
+		case 54: return [0.7*s(a*2+time*0.5),u*2,0.7*c(a*2+time*0.5)]; // Wisteria helix
+		case 55: return heart(0.9,1,0.45*c(a*2+time)); // Roseheart
+		case 56: return polar(0.6+0.3*s(a*6),0.9+0.5*c(a*3+time),a+time*0.25); // Lotus mandala
+		case 57: return [0.85*s(a),1+0.8*c(a)*c(time*0.5),0.45*s(a*5+time)]; // Silk harp
+		case 58: return polar(0.2+0.75*Math.abs(s(a*5)),0.2+0.5*s(a*5)**2,a+time*0.3); // Golden bloom
+		case 59: return [0.8*c(a),1+0.8*s(a),0.4*s(a*8-time)]; // Moonvine arch
+		case 60: return polar(0.65+0.3*c(a*5),0.2+1.7*v,a-time*0.5); // Blossom
+		case 61: return [0.85*c(a),1+0.85*s(a),0.1*s(a*8+time)]; // Rift gate
+		case 62: return polar(0.9-0.7*u,0.1+u*1.8,a*5-time); // Gravity funnel
+		case 63: return [(0.6+0.3*c(a*3))*c(a*2+time),1+0.6*s(a*3), (0.6+0.3*c(a*3))*s(a*2+time)]; // Trefoil knot
+		case 64: { const r=0.6+0.25*c(a/2); return [r*c(a+time),1+0.5*s(a/2),r*s(a+time)]; } // Mobius veil
+		case 65: return [0.85*s(a*2),1+0.7*s(a*3+time),0.65*s(a*5)]; // Dimensional loom
+		case 66: return polar(0.2+0.8*Math.abs(2*u-1),u*2,a*3-time); // Hourglass
+		case 67: return polar(0.8*Math.abs(c(a*3)),1+0.5*s(a*2+time),a); // Void iris
+		case 68: return [0.8*c(a+time),1+0.8*s(a+time),index%2?0.45:-0.45]; // Binary portals
+		case 69: return polar(0.95*(1-v),0.3+v*1.4,a*6+time*2); // Singularity spiral
+		case 70: return polar(0.25+v*0.9,v*2,a-time*3+v*6); // Vortex
+		case 71: return [0.9*c(a),1+0.9*s(a),0.4*s(2*a-time)]; // Solar shield
+		case 72: return polar(0.85+0.15*Math.sign(s(a*12)),0.3,a+time*0.6); // Clockwork sun
+		case 73: return [0.8*c(a),0.2+1.7*v,0.8*s(a)*(1-v)]; // Dawn pillar
+		case 74: return [0.95*s(a),1+0.8*Math.abs(s(a*3)),0.2*c(a+time)]; // Phoenix crest
+		case 75: return polar(0.8,0.2+1.6*(index%4)/3,a*(index%2?1:-1)+time); // Celestial stair
+		case 76: return [0.9*c(a),1+0.75*s(a),0.45*c(a*3+time)]; // Eclipse wreath
+		case 77: return polar(0.5+0.4*c(a*7),1+0.7*s(a*7),a-time*0.2); // Sevenfold halo
+		case 78: return [0.9*Math.sign(s(a))*Math.abs(s(a))**0.4,1+0.9*s(a*2)**2,0.4*s(a*3+time)]; // Seraph wings
+		case 79: return polar(0.9+0.2*s(time+a*10),0.2+1.8*u,a*2); // Prominence tower
+		case 80: return polar(0.9+0.22*s(a*12+time),1.25+0.65*s(a*3),a+time*0.3); // Solar
+		case 81: return polar(0.1+v,0.5+0.6*s(a-time),a*4+time); // Comet caravan
+		case 82: { const r=Math.sqrt(1-(2*u-1)**2); return polar(r,1+2*u-1,index*2.39996+time*(index%2?0.3:-0.3)); } // Star atlas
+		case 83: return [(0.75+0.2*c(a*8))*c(a),1+0.8*s(a),0.25*s(a*8+time)]; // Zodiac wheel
+		case 84: return [0.8*s(a*3+time),1+0.8*c(a*2),0.8*c(a*3+time)]; // Orbital cathedral
+		case 85: return polar(0.15+0.85*Math.abs(s(a*5)),1+0.85*c(a*5),a+time*0.5); // Supernova star
+		case 86: return [0.9*c(a*2),1+0.7*s(a*3),0.7*s(a*4+time)]; // Nebula braid
+		case 87: return [0.9*s(a),0.1+2*v,0.8*c(a)*s(time*0.4+u)]; // Meteor curtain
+		case 88: return polar(0.8+0.2*s(a*9),1+0.75*c(a*4+time),a-time); // Astral compass
+		case 89: return [0.95*s(a*2),1+0.85*s(a*3+time*0.2),0.85*s(a*7)]; // Constellation dragon
+		case 90: return polar(0.9,1.1+0.8*s(a*2+(index%2)*Math.PI),a*2+time*1.5); // Celestial
+		case 91: return [0.95*c(a),1+0.9*s(a),0.5*s(a*11+time)]; // Reality fracture
+		case 92: return polar(0.9,1+0.8*s(a*5+time),a*3-time); // Infinity gyroscope
+		case 93: return [0.95*s(a)*c(a*3),1+0.9*s(a)*s(a*3),0.75*c(a+time)]; // Celestial lotus
+		case 94: return polar(0.75+0.25*s(a*8),1.8+0.45*Math.abs(c(a*8+time)),a+time*0.3); // Sovereign diadem
+		case 95: return [(0.65+0.3*c(a*5))*c(a*3),1+0.8*s(a*5+time), (0.65+0.3*c(a*5))*s(a*3)]; // World serpent
+		case 96: return [0.95*Math.sign(s(a))*Math.abs(s(a))**0.3,1+0.85*s(a*4),0.65*c(a*3+time)]; // Sixwing ascension
+		case 97: return polar(0.2+0.8*Math.abs(s(a*7)),0.1+1.9*u,a*5-time*0.5); // Creation lattice
+		case 98: return [0.95*s(a*3+time),1+0.9*s(a*4),0.9*s(a*5-time)]; // Cosmic symphony
+		case 99: return polar(0.8+0.25*c(a*10),1+0.9*s(a*6+time),a*4-time); // Infinite dominion
+		case 100: return [(0.65+0.35*c(a*7+time))*c(a*3),1.1+0.95*s(a*7), (0.65+0.35*c(a*7+time))*s(a*3)]; // Prismatic apotheosis
+		default: return [0,0,0];
+	}
 }
 function spkmodAuraUnlocked(id, level = gameState?.myStat?.level) {
 	const theme = SPKMOD_AURA_TIERS[id - 1];
@@ -1477,27 +1593,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 				rayAttribute.needsUpdate = true;
 			}
 			for (let i = 0; i < count; i++) {
-				const u = i / count, phase = i * 2.39996;
-				let angle = phase + time, radius = 0.8, y = 0.1;
-				switch (theme.motion) {
-					case "fireflies": radius = 0.55 + 0.22 * Math.sin(time + i); y = 0.15 + 0.8 * (0.5 + 0.5 * Math.sin(time * 0.8 + phase)); break;
-					case "frost": angle = phase + time * 0.25; radius = 0.4 + (i % 7) * 0.1; y = 1.9 * (1 - ((u + time * 0.15) % 1)); break;
-					case "flame": y = ((u + time * 0.65) % 1) * 2; radius = (1 - y / 2.3) * 0.8; angle += Math.sin(time * 4 + i) * 0.3; break;
-					case "tide": angle = phase + time * 1.5; radius = 0.75 + 0.2 * Math.sin(angle * 3 - time); y = 0.35 + 0.24 * Math.sin(angle * 2 + time); break;
-					case "thunder": angle = u * Math.PI * 8 + time * 2; radius = 0.75 + 0.16 * Math.sin(i * 13 + Math.floor(time * 12)); y = u * 2; break;
-					case "blossom": angle = phase - time * 0.5; radius = 0.65 + 0.3 * Math.cos(angle * 5); y = 0.2 + ((u + time * 0.18) % 1) * 1.7; break;
-					case "vortex": y = ((u + time * 0.25) % 1) * 2; radius = 0.25 + y * 0.45; angle = phase - time * 3 + y * 3; break;
-					case "solar": angle = u * Math.PI * 2 + time * 0.3; radius = 0.9 + 0.22 * Math.sin(angle * 12 + time * 2); y = 1.25 + 0.65 * Math.sin(phase); break;
-					case "celestial": angle = u * Math.PI * 4 + time * 1.5; radius = 0.9; y = 1.1 + 0.8 * Math.sin(angle + (i % 2) * Math.PI); break;
-					case "prismatic": angle = phase + time * 2.2; radius = 0.85 + 0.25 * Math.sin(angle * 3); y = 0.15 + ((u + time * 0.3) % 1) * 2.4; break;
-				}
-				// Add orbiting sparks and a crown without replacing the underlying aura.
-				if (level >= 40 && i % 4 === 0) { angle = phase + time * 2; y = 0.9 + Math.sin(angle * 2) * 0.6; radius = 1; }
-				if (level >= 90 && i % 7 === 0) { angle = phase - time; y = 2 + Math.abs(Math.sin(angle * 6)) * 0.3; radius = 0.7; }
-				radius *= 0.45 + power * 0.75; y *= 0.4 + power * 0.7;
-				radius += flash * power * 0.3;
+				const u = i / count;
+				const position = spkmodAuraParticlePosition(level, u, time, i);
+				const size = 0.45 + power * 0.75 + flash * power * 0.3;
 				const j = i * 3;
-				points[j] = Math.cos(angle) * radius; points[j + 1] = y; points[j + 2] = Math.sin(angle) * radius;
+				points[j] = position[0] * size;
+				points[j + 1] = position[1] * (0.4 + power * 0.7);
+				points[j + 2] = position[2] * size;
 				const color = theme.colors[i % 2], energy = 0.4 + 0.6 * Math.sin(time * 3 + i) ** 2;
 				for (let c = 0; c < 3; c++) colors[j + c] = tier === 10
 					? energy * (0.55 + 0.45 * Math.sin(time + u * 6.28 + c * 2.094))

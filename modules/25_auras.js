@@ -2,6 +2,22 @@
 let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
 const SPKMOD_AURA_ICONS = ["🟢", "❄️", "🔥", "🌊", "⚡", "🌸", "🌀", "☀️", "🌠", "🌈"];
 const SPKMOD_AURA_FORM_ICONS = ["✦", "🌀", "🪐", "👑", "💫"];
+const spkmodAuraThumbnailCache = new Map();
+function spkmodAuraThumbnail(theme) {
+	if (spkmodAuraThumbnailCache.has(theme.level)) return spkmodAuraThumbnailCache.get(theme.level);
+	const points = Array.from({length: 80}, (_, i) => {
+		const [x,y,z] = spkmodAuraParticlePosition(theme.level, i/80, 1.25, i);
+		return [x+z*0.35, -y+z*0.2];
+	});
+	const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+	const minX = Math.min(...xs), minY = Math.min(...ys), w = Math.max(...xs)-minX, h = Math.max(...ys)-minY;
+	const scale = 32/Math.max(w,h,0.1);
+	const path = points.map(([x,y]) => `M${(8+(32-w*scale)/2+(x-minX)*scale).toFixed(2)} ${(8+(32-h*scale)/2+(y-minY)*scale).toFixed(2)}h.01`).join("");
+	const color = "#" + theme.colors[1].toString(16).padStart(6,"0");
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><path d="${path}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+	spkmodAuraThumbnailCache.set(theme.level,svg);
+	return svg;
+}
 function spkmodAuraUiNode(tag, options = {}, children = []) {
 	const node = document.createElement(tag);
 	for (const [key, value] of Object.entries(options)) {
@@ -137,7 +153,7 @@ function spkmodRenderAurasGrid() {
 		const swatches = theme.colors.map(color => spkmodAuraUiNode("span", { style: `display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #ffffff60;background:#${color.toString(16).padStart(6, "0")};` }));
 		const name = spkmodAuraName(theme);
 		card.appendChild(spkmodAuraUiNode("div", { className: "spkmod-aura-art" }, [
-			spkmodAuraUiNode("div", { className: "spkmod-aura-icon", text: theme.name ? SPKMOD_AURA_ICONS[theme.family] : SPKMOD_AURA_FORM_ICONS[theme.form], style: `--aura-color:#${theme.colors[0].toString(16).padStart(6, "0")};` }),
+			spkmodAuraUiNode("div", { className: "spkmod-aura-icon", innerHTML: spkmodAuraThumbnail(theme), style: `--aura-color:#${theme.colors[0].toString(16).padStart(6, "0")};background:#0f172a;` }),
 			spkmodAuraUiNode("div", { style: "min-width:0;flex:1;" }, [spkmodAuraUiNode("div", { className: "spkmod-aura-name", text: name, title: name }), spkmodAuraUiNode("div", { className: "spkmod-aura-swatches" }, swatches)])
 		]));
 		const equip = spkmodAuraUiButton(t(!available ? "auraRequiresLevel" : equipped ? "auraEquipped" : "auraEquip", theme.level), () => void spkmodEquipAura(equipped ? 0 : tier));
