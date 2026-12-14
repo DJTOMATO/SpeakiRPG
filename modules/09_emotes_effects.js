@@ -1174,11 +1174,11 @@ function spkmodAuraParticlePosition(level, u, time, index = 0) {
 		return [radius * ((1-f)*c(b)+f*c(d)), y, radius*((1-f)*s(b)+f*s(d))];
 	};
 	switch (level) {
-		case 1: return [0.12*s(time+a), 0.4+u*0.5, 0.12*c(time*0.7+a)]; // Candle mote
-		case 2: return polar(0.3+u*0.3, 1.4*(1-v), a); // Dewfall
-		case 3: return polar(0.15+v*0.8, 0.2+v, a+time*0.15); // Dandelion drift
-		case 4: return [0.7*s(a), 0.7+0.3*s(3*a+time), 0.3*s(2*a)]; // Leaf waltz
-		case 5: return polar(0.3+0.15*s(a*2), 0.8+0.45*c(a), time+a); // Lantern
+		case 1: return polar(0.68+0.05*s(a+time),0.65+u*0.5,a*0.3+time*0.6); // Candle mote beside the torso
+		case 2: return polar(0.66+u*0.22,0.25+1.4*(1-v),a); // Dewfall outside the body
+		case 3: return polar(0.62+v*0.4,0.35+v*0.9,a+time*0.15); // Outward dandelion drift
+		case 4: return polar(0.74+0.12*s(2*a),0.7+0.3*s(3*a+time),a-time*0.4); // Leaf waltz
+		case 5: return polar(0.74+0.12*s(a*2),1+0.35*c(a),time+a); // Lantern circling the shoulders
 		case 6: return polar(0.65, 0.2+0.12*s(a*3+time), a+time); // Pebbles
 		case 7: return [0.4*s(a*3+time), v*1.6, 0.4*c(a*2-time)]; // Bubbles
 		case 8: return [0.7*s(a)*s(time+u), 0.8+0.4*s(2*a), 0.2*c(a)]; // Butterfly
@@ -1517,7 +1517,7 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	const shades = new T.BufferAttribute(colors, 3).setUsage(T.DynamicDrawUsage);
 	const geometry = new T.BufferGeometry();
 	geometry.setAttribute("position", positions); geometry.setAttribute("color", shades);
-	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: 0.045 + power * 0.09, opacity: 0.35 + power * 0.65, vertexColors: true }));
+	const sparks = new T.Points(geometry, new T.PointsMaterial({ ...blend, map: glow, size: Math.max(0.075, 0.045 + power * 0.09), opacity: Math.max(0.6, 0.35 + power * 0.65), vertexColors: true }));
 	sparks.frustumCulled = false;
 	root.add(sparks);
 	function ring(radius, color) {
@@ -1595,10 +1595,11 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			for (let i = 0; i < count; i++) {
 				const u = i / count;
 				const position = spkmodAuraParticlePosition(level, u, time, i);
-				const size = 0.45 + power * 0.75 + flash * power * 0.3;
+				// Starter paths already include body clearance; do not shrink them into the avatar.
+				const size = (level <= 5 ? 1 : 0.45 + power * 0.75) + flash * power * 0.3;
 				const j = i * 3;
 				points[j] = position[0] * size;
-				points[j + 1] = position[1] * (0.4 + power * 0.7);
+				points[j + 1] = position[1] * (level <= 5 ? 1 : 0.4 + power * 0.7);
 				points[j + 2] = position[2] * size;
 				const color = theme.colors[i % 2], energy = 0.4 + 0.6 * Math.sin(time * 3 + i) ** 2;
 				for (let c = 0; c < 3; c++) colors[j + c] = tier === 10
