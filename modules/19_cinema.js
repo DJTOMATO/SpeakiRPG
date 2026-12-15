@@ -369,9 +369,7 @@ function spkmodParseMoviesTxt(text) {
 		const chMatch = url.match(/channel[=/](UC[\w-]{22})/i);
 		if (chMatch) {
 			channelId = chMatch[1];
-		} else if (url.includes('@oagemono')) {
-			channelId = 'UCgiIsLZFrdZUagCIQDCQX0b';
-		}
+		} 
 
 		if (channelId) {
 			const id = 'live_' + channelId;
@@ -380,8 +378,8 @@ function spkmodParseMoviesTxt(text) {
 			const item = {
 				id: id,
 				channelId: channelId,
-				title: title || 'oage (Live)',
-				author: author || 'oagemono',
+				title: title || 'Live',
+				author: author || '',
 				duration: 0,
 				baseDuration: baseDur,
 				url: url,
@@ -485,7 +483,6 @@ window.spkmodGetCinemaText = getCinemaText;
 
 async function spkmodLoadMoviesPlaylist() {
 	const defaultList = [
-		{ id: "4yJpxyU8VtI", title: "oage", author: "oagemono", duration: 0, baseDuration: 600, isStream: true, isLiveStream: true, excludeFromLive: true, url: "https://www.youtube.com/watch?v=4yJpxyU8VtI" },
 		{ id: "yaIEanyk6WI", title: "Speaki MMO MV-Don't bully SPEAKI", author: "", duration: 496, baseDuration: 496 },
 		{ id: "pu_ULvS0l2k", title: "ｽﾋﾟｷ × バニラ求人 MMOスピキver. スピキMMORPG Speaki 스피키 키우기", author: "", duration: 64, baseDuration: 64 },
 		{ id: "ifMMrYSEncM", title: "I interviewed the ONLY Max-Level Speaki in the Game!", author: "Speaki MMO", duration: 735, baseDuration: 735 },

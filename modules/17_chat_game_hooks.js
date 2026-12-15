@@ -1903,7 +1903,7 @@ function showAndroidDeprecationNotice(version, htmlBody, stylesHtml = "") {
 		stylesHtml,
 		true,
 		"",
-		"日本国内におけるAndroid版クライアントの提供終了について"
+		"Android版クライアントの全世界での提供終了について"
 	);
 }
 
