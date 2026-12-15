@@ -93,6 +93,8 @@ async function fetchCurrentRecoveryCode() {
 	return data.recoveryCode;
 }
 
+window.spkmodFetchCurrentRecoveryCode = fetchCurrentRecoveryCode;
+
 function performQuickRecovery(account) {
 	if (!account || !account.code) return;
 

@@ -29,6 +29,45 @@
         .spk-mobile-notice-section.active {
             display: block;
         }
+        .spk-recovery-panel {
+            margin: 20px 0;
+            padding: 16px;
+            border: 1px solid #475569;
+            border-radius: 10px;
+            background: #111827;
+        }
+        .spk-recovery-warning {
+            color: #fca5a5;
+            font-weight: 700;
+        }
+        .spk-recovery-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .spk-recovery-code {
+            min-width: 220px;
+            font-family: monospace;
+            letter-spacing: 0.08em;
+        }
+        .spk-recovery-panel button {
+            padding: 7px 12px;
+            border: 1px solid #64748b;
+            border-radius: 6px;
+            background: #1e293b;
+            color: #e2e8f0;
+            font: inherit;
+        }
+        .spk-recovery-panel button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+        .spk-recovery-status {
+            min-height: 1.5em;
+            color: #cbd5e1;
+        }
     </style>
 </head>
 <body class="spk-mobile-notice-page">
@@ -45,6 +84,18 @@
 
             <h3>今後のご利用について</h3>
             <p>PC版クライアント（Desktop Client）は今後も影響なく継続してご利用いただけます。これまでAndroid版をご利用いただいた日本のプレイヤーの皆様に心より感謝申し上げます。</p>
+            <div class="spk-recovery-panel" data-spkmod-recovery>
+                <p class="spk-recovery-warning">⚠ 復旧コードはアカウントのパスワードと同じくらい重要です。画面を配信・共有している場合は、表示しないでください。</p>
+                <div class="spk-recovery-row">
+                    <strong>アカウントの復旧コード</strong>
+                    <span class="spk-recovery-code" data-recovery-code>••••-••••-••••-••••</span>
+                    <button type="button" data-recovery-action="reveal" data-show-label="コードを表示" data-hide-label="コードを隠す">コードを表示</button>
+                    <button type="button" data-recovery-action="copy" disabled>コピー</button>
+                </div>
+                <p class="spk-recovery-status" data-recovery-status data-loading-message="復旧コードを取得しています…" data-error-message="復旧コードを取得できませんでした。ゲームにログインした状態で再度お試しください。" data-copy-success-message="復旧コードをコピーしました。" data-copy-error-message="コピーできませんでした。コードを表示して手動で保存してください。" aria-live="polite"></p>
+                <p>Cookieを削除した場合や別のブラウザーからサインインする場合、このコードがアカウントを復旧する唯一の方法です。安全な場所に保管してください。</p>
+                <p>コードの取得には、現在のゲームアカウントでログインしている必要があります。</p>
+            </div>
             <p>先行きが見通せない中、クリスマスとともに限られた時間を分かち合おうとしていたこの大切な時期に、このような形でお別れの場や祝祭の空気を乱してしまうことを心よりお詫び申し上げます。</p>
         </section>
     </main>

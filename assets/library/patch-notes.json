@@ -5,6 +5,7 @@
         "version": "SpeakiMod+ 3.4.2",
         "notes": [
           "Android Version Service Shutdown.",
+          "Android players can reveal and copy their account recovery code from the deprecation notice while signed in.",
           "Raid Stats UI Test. (thanks wechselstift)!",
           "Train departure timer (thanks wechselstift)!"
         ]

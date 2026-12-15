@@ -33662,6 +33662,87 @@ let speakiNewsChecked = false;
 window.speakiNewsChecked = false;
 let spkmodNewsRetries = 0;
 
+function setupAndroidNoticeRecovery(content) {
+	const panel = content.querySelector("[data-spkmod-recovery]");
+	if (!panel) return;
+
+	const codeDisplay = panel.querySelector("[data-recovery-code]");
+	const revealBtn = panel.querySelector('[data-recovery-action="reveal"]');
+	const copyBtn = panel.querySelector('[data-recovery-action="copy"]');
+	const status = panel.querySelector("[data-recovery-status]");
+	if (!codeDisplay || !revealBtn || !copyBtn || !status) return;
+
+	let recoveryCode = "";
+	const getRecoveryCode = async () => {
+		if (recoveryCode) return recoveryCode;
+		if (typeof window.spkmodFetchCurrentRecoveryCode !== "function") {
+			throw new Error("Recovery-code retrieval is unavailable");
+		}
+		const result = await window.spkmodFetchCurrentRecoveryCode();
+		if (typeof result !== "string" || !result.trim()) {
+			throw new Error("The server returned an invalid recovery code");
+		}
+		recoveryCode = result.trim();
+		copyBtn.disabled = false;
+		return recoveryCode;
+	};
+
+	revealBtn.addEventListener("click", async () => {
+		if (codeDisplay.dataset.revealed === "true") {
+			codeDisplay.textContent = "••••-••••-••••-••••";
+			codeDisplay.dataset.revealed = "false";
+			revealBtn.textContent = revealBtn.dataset.showLabel;
+			status.textContent = "";
+			return;
+		}
+
+		revealBtn.disabled = true;
+		status.textContent = status.dataset.loadingMessage;
+		try {
+			codeDisplay.textContent = await getRecoveryCode();
+			codeDisplay.dataset.revealed = "true";
+			revealBtn.textContent = revealBtn.dataset.hideLabel;
+			status.textContent = "";
+		} catch (error) {
+			console.error("[SpeakiMod+] Failed to retrieve recovery code:", error);
+			status.textContent = status.dataset.errorMessage;
+		} finally {
+			revealBtn.disabled = false;
+		}
+	});
+
+	copyBtn.addEventListener("click", async () => {
+		try {
+			const code = await getRecoveryCode();
+			let copied = false;
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				try {
+					await navigator.clipboard.writeText(code);
+					copied = true;
+				} catch (_) {}
+			}
+			if (!copied) {
+				const input = document.createElement("textarea");
+				input.value = code;
+				input.style.position = "fixed";
+				input.style.opacity = "0";
+				document.body.appendChild(input);
+				try {
+					input.select();
+					copied = document.execCommand("copy");
+				} finally {
+					input.remove();
+				}
+			}
+			if (!copied) throw new Error("Clipboard copy was rejected");
+			status.textContent = status.dataset.copySuccessMessage;
+		} catch (error) {
+			console.error("[SpeakiMod+] Failed to copy recovery code:", error);
+			status.textContent = status.dataset.copyErrorMessage;
+		}
+	});
+}
+
 function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, downloadUrl = "https://github.com/DJTOMATO/SpeakiRPG/releases", customHeaderTitle = "") {
 	let backdrop = document.getElementById("spkmod-news-modal");
 	if (backdrop) {
@@ -33704,6 +33785,7 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, d
 	const content = document.createElement("div");
 	content.style.cssText = "padding: clamp(12px, 2vw, 28px); overflow-y: auto; flex: 1; min-height: 0; font-size: 14px; line-height: 1.5;";
 	content.innerHTML = (stylesHtml || "") + htmlBody;
+	setupAndroidNoticeRecovery(content);
 
 	const langTabs = content.querySelectorAll(".spk-lang-tab");
 	const langSections = content.querySelectorAll(".spk-news-section");
@@ -34820,6 +34902,8 @@ async function fetchCurrentRecoveryCode() {
 
 	return data.recoveryCode;
 }
+
+window.spkmodFetchCurrentRecoveryCode = fetchCurrentRecoveryCode;
 
 function performQuickRecovery(account) {
 	if (!account || !account.code) return;

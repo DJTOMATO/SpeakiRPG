@@ -267,6 +267,14 @@ MODULE_SPECS = [
     {
         "name": "33_library.js",
         "anchors": ["const spkmodLibrary = (() => {"]
+    },
+    {
+        "name": "34_raid_stats.js",
+        "anchors": ["(function spkStatsWait() {"]
+    },
+    {
+        "name": "35_train_timer.js",
+        "anchors": ["\nconst spkExpressTimer = (() => {"]
     }
 ]
 
