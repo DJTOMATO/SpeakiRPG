@@ -3725,6 +3725,28 @@ function spkmodBuildSettingsTabs(modal) {
 	select(0);
 }
 spkmodBuildSettingsTabs(lunHudElements.settingsModal);
+
+(function spkStatsToggleRow() {
+	try {
+		const page = document.getElementById("spkmod-settings-page-1");  
+		if (!page || document.getElementById("spk-stats-toggle-row")) return;
+		let on = true; try { on = localStorage.getItem("spkmod-stats-panel") !== "false"; } catch (_) {}
+		lunPanelElements.statsToggleLabel = buildElement("span", { style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;", innerText: tCustom("statsPanelToggleLabel", "Damage Meter (Raid)") });
+		lunPanelElements.statsToggleInput = buildElement("input", {
+			type: "checkbox", checked: on,
+			onchange: () => {
+				const v = lunPanelElements.statsToggleInput.checked;
+				try { localStorage.setItem("spkmod-stats-panel", v ? "true" : "false"); } catch (_) {}
+				if (window.spkStats && window.spkStats.setEnabled) window.spkStats.setEnabled(v);
+			}
+		});
+		const row = buildElement("div", { className: "spkmod-panel-cat" }, [lunPanelElements.statsToggleLabel, lunPanelElements.statsToggleInput]);
+		row.id = "spk-stats-toggle-row";
+		page.appendChild(row);
+		window.addEventListener("spk-stats-enabled", e => { try { lunPanelElements.statsToggleInput.checked = !!e.detail; } catch (_) {} });
+	} catch (e) { console.warn("[stats] toggle row failed", e); }
+})();
+
 if (lunPanelElements.settingsResizeHandle) {
 	lunPanelElements.settingsResizeHandle.onmouseenter = () => {
 		const p = lunPanelElements.settingsResizeHandle.querySelector("path");
