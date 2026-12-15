@@ -847,7 +847,7 @@ function findBotsRadar(auto = false) {
 		const rawName = (p.info?.name || "").trim();
 		const lowerName = rawName.toLocaleLowerCase();
 		const lvl = Number(p.info?.level || 0);
-		if (!lowerName || lvl <= 3 || lunKnownBotNameSet.has(lowerName)) continue;
+		if (!lowerName || lvl < 2 || lunKnownBotNameSet.has(lowerName)) continue;
 		const inBanned = typeof lunAutoBannedLevel1s !== "undefined" && lunAutoBannedLevel1s.has(lowerName);
 		const inPending = typeof lunLocalPendingBots !== "undefined" && lunLocalPendingBots.has(lowerName);
 		if (inBanned || inPending) {

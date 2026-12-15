@@ -21,7 +21,7 @@
     "rich presence"
   ],
   "author": "Glas",
-  "license": "ISC",
+  "license": "GPL-3.0-only",
   "dependencies": {
     "axios": "^1.20.0",
     "discord-rpc": "*"

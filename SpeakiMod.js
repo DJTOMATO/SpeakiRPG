@@ -3052,7 +3052,7 @@ function applyServerBotList(serverBots, allowPromoteCheck = true) {
 		for (const player of gameState.remotePlayers.remotePlayers.values()) {
 			const lower = (player?.info?.name || "").trim().toLocaleLowerCase();
 			const lvl = Number(player?.info?.level || 0);
-			if (lower && lvl > 3 && !lunKnownBotNameSet.has(lower) && lunAutoBannedLevel1s.has(lower)) {
+			if (lower && lvl >= 2 && !lunKnownBotNameSet.has(lower) && lunAutoBannedLevel1s.has(lower)) {
 				lunAutoBannedLevel1s.delete(lower);
 				lunLocalPendingBots.delete(lower);
 				promoted.push(lower);
@@ -3162,7 +3162,7 @@ function isKnownBotName(name, level, accountId) {
 	if (lunKnownBotNameSet.has(lowerName)) {
 		isBot = true;
 	} else if (!isNaN(parsedLevel)) {
-		if (parsedLevel <= 3 && lunAutoBannedLevel1s.has(lowerName)) {
+		if (parsedLevel === 1 && lunAutoBannedLevel1s.has(lowerName)) {
 			isBot = true;
 		}
 		if (!isBot && parsedLevel <= 2) {
@@ -18368,7 +18368,7 @@ function findBotsRadar(auto = false) {
 		const rawName = (p.info?.name || "").trim();
 		const lowerName = rawName.toLocaleLowerCase();
 		const lvl = Number(p.info?.level || 0);
-		if (!lowerName || lvl <= 3 || lunKnownBotNameSet.has(lowerName)) continue;
+		if (!lowerName || lvl < 2 || lunKnownBotNameSet.has(lowerName)) continue;
 		const inBanned = typeof lunAutoBannedLevel1s !== "undefined" && lunAutoBannedLevel1s.has(lowerName);
 		const inPending = typeof lunLocalPendingBots !== "undefined" && lunLocalPendingBots.has(lowerName);
 		if (inBanned || inPending) {
@@ -31523,7 +31523,7 @@ const SPKMOD_ANNIVERSARY_I18N = {
 function spkmodIsVipUser(playerName) {
 	if (!playerName) return false;
 	const n = String(playerName).toLowerCase().trim();
-	return n === "glas" || n === "sp1cky" || n === "firo" || n === "peiyu" || n === "obagi" || n === "0age" || n === "amih01705202" || n === "choayoooooo" || n === "spknoi";
+	return n === "glas" || n === "sp1cky" || n === "firo" || n === "peiyu" || n === "obagi" || n === "amih01705202" || n === "choayoooooo" || n === "spknoi";
 }
 window.spkmodIsVipUser = spkmodIsVipUser;
 
