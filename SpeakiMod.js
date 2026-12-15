@@ -33640,7 +33640,7 @@ let speakiNewsChecked = false;
 window.speakiNewsChecked = false;
 let spkmodNewsRetries = 0;
 
-function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, downloadUrl = "https://github.com/DJTOMATO/SpeakiRPG/releases") {
+function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, downloadUrl = "https://github.com/DJTOMATO/SpeakiRPG/releases", customHeaderTitle = "") {
 	let backdrop = document.getElementById("spkmod-news-modal");
 	if (backdrop) {
 		if (backdrop.dataset.required === 'true' || !required) {
@@ -33666,7 +33666,7 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, d
 
 	const headerTitle = document.createElement("div");
 	headerTitle.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #f8fafc;";
-	headerTitle.textContent = required ? tCustom('newsUpdateRequired', 'Client update required') : t("newsModalTitle");
+	headerTitle.textContent = customHeaderTitle || (required ? tCustom('newsUpdateRequired', 'Client update required') : t("newsModalTitle"));
 
 	const closeBtn = document.createElement("button");
 	closeBtn.type = "button";
@@ -33797,7 +33797,7 @@ function showNewsModal(remoteVer, htmlBody, stylesHtml = "", required = false, d
 
 	dialog.appendChild(header);
 	dialog.appendChild(content);
-	dialog.appendChild(copySection);
+	if (downloadUrl) dialog.appendChild(copySection);
 	if (!required) dialog.appendChild(footer);
 	backdrop.appendChild(dialog);
 
@@ -33912,7 +33912,76 @@ window.checkAndShowNewsPopup = checkAndShowNewsPopup;
 window.previewSpeakiUpdate = () => checkAndShowNewsPopup(true, { preview: true });
 window.showNewsModal = showNewsModal;
 
+const SPKMOD_ANDROID_NOTICE_GEO_URL = "https://ipwho.is/?fields=success,country_code";
+let spkmodAndroidNoticeCountryAllowed = null;
+async function spkmodIsJapanJapaneseAndroid() {
+	if (window.speakiMobile !== true) return false;
+	if (spkmodAndroidNoticeCountryAllowed !== null) return spkmodAndroidNoticeCountryAllowed;
+
+	const systemLanguage = typeof navigator !== "undefined" && typeof navigator.language === "string"
+		? navigator.language
+		: "";
+	if (!/^ja(?:-|$)/i.test(systemLanguage)) return false;
+
+	const response = await fetch(SPKMOD_ANDROID_NOTICE_GEO_URL, {
+		cache: "no-store",
+		signal: AbortSignal.timeout(8000)
+	});
+	if (!response.ok) throw new Error(`GeoIP lookup failed with HTTP ${response.status}`);
+	const result = await response.json();
+	if (!result || result.success !== true || typeof result.country_code !== "string" || !/^[A-Z]{2}$/i.test(result.country_code)) {
+		throw new Error("GeoIP lookup returned an invalid country code");
+	}
+
+	spkmodAndroidNoticeCountryAllowed = result.country_code.toUpperCase() === "JP";
+	return spkmodAndroidNoticeCountryAllowed;
+}
+
+function showAndroidDeprecationNotice(version, htmlBody, stylesHtml = "") {
+	if (window.speakiMobile !== true) return;
+	showNewsModal(
+		version,
+		htmlBody,
+		stylesHtml,
+		true,
+		"",
+		"日本国内におけるAndroid版クライアントの提供終了について"
+	);
+}
+
+let spkmodAndroidNoticeRetries = 0;
+async function checkAndShowAndroidDeprecationNotice() {
+	if (window.speakiMobile !== true) return;
+	try {
+		if (!await spkmodIsJapanJapaneseAndroid()) return;
+
+		const noticeUrl = `${SPKMOD_REPO_ASSETS}assets/mobile-deprecation.html`;
+		const response = await fetch(`${noticeUrl}?_t=${Date.now()}`, { cache: "no-store" });
+		if (!response.ok) {
+			console.warn("[SpeakiMod+] Android notice fetch HTTP error:", response.status);
+			throw new Error(`HTTP ${response.status}`);
+		}
+		const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+		const version = doc.querySelector('meta[name="announcement-version"]')?.content?.trim();
+		if (!version) {
+			console.warn("[SpeakiMod+] Android notice version metadata is missing.");
+			return;
+		}
+		if (doc.querySelector('meta[name="announcement-active"]')?.content?.trim() !== "true") return;
+
+		const styleEl = doc.head?.querySelector("style");
+		showAndroidDeprecationNotice(version, doc.body?.innerHTML || "", styleEl ? styleEl.outerHTML : "");
+	} catch (error) {
+		console.warn("[SpeakiMod+] Failed to load Android deprecation notice:", error);
+		if (spkmodAndroidNoticeRetries < 2) {
+			spkmodAndroidNoticeRetries++;
+			setTimeout(checkAndShowAndroidDeprecationNotice, 60000);
+		}
+	}
+}
+
 setTimeout(checkAndShowNewsPopup, 4500);
+setTimeout(checkAndShowAndroidDeprecationNotice, 5200);
 
 window.addEventListener("keydown", e => {
 	if (e.key !== "p" && e.key !== "P" && e.code !== "KeyP") return;

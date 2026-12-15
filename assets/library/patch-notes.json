@@ -1,5 +1,14 @@
 {
   "releases": [
+      {
+        "id": "3.4.2",
+        "version": "SpeakiMod+ 3.4.2",
+        "notes": [
+          "Android Version Service Shutdown.",
+          "Raid Stats UI Test. (thanks wechselstift)!",
+          "Train departure timer (thanks wechselstift)!"
+        ]
+      },
     {
       "id": "3.4.1",
           "version": "SpeakiMod+ 3.4.1",

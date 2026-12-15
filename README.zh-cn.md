@@ -52,7 +52,7 @@
   - [🎬 创作者工作室：本地编辑 & 本地特效](#creator-studio-local-edits--local-effects)
   - [💃 移动特技、表情动作 & 镜头技巧](#movement-emotes--camera-tricks)
   - [⌨️ 快捷键 & 聊天指令总览](#hotkeys--chat-commands-reference)
-- [2. 下载与安装（桌面版 & Android）](#2-download--installation)
+- [2. 下载与安装（桌面版）](#2-download--installation)
 - [3. 自行编译快速入门指南](#3-self-compile-quick-start-guide)
 - [4. 如何使用](#4-how-to-use-it)
 - [5. SpeakiMod+ 的实装与架构](#5-implementation-of-speakimod)
@@ -301,7 +301,7 @@
 
 ---
 
-<h2 id="2-download--installation">2. 下载与安装（桌面版 & Android）</h2>
+<h2 id="2-download--installation">2. 下载与安装（桌面版）</h2>
 
 [⬆ 返回顶部](#table-of-contents)
 
@@ -316,23 +316,6 @@
 > ```bash
 > xattr -cr /Applications/SpeakiRPG.app
 > ```
-
-### 📱 SpeakiRPG 手机版 (Android)
-官方现已正式支持由社区开发的 Android 客户端！在手机或平板上也能畅玩内置 **SpeakiMod+** 的 SpeakiRPG。
-* **下载：** 请前往 **[Releases](https://github.com/DJTOMATO/SpeakiRPG/releases)** 页面下载最新的 `.apk` 安装包。
-* **功能特色：** 触控优化的移动端开关按钮、长按钉选悬浮按钮、分离式动作面板模式、高 DPI 分辨率修复，以及自动更新模组功能。
-* **系统要求：** Android 8.0 或更高版本（需允许安装未知来源的 APK 文件）。
-* **特别致谢：** 非常感谢 **[venoroa1358](https://github.com/venoroa1358/)** 开发并维护 Android 客户端！
-
-<details>
-<summary><b>📱 Android 常见问题与排障</b></summary>
-
-* **启动应用后，模组没有加载：** 请强制关闭应用后再重新启动。
-* **UI 界面被遮挡或超出屏幕范围：**
-  * 尝试旋转手机屏幕方向，或点击聊天室上方的移动端切换按钮。
-  * 打开模组设置（`⚙️`）并调低 **UI 缩放比例 (UI Scale)** 滑块，或点击**重置窗口位置 (`F3`)**。
-
-</details>
 
 ---
 
@@ -366,7 +349,7 @@
 
 <img width="203" height="124" alt="How to use" src="https://github.com/user-attachments/assets/4ba2eb21-8e70-4605-8b5d-cd6031229b29" />
 
-1. 启动桌面版或 Android 客户端并登录 **Speaki RPG**。
+1. 启动桌面版客户端并登录 **Speaki RPG**。
 2. 客户端会自动检测您的角色名称、等级与经验值。
 3. 您的 Discord Rich Presence 状态会自动更新，向好友展示您的冒险进度（按下 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> 可强制立即更新）。
 4. 使用左上角的 **SpeakiMod+** HUD（点击标题栏最多 3 次可收合面板）即可打开所有工具、窗口与设置！
@@ -427,8 +410,8 @@ Speaki MMO 官方开发者（**GMDT**）发表的官方声明简体中文翻译�
 **Q: 使用这个工具安全吗？我会被封禁账号 (Ban) 吗？**
 > 根据开发者的官方声明（请见[第 6 节](#6-official-developer-reaction--usage-policy)），只要不损害其他玩家权益的客户端修改皆属允许。诸如无人看管的自动打怪或外挂机器人等不公平优势则严格禁止，并会导致账号被封禁。
 
-**Q: 支持 Windows、Mac、Linux 与 Android 吗？**
-> 支持！Windows、macOS 与 Android (`.apk`) 版本皆可在 [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases) 页面下载。Linux 用户可参考[自行编译指南](#3-self-compile-quick-start-guide)在几秒钟内从源代码构建运行。
+**Q: 支持 Windows、Mac 与 Linux 吗？**
+> Windows 和 macOS 桌面版可在 [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases) 下载。Linux 用户可以按照[自行编译指南](#3-self-compile-quick-start-guide)从源代码构建。
 
 **Q: 这是免费的吗？你们接受赞助或捐款吗？**
 > 本项目 100% 免费且开源。我们**不接受**任何形式的捐款或商业盈利。
@@ -457,7 +440,6 @@ Speaki MMO 官方开发者（**GMDT**）发表的官方声明简体中文翻译�
 * **Speaki MMO 开发:** GMDT
 * **桌面客户端 & SpeakiMod+ 主导开发:** Glas
 * **质量保证 (QA)、核心修复 & 本地特效:** [Chan (ChanMk2)](https://github.com/ChanMk2)
-* **Android 移动端客户端开发:** [venoroa1358](https://github.com/venoroa1358/)
 * **SpeakiMod 原作者:** [Alluseri](https://github.com/Alluseri/SpeakiMod)
 * **功能贡献者:**
   * [takejohn](https://github.com/takejohn) *（好友列表排序与筛选功能）*

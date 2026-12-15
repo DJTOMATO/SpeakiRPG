@@ -52,7 +52,7 @@
   - [🎬 크리에이터 스튜디오: 로컬 편집 & 로컬 효과](#creator-studio-local-edits--local-effects)
   - [💃 이동, 이모트 & 카메라 트릭](#movement-emotes--camera-tricks)
   - [⌨️ 단축키 & 채팅 명령어 모음](#hotkeys--chat-commands-reference)
-- [2. 다운로드 및 설치 (데스크톱 & Android)](#2-download--installation)
+- [2. 다운로드 및 설치 (데스크톱)](#2-download--installation)
 - [3. 자체 컴파일 빠른 시작 가이드](#3-self-compile-quick-start-guide)
 - [4. 사용 방법](#4-how-to-use-it)
 - [5. SpeakiMod+ 구현 소개](#5-implementation-of-speakimod)
@@ -301,7 +301,7 @@
 
 ---
 
-<h2 id="2-download--installation">2. 다운로드 및 설치 (데스크톱 & Android)</h2>
+<h2 id="2-download--installation">2. 다운로드 및 설치 (데스크톱)</h2>
 
 [⬆ 맨 위로](#table-of-contents)
 
@@ -316,23 +316,6 @@
 > ```bash
 > xattr -cr /Applications/SpeakiRPG.app
 > ```
-
-### 📱 SpeakiRPG 모바일 (Android)
-커뮤니티에서 개발한 Android 클라이언트가 공식 지원됩니다! 스마트폰이나 태블릿에서 **SpeakiMod+**가 기본 내장된 SpeakiRPG를 즐겨보세요.
-* **다운로드:** **[Releases](https://github.com/DJTOMATO/SpeakiRPG/releases)** 페이지에서 최신 `.apk` 파일을 다운로드하세요.
-* **주요 기능:** 터치에 최적화된 모바일 토글 버튼, 길게 눌러 플로팅 버튼 고정, 분리형 액션 패널 모드, 고해상도(High-DPI) 보정 및 자동 모드 업데이트.
-* **요구 사항:** Android 8.0 이상 (알 수 없는 출처의 APK 설치 허용 필요).
-* **크레딧:** Android 클라이언트를 개발해 주신 **[venoroa1358](https://github.com/venoroa1358/)** 님께 특별한 감사를 전합니다!
-
-<details>
-<summary><b>📱 Android 문제 해결 (트러블슈팅)</b></summary>
-
-* **앱을 실행했지만 모드가 시작되지 않는 경우:** 앱을 강제 종료한 후 다시 실행해 주세요.
-* **UI가 가려져 있거나 화면 밖으로 나간 경우:**
-  * 스마트폰 화면 방향을 회전해 보거나 채팅바 위의 모바일 토글 버튼을 눌러보세요.
-  * 모드 설정(`⚙️`)을 열어 **UI 크기(UI Scale)** 슬라이더를 낮추거나 **창 위치 초기화 (`F3`)** 버튼을 눌러주세요.
-
-</details>
 
 ---
 
@@ -366,7 +349,7 @@
 
 <img width="203" height="124" alt="How to use" src="https://github.com/user-attachments/assets/4ba2eb21-8e70-4605-8b5d-cd6031229b29" />
 
-1. 데스크톱 또는 Android 클라이언트를 실행하고 **Speaki RPG**에 로그인합니다.
+1. 데스크톱 클라이언트를 실행하고 **Speaki RPG**에 로그인합니다.
 2. 클라이언트가 캐릭터 이름, 레벨, 경험치를 자동으로 감지합니다.
 3. Discord Rich Presence 상태가 자동으로 업데이트되어 진행 상황을 뽐낼 수 있습니다 (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>를 눌러 강제 업데이트 가능).
 4. 좌측 상단의 **SpeakiMod+** HUD(제목 표시줄을 최대 3번 클릭하여 접기 가능)를 사용해 모든 도구, 모달 창 및 설정을 이용해 보세요!
@@ -427,8 +410,8 @@ Speaki MMO 개발자(**GMDT**) 님의 공식 입장문 원문은 다음과 같�
 **Q: 사용해도 안전한가요 / 정지(밴) 당하지 않나요?**
 > 개발자의 공식 성명([섹션 6](#6-official-developer-reaction--usage-policy) 참조)에 따라 다른 플레이어에게 피해를 주지 않는 클라이언트 수정은 허용됩니다. 자동 사냥이나 봇과 같이 불공정한 이점을 취하는 행위는 엄격히 금지되며 제재 대상이 됩니다.
 
-**Q: Windows, Mac, Linux, Android에서 모두 작동하나요?**
-> 네! Windows, macOS 및 Android(`.apk`) 빌드는 [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases) 페이지에서 다운로드하실 수 있습니다. Linux 사용자는 [자체 컴파일 가이드](#3-self-compile-quick-start-guide)를 통해 몇 초 만에 소스에서 실행할 수 있습니다.
+**Q: Windows, Mac, Linux에서 작동하나요?**
+> Windows 및 macOS 데스크톱 빌드는 [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases)에서 받을 수 있습니다. Linux 사용자는 [자체 컴파일 가이드](#3-self-compile-quick-start-guide)를 따라 소스에서 빌드할 수 있습니다.
 
 **Q: 무료인가요? 후원이나 기부를 받나요?**
 > 100% 무료이자 오픈 소스입니다. 어떠한 형태의 기부나 수익 창출도 **받지 않습니다**.
@@ -457,7 +440,6 @@ Speaki MMO 개발자(**GMDT**) 님의 공식 입장문 원문은 다음과 같�
 * **Speaki MMO 개발:** GMDT
 * **데스크톱 클라이언트 & SpeakiMod+ 리드 개발:** Glas
 * **품질 보증(QA), 코어 수정 & 로컬 효과:** [Chan (ChanMk2)](https://github.com/ChanMk2)
-* **Android 모바일 클라이언트 개발:** [venoroa1358](https://github.com/venoroa1358/)
 * **SpeakiMod 원작자:** [Alluseri](https://github.com/Alluseri/SpeakiMod)
 * **기능 기여자:**
   * [takejohn](https://github.com/takejohn) *(친구 목록 정렬 및 필터링)*

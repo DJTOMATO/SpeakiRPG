@@ -52,7 +52,7 @@
   - [🎬 Creator Studio: Local Edits & Local Effects](#-creator-studio-local-edits--local-effects)
   - [💃 Movement, Emotes & Camera Tricks](#-movement-emotes--camera-tricks)
   - [⌨️ Hotkeys & Chat Commands Reference](#️-hotkeys--chat-commands-reference)
-- [2. Download & Installation (Desktop & Android)](#2-download--installation)
+- [2. Download & Installation (Desktop)](#2-download--installation)
 - [3. Self-Compile Quick Start Guide](#3-self-compile-quick-start-guide)
 - [4. How to Use It](#4-how-to-use-it)
 - [5. Implementation of SpeakiMod+](#5-implementation-of-speakimod)
@@ -304,7 +304,7 @@ Designed for screenshot artists, meme makers, and community movie directors! *(N
 
 ---
 
-<h2 id="2-download--installation">2. Download & Installation (Desktop & Android)</h2>
+<h2 id="2-download--installation">2. Download & Installation (Desktop)</h2>
 
 [⬆ Back to Top](#table-of-contents)
 
@@ -319,23 +319,6 @@ Head to the **[Releases](https://github.com/DJTOMATO/SpeakiRPG/releases)** page 
 > ```bash
 > xattr -cr /Applications/SpeakiRPG.app
 > ```
-
-### 📱 SpeakiRPG Mobile (Android)
-A community-developed Android client is officially supported! Play SpeakiRPG on your phone or tablet with **SpeakiMod+** built right in.
-* **Download:** Grab the latest `.apk` from the **[Releases](https://github.com/DJTOMATO/SpeakiRPG/releases)** page.
-* **Features:** Touch-optimized mobile toggles, long-press button pinning, separated action panel mode, high-DPI resolution fix, and automatic mod updates.
-* **Requirements:** Android 8.0 or later (with permission to install APK files from unknown sources).
-* **Credits:** Special thanks to **[venoroa1358](https://github.com/venoroa1358/)** for developing the Android client!
-
-<details>
-<summary><b>📱 Android Troubleshooting</b></summary>
-
-* **I launched the app, but the mod didn't start:** Force quit the app and restart it.
-* **The UI is hidden or off-screen:**
-  * Try rotating your phone's orientation, or press the mobile toggle buttons above the chat bar.
-  * Open Mod Settings (`⚙️`) and lower the **UI Scale** slider, or press **Reset Window Positions (`F3`)**.
-
-</details>
 
 ---
 
@@ -369,7 +352,7 @@ Want to run or build the desktop client from source? Follow these steps:
 
 <img width="203" height="124" alt="How to use" src="https://github.com/user-attachments/assets/4ba2eb21-8e70-4605-8b5d-cd6031229b29" />
 
-1. Launch the desktop or Android client and log into **Speaki RPG**.
+1. Launch the desktop client and log into **Speaki RPG**.
 2. The client automatically detects your character name, level, and XP.
 3. Your Discord Rich Presence updates automatically to show off your progress (press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to force an update).
 4. Use the **SpeakiMod+** HUD on the top-left (or click the title bar up to 3 times to fold it) to access all tools, modals, and settings!
@@ -430,8 +413,8 @@ The English translation of the official statement by the Speaki MMO Developer (*
 **Q: Is this safe to use / will I get banned?**
 > Per the developer's official statement (see [Section 6](#6-official-developer-reaction--usage-policy)), client modifications that do not harm other players are permitted. Unfair advantages like unattended auto-hunting or botting are strictly prohibited and will result in a ban.
 
-**Q: Does this work on Windows, Mac, Linux, and Android?**
-> Yes! Windows, macOS, and Android (`.apk`) builds are available on the [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases) page. Linux users can build from source in seconds using the [Self-Compile Guide](#3-self-compile-quick-start-guide).
+**Q: Does this work on Windows, macOS, and Linux?**
+> Windows and macOS desktop builds are available on [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases). Linux users can build from source using the [Self-Compile Guide](#3-self-compile-quick-start-guide).
 
 **Q: Is this free? Do you accept donations?**
 > It is 100% free and open source. We do **not** accept donations or monetization of any kind.
@@ -471,7 +454,6 @@ Library entries live in `assets/library.json`. Text entries point to `.txt` file
 * **Speaki MMO Development:** GMDT
 * **Desktop Client & SpeakiMod+ Lead Developer:** Glas
 * **Quality Assurance, Core Fixes & Local Effects:** [Chan (ChanMk2)](https://github.com/ChanMk2)
-* **Android Mobile Client Developer:** [venoroa1358](https://github.com/venoroa1358/)
 * **SpeakiMod Original Developer:** [Alluseri](https://github.com/Alluseri/SpeakiMod)
 * **Feature Contributors:**
   * [takejohn](https://github.com/takejohn) *(Friend List sorting & filtering)*
