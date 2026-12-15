@@ -1,3 +1,18 @@
+/*
+ * SpeakiRPG Desktop / SpeakiMod+
+ * Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+ * Repository: https://github.com/DJTOMATO/SpeakiRPG
+ *
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ * See the LICENSE file in the repository root for full terms.
+ *
+ * Attribution & Distribution Notice:
+ * - Retain this copyright and origin header and credit SpeakiRPG Desktop /
+ *   SpeakiMod+ (DJTOMATO) in copies or derivative works.
+ * - Under GPL-3.0, distributed modifications must remain licensed under
+ *   GPL-3.0 with corresponding source availability.
+ * - Provided "AS IS", without warranty of any kind, express or implied.
+ */
 // ============================================================================
 // MINING MINIGAME FREE-CAMERA MODE (F4) — ANTI-CLIPPING & FULL UI HIDE
 // ============================================================================

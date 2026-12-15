@@ -1,3 +1,46 @@
+/*
+ * SpeakiMod (speakimod.js)
+ * Copyright (c) Alluseri (https://github.com/Alluseri/SpeakiMod)
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its
+ *    contributors may be used to endorse or promote products derived from
+ *    this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT MODEL, STRICT
+ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+ * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * SpeakiMod+ modifications and additions:
+ * Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+ * Repository: https://github.com/DJTOMATO/SpeakiRPG
+ *
+ * Licensed under GPL-3.0 (see repository LICENSE file), while preserving
+ * the upstream SpeakiMod (Alluseri) BSD-3-Clause license terms above.
+ *
+ * Attribution & Distribution Notice:
+ * - Retain both the upstream Alluseri notice above and this SpeakiMod+
+ *   notice in copies or derivative works, crediting SpeakiMod+ (DJTOMATO)
+ *   for modifications and additions.
+ * - Provided "AS IS", without warranty of any kind.
+ */
+
 const _spkPatchWebSocketOnWindow = (() => {
 	const MOD_PARAMS = { mod: '1' };
 
@@ -246,33 +289,6 @@ try {
 	}
 } catch (_) {}
 
-/*
- * SpeakiMod (speakimod.js)
- * Copyright (c) Alluseri (https://github.com/Alluseri/SpeakiMod)
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its
- *    contributors may be used to endorse or promote products derived from
- *    this software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
- * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
- * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT MODEL, STRICT
- * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
- * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
 if (window.speakiMod)
 	throw "Duplicate injection";
 
@@ -69528,7 +69544,6 @@ window.spkmodVehicles = {
 };
 
 
-
 const spkmodWinter = (function () {
 	const KEY = Symbol.for("spkmod.winter.instance");
 	for (const k of [KEY, Symbol.for("spkmod.snowplane.instance")]) if (typeof window[k] === "function") { try { window[k](); } catch (e) {} }   // stop older instances
@@ -72974,7 +72989,6 @@ function spkStatsBoot(gs) {
 		reset() { totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
 	};
 }
-
 
 
 const spkExpressTimer = (() => {

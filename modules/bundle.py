@@ -1,3 +1,18 @@
+#
+# SpeakiRPG Desktop / SpeakiMod+
+# Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+# Repository: https://github.com/DJTOMATO/SpeakiRPG
+#
+# Licensed under the GNU General Public License v3.0 (GPL-3.0).
+# See the LICENSE file in the repository root for full terms.
+#
+# Attribution & Distribution Notice:
+# - Retain this copyright and origin header and credit SpeakiRPG Desktop /
+#   SpeakiMod+ (DJTOMATO) in copies or derivative works.
+# - Under GPL-3.0, distributed modifications must remain licensed under
+#   GPL-3.0 with corresponding source availability.
+# - Provided "AS IS", without warranty of any kind, express or implied.
+#
 import os
 import sys
 import json
@@ -11,6 +26,18 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 MODULES_DIR = os.path.join(REPO_ROOT, "modules") if os.path.isdir(os.path.join(REPO_ROOT, "modules")) else SCRIPT_DIR
 OUT_PATH = os.path.join(REPO_ROOT, "SpeakiMod.js")
+UPSTREAM_HEADER = "/*\n * SpeakiMod (speakimod.js)"
+SPEAKIMOD_PLUS_HEADER = "/*\n * SpeakiMod+ modifications and additions:"
+REPOSITORY_HEADER = "/*\n * SpeakiRPG Desktop / SpeakiMod+"
+
+
+def take_leading_comment(content, marker, file_name):
+    if not content.startswith(marker):
+        raise ValueError(f"{file_name} is missing its expected leading header")
+    end = content.find("*/")
+    if end == -1:
+        raise ValueError(f"{file_name} has an unterminated leading header")
+    return content[:end + 2], content[end + 2:].lstrip("\r\n")
 
 # Optional movie duration check if updater script is present
 movies_txt = os.path.join(REPO_ROOT, 'assets', 'movies.txt')
@@ -39,14 +66,28 @@ if not module_files:
 
 print(f"Bundling {len(module_files)} modules from modules/ into SpeakiMod.js...")
 
-bundled_code = ""
+bundled_modules = []
+upstream_header = None
+speaki_mod_plus_header = None
 for file_name in module_files:
     file_path = os.path.join(MODULES_DIR, file_name)
     with open(file_path, 'r', encoding='utf-8') as f:
         content = f.read()
+        if file_name == "01_core.js":
+            upstream_header, content = take_leading_comment(content, UPSTREAM_HEADER, file_name)
+            speaki_mod_plus_header, content = take_leading_comment(content, SPEAKIMOD_PLUS_HEADER, file_name)
+        elif content.startswith(REPOSITORY_HEADER):
+            _, content = take_leading_comment(content, REPOSITORY_HEADER, file_name)
         lines = len(content.splitlines())
         print(f"  + {file_name.ljust(26)} ({lines} lines)")
-        bundled_code += content + "\n\n"
+        bundled_modules.append(content)
+
+if upstream_header is None or speaki_mod_plus_header is None:
+    print("[-] Error: Required bundle attribution headers were not found.")
+    sys.exit(1)
+
+bundled_code = upstream_header + "\n\n" + speaki_mod_plus_header + "\n\n"
+bundled_code += "".join(content + "\n\n" for content in bundled_modules)
 
 with open(OUT_PATH, 'w', encoding='utf-8') as f:
     f.write(bundled_code)

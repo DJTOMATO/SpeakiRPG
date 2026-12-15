@@ -1,3 +1,18 @@
+#
+# SpeakiRPG Desktop / SpeakiMod+
+# Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+# Repository: https://github.com/DJTOMATO/SpeakiRPG
+#
+# Licensed under the GNU General Public License v3.0 (GPL-3.0).
+# See the LICENSE file in the repository root for full terms.
+#
+# Attribution & Distribution Notice:
+# - Retain this copyright and origin header and credit SpeakiRPG Desktop /
+#   SpeakiMod+ (DJTOMATO) in copies or derivative works.
+# - Under GPL-3.0, distributed modifications must remain licensed under
+#   GPL-3.0 with corresponding source availability.
+# - Provided "AS IS", without warranty of any kind, express or implied.
+#
 """
 SpeakiMod Unbundler & Synchronization Tool
 ===========================================
@@ -278,6 +293,23 @@ MODULE_SPECS = [
     }
 ]
 
+MODULE_SOURCE_HEADER = """/*
+ * SpeakiRPG Desktop / SpeakiMod+
+ * Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+ * Repository: https://github.com/DJTOMATO/SpeakiRPG
+ *
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ * See the LICENSE file in the repository root for full terms.
+ *
+ * Attribution & Distribution Notice:
+ * - Retain this copyright and origin header and credit SpeakiRPG Desktop /
+ *   SpeakiMod+ (DJTOMATO) in copies or derivative works.
+ * - Under GPL-3.0, distributed modifications must remain licensed under
+ *   GPL-3.0 with corresponding source availability.
+ * - Provided "AS IS", without warranty of any kind, express or implied.
+ */
+"""
+
 
 def find_anchor(text, anchor):
     """Finds anchor with line-ending awareness (CRLF vs LF)."""
@@ -359,6 +391,9 @@ def unbundle(bundle_path=DEFAULT_BUNDLE, dry_run=False, check_only=False):
                 chunk = chunk[:-2]
             elif chunk.endswith("\n"):
                 chunk = chunk[:-1]
+
+        if name not in ("01_core.js", "28_speakicraft_addons.js"):
+            chunk = MODULE_SOURCE_HEADER.replace("\n", nl) + chunk
 
         # Ensure consistent module ending newline
         if not chunk.endswith(nl):
