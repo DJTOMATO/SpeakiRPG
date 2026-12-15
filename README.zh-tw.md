@@ -6,17 +6,15 @@
 
 # -> [Download | ダウンロード | 다운로드 | 下載](https://github.com/DJTOMATO/SpeakiRPG/releases) | [Discord](https://discord.gg/bruZhcwqRx) <-
 
-<div align="center">
+## Speaki MMO 社群電影！
 
-### 🎥 精選影片：SpeakiMod+ 功能介紹！
-[![Speakimod+ 功能介紹！](https://img.youtube.com/vi/ekxvWkYELm8/maxresdefault.jpg)](https://www.youtube.com/watch?v=ekxvWkYELm8)
+[![Speaki MMO 社群電影](https://img.youtube.com/vi/yaIEanyk6WI/maxresdefault.jpg)](https://www.youtube.com/watch?v=yaIEanyk6WI)
 
-**[▶️ 在 YouTube 上觀看: 欲しい機能がきっとある！MOD紹介 Introducing Speakimod+! Speakimod+ 소개! [CC:Eng]](https://www.youtube.com/watch?v=ekxvWkYELm8)**  
-*由社群創作者 **おあげ** 製作的 SpeakiMod+ 功能詳細介紹與導覽影片！（支援英文字幕）*
+[⬆ 返回頂部](#table-of-contents)
 
-> ⚠️ **注意：** SpeakiMod+ 為獲得遊戲 GM 官方許可使用的合法模組，且已移除所有破壞平衡的不當功能。若您在遊玩過程中發現任何非預期的漏洞或可能遭濫用的機制，請至我們的 [Discord 支援伺服器](https://discord.gg/bruZhcwqRx) 回報，並請勿濫用。
+由 **PeiYu** 與熱情的 Speaki MMO 社群共同錄製了一部關於 Speaki RPG 的大電影，片中大量運用了本客戶端提供的攝影運鏡與創作者工作室功能（例如第一人稱視角、無人機自由鏡頭與本地特效）！
 
-</div>
+🎬 **[在 YouTube 上觀看 Speaki MMO 社群電影！](https://www.youtube.com/watch?v=yaIEanyk6WI)**
 
 ---
 
@@ -60,7 +58,6 @@
 - [7. 注意事項與協作邀請](#7-good-to-know--collaboration)
 - [8. 常見問題 (FAQ)](#8-faq)
 - [9. 致謝名單](#9-credits)
-- [10. Speaki MMO 社群電影！](#10-speaki-mmo-community-movie)
 
 ---
 
@@ -458,14 +455,6 @@ Speaki MMO 官方開發者（**GMDT**）發表的官方聲明繁體中文翻譯�
 * `SpeakiMod.js` – 衍生自 [Alluseri 開發的 SpeakiMod](https://github.com/Alluseri/SpeakiMod)，採用 [BSD 3-Clause 授權條款](https://opensource.org/licenses/BSD-3-Clause)。
 
 ---
-
-<h2 id="10-speaki-mmo-community-movie">10. Speaki MMO 社群電影！</h2>
-
-[⬆ 返回頂部](#table-of-contents)
-
-由 **PeiYu** 與熱情的 Speaki MMO 社群共同錄製了一部關於 Speaki RPG 的大電影，片中大量運用了本客戶端提供的攝影運鏡與創作者工作室功能（例如第一人稱視角、無人機自由鏡頭與本地特效）！
-
-🎬 **[在 YouTube 上觀看 Speaki MMO 社群電影！](https://www.youtube.com/watch?v=yaIEanyk6WI)**
 
 ---
 

@@ -6,17 +6,15 @@
 
 # -> [Download | ダウンロード | 다운로드 | 下載](https://github.com/DJTOMATO/SpeakiRPG/releases) | [Discord](https://discord.gg/bruZhcwqRx) <-
 
-<div align="center">
+## Speaki MMO Community Movie!
 
-### 🎥 Featured Video: Introducing SpeakiMod+!
-[![Introducing Speakimod+!](https://img.youtube.com/vi/ekxvWkYELm8/maxresdefault.jpg)](https://www.youtube.com/watch?v=ekxvWkYELm8)
+[![Speaki MMO Community Movie](https://img.youtube.com/vi/yaIEanyk6WI/maxresdefault.jpg)](https://www.youtube.com/watch?v=yaIEanyk6WI)
 
-**[▶️ Watch on YouTube: 欲しい機能がきっとある！MOD紹介 Introducing Speakimod+! Speakimod+ 소개! [CC:Eng]](https://www.youtube.com/watch?v=ekxvWkYELm8)**  
-*A video walkthrough showcasing the features of SpeakiMod+ by community creator **おあげ**! (English subtitles available)*
+[⬆ Back to Top](#table-of-contents)
 
-> ⚠️ **Note:** SpeakiMod+ is officially permitted by the game GM with unfair exploits removed. If you discover any unintended exploits, please report them on our [Discord Support Server](https://discord.gg/bruZhcwqRx) and refrain from abusing them.
+A movie about Speaki RPG was recorded by **PeiYu** and the amazing Speaki MMO community, making heavy use of the camera recording and Creator Studio features (such as First-Person, Drone Camera, and Local Effects) available in this client!
 
-</div>
+🎬 **[Watch the Speaki MMO Community Movie on YouTube!](https://www.youtube.com/watch?v=yaIEanyk6WI)**
 
 ---
 
@@ -60,7 +58,6 @@
 - [7. Good to Know & Collaboration](#7-good-to-know--collaboration)
 - [8. FAQ](#8-faq)
 - [9. Credits](#9-credits)
-- [10. Speaki MMO Community Movie!](#10-speaki-mmo-community-movie)
 
 ---
 
@@ -472,14 +469,6 @@ A special thanks to the artists who kindly authorized the use of their artwork f
 * `SpeakiMod.js` – Derived from [SpeakiMod by Alluseri](https://github.com/Alluseri/SpeakiMod), licensed under the [BSD 3-Clause License](https://opensource.org/licenses/BSD-3-Clause).
 
 ---
-
-<h2 id="10-speaki-mmo-community-movie">10. Speaki MMO Community Movie!</h2>
-
-[⬆ Back to Top](#table-of-contents)
-
-A movie about Speaki RPG was recorded by **PeiYu** and the amazing Speaki MMO community, making heavy use of the camera recording and Creator Studio features (such as First-Person, Drone Camera, and Local Effects) available in this client!
-
-🎬 **[Watch the Speaki MMO Community Movie on YouTube!](https://www.youtube.com/watch?v=yaIEanyk6WI)**
 
 ---
 

@@ -6,17 +6,15 @@
 
 # -> [Download | ダウンロード | 다운로드 | 下載](https://github.com/DJTOMATO/SpeakiRPG/releases) | [Discord](https://discord.gg/bruZhcwqRx) <-
 
-<div align="center">
+## Speaki MMO コミュニティムービー！
 
-### 🎥 注目動画：欲しい機能がきっとある！MOD紹介
-[![欲しい機能がきっとある！MOD紹介](https://img.youtube.com/vi/ekxvWkYELm8/maxresdefault.jpg)](https://www.youtube.com/watch?v=ekxvWkYELm8)
+[![Speaki MMO コミュニティムービー](https://img.youtube.com/vi/yaIEanyk6WI/maxresdefault.jpg)](https://www.youtube.com/watch?v=yaIEanyk6WI)
 
-**[▶️ YouTubeで見る: 欲しい機能がきっとある！MOD紹介 Introducing Speakimod+! Speakimod+ 소개! [CC:Eng]](https://www.youtube.com/watch?v=ekxvWkYELm8)**  
-*コミュニティクリエイター **おあげ** 様による SpeakiMod+ の機能紹介・解説動画です！（英語字幕対応）*
+[⬆ トップへ戻る](#table-of-contents)
 
-> ⚠️ **注意：** SpeakiMod+ はゲームGMに使用を公式に許可されているMODであり、不正・悪用につながる機能は排除されています。もし意図しない不具合や悪用可能な挙動を発見した場合は、悪用せず[公式Discordサポートサーバー](https://discord.gg/bruZhcwqRx)にてご報告ください。
+**PeiYu** 氏と素晴らしい Speaki MMO コミュニティの皆様によって、本クライアントのカメラ撮影機能やクリエイタースタジオ機能（1人称視点、ドローンカメラ、ローカルエフェクトなど）をフル活用した Speaki RPG のムービーが制作されました！
 
-</div>
+🎬 **[YouTubeで Speaki MMO コミュニティムービーを見る！](https://www.youtube.com/watch?v=yaIEanyk6WI)**
 
 ---
 
@@ -60,7 +58,6 @@
 - [7. 留意事項＆開発への協力](#7-good-to-know--collaboration)
 - [8. よくある質問 (FAQ)](#8-faq)
 - [9. クレジット](#9-credits)
-- [10. Speaki MMO コミュニティムービー！](#10-speaki-mmo-community-movie)
 
 ---
 
@@ -459,14 +456,6 @@ UI背景への作品使用を快く許可してくださったアーティスト
 * `SpeakiMod.js` – [BSD 3条項ライセンス](https://opensource.org/licenses/BSD-3-Clause)の下、[Alluseri 氏による SpeakiMod](https://github.com/Alluseri/SpeakiMod) から派生しています。
 
 ---
-
-<h2 id="10-speaki-mmo-community-movie">10. Speaki MMO コミュニティムービー！</h2>
-
-[⬆ トップへ戻る](#table-of-contents)
-
-**PeiYu** 氏と素晴らしい Speaki MMO コミュニティの皆様によって、本クライアントのカメラ撮影機能やクリエイタースタジオ機能（1人称視点、ドローンカメラ、ローカルエフェクトなど）をフル活用した Speaki RPG のムービーが制作されました！
-
-🎬 **[YouTubeで Speaki MMO コミュニティムービーを見る！](https://www.youtube.com/watch?v=yaIEanyk6WI)**
 
 ---
 
