@@ -1,14 +1,21 @@
 {
   "releases": [
-      {
+    {
+      "id": "3.4.3",
+      "version": "SpeakiMod+ 3.4.3",
+      "notes": [
+        "Tutorial prompts can now be hidden in the Gameplay settings without affecting game progress.",
+        "Added cinemas to Monatium and Ghost Swamp."
+      ]
+    },  
+    {
         "id": "3.4.2",
         "version": "SpeakiMod+ 3.4.2",
         "notes": [
-          "Android Version Service Shutdown.",
-          "Android players can reveal and copy their account recovery code from the deprecation notice while signed in.",
-          "Raid Stats UI Test. (thanks wechselstift)!",
-          "Train departure timer (thanks wechselstift)!",
-          "Gameplay settings can now hide tutorial prompts and highlights without changing game progress."
+          "Android Service Shutdown. Players can recover their account key to prevent losing progress",
+          "Party Raid Stats UI and Train departure timer implementation (thanks wechselstift)!",
+          "Tutorial prompts can now be hidden in the Gameplay settings without affecting game progress.",
+          "Added cinemas to the Monatium and Ghost Swamp."
         ]
       },
     {

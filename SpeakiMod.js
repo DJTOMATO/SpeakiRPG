@@ -35830,6 +35830,10 @@ if (window.localStorage) {
 		}
 	} catch (_) {}
 }
+var spkmodCinemaZone1Location = {
+	pos: Object.assign({}, spkmodCinemaConfig.pos),
+	rotationY: spkmodCinemaConfig.rotationY
+};
 
 var spkmodCinemaActiveTab = 'movies'; // 'movies' | 'songs'
 var spkmodCinemaPlaylists = {
@@ -35867,6 +35871,7 @@ var spkmodCinemaOcclusionAmbientLight = null;
 var spkmodCinemaOcclusionDirLight = null;
 var spkmodCinemaModeActive = false;
 var spkmodCinemaInZone = false;
+var spkmodCinemaActiveMapZone = null;
 
 function spkmodGetExactCinemaZone() {
 	if (typeof gameState === 'undefined' || !gameState) return null;
@@ -35878,6 +35883,81 @@ function spkmodGetExactCinemaZone() {
 	}
 	return null;
 }
+
+var SPKMOD_CINEMA_ZONE_LAYOUTS = {
+	1: {
+		bounds: { minX: 78.5, maxX: 89.5, minZ: 23.5, maxZ: 43.5 }
+	},
+	104: {
+		corners: [
+			{ x: 781, z: 271 },
+			{ x: 774, z: 263 },
+			{ x: 763, z: 272 },
+			{ x: 771, z: 281 }
+		]
+	},
+	304: {
+		corners: [
+			{ x: 659, z: -791 },
+			{ x: 660, z: -800 },
+			{ x: 645, z: -801 },
+			{ x: 645, z: -785 }
+		]
+	}
+};
+var SPKMOD_CINEMA_SCREEN_EDGE_OFFSET = 4;
+var SPKMOD_CINEMA_SEAT_EDGE_CUSHION = 0.5;
+
+function spkmodGetCinemaZoneLayout(zone) {
+	return SPKMOD_CINEMA_ZONE_LAYOUTS[zone] || null;
+}
+
+function spkmodIsCinemaZone(zone) {
+	return !!spkmodGetCinemaZoneLayout(zone);
+}
+
+function spkmodGetCinemaScreenLocation(zone) {
+	if (zone === 1) return spkmodCinemaZone1Location;
+	const layout = spkmodGetCinemaZoneLayout(zone);
+	if (!layout || !layout.corners) return spkmodCinemaZone1Location;
+
+	const corners = layout.corners;
+	const center = corners.reduce((sum, point) => ({
+		x: sum.x + point.x / corners.length,
+		z: sum.z + point.z / corners.length
+	}), { x: 0, z: 0 });
+	const edgeMidpoint = {
+		x: (corners[0].x + corners[1].x) / 2,
+		z: (corners[0].z + corners[1].z) / 2
+	};
+	const outward = { x: edgeMidpoint.x - center.x, z: edgeMidpoint.z - center.z };
+	const length = Math.hypot(outward.x, outward.z) || 1;
+	const pos = {
+		x: edgeMidpoint.x + outward.x / length * SPKMOD_CINEMA_SCREEN_EDGE_OFFSET,
+		y: SPKMOD_CINEMA_DEFAULT_CONFIG.pos.y,
+		z: edgeMidpoint.z + outward.z / length * SPKMOD_CINEMA_SCREEN_EDGE_OFFSET
+	};
+	return {
+		pos: pos,
+		rotationY: Math.atan2(center.x - pos.x, center.z - pos.z)
+	};
+}
+
+function spkmodApplyCinemaMapLocation(zone) {
+	const targetZone = spkmodIsCinemaZone(zone) ? zone : 1;
+	if (spkmodCinemaActiveMapZone === targetZone) return;
+	spkmodCinemaActiveMapZone = targetZone;
+
+	const location = spkmodGetCinemaScreenLocation(targetZone);
+	spkmodCinemaConfig.pos = Object.assign({}, location.pos);
+	spkmodCinemaConfig.rotationY = location.rotationY;
+	for (const object of [spkmodCinemaScreenObject, spkmodCinemaFrameMesh, spkmodCinemaOccluderMesh]) {
+		if (!object) continue;
+		object.position.set(spkmodCinemaConfig.pos.x, spkmodCinemaConfig.pos.y, spkmodCinemaConfig.pos.z);
+		object.rotation.y = spkmodCinemaConfig.rotationY;
+	}
+}
+
 var spkmodCinemaLastVolume = -1;
 var spkmodCinemaLastSyncCheckMs = 0;
 var spkmodCinemaLastTimeUpdateMs = 0;
@@ -36868,7 +36948,8 @@ function spkmodRenderCinemaOcclusion() {
 	}
 
 	const exactZone = spkmodGetExactCinemaZone();
-	if (exactZone !== 1 || (typeof spkmodIsInMinigame === "function" && spkmodIsInMinigame())) {
+	spkmodApplyCinemaMapLocation(exactZone);
+	if (!spkmodIsCinemaZone(exactZone) || (typeof spkmodIsInMinigame === "function" && spkmodIsInMinigame())) {
 		if (spkmodCinemaOcclusionCanvas && spkmodCinemaOcclusionCanvas.style.display !== 'none') {
 			spkmodCinemaOcclusionCanvas.style.display = 'none';
 		}
@@ -37249,12 +37330,36 @@ function spkmodIsPlayerInCinemaSeats(playerPos, cachedInMinigame, cachedZone) {
 	const inMg = cachedInMinigame !== undefined ? cachedInMinigame : spkmodIsInMinigame();
 	if (inMg) return false;
 	const curZone = cachedZone !== undefined ? cachedZone : spkmodGetExactCinemaZone();
-	if (curZone !== 1) return false;
+	const layout = spkmodGetCinemaZoneLayout(curZone);
+	if (!layout) return false;
+	if (layout.bounds) {
+		return playerPos.x >= layout.bounds.minX && playerPos.x <= layout.bounds.maxX &&
+			playerPos.z >= layout.bounds.minZ && playerPos.z <= layout.bounds.maxZ;
+	}
 
-	// Tight bounding box matching measured cinema area corners (+0.5m rounding cushion):
-	// Corners: (79, 43), (79, 24), (89, 25), (89, 42)
-	return playerPos.x >= 78.5 && playerPos.x <= 89.5 &&
-		   playerPos.z >= 23.5 && playerPos.z <= 43.5;
+	const corners = layout.corners;
+	let inside = false;
+	for (let i = 0, j = corners.length - 1; i < corners.length; j = i++) {
+		const a = corners[i];
+		const b = corners[j];
+		const crossesRay = (a.z > playerPos.z) !== (b.z > playerPos.z);
+		if (crossesRay && playerPos.x < (b.x - a.x) * (playerPos.z - a.z) / (b.z - a.z) + a.x) {
+			inside = !inside;
+		}
+
+		const dx = b.x - a.x;
+		const dz = b.z - a.z;
+		const edgeLengthSquared = dx * dx + dz * dz;
+		const projection = edgeLengthSquared
+			? Math.max(0, Math.min(1, ((playerPos.x - a.x) * dx + (playerPos.z - a.z) * dz) / edgeLengthSquared))
+			: 0;
+		const nearestX = a.x + projection * dx;
+		const nearestZ = a.z + projection * dz;
+		if (Math.hypot(playerPos.x - nearestX, playerPos.z - nearestZ) <= SPKMOD_CINEMA_SEAT_EDGE_CUSHION) {
+			return true;
+		}
+	}
+	return inside;
 }
 window.spkmodIsPlayerInCinemaSeats = spkmodIsPlayerInCinemaSeats;
 
@@ -38565,7 +38670,8 @@ function spkmodUpdateCinemaSpatialAudio() {
 	if (!spkmodCinemaConfig.enabled || !spkmodCinemaIframe) return;
 
 	const curZone = spkmodGetExactCinemaZone();
-	if (curZone !== 1 || (typeof spkmodIsInMinigame === "function" && spkmodIsInMinigame())) {
+	spkmodApplyCinemaMapLocation(curZone);
+	if (!spkmodIsCinemaZone(curZone) || (typeof spkmodIsInMinigame === "function" && spkmodIsInMinigame())) {
 		if (spkmodCinemaLastVolume !== 0) {
 			spkmodCinemaLastVolume = 0;
 			spkmodSendYtCommand('setVolume', [0]);
@@ -38635,8 +38741,9 @@ function spkmodCinemaTick() {
 		_spkmodCinemaIdleLastTickMs = nowPerf;
 	}
 	const curZone = spkmodGetExactCinemaZone();
+	spkmodApplyCinemaMapLocation(curZone);
 	const inMinigame = (typeof spkmodIsInMinigame === "function") ? spkmodIsInMinigame() : false;
-	if (curZone !== 1 || inMinigame) {
+	if (!spkmodIsCinemaZone(curZone) || inMinigame) {
 		if (typeof spkmodFwStop === 'function' && typeof spkmodFw !== 'undefined' && spkmodFw) {
 			spkmodFwStop();
 		}
@@ -38729,11 +38836,11 @@ function spkmodCinemaTick() {
 		}
 
 		// When outside cinema seats (in minigame, other map, or walked away):
-		const isOutsideZone1OrMinigame = curZone !== 1 || inMinigame;
+		const isOutsideCinemaOrMinigame = !spkmodIsCinemaZone(curZone) || inMinigame;
 		const isLongAway = spkmodCinemaLeftZoneTimeMs > 0 && (Date.now() - spkmodCinemaLeftZoneTimeMs >= 60000);
 
 		// If player transitioned to another map/minigame or has been away for > 60s, completely unload the player
-		if ((isOutsideZone1OrMinigame || isLongAway) && spkmodHasActiveCinemaMedia()) {
+		if ((isOutsideCinemaOrMinigame || isLongAway) && spkmodHasActiveCinemaMedia()) {
 			spkmodUnloadCinemaMedia();
 		} else if ((spkmodCinemaIframe || spkmodCinemaVideoEl) && (window.spkmodCinemaLastPlayerState === 1 || window.spkmodCinemaLastPlayerState === 3)) {
 			// Enforce pause & mute if still playing or buffering in background
@@ -38765,9 +38872,9 @@ function spkmodCinemaTick() {
 			spkmodCinemaOcclusionCanvas.style.display = '';
 		}
 
-		// 1. Resume existing track without restarting or re-seeking if briefly stepped away (< 60s) in Zone 1
+		// 1. Resume existing track without restarting or re-seeking if briefly stepped away (< 60s) in the same cinema map
 		const curZone = spkmodGetExactCinemaZone();
-		const wasInSameMap = curZone === 1 && !spkmodIsInMinigame();
+		const wasInSameMap = spkmodIsCinemaZone(curZone) && !spkmodIsInMinigame();
 		const wasBrieflyAway = wasInSameMap && spkmodCinemaLeftZoneTimeMs > 0 && (Date.now() - spkmodCinemaLeftZoneTimeMs < 60000);
 		if (window.spkmodCinemaAnniversaryLocked) {
 			window.spkmodSetCinemaAnniversaryLock(true);
@@ -39222,6 +39329,12 @@ window.spkmodSetCinema = function(x = 75.0, y = 4.2, z = 32.5, rotY = 1.6000) {
 	if (typeof y === "number") window.spkmodCinemaConfig.pos.y = y;
 	if (typeof z === "number") window.spkmodCinemaConfig.pos.z = z;
 	if (typeof rotY === "number") window.spkmodCinemaConfig.rotationY = rotY;
+	if (spkmodGetExactCinemaZone() === 1) {
+		spkmodCinemaZone1Location = {
+			pos: Object.assign({}, window.spkmodCinemaConfig.pos),
+			rotationY: window.spkmodCinemaConfig.rotationY
+		};
+	}
 	localStorage.setItem("spkmod-cinema-pos", JSON.stringify({
 		x: window.spkmodCinemaConfig.pos.x,
 		y: window.spkmodCinemaConfig.pos.y,
