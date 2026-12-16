@@ -13,9 +13,7 @@
         "version": "SpeakiMod+ 3.4.2",
         "notes": [
           "Android Service Shutdown. Players can recover their account key to prevent losing progress",
-          "Party Raid Stats UI and Train departure timer implementation (thanks wechselstift)!",
-          "Tutorial prompts can now be hidden in the Gameplay settings without affecting game progress.",
-          "Added cinemas to the Monatium and Ghost Swamp."
+          "Party Raid Stats UI and Train departure timer implementation (thanks wechselstift)!"
         ]
       },
     {
