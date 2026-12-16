@@ -13,6 +13,45 @@
  *   GPL-3.0 with corresponding source availability.
  * - Provided "AS IS", without warranty of any kind, express or implied.
  */
+// Hide tutorial coach prompts before the game UI renders.
+(() => {
+	const preferenceKey = "spkmod-hide-tutorial-popups";
+	const rootClass = "spkmod-hide-tutorial-popups";
+	const styleId = "spkmod-tutorial-popup-style";
+
+	function setTutorialPopupsHidden(hidden) {
+		const root = document.documentElement;
+		if (!root) {
+			document.addEventListener("DOMContentLoaded", () => setTutorialPopupsHidden(hidden), { once: true });
+			return;
+		}
+
+		if (!document.getElementById(styleId)) {
+			const style = document.createElement("style");
+			style.id = styleId;
+			style.textContent = `
+				html.${rootClass} .sr-tutorial-coach-banner,
+				html.${rootClass} .sr-tutorial-highlight-ring {
+					display: none !important;
+				}
+			`;
+			root.appendChild(style);
+		}
+
+		const value = !!hidden;
+		root.classList.toggle(rootClass, value);
+		localStorage.setItem(preferenceKey, String(value));
+		window.spkmodTutorialPopupsHidden = value;
+	}
+
+	window.spkmodSetTutorialPopupsHidden = setTutorialPopupsHidden;
+	try {
+		setTutorialPopupsHidden(localStorage.getItem(preferenceKey) === "true");
+	} catch (error) {
+		console.warn("[SpeakiMod+] Failed to load the tutorial popup setting:", error);
+	}
+})();
+
 // Repair obsolete FBX image references before the game's texture loaders run.
 (() => {
 	const gameOrigin = "https://speakirpg.overture.io.kr";

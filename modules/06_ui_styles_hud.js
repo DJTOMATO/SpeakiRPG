@@ -2926,6 +2926,19 @@ document.body.appendChild(
 					lunPanelElements.gamepadRumbleToggleInput = buildElement("input", { type: "checkbox", checked: lunGamepadRumbleEnabled, onchange: e => setGamepadRumbleEnabled(e.target.checked) })
 				]),
 				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.tutorialPopupsToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
+						innerText: t("tutorialPopupsToggleLabel"),
+						title: t("tutorialPopupsToggleDesc")
+					}),
+					lunPanelElements.tutorialPopupsToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: window.localStorage && localStorage.getItem("spkmod-hide-tutorial-popups") === "true",
+						title: t("tutorialPopupsToggleDesc"),
+						onchange: e => window.spkmodSetTutorialPopupsHidden(e.target.checked)
+					})
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
 					lunPanelElements.telemetryToggleLabel = buildElement("span", { style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;", innerText: t("telemetrySettingLabel") }),
 					lunPanelElements.telemetryToggleInput = buildElement("input", {
 						type: "checkbox",
@@ -3716,7 +3729,7 @@ function spkmodBuildSettingsTabs(modal) {
 	});
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
-		[1, ["showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "reviveHotkeyLabel"]],
+		[1, ["showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
 		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
@@ -3740,6 +3753,16 @@ function spkmodBuildSettingsTabs(modal) {
 	select(0);
 }
 spkmodBuildSettingsTabs(lunHudElements.settingsModal);
+
+spkmodI18nRenderers.push(() => {
+	setText(lunPanelElements.tutorialPopupsToggleLabel, t("tutorialPopupsToggleLabel"));
+	if (lunPanelElements.tutorialPopupsToggleLabel) {
+		lunPanelElements.tutorialPopupsToggleLabel.title = t("tutorialPopupsToggleDesc");
+	}
+	if (lunPanelElements.tutorialPopupsToggleInput) {
+		lunPanelElements.tutorialPopupsToggleInput.title = t("tutorialPopupsToggleDesc");
+	}
+});
 
 (function spkStatsToggleRow() {
 	try {
