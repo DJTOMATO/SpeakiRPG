@@ -37103,6 +37103,14 @@ function spkmodToggleCinemaOcclusion(force) {
 			localStorage.setItem("spkmod-cinema-occlusion", spkmodCinemaConfig.occlusion ? "true" : "false");
 		} catch (_) {}
 	}
+	if (spkmodCinemaConfig.occlusion &&
+		(!spkmodCinemaOcclusionRenderer || !spkmodCinemaOcclusionScene || !spkmodCinemaOccluderMesh)) {
+		const zone = spkmodGetExactCinemaZone();
+		if (spkmodIsCinemaZone(zone)) {
+			spkmodApplyCinemaMapLocation(zone);
+			spkmodInitCinemaOcclusion();
+		}
+	}
 	if (!spkmodCinemaConfig.occlusion && spkmodCinemaOcclusionCanvas) {
 		spkmodCinemaOcclusionCanvas.style.display = 'none';
 	}
