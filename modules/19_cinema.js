@@ -152,9 +152,11 @@ function spkmodGetCinemaScreenLocation(zone) {
 		x: sum.x + point.x / corners.length,
 		z: sum.z + point.z / corners.length
 	}), { x: 0, z: 0 });
+	const screenEdgeStart = corners[2];
+	const screenEdgeEnd = corners[3];
 	const edgeMidpoint = {
-		x: (corners[0].x + corners[1].x) / 2,
-		z: (corners[0].z + corners[1].z) / 2
+		x: (screenEdgeStart.x + screenEdgeEnd.x) / 2,
+		z: (screenEdgeStart.z + screenEdgeEnd.z) / 2
 	};
 	const outward = { x: edgeMidpoint.x - center.x, z: edgeMidpoint.z - center.z };
 	const length = Math.hypot(outward.x, outward.z) || 1;
