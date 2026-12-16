@@ -35832,7 +35832,9 @@ if (window.localStorage) {
 }
 var spkmodCinemaZone1Location = {
 	pos: Object.assign({}, spkmodCinemaConfig.pos),
-	rotationY: spkmodCinemaConfig.rotationY
+	rotationY: spkmodCinemaConfig.rotationY,
+	width: spkmodCinemaConfig.width,
+	height: spkmodCinemaConfig.height
 };
 
 var spkmodCinemaActiveTab = 'movies'; // 'movies' | 'songs'
@@ -35894,7 +35896,12 @@ var SPKMOD_CINEMA_ZONE_LAYOUTS = {
 			{ x: 774, z: 263 },
 			{ x: 763, z: 272 },
 			{ x: 771, z: 281 }
-		]
+		],
+		screen: {
+			left: { x: 774, z: 279 },
+			right: { x: 764, z: 279 },
+			facing: { x: 770, z: 273 }
+		}
 	},
 	304: {
 		corners: [
@@ -35902,10 +35909,14 @@ var SPKMOD_CINEMA_ZONE_LAYOUTS = {
 			{ x: 660, z: -800 },
 			{ x: 645, z: -801 },
 			{ x: 645, z: -785 }
-		]
+		],
+		screen: {
+			left: { x: 654, z: -785 },
+			right: { x: 645, z: -786 },
+			facing: { x: 651, z: -797 }
+		}
 	}
 };
-var SPKMOD_CINEMA_SCREEN_EDGE_OFFSET = 4;
 var SPKMOD_CINEMA_SEAT_EDGE_CUSHION = 0.5;
 
 function spkmodGetCinemaZoneLayout(zone) {
@@ -35919,29 +35930,20 @@ function spkmodIsCinemaZone(zone) {
 function spkmodGetCinemaScreenLocation(zone) {
 	if (zone === 1) return spkmodCinemaZone1Location;
 	const layout = spkmodGetCinemaZoneLayout(zone);
-	if (!layout || !layout.corners) return spkmodCinemaZone1Location;
+	if (!layout || !layout.screen) return spkmodCinemaZone1Location;
 
-	const corners = layout.corners;
-	const center = corners.reduce((sum, point) => ({
-		x: sum.x + point.x / corners.length,
-		z: sum.z + point.z / corners.length
-	}), { x: 0, z: 0 });
-	const screenEdgeStart = corners[2];
-	const screenEdgeEnd = corners[3];
-	const edgeMidpoint = {
-		x: (screenEdgeStart.x + screenEdgeEnd.x) / 2,
-		z: (screenEdgeStart.z + screenEdgeEnd.z) / 2
-	};
-	const outward = { x: edgeMidpoint.x - center.x, z: edgeMidpoint.z - center.z };
-	const length = Math.hypot(outward.x, outward.z) || 1;
+	const screen = layout.screen;
 	const pos = {
-		x: edgeMidpoint.x + outward.x / length * SPKMOD_CINEMA_SCREEN_EDGE_OFFSET,
+		x: (screen.left.x + screen.right.x) / 2,
 		y: SPKMOD_CINEMA_DEFAULT_CONFIG.pos.y,
-		z: edgeMidpoint.z + outward.z / length * SPKMOD_CINEMA_SCREEN_EDGE_OFFSET
+		z: (screen.left.z + screen.right.z) / 2
 	};
+	const width = Math.hypot(screen.right.x - screen.left.x, screen.right.z - screen.left.z);
 	return {
 		pos: pos,
-		rotationY: Math.atan2(center.x - pos.x, center.z - pos.z)
+		rotationY: Math.atan2(screen.facing.x - pos.x, screen.facing.z - pos.z),
+		width: width,
+		height: width * SPKMOD_CINEMA_DEFAULT_CONFIG.height / SPKMOD_CINEMA_DEFAULT_CONFIG.width
 	};
 }
 
@@ -35953,10 +35955,32 @@ function spkmodApplyCinemaMapLocation(zone) {
 	const location = spkmodGetCinemaScreenLocation(targetZone);
 	spkmodCinemaConfig.pos = Object.assign({}, location.pos);
 	spkmodCinemaConfig.rotationY = location.rotationY;
-	for (const object of [spkmodCinemaScreenObject, spkmodCinemaFrameMesh, spkmodCinemaOccluderMesh]) {
-		if (!object) continue;
-		object.position.set(spkmodCinemaConfig.pos.x, spkmodCinemaConfig.pos.y, spkmodCinemaConfig.pos.z);
-		object.rotation.y = spkmodCinemaConfig.rotationY;
+	spkmodCinemaConfig.width = location.width;
+	spkmodCinemaConfig.height = location.height;
+
+	if (spkmodCinemaScreenObject) {
+		spkmodCinemaScreenObject.position.set(spkmodCinemaConfig.pos.x, spkmodCinemaConfig.pos.y, spkmodCinemaConfig.pos.z);
+		spkmodCinemaScreenObject.rotation.y = spkmodCinemaConfig.rotationY;
+		spkmodCinemaScreenObject.scale.set(spkmodCinemaConfig.width / 1280, spkmodCinemaConfig.height / 720, 0.01);
+	}
+
+	if (spkmodCinemaFrameMesh) {
+		const wasVisible = spkmodCinemaFrameMesh.visible;
+		spkmodCreateCinemaPhysicalFrame();
+		if (spkmodCinemaFrameMesh) spkmodCinemaFrameMesh.visible = wasVisible;
+	}
+
+	if (spkmodCinemaOccluderMesh) {
+		const geometry = spkmodCinemaOccluderMesh.geometry;
+		const dimensions = geometry && geometry.parameters;
+		if (!dimensions || dimensions.width !== spkmodCinemaConfig.width || dimensions.height !== spkmodCinemaConfig.height) {
+			if (window.THREE) {
+				spkmodCinemaOccluderMesh.geometry = new window.THREE.PlaneGeometry(spkmodCinemaConfig.width, spkmodCinemaConfig.height);
+				if (geometry && typeof geometry.dispose === 'function') geometry.dispose();
+			}
+		}
+		spkmodCinemaOccluderMesh.position.set(spkmodCinemaConfig.pos.x, spkmodCinemaConfig.pos.y, spkmodCinemaConfig.pos.z);
+		spkmodCinemaOccluderMesh.rotation.y = spkmodCinemaConfig.rotationY;
 	}
 }
 
@@ -37185,7 +37209,7 @@ function spkmodInitCinema() {
 		screenDiv.appendChild(spkmodCinemaVideoEl);
 
 		spkmodCinemaScreenObject = new classes.CSS3DObject(screenDiv);
-		spkmodCinemaScreenObject.scale.set(0.01, 0.01, 0.01);
+		spkmodCinemaScreenObject.scale.set(spkmodCinemaConfig.width / 1280, spkmodCinemaConfig.height / 720, 0.01);
 		spkmodCinemaScene.add(spkmodCinemaScreenObject);
 	}
 
@@ -39334,7 +39358,9 @@ window.spkmodSetCinema = function(x = 75.0, y = 4.2, z = 32.5, rotY = 1.6000) {
 	if (spkmodGetExactCinemaZone() === 1) {
 		spkmodCinemaZone1Location = {
 			pos: Object.assign({}, window.spkmodCinemaConfig.pos),
-			rotationY: window.spkmodCinemaConfig.rotationY
+			rotationY: window.spkmodCinemaConfig.rotationY,
+			width: window.spkmodCinemaConfig.width,
+			height: window.spkmodCinemaConfig.height
 		};
 	}
 	localStorage.setItem("spkmod-cinema-pos", JSON.stringify({
