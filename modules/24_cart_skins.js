@@ -282,25 +282,36 @@ function spkmodCartIsAnimatedUrl(url) {
 	return clean.endsWith(".webp") || clean.endsWith(".gif") || clean.endsWith(".apng");
 }
 
-async function spkmodCartDecodeAnimatedImage(url) {
+async function spkmodCartDecodeAnimatedImage(url, isAborted = () => !spkmodIsCartSkinsSystemEnabled()) {
 	if (typeof window === "undefined" || typeof window.ImageDecoder === "undefined") {
 		throw new Error("ImageDecoder unavailable");
 	}
 	const res = await fetch(url, { mode: "cors" });
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 	const data = await res.arrayBuffer();
+	if (isAborted()) return [];
 	const clean = url.split("?")[0].toLowerCase();
 	let type = "image/webp";
 	if (clean.endsWith(".gif")) type = "image/gif";
 	else if (clean.endsWith(".apng")) type = "image/png";
 
 	const decoder = new window.ImageDecoder({ data, type });
+	const frames = [];
+	try {
 	await decoder.tracks.ready;
 	const track = decoder.tracks.selectedTrack;
 	const frameCount = (track && track.frameCount) ? track.frameCount : 1;
-	const frames = [];
 	for (let i = 0; i < frameCount; i++) {
+		if (isAborted() || (i % 4 === 0 && !await spkmodWaitForCosmeticBuildTurn("carts", isAborted))) {
+			for (const frame of frames) frame.bitmap.close?.();
+			return [];
+		}
 		const frameResult = await decoder.decode({ frameIndex: i });
+		if (isAborted()) {
+			frameResult.image.close();
+			for (const frame of frames) frame.bitmap.close?.();
+			return [];
+		}
 		const durationMicro = frameResult.image.duration;
 		const durationMs = (typeof durationMicro === "number" && durationMicro > 0)
 			? Math.max(16, Math.round(durationMicro / 1000))
@@ -313,6 +324,10 @@ async function spkmodCartDecodeAnimatedImage(url) {
 		});
 	}
 	return frames;
+	} catch (error) {
+		for (const frame of frames) frame.bitmap.close?.();
+		throw error;
+	} finally { decoder.close(); }
 }
 
 function spkmodCartCreateThreeTextureFromCanvas(canvas, flipY = true) {
@@ -326,6 +341,7 @@ function spkmodCartCreateThreeTextureFromCanvas(canvas, flipY = true) {
 }
 
 function spkmodCartGetOrLoadSkinResource(skinId, onReady) {
+	if (!spkmodIsCartSkinsSystemEnabled()) return null;
 	const skin = SPKMOD_CART_SKINS_BY_ID.get(skinId);
 	if (!skin) return null;
 
@@ -352,6 +368,11 @@ function spkmodCartGetOrLoadSkinResource(skinId, onReady) {
 		listeners: typeof onReady === "function" ? [onReady] : []
 	};
 	_spkmodCartSkinResources.set(skinId, res);
+	const isAborted = spkmodCosmeticBuildGuard("carts", spkmodIsCartSkinsSystemEnabled);
+	const abandon = () => {
+		res.listeners.length = 0;
+		if (_spkmodCartSkinResources.get(skinId) === res) _spkmodCartSkinResources.delete(skinId);
+	};
 
 	const finishWithCanvas = (canvas, ctx, frames = null) => {
 		res.canvas = canvas;
@@ -368,9 +389,11 @@ function spkmodCartGetOrLoadSkinResource(skinId, onReady) {
 	};
 
 	const loadStaticFallback = () => {
+		if (isAborted()) { abandon(); return; }
 		const img = new Image();
 		img.crossOrigin = "anonymous";
-		img.onload = () => {
+		img.onload = async () => {
+			if (!await spkmodWaitForCosmeticBuildTurn("carts", isAborted)) { abandon(); return; }
 			const w = img.naturalWidth || img.width || 512;
 			const h = img.naturalHeight || img.height || 512;
 			const canvas = document.createElement("canvas");
@@ -383,14 +406,17 @@ function spkmodCartGetOrLoadSkinResource(skinId, onReady) {
 		};
 		img.onerror = () => {
 			res.state = "error";
-			res.listeners.length = 0;
-			_spkmodCartSkinResources.delete(skinId);
+			abandon();
 		};
 		img.src = skin.url;
 	};
 
 	if (skin.animated || spkmodCartIsAnimatedUrl(skin.url)) {
-		spkmodCartDecodeAnimatedImage(skin.url).then(frames => {
+		spkmodCartDecodeAnimatedImage(skin.url, isAborted).then(async frames => {
+			if (!await spkmodWaitForCosmeticBuildTurn("carts", isAborted)) {
+				for (const frame of frames || []) frame.bitmap.close?.();
+				abandon(); return;
+			}
 			if (!frames || frames.length === 0) {
 				loadStaticFallback();
 				return;
@@ -441,6 +467,7 @@ function spkmodCartIsSkinInUseAnywhere(skinId) {
 }
 
 function spkmodCartEnsureAnimTick(res) {
+	if (!spkmodIsCartSkinsSystemEnabled()) return;
 	if (!res || !res.frames || res.frames.length <= 1 || res.timerId) return;
 	const tick = () => {
 		res.timerId = null;
@@ -541,13 +568,16 @@ function spkmodClassifyHwCartGeometry(geo) {
 }
 
 function spkmodEnsureHwCartTemplate() {
+	if (!spkmodIsCartSkinsSystemEnabled()) return Promise.resolve(null);
 	if (_spkmodHwCartTemplate) return Promise.resolve(_spkmodHwCartTemplate);
 	if (_spkmodHwCartTemplatePromise) return _spkmodHwCartTemplatePromise;
 
 	_spkmodHwCartTemplatePromise = (async () => {
+		const isAborted = spkmodCosmeticBuildGuard("carts", spkmodIsCartSkinsSystemEnabled);
 		const T = (typeof spkmodEnsureThree === "function") ? await spkmodEnsureThree() : (typeof window !== "undefined" ? window.THREE : null);
+		if (isAborted()) return null;
 		const FBXLoader = (typeof spkmodEnsureFBXLoader === "function") ? await spkmodEnsureFBXLoader() : (T && T.FBXLoader);
-		if (!T || !FBXLoader) return null;
+		if (!T || !FBXLoader || isAborted()) return null;
 
 		const loader = new FBXLoader();
 		const fbx = await new Promise((resolve, reject) => {
@@ -558,6 +588,7 @@ function spkmodEnsureHwCartTemplate() {
 			}
 		});
 
+		if (!await spkmodWaitForCosmeticBuildTurn("carts", isAborted)) return null;
 		fbx.updateMatrixWorld(true);
 		let mesh = null;
 		fbx.traverse(ch => {
@@ -586,7 +617,11 @@ function spkmodEnsureHwCartTemplate() {
 		return null;
 	});
 
-	return _spkmodHwCartTemplatePromise;
+	const pending = _spkmodHwCartTemplatePromise;
+	pending.then(template => {
+		if (!template && _spkmodHwCartTemplatePromise === pending) _spkmodHwCartTemplatePromise = null;
+	});
+	return pending;
 }
 
 function spkmodExtractCartSubGeometry(T, srcGeo, predicate, offsetVec) {
@@ -808,7 +843,39 @@ function spkmodClearSkinFromCartGroup(cg) {
 	delete cg.__spkmodCartOverlayRef;
 }
 
+const _spkmodPendingCartBuilds = new Map();
 function spkmodApplySkinToEntry(entry, skinId) {
+	const cg = entry?.cartGroup;
+	if (!cg) return;
+	if (!spkmodIsCartSkinsSystemEnabled() || !skinId) {
+		_spkmodPendingCartBuilds.delete(cg);
+		spkmodClearSkinFromCartGroup(cg);
+		return;
+	}
+	const cartMode = entry.cartMode === "tandem" ? "tandem" : "solo";
+	if (cg.__spkmodAppliedCartSkinId === skinId && cg.__spkmodAppliedCartMode === cartMode &&
+		(cg.__spkmodAppliedCartKind === "hw" || Number(entry.mountItemId) === 50001)) {
+		spkmodCartEnsureAnimTick(_spkmodCartSkinResources.get(skinId));
+		return;
+	}
+	const previous = _spkmodPendingCartBuilds.get(cg);
+	if (previous?.skinId === skinId && previous.cartMode === cartMode) return;
+	const job = { skinId, cartMode };
+	_spkmodPendingCartBuilds.set(cg, job);
+	const isAborted = spkmodCosmeticBuildGuard("carts", spkmodIsCartSkinsSystemEnabled,
+		() => _spkmodPendingCartBuilds.get(cg) === job && entry.cartGroup === cg &&
+			(!gameState?.mountVisuals?.entries || Array.from(gameState.mountVisuals.entries.values()).includes(entry)));
+	(async () => {
+		if (isAborted()) return;
+		if (!await spkmodEnsureThree() || !await spkmodWaitForCosmeticBuildTurn("carts", isAborted)) return;
+		spkmodApplySkinToEntryNow(entry, skinId);
+	})().catch(error => console.warn("[SpeakiMod+] Cart skin failed:", error)).finally(() => {
+		if (_spkmodPendingCartBuilds.get(cg) === job) _spkmodPendingCartBuilds.delete(cg);
+	});
+}
+
+function spkmodApplySkinToEntryNow(entry, skinId) {
+	if (!spkmodIsCartSkinsSystemEnabled()) return;
 	if (!entry || !entry.cartGroup) return;
 	const cg = entry.cartGroup;
 	const mountItemId = Number(entry.mountItemId) || 0;
@@ -1366,6 +1433,14 @@ window.spkmodSetCartSkinsSystemEnabled = function(nextEnabled, silentToast = fal
 
 	if (!enabled) {
 		spkmodStopCartSkinsLoop();
+		spkmodCancelCosmeticBuildTurns("carts");
+		_spkmodPendingCartBuilds.clear();
+		for (const [id, resource] of _spkmodCartSkinResources) {
+			if (resource.timerId) clearTimeout(resource.timerId);
+			resource.timerId = null;
+			resource.listeners.length = 0;
+			if (resource.state === "loading") _spkmodCartSkinResources.delete(id);
+		}
 		if (typeof gameState !== "undefined" && gameState?.mountVisuals?.entries) {
 			for (const entry of gameState.mountVisuals.entries.values()) {
 				if (entry && entry.cartGroup) spkmodClearSkinFromCartGroup(entry.cartGroup);
@@ -1902,12 +1977,9 @@ window.spkmodCartSkins = {
 	}
 };
 
-// Auto-start loop if enabled & preload saved skin
+// Auto-start the loop; assets load only when a cart actually uses them.
 if (typeof window !== "undefined") {
 	spkmodSyncCartSkinsSystemUIState();
-	if (window.spkmodCartSkinSettings.equippedId) {
-		spkmodCartGetOrLoadSkinResource(window.spkmodCartSkinSettings.equippedId);
-	}
 	if (typeof requestAnimationFrame === "function" && spkmodIsCartSkinsSystemEnabled()) {
 		spkmodStartCartSkinsLoopIfEnabled();
 	}

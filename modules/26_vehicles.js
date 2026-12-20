@@ -3765,10 +3765,13 @@ function spkmodAttachVehicleAlertSprite(THREE, built, vehicle) {
 	return built;
 }
 
-async function spkmodCreateVehicleModelInstance(vehicle, colorIdx) {
+async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = () => true) {
 	if (!vehicle) return null;
-	const THREE = window.THREE;
+	const isAborted = spkmodCosmeticBuildGuard("vehicles", spkmodIsVehiclesSystemEnabled, isCurrent);
+	if (isAborted()) return null;
+	const THREE = await spkmodEnsureThree();
 	if (!THREE) return null;
+	if (!await spkmodWaitForCosmeticBuildTurn("vehicles", isAborted)) return null;
 	const safeColorIdx = spkmodClampVehicleColorIdx(colorIdx);
 	const colorHex = SPKMOD_VEHICLE_COLORS[safeColorIdx].hex;
 	const spec = vehicle.spec || {};
@@ -3779,6 +3782,7 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx) {
 		if (typeof spkmodLoadBurgerVehiclesScene !== "function" || typeof spkmodCreateBurgerCarInstance !== "function") return null;
 		const scene = await spkmodLoadBurgerVehiclesScene();
 		if (!scene) return null;
+		if (!await spkmodWaitForCosmeticBuildTurn("vehicles", isAborted)) return null;
 		const inst = spkmodCreateBurgerCarInstance(scene, spec.modelName, colorHex);
 		if (!inst) return null;
 		const root = new THREE.Group();
@@ -3799,6 +3803,7 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx) {
 	if (!built && spec.kind === "glb") {
 		const scene = await spkmodLoadVehicleGlbScene(spec.url, spec.fallbackUrl);
 		if (!scene) return null;
+		if (!await spkmodWaitForCosmeticBuildTurn("vehicles", isAborted)) return null;
 		const root = new THREE.Group();
 		const bodyGroup = new THREE.Group();
 		root.add(bodyGroup);
@@ -4249,7 +4254,9 @@ async function spkmodSpawnLocalVehicle(vehicleId, colorIdx) {
 
 	const mySeq = ++_spkmodLocalVehicleSeq;
 	const safeColor = spkmodClampVehicleColorIdx(colorIdx);
-	const built = await spkmodCreateVehicleModelInstance(vehicle, safeColor);
+	const owner = gameState.playerContainer;
+	const built = await spkmodCreateVehicleModelInstance(vehicle, safeColor,
+		() => mySeq === _spkmodLocalVehicleSeq && gameState.playerContainer === owner && window.spkmodVehicleSettings.equippedId === vehicle.id);
 	if (!built || mySeq !== _spkmodLocalVehicleSeq || !spkmodIsVehiclesSystemEnabled() || window.spkmodVehicleSettings.equippedId !== vehicle.id) {
 		if (built && built.root) spkmodDisposeVehicleObject(built.root);
 		return false;
@@ -4620,7 +4627,9 @@ async function spkmodSpawnOrUpdateRemoteVehicle(ownerKey, state, resolved) {
 	_spkmodRemoteVehicleSeq.set(ownerKey, mySeq);
 	_spkmodRemoteVehicleInFlight.set(ownerKey, token);
 
-	const built = await spkmodCreateVehicleModelInstance(vehicle, safeColor);
+	const built = await spkmodCreateVehicleModelInstance(vehicle, safeColor,
+		() => _spkmodRemoteVehicleSeq.get(ownerKey) === mySeq && window.spkmodVehicleSettings.showRemoteVehicles !== false &&
+			spkmodResolveRemotePlayerForVehicle(state.playerId, state.playerName)?.rp === resolved.rp);
 	if (_spkmodRemoteVehicleInFlight.get(ownerKey) === token) {
 		_spkmodRemoteVehicleInFlight.delete(ownerKey);
 	}
@@ -4779,12 +4788,12 @@ window.spkmodHandleIncomingCarTrigger = function(playerId, playerName, rawMsg) {
 	if (!spkmodIsVehiclesSystemEnabled() || typeof rawMsg !== "string") return;
 	const trimmed = rawMsg.trim();
 	if (/^:car_(?:none|off):$/i.test(trimmed)) {
-		window.spkmodHandleIncomingCarState(playerId, playerName, 0, 0);
+		spkmodQueueIncomingCosmeticState(playerId, playerName, { hasCar: true, carMode: 0, carColorIdx: 0 });
 		return;
 	}
 	const m = trimmed.match(/^:car_(\d+)_(\d+):$/i);
 	if (!m) return;
-	window.spkmodHandleIncomingCarState(playerId, playerName, parseInt(m[1], 10), parseInt(m[2], 10));
+	spkmodQueueIncomingCosmeticState(playerId, playerName, { hasCar: true, carMode: parseInt(m[1], 10), carColorIdx: parseInt(m[2], 10) });
 };
 
 // ============================================================================
@@ -4991,6 +5000,9 @@ window.spkmodSetCarSystemEnabled = function(nextEnabled, silentToast = false) {
 
 	if (!enabled) {
 		spkmodStopVehiclesLoop();
+		spkmodCancelCosmeticBuildTurns("vehicles");
+		_spkmodRemoteVehicleSeq.clear();
+		_spkmodRemoteVehicleInFlight.clear();
 		spkmodRemoveLocalVehicle();
 		for (const k of [..._spkmodRemoteVehicleInstances.keys()]) {
 			spkmodClearRemoteVehicleOwner(k);

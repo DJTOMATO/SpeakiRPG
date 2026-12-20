@@ -370,7 +370,7 @@
 	function update() {
 		if (!enabled) return;
 		if (!active()) { if (mesh) remove(); scene = null; return; }                                  // outside the voxel mode: nothing is drawn (comes back by itself)
-		const T = window.THREE, p = playerPos(); if (!T || !p) return;
+		const T = spkmodGetThreeIfReady(), p = playerPos(); if (!T || !p) return;
 		const sc = findScene(); if (!sc) return;
 		if (sc !== scene) { remove(); scene = sc; }
 		const cs = chunkSize(), pcx = Math.floor(p.x / cs), pcz = Math.floor(p.z / cs), key = cs + "," + pcx + "," + pcz;

@@ -893,7 +893,8 @@ function spkmodClearAllSparkParticles(disposePool = false) {
 }
 
 function spkmodSpawnSparkParticle(scene, opts) {
-	const T = typeof window !== "undefined" ? window.THREE : null;
+	if (!spkmodIsSparksSystemEnabled()) return;
+	const T = spkmodGetThreeIfReady();
 	if (!T || !T.Sprite || !T.SpriteMaterial || !scene) return;
 	const tex = spkmodGetSparkShapeTexture(opts.shape || "star4");
 	if (!tex) return;
@@ -1577,6 +1578,7 @@ window.spkmodSetSparksSystemEnabled = function(nextEnabled, silentToast = false)
 
 	if (!enabled) {
 		spkmodStopSparksLoop();
+		spkmodCancelCosmeticBuildTurns("sparks");
 		if (window.spkmodBurstSpamActive) window.spkmodToggleBurstSpam(false);
 		spkmodClearAllSparkParticles(true);
 		if (_spkmodSparkHadBroadcast && typeof window.spkmodQueueUnifiedModSyncBroadcast === "function") {

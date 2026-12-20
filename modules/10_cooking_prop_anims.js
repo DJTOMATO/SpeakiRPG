@@ -45,10 +45,66 @@ async function spkmodEnsureThree() {
 	return _spkmodThreePromise;
 }
 
-// Background prefetch Three.js so props spawn with zero lag
-setTimeout(() => {
-	spkmodEnsureThree().catch(() => {});
-}, 1200);
+// Synchronous render paths request the library only when they have something
+// to draw, then retry on their next normal update. No startup prefetch.
+function spkmodGetThreeIfReady() {
+	if (window.THREE?.Group) return window.THREE;
+	if (!_spkmodThreePromise) void spkmodEnsureThree();
+	return null;
+}
+
+const _spkmodCosmeticBuildQueue = [];
+const _spkmodCosmeticBuildEpochs = new Map();
+let _spkmodCosmeticBuildTimer = null;
+let _spkmodCosmeticBuildFrame = null;
+
+function spkmodCosmeticBuildGuard(feature, enabled, current = () => true) {
+	const epoch = _spkmodCosmeticBuildEpochs.get(feature) || 0;
+	const scene = typeof gameState !== "undefined" ? gameState?.scene : null;
+	const zone = typeof gameState !== "undefined" ? gameState?.zoneId : null;
+	return () => !enabled() || !current() || (_spkmodCosmeticBuildEpochs.get(feature) || 0) !== epoch ||
+		(typeof gameState !== "undefined" && (gameState?.scene !== scene || gameState?.zoneId !== zone));
+}
+
+function spkmodScheduleCosmeticBuildTurn() {
+	if (_spkmodCosmeticBuildTimer !== null || _spkmodCosmeticBuildFrame !== null || !_spkmodCosmeticBuildQueue.length) return;
+	_spkmodCosmeticBuildTimer = setTimeout(() => {
+		_spkmodCosmeticBuildTimer = null;
+		_spkmodCosmeticBuildFrame = requestAnimationFrame(() => {
+			_spkmodCosmeticBuildFrame = null;
+			let job;
+			while ((job = _spkmodCosmeticBuildQueue.shift())) {
+				const valid = !job.isAborted();
+				job.resolve(valid);
+				if (valid) break;
+			}
+			spkmodScheduleCosmeticBuildTurn();
+		});
+	}, 80);
+}
+
+function spkmodWaitForCosmeticBuildTurn(feature, isAborted) {
+	if (isAborted()) return Promise.resolve(false);
+	return new Promise(resolve => {
+		_spkmodCosmeticBuildQueue.push({ feature, isAborted, resolve });
+		spkmodScheduleCosmeticBuildTurn();
+	});
+}
+
+function spkmodCancelCosmeticBuildTurns(feature) {
+	_spkmodCosmeticBuildEpochs.set(feature, (_spkmodCosmeticBuildEpochs.get(feature) || 0) + 1);
+	if (typeof window !== "undefined") window.spkmodDropIncomingCosmeticState?.(feature);
+	for (let i = _spkmodCosmeticBuildQueue.length - 1; i >= 0; i--) {
+		if (_spkmodCosmeticBuildQueue[i].feature === feature) {
+			_spkmodCosmeticBuildQueue.splice(i, 1)[0].resolve(false);
+		}
+	}
+	if (!_spkmodCosmeticBuildQueue.length) {
+		if (_spkmodCosmeticBuildTimer !== null) clearTimeout(_spkmodCosmeticBuildTimer);
+		if (_spkmodCosmeticBuildFrame !== null) cancelAnimationFrame(_spkmodCosmeticBuildFrame);
+		_spkmodCosmeticBuildTimer = _spkmodCosmeticBuildFrame = null;
+	}
+}
 
 let _spkmodFBXLoaderClass = null;
 async function spkmodEnsureFBXLoader() {

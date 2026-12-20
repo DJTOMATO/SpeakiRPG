@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test",
     "start": "electron .",
-    "client": "electron .",
+    "client": "electron tools/dev-client.cjs",
     "build": "electron-builder",
     "build:win": "electron-builder --win --x64 --publish never",
     "build:win:arm64": "electron-builder --win --arm64 --config.nsis.oneClick=false --config.nsis.allowToChangeInstallationDirectory=true --publish never",

@@ -1360,6 +1360,7 @@ window.spkmodSetAurasSystemEnabled = function (enabled) {
 	if (lunPanelElements.aurasSystemToggleInput) lunPanelElements.aurasSystemToggleInput.checked = !!enabled;
 	if (!enabled) {
 		spkmodStopAuraPreview();
+		spkmodCancelCosmeticBuildTurns("auras");
 		spkmodStopLocalAura();
 		if (spkmodAuraFrame !== null) cancelAnimationFrame(spkmodAuraFrame);
 		spkmodAuraFrame = null;
@@ -1671,10 +1672,13 @@ function spkmodAuraLoop(ms) {
 }
 async function spkmodStartAuraLoop() {
 	if (!spkmodAuraSettings.enabled) return;
+	if (!spkmodAuraState && !spkmodAuraPreview && !spkmodRemoteAuras.size) return;
 	if (spkmodAuraLoading || spkmodAuraFrame !== null) return;
+	const isAborted = spkmodCosmeticBuildGuard("auras", () => spkmodAuraSettings.enabled);
 	spkmodAuraLoading = true;
 	try {
 		spkmodAuraThree = await spkmodEnsureThree();
+		if (isAborted()) return;
 		if (!spkmodAuraThree?.Points || !spkmodAuraThree?.CanvasTexture) throw Error("Aura renderer unavailable");
 		spkmodAuraLastCheck = -Infinity;
 		spkmodAuraLoop(performance.now());
@@ -1684,7 +1688,10 @@ async function spkmodStartAuraLoop() {
 		for (const key of spkmodAuraInstances.keys()) spkmodRemoveAuraInstance(key);
 		spkmodRemoteAuras.clear();
 		spkmodStopAuraPreview();
-	} finally { spkmodAuraLoading = false; }
+	} finally {
+		spkmodAuraLoading = false;
+		if (isAborted() && spkmodAuraSettings.enabled) void spkmodStartAuraLoop();
+	}
 }
 
 // Local-only GMDT replacement for the selected final boss.

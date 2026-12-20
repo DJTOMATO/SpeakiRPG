@@ -1214,17 +1214,20 @@ function spkmodLoadBaseBodyMaskData() {
 }
 
 async function spkmodGetRecoloredBodyTexture(skinId, spec) {
-	if (!spec) return null;
+	if (!spec || !spkmodIsSkinsSystemEnabled()) return null;
 	if (_spkmodSkinRecolorTexCache.has(skinId)) {
 		return _spkmodSkinRecolorTexCache.get(skinId);
 	}
+	const isAborted = spkmodCosmeticBuildGuard("skins", spkmodIsSkinsSystemEnabled);
 	const promise = (async () => {
 		const THREE = (window.THREE && window.THREE.CanvasTexture)
 			? window.THREE
 			: ((typeof spkmodEnsureThree === "function") ? await spkmodEnsureThree() : window.THREE);
 		if (!THREE || !THREE.CanvasTexture) return null;
+		if (isAborted()) return null;
 		const base = await spkmodLoadBaseBodyMaskData();
 		if (!base) return null;
+		if (!await spkmodWaitForSkinBuildTurn(isAborted)) return null;
 		const canvas = document.createElement("canvas");
 		canvas.width = base.width;
 		canvas.height = base.height;
@@ -1266,6 +1269,9 @@ async function spkmodGetRecoloredBodyTexture(skinId, spec) {
 		return null;
 	});
 	_spkmodSkinRecolorTexCache.set(skinId, promise);
+	promise.then(tex => {
+		if (!tex && _spkmodSkinRecolorTexCache.get(skinId) === promise) _spkmodSkinRecolorTexCache.delete(skinId);
+	});
 	return promise;
 }
 
@@ -1708,11 +1714,13 @@ function spkmodSkinCreateBackAnchor(avatarRoot, skeletonBones, name, spineOffset
 }
 
 async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
+	if (!spkmodIsSkinsSystemEnabled() || shouldAbort?.()) return null;
 	const THREE = (window.THREE && window.THREE.Group && window.THREE.Mesh)
 		? window.THREE
 		: ((typeof spkmodEnsureThree === "function") ? await spkmodEnsureThree() : window.THREE);
 	if (!THREE || !THREE.Group || !avatarRoot) return null;
 	if (typeof shouldAbort === "function" && shouldAbort()) return null;
+	if (!await spkmodWaitForSkinBuildTurn(() => !spkmodIsSkinsSystemEnabled() || !!shouldAbort?.())) return null;
 
 	const builder = skin.costumeBuilder;
 	if (!builder) return null;
@@ -1760,6 +1768,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 		const gltf = await spkmodSkinLoadGlb(glbPath);
 		if (typeof shouldAbort === "function" && shouldAbort()) return false;
 		if (!gltf || !gltf.scene) return false;
+		if (!await spkmodWaitForSkinBuildTurn(() => !!shouldAbort?.())) return false;
 		const gun = gltf.scene.clone(true);
 		spkmodSkinMarkSharedGlb(gun);
 		const alignGroup = new THREE.Group();
@@ -1797,6 +1806,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 	if (builder === "miner" && head) {
 		const anchor = spkmodSkinCreateHeadAnchor(avatarRoot, head, reviveHat);
 		const gltf = await spkmodSkinLoadGlb("/models/masterNpc/miningHelmet.glb");
+		if (!await spkmodWaitForSkinBuildTurn(() => !!shouldAbort?.())) return { attachments, animParts };
 		if (anchor && gltf && gltf.scene) {
 			const helm = gltf.scene.clone(true);
 			spkmodSkinMarkSharedGlb(helm);
@@ -2042,6 +2052,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 		const handBone = rightHand || leftHand;
 		if (handBone) {
 			await attachSpeakovGun(handBone, "spkmod_skin_tactical_rifle", "/models/speakov/weapon-rifle.glb", "weapon-rifle-grip-socket", handBone === leftHand);
+			if (shouldAbort?.()) return { attachments, animParts };
 		}
 	} else if (builder === "devil") {
 		if (head) {
@@ -2338,6 +2349,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 			visor.add(brim);
 
 			const gltf = await spkmodSkinLoadGlb("/models/burger_shop/burger-shop-food.glb");
+			if (!await spkmodWaitForSkinBuildTurn(() => !!shouldAbort?.())) return { attachments, animParts };
 			let addedGlb = false;
 			if (gltf && gltf.scene) {
 				const srcNode = gltf.scene.getObjectByName("Burger_Deluxe") || gltf.scene.getObjectByName("Burger_Basic");
@@ -3278,6 +3290,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 				const batHolder = new THREE.Group();
 				batHolder.position.set(0.62, 0.20, 0);
 				const gltf = await spkmodSkinLoadGlb("/models/halloween-town/bat.glb");
+				if (!await spkmodWaitForSkinBuildTurn(() => !!shouldAbort?.())) return { attachments, animParts };
 				if (gltf && gltf.scene) {
 					const bat = gltf.scene.clone(true);
 					spkmodSkinMarkSharedGlb(bat);
@@ -3517,6 +3530,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 		}
 		if (rightHand) {
 			const ok = await attachSpeakovGun(rightHand, "spkmod_skin_cowboy_pistol", "/models/speakov/weapon-pistol.glb", "weapon-pistol-grip-socket", false);
+			if (shouldAbort?.()) return { attachments, animParts };
 			if (!ok) {
 				// Procedural Wild-West revolver fallback
 				const rev = new THREE.Group();
@@ -3866,6 +3880,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 		}
 		if (rightHand) {
 			const ok = await attachSpeakovGun(rightHand, "spkmod_skin_soldier_smg", "/models/speakov/weapon-smg.glb", "weapon-smg-grip-socket", false);
+			if (shouldAbort?.()) return { attachments, animParts };
 			if (!ok) {
 				const smg = new THREE.Group();
 				const darkMat = toon(0x1e293b);
@@ -3916,6 +3931,7 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 		}
 		if (rightHand) {
 			const ok = await attachSpeakovGun(rightHand, "spkmod_skin_swat_shotgun", "/models/speakov/weapon-shotgun.glb", "weapon-shotgun-grip-socket", false);
+			if (shouldAbort?.()) return { attachments, animParts };
 			if (!ok) {
 				const sg = new THREE.Group();
 				const darkMat = toon(0x1e293b);
@@ -3961,9 +3977,11 @@ async function spkmodBuildCostumeAttachments(skin, avatarRoot, shouldAbort) {
 		// Dual-wield Speakov Pistols (Right + Left Hand in low-ready down-pointing pose!)
 		if (rightHand) {
 			await attachSpeakovGun(rightHand, "spkmod_skin_agent_pistol_r", "/models/speakov/weapon-pistol.glb", "weapon-pistol-grip-socket", false, true);
+			if (shouldAbort?.()) return { attachments, animParts };
 		}
 		if (leftHand) {
 			await attachSpeakovGun(leftHand, "spkmod_skin_agent_pistol_l", "/models/speakov/weapon-pistol.glb", "weapon-pistol-grip-socket", true, true);
+			if (shouldAbort?.()) return { attachments, animParts };
 		}
 	} else if (builder === "sniper") {
 		if (head) {
@@ -7433,11 +7451,24 @@ function spkmodSkinCleanOutfitterFace(model, THREE) {
 	face.material = cleaned;
 }
 
+// Asset promises can resolve together. Admit one construction stage per frame,
+// with breathing room between stages, even when several players arrive at once.
+function spkmodWaitForSkinBuildTurn(isAborted) {
+	return spkmodWaitForCosmeticBuildTurn("skins", () => !spkmodIsSkinsSystemEnabled() || isAborted());
+}
+
+function spkmodCancelSkinBuildTurns() {
+	spkmodCancelCosmeticBuildTurns("skins");
+}
+
 async function spkmodSkinApplyCharacter(entry, character, isAborted) {
-	const THREE = window.THREE;
+	if (isAborted()) return false;
+	const THREE = await spkmodEnsureThree();
+	if (isAborted()) return false;
 	if (!THREE?.AnimationMixer) return false;
 	const gltf = await spkmodLoadGlbScene(character.url);
 	if (!gltf?.scene || isAborted()) return false;
+	if (!await spkmodWaitForSkinBuildTurn(isAborted)) return false;
 
 	const root = entry.root;
 	const hiddenMeshes = new Map();
@@ -7630,6 +7661,7 @@ function spkmodSkinApplyRecolorTexture(root, tex) {
 }
 
 async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
+	if (!spkmodIsSkinsSystemEnabled()) return;
 	if (!skinId || skinId === "none" || skinId === "off") {
 		spkmodSkinClearOnOwner(ownerKey);
 		if (ownerKey === "local_self") spkmodSetLocalModNativeSkinCode(null);
@@ -7662,6 +7694,7 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 
 	const existing = _spkmodAppliedSkins.get(ownerKey);
 	if (existing && existing.skinId === skin.id && existing.root === avatarRoot &&
+		existing.zoneId === (typeof gameState !== "undefined" ? gameState?.zoneId : null) &&
 		_spkmodAvatarSkinOwner.get(avatarRoot) === existing && !(existing.retryAt <= performance.now())) {
 		// Ensure revive hat stays visible if needed
 		if (existing.usedReviveHat && animCtrl && typeof animCtrl.showReviveHat === "function") {
@@ -7681,6 +7714,7 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 	const entry = {
 		ownerKey,
 		skinId: skin.id,
+		zoneId: typeof gameState !== "undefined" ? gameState?.zoneId : null,
 		root: avatarRoot,
 		ctrl: animCtrl || null,
 		attachments: [],
@@ -7696,10 +7730,19 @@ async function spkmodApplySkinToAvatar(ownerKey, skinId, avatarRoot, animCtrl) {
 	_spkmodAppliedSkins.set(ownerKey, entry);
 	_spkmodAvatarSkinOwner.set(avatarRoot, entry);
 
+	const buildZone = typeof gameState !== "undefined" ? gameState?.zoneId : null;
+	const buildScene = typeof gameState !== "undefined" ? gameState?.scene : null;
 	const isAborted = () => {
 		const cur = _spkmodAppliedSkins.get(ownerKey);
-		return !cur || cur !== entry || cur.seq !== seq || cur.root !== avatarRoot || _spkmodAvatarSkinOwner.get(avatarRoot) !== entry;
+		return !spkmodIsSkinsSystemEnabled() ||
+			(typeof gameState !== "undefined" && (gameState?.zoneId !== buildZone || gameState?.scene !== buildScene)) ||
+			!cur || cur !== entry || cur.seq !== seq || cur.root !== avatarRoot || _spkmodAvatarSkinOwner.get(avatarRoot) !== entry;
 	};
+	const three = await spkmodEnsureThree();
+	if (!three || !await spkmodWaitForSkinBuildTurn(isAborted)) {
+		if (_spkmodAppliedSkins.get(ownerKey) === entry) spkmodSkinClearOnOwner(ownerKey);
+		return;
+	}
 
 	if (skin.characterModel) {
 		try {
@@ -8645,6 +8688,7 @@ window.spkmodSetSkinsSystemEnabled = function(nextEnabled, silentToast = false) 
 
 	if (!enabled) {
 		spkmodStopSkinsLoop();
+		spkmodCancelSkinBuildTurns();
 		for (const key of [..._spkmodAppliedSkins.keys()]) {
 			spkmodSkinClearOnOwner(key);
 		}
@@ -8723,7 +8767,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 						} else {
 							if (_spkmodActiveModNativeSkinCode) spkmodSetLocalModNativeSkinCode(null);
 							const cur = _spkmodAppliedSkins.get("local_self");
-							if (!cur || cur.skinId !== skin.id || cur.root !== localRoot || cur.retryAt <= nowMs) {
+							if (!cur || cur.skinId !== skin.id || cur.root !== localRoot || cur.zoneId !== gameState.zoneId || cur.retryAt <= nowMs) {
 								spkmodApplySkinToAvatar("local_self", skin.id, localRoot, localCtrl);
 							}
 						}
@@ -8884,7 +8928,7 @@ function spkmodSkinsMasterLoop(nowMs) {
 								if (String(canonicalKey) !== nativePid) nextRemoteNativeMap.set(String(canonicalKey), skin.nativeSkinCode);
 							} else {
 								const cur = _spkmodAppliedSkins.get(ownerKey);
-								if (!cur || cur.skinId !== skin.id || cur.root !== rpRoot || _spkmodAvatarSkinOwner.get(rpRoot) !== cur || cur.retryAt <= nowMs) {
+								if (!cur || cur.skinId !== skin.id || cur.root !== rpRoot || cur.zoneId !== gameState.zoneId || _spkmodAvatarSkinOwner.get(rpRoot) !== cur || cur.retryAt <= nowMs) {
 									spkmodApplySkinToAvatar(ownerKey, skin.id, rpRoot, rpCtrl);
 								}
 							}

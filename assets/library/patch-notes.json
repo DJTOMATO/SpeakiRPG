@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "id": "3.4.5",
+      "version": "SpeakiMod+ 3.4.5",
+      "notes": [
+        "Cosmetic updates now queue per player, with repeat messages merged to avoid a burst when several players enter a map at once.",
+        "3D assets now load lazily with proper cancellation and disabled animation decoding, while cosmetic sync is throttled after map changes and player arrivals."
+      ]
+    },
+    {
       "id": "3.4.4",
       "version": "SpeakiMod+ 3.4.4",
       "notes": [

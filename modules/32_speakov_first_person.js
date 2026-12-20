@@ -65,7 +65,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			groundDetail = null;
 		}
 		function updateGroundDetail(position) {
-			const THREE = window.THREE;
+			const THREE = host.phase === 1 && host.mapReady && host.mapGeometry ? spkmodGetThreeIfReady() : window.THREE;
 			// Match the raid terrain and leave the base and its station floors alone.
 			if (host.phase !== 1 || !host.mapReady || !host.mapGeometry || !THREE?.BufferGeometry) {
 				clearGroundDetail();

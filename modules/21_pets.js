@@ -231,6 +231,7 @@ var spkmodPetSpeechData = (function() {
 })();
 
 async function fetchRemotePetSpeech() {
+	if (!spkmodIsPetsSystemEnabled()) return null;
 	try {
 		if (typeof fetch !== "function") return null;
 		const res = await fetch(SPKMOD_PET_SPEECH_URL + "?t=" + Date.now(), { cache: "no-store" });
@@ -260,7 +261,7 @@ if (typeof window !== "undefined") {
 	window.spkmodPetSpeechData = spkmodPetSpeechData;
 	window.fetchRemotePetSpeech = fetchRemotePetSpeech;
 }
-fetchRemotePetSpeech();
+let _spkmodPetSpeechRequested = false;
 
 function spkmodGetActiveLang() {
 	const raw = (typeof spkmodLang !== "undefined" && spkmodLang) ? spkmodLang : "en";
@@ -2185,10 +2186,13 @@ function spkmodBuildProceduralPet(pet) {
 }
 
 async function spkmodInstantiatePetVisual(pet, instance) {
+	const isAborted = instance.isBuildAborted || (() => instance.disposed || !spkmodIsPetsSystemEnabled());
+	if (isAborted()) return;
 	const THREE = (window.THREE && window.THREE.Group && window.THREE.Mesh && window.THREE.BoxGeometry)
 		? window.THREE
 		: ((typeof spkmodEnsureThree === "function") ? await spkmodEnsureThree() : window.THREE);
 	if (!THREE || !THREE.Group || instance.disposed) return;
+	if (!await spkmodWaitForCosmeticBuildTurn("pets", isAborted)) return;
 
 	const spec = pet.spec || {};
 
@@ -2287,7 +2291,7 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 	// 3. CHIBI CHARACTER FBX PETS (Kommy / ??? MasterNpc / Ner)
 	if (spec.kind === "character") {
 		const FBXLoader = (typeof spkmodEnsureFBXLoader === "function") ? await spkmodEnsureFBXLoader() : window.THREE?.FBXLoader;
-		if (FBXLoader && !instance.disposed) {
+		if (FBXLoader && !isAborted()) {
 			try {
 				const charType = spec.charType || "masternpc";
 				let fbxUrl, bodyTexUrl, faceTexUrl = null, faceAsleepUrl = null, pillowTexUrl = null, animUrl;
@@ -2330,7 +2334,7 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 					loadTex(pillowTexUrl),
 					fbxLoader.loadAsync(animUrl).catch(() => null)
 				]);
-				if (instance.disposed) return;
+				if (!await spkmodWaitForCosmeticBuildTurn("pets", isAborted)) return;
 
 				const lightsToRemove = [];
 				let kommyFaceMat = null;
@@ -2437,6 +2441,7 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 	if (glbUrl) {
 		const gltf = await spkmodLoadGlbScene(glbUrl);
 		if (!gltf || !gltf.scene || instance.disposed) return;
+		if (!await spkmodWaitForCosmeticBuildTurn("pets", isAborted)) return;
 
 		let targetNode = gltf.scene;
 		if (spec.nodeName) {
@@ -3332,10 +3337,17 @@ function spkmodSweepScenePetRoots(exactNameOrPrefix, keepRoot = null, matchPrefi
 }
 
 async function spkmodCreatePetInstance(ownerKey, pet, isLocal, resolveContainerFn, resolveRemotePlayerFn) {
+	const isAborted = spkmodCosmeticBuildGuard("pets", spkmodIsPetsSystemEnabled);
+	if (isAborted()) return null;
 	const THREE = (window.THREE && window.THREE.Group && window.THREE.Mesh && window.THREE.BoxGeometry)
 		? window.THREE
 		: ((typeof spkmodEnsureThree === "function") ? await spkmodEnsureThree() : window.THREE);
 	if (!THREE || !THREE.Group || typeof gameState === "undefined" || !gameState?.scene) return null;
+	if (!await spkmodWaitForCosmeticBuildTurn("pets", isAborted)) return null;
+	if (!_spkmodPetSpeechRequested) {
+		_spkmodPetSpeechRequested = true;
+		void fetchRemotePetSpeech();
+	}
 
 	const root = new THREE.Group();
 	root.name = "spkmod_pet_root_" + ownerKey;
@@ -3427,7 +3439,10 @@ async function spkmodCreatePetInstance(ownerKey, pet, isLocal, resolveContainerF
 		disposed: false
 	};
 
-	spkmodInstantiatePetVisual(pet, instance);
+	instance.isBuildAborted = () => instance.disposed || isAborted();
+	spkmodInstantiatePetVisual(pet, instance).catch(err => {
+		if (!instance.isBuildAborted()) console.warn("[SpeakiMod+] Pet visual failed:", err);
+	});
 	return instance;
 }
 
@@ -4295,7 +4310,9 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 // 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>:)
 //    & LEGACY (:pet_...: / :car_...:) COMPATIBILITY + CHAT-SAFE QUEUED BROADCAST
 // ============================================================================
-const SPKMOD_PET_CHAT_MIN_GAP_MS = 1600;           // Hard minimum gap (> 1s server chat CD + jitter) between hidden sync packets
+const SPKMOD_PET_CHAT_MIN_GAP_MS = 2500;           // Leave room between hidden sync packets and player chat
+const SPKMOD_COSMETIC_PASSIVE_DELAY_MS = 3500;
+const SPKMOD_COSMETIC_PASSIVE_JITTER_MS = 1500;    // Spread clients' portal/join announcements instead of sending together
 const SPKMOD_PET_CHAT_EQUIP_DEBOUNCE_MS = 1100;    // Coalesce rapid equip/unequip clicks into 1 broadcast
 const SPKMOD_PET_CHAT_AFTER_USER_MSG_MS = 2200;    // Quiet window after player sends a message (clears 1s server CD + buffer)
 const SPKMOD_PET_CHAT_AFTER_BURST_MSG_MS = 4500;   // Extended quiet window during active multi-message chat bursts
@@ -5157,8 +5174,15 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 	}
 
 	const now = Date.now();
-	const earliestAtMs = now + delayMs;
 	const prev = _spkmodQueuedPetBroadcast || {};
+	const zoneId = typeof gameState !== "undefined" ? gameState?.zoneId : null;
+	const passive = priority === "passive";
+	const samePassiveBatch = passive && prev.priority === "passive" && prev.zoneId === zoneId;
+	// Choose jitter once per batch. Repeated join notifications must not keep
+	// pushing the deadline back, nor let another cosmetic shorten the delay.
+	const earliestAtMs = samePassiveBatch ? prev.earliestAtMs : now + (passive
+		? Math.max(delayMs, SPKMOD_COSMETIC_PASSIVE_DELAY_MS) + Math.floor(Math.random() * SPKMOD_COSMETIC_PASSIVE_JITTER_MS)
+		: delayMs);
 	const mergedInclude = {
 		pet: !!(prev.include?.pet || prev.includePetState || includePetState || opts.include?.pet),
 		skin: !!(prev.include?.skin || prev.includeSkinState || includeSkinState || opts.include?.skin),
@@ -5172,6 +5196,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 	_spkmodQueuedPetBroadcast = {
 		petId: normalizedId,
 		priority,
+		zoneId,
 		earliestAtMs,
 		forceResend: forceResend || !!prev.forceResend,
 		includePetState: mergedInclude.pet,
@@ -5181,7 +5206,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		includeSparkState: mergedInclude.spark,
 		includeAuraState: mergedInclude.aura,
 		include: mergedInclude,
-		reason
+		reason: samePassiveBatch && prev.reason === "zone" ? "zone" : reason
 	};
 
 	spkmodScheduleQueuedBroadcastFlush();
@@ -5373,6 +5398,93 @@ async function spkmodSpawnOrUpdateRemotePet(playerId, playerName, petId) {
 	}
 }
 
+const _spkmodIncomingCosmetics = new Map();
+let _spkmodIncomingCosmeticTimer = null;
+let _spkmodIncomingCosmeticFrame = null;
+const SPKMOD_INCOMING_COSMETIC_FIELDS = [
+	["hasPet", ["petId"], "pets", () => spkmodIsPetsSystemEnabled()],
+	["hasSkin", ["skinId"], "skins", () => spkmodIsSkinsSystemEnabled()],
+	["hasWidth", ["widthId"], "skins", () => spkmodIsSkinsSystemEnabled()],
+	["hasCart", ["cartId"], "carts", () => spkmodIsCartSkinsSystemEnabled()],
+	["hasCar", ["carMode", "carColorIdx"], "vehicles", () => spkmodIsVehiclesSystemEnabled()],
+	["hasSpark", ["sparkId"], "sparks", () => spkmodIsSparksSystemEnabled()],
+	["hasAura", ["auraTier"], "auras", () => spkmodAuraSettings.enabled]
+];
+
+function spkmodScheduleIncomingCosmetics() {
+	if (_spkmodIncomingCosmeticTimer !== null || _spkmodIncomingCosmeticFrame !== null || !_spkmodIncomingCosmetics.size) return;
+	_spkmodIncomingCosmeticTimer = setTimeout(() => {
+		_spkmodIncomingCosmeticTimer = null;
+		_spkmodIncomingCosmeticFrame = requestAnimationFrame(() => {
+			_spkmodIncomingCosmeticFrame = null;
+			// Consume at most one player's state per turn, regardless of how many
+			// chat/bubble callbacks arrived together. Construction has its own queue.
+			const first = _spkmodIncomingCosmetics.entries().next().value;
+			if (first) {
+				const [key, job] = first;
+				_spkmodIncomingCosmetics.delete(key);
+				try {
+					for (const [flag, guard] of job.guards) if (guard()) job.parsed[flag] = false;
+					spkmodApplyIncomingCosmeticState(job.playerId, job.playerName, job.parsed);
+				} finally { spkmodScheduleIncomingCosmetics(); }
+			}
+		});
+	}, 120);
+}
+
+function spkmodQueueIncomingCosmeticState(playerId, playerName, parsed) {
+	if (playerId != null && typeof playerId === "object") {
+		playerName ||= playerId.info?.__spkmodOrigName || playerId.info?.name || playerId.name;
+		playerId = playerId.info?.playerId ?? playerId.info?.id ?? playerId.playerId ?? playerId.id ?? null;
+	}
+	const name = typeof playerName === "string" ? playerName.trim().toLowerCase() : "";
+	let key = playerId != null ? `id:${String(playerId)}` : (name ? `name:${name}` : "");
+	if (!key) return;
+	const scene = typeof gameState !== "undefined" ? gameState?.scene : null;
+	const zone = typeof gameState !== "undefined" ? gameState?.zoneId : null;
+	// The chat log may supply an ID while the bubble callback supplies only a name.
+	for (const [otherKey, other] of _spkmodIncomingCosmetics) {
+		if (other.scene !== scene || other.zone !== zone) { _spkmodIncomingCosmetics.delete(otherKey); continue; }
+		if (name && other.name === name && (playerId == null || other.playerId == null || String(playerId) === String(other.playerId))) {
+			key = otherKey;
+			break;
+		}
+	}
+	const job = _spkmodIncomingCosmetics.get(key) || { scene, zone, name, playerId, playerName, parsed: {}, guards: new Map() };
+	if (playerId != null) job.playerId = playerId;
+	if (playerName) { job.playerName = playerName; job.name = name; }
+	// Merge partial messages field by field: a width-only update must not erase
+	// a queued skin, and an unequip must replace an earlier equip.
+	for (const [flag, values, feature, enabled] of SPKMOD_INCOMING_COSMETIC_FIELDS) {
+		if (!parsed[flag] || !enabled()) continue;
+		job.parsed[flag] = true;
+		for (const value of values) job.parsed[value] = parsed[value];
+		job.guards.set(flag, spkmodCosmeticBuildGuard(feature, enabled));
+	}
+	if (!job.guards.size) return;
+	if (!_spkmodIncomingCosmetics.has(key) && _spkmodIncomingCosmetics.size >= 128) {
+		_spkmodIncomingCosmetics.delete(_spkmodIncomingCosmetics.keys().next().value);
+	}
+	_spkmodIncomingCosmetics.set(key, job);
+	spkmodScheduleIncomingCosmetics();
+}
+
+window.spkmodDropIncomingCosmeticState = function(feature) {
+	for (const [key, job] of _spkmodIncomingCosmetics) {
+		for (const [flag, , fieldFeature] of SPKMOD_INCOMING_COSMETIC_FIELDS) {
+			if (fieldFeature !== feature) continue;
+			job.guards.delete(flag);
+			job.parsed[flag] = false;
+		}
+		if (!job.guards.size) _spkmodIncomingCosmetics.delete(key);
+	}
+	if (!_spkmodIncomingCosmetics.size) {
+		if (_spkmodIncomingCosmeticTimer !== null) clearTimeout(_spkmodIncomingCosmeticTimer);
+		if (_spkmodIncomingCosmeticFrame !== null) cancelAnimationFrame(_spkmodIncomingCosmeticFrame);
+		_spkmodIncomingCosmeticTimer = _spkmodIncomingCosmeticFrame = null;
+	}
+};
+
 window.spkmodHandleIncomingPetTrigger = function(playerId, playerName, rawMsg) {
 	const winterEmote = typeof rawMsg === "string" && /^:m_emote_(snow|cocoa|stop):$/i.exec(rawMsg.trim());
 	if (winterEmote) {
@@ -5396,6 +5508,13 @@ window.spkmodHandleIncomingPetTrigger = function(playerId, playerName, rawMsg) {
 
 	if (isSelf) return;
 
+	spkmodQueueIncomingCosmeticState(playerId, playerName, parsed);
+	if (parsed.hasUnknownToken && typeof window.spkmodNotifyUnknownSyncToken === "function") {
+		window.spkmodNotifyUnknownSyncToken();
+	}
+};
+
+function spkmodApplyIncomingCosmeticState(playerId, playerName, parsed) {
 	if (parsed.hasPet && spkmodIsPetsSystemEnabled()) {
 		spkmodSpawnOrUpdateRemotePet(playerId, playerName, parsed.petId);
 	}
@@ -5412,10 +5531,7 @@ window.spkmodHandleIncomingPetTrigger = function(playerId, playerName, rawMsg) {
 		window.spkmodHandleIncomingSparkState(playerId, playerName, parsed.sparkId);
 	}
 	if (parsed.hasAura) window.spkmodHandleIncomingAuraState?.(playerId, playerName, parsed.auraTier);
-	if (parsed.hasUnknownToken && typeof window.spkmodNotifyUnknownSyncToken === "function") {
-		window.spkmodNotifyUnknownSyncToken();
-	}
-};
+}
 window.spkmodHandleIncomingModSync = window.spkmodHandleIncomingPetTrigger;
 
 // ============================================================================
@@ -5584,6 +5700,7 @@ window.spkmodSetPetsSystemEnabled = function(nextEnabled, silentToast = false) {
 
 	if (!enabled) {
 		spkmodStopPetsLoop();
+		spkmodCancelCosmeticBuildTurns("pets");
 		_spkmodLocalEquipSeq++;
 		_spkmodLocalEquipInFlight = false;
 		_spkmodDidInitialAutoRestore = false;

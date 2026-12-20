@@ -3113,7 +3113,7 @@ function spkmodCinemaTick() {
 	}
 
 	if (!spkmodCinemaScreenObject) {
-		if (window.THREE && typeof gameState !== 'undefined' && gameState?.camera && gameState?.scene) {
+		if (spkmodGetThreeIfReady() && typeof gameState !== 'undefined' && gameState?.camera && gameState?.scene) {
 			spkmodInitCinema();
 		}
 		return;
