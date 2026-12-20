@@ -4,6 +4,7 @@
       "id": "3.4.4",
       "version": "SpeakiMod+ 3.4.4",
       "notes": [
+        "Replaced the train countdown with a colored disk on the station lamppost. It uses train timing and turns orange during the final 10 seconds before departure (thanks wechselstift).",
         "Fixed custom emotes triggering again after closing the wheel, and clicks failing to close it when both keyboard and mouse emote bindings are set."
       ]
     },

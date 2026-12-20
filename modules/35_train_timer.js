@@ -16,12 +16,12 @@
 
 const spkDepartureLight = (() => {
 	const ZONE = 1, TICK_MS = 100, WARN_S = 10, GREEN = 0x8fd9a8, ORANGE = 0xffc08a, BODY = 0x333333;
-	const POS = [62.901, 2, 13.762], DIAMETER = 0.3, THICKNESS = 0.05, RIM = 0.04, FACE_T = 0.004, SEG = 48;     
-	const STATION_S = 2883.27, CYCLE = 3600, SPEED = 12, DWELL_KEY = "spkmod-express-dwell";                      
+	const POS = [62.901, 2, 13.762], DIAMETER = 0.3, THICKNESS = 0.05, RIM = 0.04, FACE_T = 0.004, SEG = 48;
+	const STATION_S = 2883.27, CYCLE = 3600, SPEED = 12, DWELL_KEY = "spkmod-express-dwell";
 	let started = false, K = null, B = null, warned = false, dwell = 58.55, stationS = STATION_S, lastTick = 0, best = null;
 	const wasMoving = new WeakMap(), mod = (a, m) => ((a % m) + m) % m;
 
-	function classes(scene) { 
+	function classes(scene) {
 		let Mesh = null, BG = null, Attr = null, Basic = null;
 		scene.traverse(o => {
 			if (!o.isMesh || !o.geometry) return;
@@ -46,9 +46,9 @@ const spkDepartureLight = (() => {
 		return new K.Mesh(g, m);
 	}
 	function build(scene, Group) {
-		if (!K && !(K = classes(scene))) return; 
+		if (!K && !(K = classes(scene))) return;
 		const grp = new Group(), body = disc(BODY, DIAMETER, THICKNESS), face = disc(GREEN, Math.max(0.001, DIAMETER - 2 * RIM), FACE_T);
-		face.position.z = THICKNESS / 2 + FACE_T / 2; body.frustumCulled = face.frustumCulled = false; 
+		face.position.z = THICKNESS / 2 + FACE_T / 2; body.frustumCulled = face.frustumCulled = false;
 		grp.add(body); grp.add(face); grp.position.set(POS[0], POS[1], POS[2]); grp.updateMatrixWorld(true);
 		B = { scene, grp, body, face, orange: false }; scene.add(grp);
 	}
@@ -60,14 +60,14 @@ const spkDepartureLight = (() => {
 
 
 	const until = ph => mod(dwell - mod(ph - stationS, CYCLE) / SPEED, 60);
-	function fromTrains(g, fresh) { 
+	function fromTrains(g, fresh) {
 		const list = g.expressTrains; let res = NaN;
 		if (!Array.isArray(list)) return res;
 		for (let i = 0; i < list.length; i++) {
 			const t = list[i], ph = t && t.phase && t.phase.renderedPhaseRadians, r = t && (t.locomotiveRoot || t.root || t.group);
-			if (!r || r.visible === false || t.zoneActive === false || !isFinite(ph) || !t.sfx) continue; 
+			if (!r || r.visible === false || t.zoneActive === false || !Number.isFinite(ph) || !t.sfx) continue;
 			const moving = t.sfx.moving !== false, was = wasMoving.get(t);
-			if (!moving && isFinite(t.lastWheelTrackS)) stationS = t.lastWheelTrackS;
+			if (!moving && Number.isFinite(t.lastWheelTrackS)) stationS = t.lastWheelTrackS;
 			if (fresh && was === false && moving) {
 				const d = mod(ph - stationS, CYCLE) / SPEED - TICK_MS / 2000;
 				if (Math.abs(d - dwell) < 1.5) { dwell = (dwell + d) / 2; try { localStorage.setItem(DWELL_KEY, String(dwell)); } catch (e) {} }
@@ -77,8 +77,8 @@ const spkDepartureLight = (() => {
 		}
 		return res;
 	}
-	const pick = r => { const m = r && r.motion; if (m && isFinite(m.scheduleProgressM) && isFinite(r.serverTimeMs) && r.rideId >= 10 && r.rideId <= 14 && (!best || r.serverTimeMs > best.serverTimeMs)) best = r; };
-	function fromSnapshots(g) { 
+	const pick = r => { const m = r && r.motion; if (m && Number.isFinite(m.scheduleProgressM) && Number.isFinite(r.serverTimeMs) && r.rideId >= 10 && r.rideId <= 14 && (!best || r.serverTimeMs > best.serverTimeMs)) best = r; };
+	function fromSnapshots(g) {
 		const rides = g.rideStateStore && g.rideStateStore.rides, ck = g.rideServerClock;
 		if (!rides || !ck || !ck.hasOffset) return NaN;
 		best = null; rides.forEach(pick); const r = best; best = null;
@@ -86,22 +86,22 @@ const spkDepartureLight = (() => {
 	}
 
 	function tick() {
-		if (document.hidden) return; 
+		if (document.hidden) return;
 		try {
 			const g = window.gameState, pc = g && g.playerContainer, sc = g && g.scene, now = performance.now();
 			if (!pc || !sc || g.zoneId == null || Number(g.zoneId) % 10000 !== ZONE) { teardown(); return; }
-			if (B && B.scene !== sc) teardown(); 
+			if (B && B.scene !== sc) teardown();
 			if (!B) build(sc, pc.constructor);
-			else if (B.grp.parent !== sc) sc.add(B.grp); 
+			else if (B.grp.parent !== sc) sc.add(B.grp);
 			const fresh = now - lastTick < 1000; lastTick = now;
-			let u = fromTrains(g, fresh); if (u !== u) u = fromSnapshots(g); 
+			let u = fromTrains(g, fresh); if (u !== u) u = fromSnapshots(g);
 			if (!B) return;
-			
-			const on = u !== u ? false : B.orange ? u <= WARN_S + 0.5 : u <= WARN_S && u > 0.5;
+
+			const on = Number.isFinite(u) && u > 0 && u <= (B.orange ? WARN_S + 0.5 : WARN_S);
 			if (on !== B.orange) { B.orange = on; B.face.material.color.set(on ? ORANGE : GREEN); }
 		} catch (e) { if (!warned) { warned = true; console.warn("[SpeakiMod+] departure light:", e); } }
 	}
-	function start() { 
+	function start() {
 		if (started) return; started = true;
 		try { const d = parseFloat(localStorage.getItem(DWELL_KEY)); if (d > 57 && d < 60) dwell = d; } catch (e) {}
 		setInterval(tick, TICK_MS);

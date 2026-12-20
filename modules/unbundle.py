@@ -289,7 +289,7 @@ MODULE_SPECS = [
     },
     {
         "name": "35_train_timer.js",
-        "anchors": ["\nconst spkExpressTimer = (() => {"]
+        "anchors": ["\nconst spkDepartureLight = (() => {", "\nconst spkExpressTimer = (() => {"]
     }
 ]
 
