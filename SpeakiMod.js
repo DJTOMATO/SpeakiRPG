@@ -12847,7 +12847,32 @@ spkmodI18nRenderers.push(() => {
 		row.id = "spk-stats-toggle-row";
 		page.appendChild(row);
 		window.addEventListener("spk-stats-enabled", e => { try { lunPanelElements.statsToggleInput.checked = !!e.detail; } catch (_) {} });
+		spkmodI18nRenderers.push(() => setText(lunPanelElements.statsToggleLabel, tCustom("statsPanelToggleLabel", "Damage Meter (Raid)")));   // re-translate when the language / translations change
 	} catch (e) { console.warn("[stats] toggle row failed", e); }
+})();
+
+(function spkEmoteWheelToggleRow() {
+	try {
+		const page = document.getElementById("spkmod-settings-page-1");
+		if (!page || document.getElementById("spk-emote-wheel-row")) return;
+		let on = false; try { on = localStorage.getItem("spkmod-emote-wheel") === "true"; } catch (_) {}
+		lunPanelElements.emoteWheelToggleLabel = buildElement("span", {
+			style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
+			title: tCustom("emoteWheelToggleDesc", "Adds the winter emotes to the T wheel. Off = the game's wheel stays unmodified (seeing / syncing the winter emotes of other players keeps working)."),
+			innerText: tCustom("emoteWheelToggleLabel", "Custom Winter Emotes (SpeakiCocoa, Snow Angel)")
+		});
+		lunPanelElements.emoteWheelToggleInput = buildElement("input", {
+			type: "checkbox", checked: on,
+			onchange: e => { if (typeof window.spkmodSetEmoteWheel === "function") window.spkmodSetEmoteWheel(e.target.checked); }
+		});
+		const row = buildElement("div", { className: "spkmod-panel-cat" }, [lunPanelElements.emoteWheelToggleLabel, lunPanelElements.emoteWheelToggleInput]);
+		row.id = "spk-emote-wheel-row";
+		page.appendChild(row);
+		spkmodI18nRenderers.push(() => {
+			setText(lunPanelElements.emoteWheelToggleLabel, tCustom("emoteWheelToggleLabel", "Custom Winter Emotes (SpeakiCocoa, Snow Angel)"));
+			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds the winter emotes to the T wheel. Off = the game's wheel stays unmodified (seeing / syncing the winter emotes of other players keeps working).");
+		});
+	} catch (e) { console.warn("[emote] wheel toggle row failed", e); }
 })();
 
 if (lunPanelElements.settingsResizeHandle) {
@@ -70293,9 +70318,22 @@ const spkmodWinter = (function () {
 	const ORB_PATH_W = 27, ORB_BASE_Y = 3.0, ORB_AMP = 0.7, ORB_WAVELENGTH = 10, ORB_GAP = 1.5, ORB_SIZE = 0.3, ORB_FALLOFF = 4, ORB_CORE = 0.2;
 	const ORB_COLORS = [[1, 0, 0], [0, 0.25, 1], [0, 1, 0], [1, 1, 0]];
 	const ORB_SEG = 20, ORB_RINGS = [0.07, 0.15, 0.24, 0.34, 0.46, 0.6, 0.76, 1];
-	const LIGHT_R = 1, LIGHT_I = 0.05, LIGHT_FALLOFF = 2, LIGHT_CELL = 0.25, LIGHT_Z = 0.02;   // baked ground glow: radius, intensity, falloff, grid cell, height above the plane
+	const LIGHT_DIM = 1 / 3, LIGHT_R = 1, LIGHT_I = 0.05 * LIGHT_DIM, LIGHT_FALLOFF = 2, LIGHT_CELL = 0.25, LIGHT_Z = 0.02;   // baked ground glow: radius, intensity, falloff, grid cell, height above the plane
 	const ORBS_TOGGLE = { flag: "spkmodOrbsEnabled", storage: "spkmod-orbs-enabled", panel: "orbsToggleInput", toast: "orbs", label: "✨ Winter Lights" };
-	let orbs = null, orbsOn = startState(ORBS_TOGGLE.flag, ORBS_TOGGLE.storage);
+	let orbs = null, orbsOn = startState(ORBS_TOGGLE.flag, ORBS_TOGGLE.storage), orbsNightTimer = 0;
+	const ORBS_NIGHT_ONLY = true;          // orbs and the baked ground glow are only shown in the game's night mode
+	function isNightMode() {
+		try { const st = typeof window.getGameSettings === "function" ? window.getGameSettings() : null; if (st && typeof st.nightModeEnabled === "boolean") return st.nightModeEnabled; } catch (_) {}
+		return window._spkmodNightModeState !== false;   // unknown -> keep them visible
+	}
+	function orbsApplyNight() {
+		if (!orbs) return;
+		const vis = !ORBS_NIGHT_ONLY || isNightMode();
+		if (orbs.night === vis) return;
+		orbs.night = vis;
+		for (const m of orbs.meshes) m.visible = vis;
+		if (orbs.ground) orbs.ground.visible = vis;
+	}
 
 	function orbLayout(plane) {
 		plane.updateWorldMatrix(true, false);
@@ -70411,8 +70449,12 @@ const spkmodWinter = (function () {
 		scene.add(ground);
 		orbs.ground = ground;
 		geos.push(ggeo);
+		orbs.night = null;
+		orbsApplyNight();
+		clearInterval(orbsNightTimer); orbsNightTimer = setInterval(orbsApplyNight, 300);   // follows the day / night switch quickly
 	}
 	function orbsRemove() {
+		clearInterval(orbsNightTimer); orbsNightTimer = 0;
 		if (!orbs) return;
 		for (const m of orbs.meshes) if (m.parent) m.parent.remove(m);
 		if (orbs.ground && orbs.ground.parent) orbs.ground.parent.remove(orbs.ground);
@@ -70443,6 +70485,10 @@ const spkmodWinter = (function () {
 	const LOOP_CHECK_MS = 100;             // movement / model / zone / vehicle checks while an emote loops
 	const WEDGE = "sr-emote-radial__wedge", LBL = "sr-emote-radial__label", HL = WEDGE + "--highlighted";
 	const EMOTE_TOGGLE = { flag: "spkmodEmoteEnabled", storage: "spkmod-emote-enabled", panel: "emoteToggleInput", toast: "snowEmote", label: "☃️ Snow Emote" };
+	// the T-wheel extension is separate from the emote system: syncing / receiving stays on, the wheel is only modified when this is on (default OFF)
+	const WHEEL_TOGGLE = { flag: "spkmodEmoteWheel", storage: "spkmod-emote-wheel", panel: "emoteWheelToggleInput", toast: "snowEmoteWheel", label: "Custom Winter Emotes" };
+	let wheelOn = false;                   // wheel hooks (listeners, poll, radial rebuild) active
+	let wheelWanted = (() => { if (window[WHEEL_TOGGLE.flag] === true) return true; try { return localStorage.getItem(WHEEL_TOGGLE.storage) === "true"; } catch (_) { return false; } })();
 
 	// one entry per extra radial slot (in this order, right after the game's placeholder slot)
 	// prop: GLB attached to a bone while the emote runs; pos = bone-local offset, rot = XYZ degrees, scale = uniform
@@ -70588,7 +70634,7 @@ const spkmodWinter = (function () {
 
 	// per-frame work only while the radial is open; a cheap poll / the T key wakes it up
 	function startFrames() {
-		if (!raf && emoteOn) raf = requestAnimationFrame(frame);
+		if (!raf && wheelOn) raf = requestAnimationFrame(frame);
 	}
 	function frame() {
 		raf = 0;
@@ -71069,12 +71115,11 @@ const spkmodWinter = (function () {
 		}, LOOP_CHECK_MS);
 	}
 
-	function setEmote(v) {
-		if (v === undefined) v = !emoteOn;
+	function setWheel(v) {
 		v = !!v;
-		if (v === emoteOn) return emoteOn;
-		emoteOn = v;
-		if (emoteOn) {
+		if (v === wheelOn) return wheelOn;
+		wheelOn = v;
+		if (wheelOn) {
 			window.addEventListener("pointermove", onMove, true);
 			window.addEventListener("keydown", onKeyDown, true);
 			window.addEventListener("keyup", onKeyUp, true);
@@ -71085,8 +71130,6 @@ const spkmodWinter = (function () {
 			poll = setInterval(() => { if (!raf && isOpen()) startFrames(); }, IDLE_POLL);
 			startFrames();
 		} else {
-			stopLoop();
-			for (const player of remoteLoops.keys()) stopRemoteLoop(player);
 			cancelAnimationFrame(raf); raf = 0;
 			clearInterval(poll); poll = 0;
 			unwatchRing(); mo = null;
@@ -71097,11 +71140,31 @@ const spkmodWinter = (function () {
 			window.removeEventListener("mouseup", onKeyUp, true);
 			window.removeEventListener("blur", onEmoteBlur);
 			for (const t of CLICK_EVS) window.removeEventListener(t, onClickSel, true);
-			restoreRadial();
+			restoreRadial();                // the game's own wheel is back to its original state
 			unhookSendEmote();
 			wasOpen = false; onEmoteBlur();
 		}
+		return wheelOn;
+	}
+	function setEmote(v) {
+		if (v === undefined) v = !emoteOn;
+		v = !!v;
+		if (v === emoteOn) return emoteOn;
+		emoteOn = v;
+		if (emoteOn) {
+			setWheel(wheelWanted);
+		} else {
+			stopLoop();
+			for (const player of remoteLoops.keys()) stopRemoteLoop(player);
+			setWheel(false);
+		}
 		return emoteOn;
+	}
+	function applyWheelEnabled(on, persist, silentToast) {
+		wheelWanted = !!on;
+		setWheel(emoteOn && wheelWanted);
+		persistToggle(WHEEL_TOGGLE, wheelWanted, persist, silentToast);
+		return wheelWanted;
 	}
 	function applyEmoteEnabled(on, persist, silentToast) {
 		setEmote(on);
@@ -71123,15 +71186,25 @@ const spkmodWinter = (function () {
 		snowTick(scene);
 		orbsTick(scene);
 	}, TICK_MS);
+	// fast leave guard: snow and lights disappear right when the zone / scene changes (building stays on the slow tick)
+	const GUARD_MS = 100;
+	const guard = setInterval(() => {
+		if (!S && !orbs) return;
+		const g = gs(), scene = g && g.scene, zone = inZone();
+		if (S && (!scene || rootOf(S.orig) !== scene || !zone)) { S.orig = null; snowTeardown(); }
+		if (orbs && (!scene || !zone || !orbs.meshes[0] || orbs.meshes[0].parent !== scene || rootOf(orbs.plane) !== scene)) orbsRemove();
+	}, GUARD_MS);
 
 	window.spkmodSetSnowTrailEnabled = (on, silentToast = false) => applySnowEnabled(!!on, true, silentToast);
 	window.spkmodSetOrbsEnabled = (on, silentToast = false) => applyOrbsEnabled(!!on, true, silentToast);
 	window.spkmodSetEmoteEnabled = (on, silentToast = false) => applyEmoteEnabled(!!on, true, silentToast);
+	window.spkmodSetEmoteWheel = (on, silentToast = false) => applyWheelEnabled(on === undefined ? !wheelWanted : !!on, true, silentToast);   // custom emotes in the T wheel (default off); syncing is unaffected
+	window.spkmodPlayCustomEmote = id => { play(id); };                                                                                           // trigger an emote without the wheel (still synced to others)
 	window.spkmodHandleWinterEmote = receiveEmote;
 	window.spkmodStopRemoteWinterEmote = stopRemoteLoop;
 	window[KEY] = function () {
 		snowEnabled = false; orbsOn = false;
-		clearInterval(timer);
+		clearInterval(timer); clearInterval(guard);
 		snowTeardown(); orbsRemove(); setEmote(false);
 		clearTimeout(syncTimer);
 	};
