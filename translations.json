@@ -2001,7 +2001,17 @@
       "btnDismiss": "✕ Later",
       "checkingToast": "🔄 Checking for SpeakiMod+ updates...",
       "upToDateToast": "✅ SpeakiMod+ is up to date!"
-    }
+    },
+    "emoteWheelToggleLabel": "Custom Winter Emotes (SpeakiCocoa, Snow Angel)",
+    "emoteWheelToggleDesc": "Adds the winter emotes to the T wheel. Off = the game's wheel stays unmodified (seeing / syncing the winter emotes of other players keeps working).",
+    "snowEmoteWheelEnabledToast": "Custom Winter Emotes enabled.",
+    "snowEmoteWheelDisabledToast": "Custom Winter Emotes disabled.",
+    "snowEmoteLabel": "Snow Angel",
+    "cocoaEmoteLabel": "Hot Cocoa",
+    "showCoordsToggleLabel": "Show Coordinates",
+    "keepChunksToggleLabel": "Keep Chunks Loaded (SpeakiCraft)",
+    "showChunkBorderToggleLabel": "Show Chunk Borders (SpeakiCraft)",
+    "statsPanelToggleLabel": "Damage Meter (Raid)"
   },
   "ja": {
     "auraName1": "蝋燭の光",
@@ -4035,7 +4045,17 @@
       "btnDismiss": "✕ あとで",
       "checkingToast": "🔄 SpeakiMod+ のアップデートを確認中...",
       "upToDateToast": "✅ SpeakiMod+ は最新バージョンです！"
-    }
+    },
+    "emoteWheelToggleLabel": "カスタムウィンターエモート（ホットココア、スノーエンジェル）",
+    "emoteWheelToggleDesc": "冬のエモートをTホイールに追加します。オフ = ゲーム標準のホイールは変更されません（他のプレイヤーの冬のエモートの表示・同期は引き続き動作します）。",
+    "snowEmoteWheelEnabledToast": "カスタムウィンターエモートを有効にしました。",
+    "snowEmoteWheelDisabledToast": "カスタムウィンターエモートを無効にしました。",
+    "snowEmoteLabel": "スノーエンジェル",
+    "cocoaEmoteLabel": "ホットココア",
+    "showCoordsToggleLabel": "座標を表示",
+    "keepChunksToggleLabel": "チャンクを読み込んだままにする（スピーキクラフト）",
+    "showChunkBorderToggleLabel": "チャンク境界を表示（スピーキクラフト）",
+    "statsPanelToggleLabel": "ダメージメーター（レイド）"
   },
   "ko": {
     "auraName1": "촛불 티끌",
@@ -6039,7 +6059,17 @@
       "btnDismiss": "✕ 나중에",
       "checkingToast": "🔄 SpeakiMod+ 업데이트 확인 중...",
       "upToDateToast": "✅ SpeakiMod+가 최신 버전입니다!"
-    }
+    },
+    "emoteWheelToggleLabel": "커스텀 윈터 이모트 (핫 코코아, 스노우 엔젤)",
+    "emoteWheelToggleDesc": "겨울 이모트를 T 휠에 추가합니다. 끄면 게임의 휠은 수정되지 않습니다 (다른 플레이어의 겨울 이모트 표시/동기화는 계속 작동합니다).",
+    "snowEmoteWheelEnabledToast": "커스텀 윈터 이모트가 활성화되었습니다.",
+    "snowEmoteWheelDisabledToast": "커스텀 윈터 이모트가 비활성화되었습니다.",
+    "snowEmoteLabel": "스노우 엔젤",
+    "cocoaEmoteLabel": "핫 코코아",
+    "showCoordsToggleLabel": "좌표 표시",
+    "keepChunksToggleLabel": "청크 로드 유지 (스피키크래프트)",
+    "showChunkBorderToggleLabel": "청크 경계 표시 (스피키크래프트)",
+    "statsPanelToggleLabel": "대미지 미터 (레이드)"
   },
   "zh-TW": {
     "auraName1": "燭光微塵",
@@ -8043,7 +8073,17 @@
       "btnDismiss": "✕ 稍後再說",
       "checkingToast": "🔄 正在檢查 SpeakiMod+ 更新...",
       "upToDateToast": "✅ SpeakiMod+ 已是最新版本！"
-    }
+    },
+    "emoteWheelToggleLabel": "自訂冬季表情（熱可可、雪天使）",
+    "emoteWheelToggleDesc": "將冬季表情加入 T 輪盤。關閉 = 遊戲原本的輪盤保持不變（仍可看到並同步其他玩家的冬季表情）。",
+    "snowEmoteWheelEnabledToast": "自訂冬季表情已啟用。",
+    "snowEmoteWheelDisabledToast": "自訂冬季表情已停用。",
+    "snowEmoteLabel": "雪天使",
+    "cocoaEmoteLabel": "熱可可",
+    "showCoordsToggleLabel": "顯示座標",
+    "keepChunksToggleLabel": "保持區塊載入（Speaki世界）",
+    "showChunkBorderToggleLabel": "顯示區塊邊界（Speaki世界）",
+    "statsPanelToggleLabel": "傷害統計（團隊副本）"
   },
   "zh-CN": {
     "auraName1": "烛光微尘",
@@ -10047,7 +10087,17 @@
       "btnDismiss": "✕ 稍后再说",
       "checkingToast": "🔄 正在检查 SpeakiMod+ 更新...",
       "upToDateToast": "✅ SpeakiMod+ 已是最新版本！"
-    }
+    },
+    "emoteWheelToggleLabel": "自定义冬季表情（热可可、雪天使）",
+    "emoteWheelToggleDesc": "将冬季表情添加到 T 轮盘。关闭 = 游戏原本的轮盘保持不变（仍可看到并同步其他玩家的冬季表情）。",
+    "snowEmoteWheelEnabledToast": "自定义冬季表情已启用。",
+    "snowEmoteWheelDisabledToast": "自定义冬季表情已停用。",
+    "snowEmoteLabel": "雪天使",
+    "cocoaEmoteLabel": "热可可",
+    "showCoordsToggleLabel": "显示坐标",
+    "keepChunksToggleLabel": "保持区块加载（Speaki世界）",
+    "showChunkBorderToggleLabel": "显示区块边界（Speaki世界）",
+    "statsPanelToggleLabel": "伤害统计（团队副本）"
   },
   "es-419": {
     "auraName1": "Mota de vela",
@@ -12049,6 +12099,16 @@
       "btnDismiss": "✕ Más Tarde",
       "checkingToast": "🔄 Buscando actualizaciones de SpeakiMod+...",
       "upToDateToast": "✅ ¡SpeakiMod+ está actualizado!"
-    }
+    },
+    "emoteWheelToggleLabel": "Emotes de invierno personalizados (Chocolate caliente, Ángel de nieve)",
+    "emoteWheelToggleDesc": "Agrega los emotes de invierno a la rueda T. Desactivado = la rueda del juego queda sin modificar (ver y sincronizar los emotes de invierno de otros jugadores sigue funcionando).",
+    "snowEmoteWheelEnabledToast": "Emotes de invierno personalizados activados.",
+    "snowEmoteWheelDisabledToast": "Emotes de invierno personalizados desactivados.",
+    "snowEmoteLabel": "Ángel de nieve",
+    "cocoaEmoteLabel": "Chocolate caliente",
+    "showCoordsToggleLabel": "Mostrar coordenadas",
+    "keepChunksToggleLabel": "Mantener chunks cargados (SpeakiCraft)",
+    "showChunkBorderToggleLabel": "Mostrar bordes de chunks (SpeakiCraft)",
+    "statsPanelToggleLabel": "Medidor de daño (raid)"
   }
 }
