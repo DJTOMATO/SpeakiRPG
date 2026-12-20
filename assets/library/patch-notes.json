@@ -1,6 +1,13 @@
 {
   "releases": [
     {
+      "id": "3.4.4",
+      "version": "SpeakiMod+ 3.4.4",
+      "notes": [
+        "Fixed custom emotes triggering again after closing the wheel, and clicks failing to close it when both keyboard and mouse emote bindings are set."
+      ]
+    },
+    {
       "id": "3.4.3",
       "version": "SpeakiMod+ 3.4.3",
       "notes": [

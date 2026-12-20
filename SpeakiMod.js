@@ -70666,25 +70666,29 @@ const spkmodWinter = (function () {
 		if (e.type === "mousedown" || e.type === "mouseup") return mbVal >= 0 && e.button === mbVal;
 		return (e.key || "").toLowerCase() === ekVal;
 	};
+	let emotePress = null;
 	function onKeyDown(e) {
-		if (isEmoteKey(e)) { tHeld = true; clickDone = false; startFrames(); }
+		if (!isEmoteKey(e) || e.repeat) return;
+		emotePress = e.type === "mousedown" ? { button: e.button } : { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which };
+		tHeld = true; clickDone = false; startFrames();
 	}
 	// left click on the radial: the game picks by ITS OWN wedge geometry, so the custom wedges never get the click -> decide here with our own pick (idx)
 	let clickDone = false;
 	// the game closes its radial (state, not only the look) when T is released: after a click on a custom emote we send that release ourselves
 	function keyUpT() {
-		readBinds();
-		if (mbVal >= 0 && !(ekVal !== "t" && mbVal < 0)) {                 // radial bound to a mouse button: release that button
-			(document.activeElement || document.body).dispatchEvent(new MouseEvent("mouseup", { button: mbVal, buttons: 0, bubbles: true, cancelable: true, composed: true }));
+		// Release the input that opened this wheel, even when both bindings exist.
+		const press = emotePress;
+		if (press && press.button !== undefined) {
+			(document.activeElement || document.body).dispatchEvent(new MouseEvent("mouseup", { button: press.button, buttons: 0, bubbles: true, cancelable: true, composed: true }));
 			return;
 		}
 		const k = emoteKey(), up = k.toUpperCase();
 		const code = /^[a-z]$/.test(k) ? "Key" + up : /^[0-9]$/.test(k) ? "Digit" + k : "", kc = k.length === 1 ? up.charCodeAt(0) : 0;     // the game compares e.key (like the HUD toggle); code / keyCode are best effort
-		const init = { key: k, code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true };
+		const init = Object.assign({ key: k, code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true }, press);
 		(document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keyup", init));
 	}
 	function onClickSel(e) {
-		if (e.button !== 0 || !L || !(isOpen() || wasOpen)) return;
+		if (e.button !== 0 || !L || (!clickDone && !isOpen())) return;
 		if ((e.type === "mousedown" || e.type === "pointerdown") && !clickDone) {
 			const s = idx >= 0 ? L.slots[idx] : null;
 			if (s && s.emote) { clickDone = true; steer(null); keyUpT(); }   // custom emote: cursor to the centre (selects nothing) + a T release, exactly like letting go of T: the game closes the radial itself, onKeyUp plays the emote
@@ -70696,13 +70700,21 @@ const spkmodWinter = (function () {
 	function onKeyUp(e) {
 		if (!isEmoteKey(e)) return;
 		tHeld = false;
-		if (!L || !(isOpen() || wasOpen)) return;   // the game may already have closed the radial when this handler runs
+		emotePress = null;
+		// This is a window capture listener, before the game's release handler.
+		// wasOpen can still describe an earlier wheel until the next animation frame.
+		if (!L || !isOpen()) { idx = -1; return; }
 		const s = idx >= 0 ? L.slots[idx] : null;
+		idx = -1; // a synthetic release followed by the physical release must select only once
 		if (s && s.emote) { const id = s.emote; steer(null); setTimeout(() => play(id), 50); }
 		else {
 			if (s && looping) stopLoop();     // a game emote was picked: free the game's state machine first (a running cast loop blocks it)
 			steer(s ? s.orig : null);
 		}
+	}
+	function onEmoteBlur() {
+		tHeld = false; emotePress = null; clickDone = false; idx = -1;
+		unwatchRing();
 	}
 
 	// ---- facial expression (game's faceExpression override; the mod's locked expression is restored afterwards) ----
@@ -71068,6 +71080,7 @@ const spkmodWinter = (function () {
 			window.addEventListener("keyup", onKeyUp, true);
 			window.addEventListener("mousedown", onKeyDown, true);
 			window.addEventListener("mouseup", onKeyUp, true);
+			window.addEventListener("blur", onEmoteBlur);
 			for (const t of CLICK_EVS) window.addEventListener(t, onClickSel, true);
 			poll = setInterval(() => { if (!raf && isOpen()) startFrames(); }, IDLE_POLL);
 			startFrames();
@@ -71082,10 +71095,11 @@ const spkmodWinter = (function () {
 			window.removeEventListener("keyup", onKeyUp, true);
 			window.removeEventListener("mousedown", onKeyDown, true);
 			window.removeEventListener("mouseup", onKeyUp, true);
+			window.removeEventListener("blur", onEmoteBlur);
 			for (const t of CLICK_EVS) window.removeEventListener(t, onClickSel, true);
 			restoreRadial();
 			unhookSendEmote();
-			wasOpen = false; tHeld = false;
+			wasOpen = false; onEmoteBlur();
 		}
 		return emoteOn;
 	}
