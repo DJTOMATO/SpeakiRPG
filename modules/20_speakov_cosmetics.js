@@ -15,7 +15,8 @@
  */
 const SPKMOD_SPEAKOV_CHARACTERS = [
 	{ id: "speakov_sortie_officer", level: 100, name: "Sortie Officer", icon: "📻", accent: "#fb923c", npc: "deploy" },
-	{ id: "speakov_armorer", level: 90, name: "Armorer", icon: "🛡️", accent: "#a3a36a", npc: "armorer" },
+	// Keep the retired Armorer's ID and sync slot for saved selections.
+	{ id: "speakov_armorer", level: 90, name: "Stonemason", icon: "⚒️", accent: "#a3a36a", npc: "stonemason" },
 	{ id: "speakov_merchant", level: 80, name: "Merchant", icon: "💰", accent: "#fbbf24", npc: "merchant" },
 	{ id: "speakov_medic", level: 70, name: "Medic", icon: "🩹", accent: "#f9a8d4", npc: "medic" },
 	{ id: "speakov_mechanic", level: 60, name: "Mechanic", icon: "🔧", accent: "#94a3b8", npc: "mechanic" },
@@ -26,6 +27,7 @@ const SPKMOD_SPEAKOV_CHARACTERS = [
 	{ id: "speakov_merc_commander", level: 10, name: "Mercenary Commander", icon: "⭐", accent: "#f87171", enemy: "speakov_boss_merc_commander" }
 ].map(character => ({
 	...character,
+	centerHorizontally: false,
 	yawOffset: character.enemy ? Math.PI : 0,
 	url: character.npc
 		? `/models/speakov/base/npc/speakov-npc-${character.npc}.glb`
@@ -56,4 +58,4 @@ const SPKMOD_SPEAKOV_NEW_CHARACTERS = [
 	{ id: "speakov_dash_courier", level: 60, name: "Dash Courier", icon: "📦", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_dash_courier_1216H2_recipe.glb" },
 	{ id: "speakov_bear", level: 60, name: "Bear", icon: "🐻", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_bear_1216E2.glb" },
 	{ id: "speakov_bear_gun", level: 100, name: "Armed Bear", icon: "🐻", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_armed_bear_1216E2.glb" },
-].map(character => ({ ...character, yawOffset: Math.PI, useModelAnimations: true }));
+].map(character => ({ ...character, yawOffset: Math.PI, useModelAnimations: true, centerHorizontally: false }));

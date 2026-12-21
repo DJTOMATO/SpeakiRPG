@@ -610,7 +610,7 @@ const SPKMOD_PET_CATALOG = [
 		targetHeight: 0.72,
 		defaultName: `Mini ${character.name}`,
 		source: "Speakov",
-		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
+		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset, centerHorizontally: character.centerHorizontally }
 	}))),
 	{ level: 1, id: "melun", icon: "🍈", moveMode: "bounce", voiceType: "food", targetHeight: 0.67,
 		defaultName: "Melun", source: "Original Pet", spec: { kind: "procedural", builder: "melun" } },
@@ -633,7 +633,7 @@ const SPKMOD_PET_CATALOG = [
 		targetHeight: 0.72,
 		defaultName: `Mini ${character.name}`,
 		source: "Speakov",
-		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
+		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset, centerHorizontally: character.centerHorizontally }
 	})))
 ];
 
@@ -2565,7 +2565,7 @@ async function spkmodInstantiatePetVisual(pet, instance) {
 			model.add(cloned);
 		}
 		wrapper.add(model);
-		spkmodNormalizeObjectSize(model, pet.targetHeight || 0.62, !!(spec.isHorizontalShip || spec.sizeByLongestSide));
+		spkmodNormalizeObjectSize(model, pet.targetHeight || 0.62, !!(spec.isHorizontalShip || spec.sizeByLongestSide), { centerHorizontally: spec.centerHorizontally ?? true });
 		// Align the model with the holder's +Z forward direction outside the animated scene.
 		wrapper.rotation.y = spec.yawOffset ?? 0;
 
