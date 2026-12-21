@@ -1,10 +1,17 @@
 {
   "releases": [
     {
+      "id": "3.4.6",
+      "version": "SpeakiMod+ 3.4.6",
+      "notes": [
+        "Added a Speakov-only filter to the Skin Wardrobe.",
+        "Added 21 new Speakov skins and matching pets to the Skin and Pet Managers, unlocking at levels 10–100."            
+      ]
+    },
+    {
       "id": "3.4.5",
       "version": "SpeakiMod+ 3.4.5",
       "notes": [
-        "Added 21 new Speakov skins and matching pets to the Skin and Pet Managers, unlocking at levels 10–100.",
         "A new android client is now available on the GitHub, please report any bugs or issues in our Discord server.",
         "Cosmetic updates now queue per player, with repeat messages merged to avoid a burst when several players enter a map at once.",
         "3D assets now load lazily with proper cancellation and disabled animation decoding, while cosmetic sync is throttled after map changes and player arrivals."

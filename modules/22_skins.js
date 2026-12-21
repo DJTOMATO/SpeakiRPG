@@ -135,6 +135,7 @@ const SPKMOD_SKIN_UI_FALLBACK_EN = {
 	tabUnlocked: "Unlocked",
 	tabColors: "🎨 Colors (Lv.10-100)",
 	tabOutfits: "👒 3D Outfits (Lv.10-100)",
+	tabSpeakov: "🎖️ Speakov",
 	tabFx: "✨ Special FX (Lv.60-100)",
 	catColor: "Outfit Color",
 	catOutfit: "3D Costume",
@@ -9438,6 +9439,7 @@ function spkmodBuildSkinsModalControls(controlsBar) {
 		{ id: "unlocked", key: "tabUnlocked" },
 		{ id: "color", key: "tabColors" },
 		{ id: "outfit", key: "tabOutfits" },
+		{ id: "speakov", key: "tabSpeakov" },
 		{ id: "fx", key: "tabFx" }
 	];
 	for (const tab of tabs) {
@@ -9542,6 +9544,7 @@ function spkmodRenderSkinsGrid() {
 		const unlocked = spkmodIsSkinUnlocked(skin);
 		if (_spkmodSkinsActiveTab === "color" && skin.category !== "color") return false;
 		if (_spkmodSkinsActiveTab === "outfit" && skin.category !== "outfit") return false;
+		if (_spkmodSkinsActiveTab === "speakov" && !skin.characterModel?.id?.startsWith("speakov_")) return false;
 		if (_spkmodSkinsActiveTab === "fx" && skin.category !== "fx") return false;
 		if (_spkmodSkinsActiveTab === "favorites" && !spkmodIsSkinFavorite(skin.id)) return false;
 
