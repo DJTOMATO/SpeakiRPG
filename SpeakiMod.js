@@ -41718,6 +41718,7 @@ const SPKMOD_SPEAKOV_NEW_CHARACTERS = [
 ].map(character => ({ ...character, yawOffset: Math.PI, useModelAnimations: true, centerHorizontally: false }));
 
 // Remaining live enemy/NPC models. Append to both catalogs without changing existing codes.
+// skinScale compensates for tall equipment in the full mesh bounds, matching body size to other skins.
 const SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS = [
 	{ id: "speakov_raider_assault", level: 10, name: "Assault Raider", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_raider_assault.glb" },
 	{ id: "speakov_raider_cover", level: 10, name: "Cover Raider", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_raider_cover.glb" },
@@ -41751,16 +41752,16 @@ const SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS = [
 	{ id: "speakov_quarantine_researcher", level: 60, name: "Quarantine Researcher", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_quarantine_researcher.glb" },
 	{ id: "speakov_vent_infiltrator", level: 60, name: "Vent Infiltrator", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_vent_infiltrator.glb" },
 	{ id: "speakov_observatory_director", level: 90, name: "Observatory Director", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_observatory_director.glb" },
-	{ id: "speakov_artillery_spotter", level: 90, name: "Artillery Spotter", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_artillery_spotter.glb" },
+	{ id: "speakov_artillery_spotter", skinScale: 1.42, level: 90, name: "Artillery Spotter", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_artillery_spotter.glb" },
 	{ id: "speakov_blast_chief", level: 90, name: "Demolition Chief", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_blast_chief.glb" },
 	{ id: "speakov_snow_scout", level: 60, name: "Snow Scout", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_snow_scout.glb" },
 	{ id: "speakov_heavy_gunner", level: 70, name: "Heavy Gunner", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_heavy_gunner.glb" },
 	{ id: "speakov_snow_mechanic", level: 90, name: "Snow Mechanic", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_snow_mechanic.glb" },
 	{ id: "speakov_avalanche_sapper", level: 100, name: "Avalanche Sapper", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_avalanche_sapper.glb" },
-	{ id: "speakov_fortress_commander", level: 100, name: "Fortress Commander", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_fortress_commander.glb" },
-	{ id: "speakov_ghost_sn", level: 70, name: "Ghost", icon: "👻", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_ghost.glb" },
-	{ id: "speakov_lion_dancer", level: 80, name: "Lion Dancer", icon: "🦁", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_mask_dance_lion.glb" },
-	{ id: "speakov_snowman_robot", level: 80, name: "Snowman Robot", icon: "⛄", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_snowman_robot.glb" },
+	{ id: "speakov_fortress_commander", skinScale: 1.73, level: 100, name: "Fortress Commander", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_fortress_commander.glb" },
+	{ id: "speakov_ghost_sn", vehicleCode: 115, vehicleHeight: 1.5, level: 70, name: "Ghost", icon: "👻", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_ghost.glb" },
+	{ id: "speakov_lion_dancer", vehicleCode: 114, vehicleHeight: 1.7, level: 80, name: "Lion Dancer", icon: "🦁", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_mask_dance_lion.glb" },
+	{ id: "speakov_snowman_robot", vehicleCode: 113, vehicleHeight: 1.6, level: 80, name: "Snowman Robot", icon: "⛄", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_snowman_robot.glb" },
 	{ id: "speakov_fisher", level: 20, name: "Fisher", icon: "🎣", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-fisher.glb", npc: "fisher", yawOffset: 3.141592653589793 },
 	{ id: "speakov_pinwheel", level: 30, name: "Pinwheel Vendor", icon: "🌬️", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-pinwheel.glb", npc: "pinwheel", yawOffset: 0.0 },
 	{ id: "speakov_granny", level: 30, name: "Orchard Granny", icon: "🍎", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-granny.glb", npc: "granny", yawOffset: 3.141592653589793 },
@@ -56040,7 +56041,7 @@ async function spkmodSkinApplyCharacter(entry, character, isAborted) {
 		}
 	}
 	// Preserve authored character origins: weapons and backpacks skew the mesh bounds.
-	spkmodNormalizeObjectSize(model, 1, false, { centerHorizontally: character.centerHorizontally ?? !character.npc });
+	spkmodNormalizeObjectSize(model, character.skinScale ?? 1, false, { centerHorizontally: character.centerHorizontally ?? !character.npc });
 	const group = new THREE.Group();
 	// Inherit the avatar pose and facing, and undo the FBX root's axis conversion for glTF.
 	const facing = root.getWorldQuaternion(new THREE.Quaternion()).multiply(root.quaternion.clone().invert());
@@ -64856,7 +64857,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "urorong" }
 	},
 	// Former character skins keep their pet variants and use new, stable vehicle codes.
-	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_NEW_CHARACTERS.filter(character => character.vehicleCode).map(character => ({
+	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_NEW_CHARACTERS, ...SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS].filter(character => character.vehicleCode).map(character => ({
 		code: character.vehicleCode, id: character.id, level: character.level, category: "stealth",
 		icon: character.icon, accent: character.accent, defaultName: character.name,
 		paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",

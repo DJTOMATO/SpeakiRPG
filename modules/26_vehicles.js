@@ -579,7 +579,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "urorong" }
 	},
 	// Former character skins keep their pet variants and use new, stable vehicle codes.
-	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_NEW_CHARACTERS.filter(character => character.vehicleCode).map(character => ({
+	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_NEW_CHARACTERS, ...SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS].filter(character => character.vehicleCode).map(character => ({
 		code: character.vehicleCode, id: character.id, level: character.level, category: "stealth",
 		icon: character.icon, accent: character.accent, defaultName: character.name,
 		paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",

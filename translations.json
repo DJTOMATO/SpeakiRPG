@@ -2025,6 +2025,9 @@
       "quickTogglePickTooltip": "Pick a vehicle in Garage (Alt+V / Alt+X)"
     },
     "vehicleNames": {
+      "speakov_snowman_robot": "Snowman Robot",
+      "speakov_lion_dancer": "Lion Dancer",
+      "speakov_ghost_sn": "Ghost",
       "speakov_runaway_cart": "Runaway Cart",
       "speakov_walking_mushroom": "Walking Mushroom",
       "speakov_bear": "Bear",
@@ -4225,6 +4228,9 @@
       "quickTogglePickTooltip": "ガレージで乗り物を選択 (Alt+V / Alt+X)"
     },
     "vehicleNames": {
+      "speakov_snowman_robot": "雪だるまロボット",
+      "speakov_lion_dancer": "獅子舞",
+      "speakov_ghost_sn": "幽霊",
       "speakov_runaway_cart": "暴走カート",
       "speakov_walking_mushroom": "歩くキノコ",
       "speakov_bear": "クマ",
@@ -6395,6 +6401,9 @@
       "quickTogglePickTooltip": "차고에서 탈것 선택 (Alt+V / Alt+X)"
     },
     "vehicleNames": {
+      "speakov_snowman_robot": "눈사람 로봇",
+      "speakov_lion_dancer": "사자탈춤",
+      "speakov_ghost_sn": "유령",
       "speakov_runaway_cart": "폭주 수레",
       "speakov_walking_mushroom": "걸어 다니는 버섯",
       "speakov_bear": "곰",
@@ -8565,6 +8574,9 @@
       "quickTogglePickTooltip": "前往車庫選擇載具 (Alt+V / Alt+X)"
     },
     "vehicleNames": {
+      "speakov_snowman_robot": "雪人機器人",
+      "speakov_lion_dancer": "舞獅",
+      "speakov_ghost_sn": "幽靈",
       "speakov_runaway_cart": "失控推車",
       "speakov_walking_mushroom": "行走蘑菇",
       "speakov_bear": "熊",
@@ -10735,6 +10747,9 @@
       "quickTogglePickTooltip": "前往车库选择载具 (Alt+V / Alt+X)"
     },
     "vehicleNames": {
+      "speakov_snowman_robot": "雪人机器人",
+      "speakov_lion_dancer": "舞狮",
+      "speakov_ghost_sn": "幽灵",
       "speakov_runaway_cart": "失控推车",
       "speakov_walking_mushroom": "行走蘑菇",
       "speakov_bear": "熊",
@@ -12903,6 +12918,9 @@
       "quickTogglePickTooltip": "Elegir vehículo en el Garaje (Alt+V / Alt+X)"
     },
     "vehicleNames": {
+      "speakov_snowman_robot": "Robot de nieve",
+      "speakov_lion_dancer": "León danzante",
+      "speakov_ghost_sn": "Fantasma",
       "speakov_runaway_cart": "Carrito desbocado",
       "speakov_walking_mushroom": "Hongo caminante",
       "speakov_bear": "Oso",

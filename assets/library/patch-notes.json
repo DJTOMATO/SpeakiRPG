@@ -4,6 +4,8 @@
       "id": "3.4.7",
       "version": "SpeakiMod+ 3.4.7",
       "notes": [
+        "Moved Snowman Robot, Lion Dancer, and Ghost from Skins to Vehicles > Stealth Boxes. Saved selections and favorites migrate; pet versions remain available.",
+        "Corrected Fortress Commander and Artillery Spotter skin sizes so their tall equipment no longer makes the characters too small.",
         "Redistributed skins so every level from 1–100 unlocks one or two skins. Medic unlocks at level 30.",
         "Leveling up now shows a local chat notice listing newly unlocked skins, pets, and vehicles.",
         "Fixed Speakov skin and pet centering so held weapons and backpacks no longer shift characters off their authored origins."
