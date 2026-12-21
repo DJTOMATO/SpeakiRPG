@@ -1000,7 +1000,7 @@ const SPKMOD_SKIN_CATALOG = [
 		costumeBuilder: "biblical"
 	},
 	// Append new skins to keep the existing cosmetic sync codes stable.
-	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_CHARACTERS.map(character => ({
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_CHARACTERS, ...SPKMOD_SPEAKOV_NEW_CHARACTERS].map(character => ({
 		id: `costume_${character.id}`,
 		level: character.level,
 		category: "outfit",

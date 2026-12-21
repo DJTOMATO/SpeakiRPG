@@ -623,7 +623,18 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 40, id: "epicon", icon: "🦄", moveMode: "bounce", voiceType: "fairy", targetHeight: 0.68,
 		defaultName: "Epicon", source: "Original Pet", spec: { kind: "procedural", builder: "epicon" } },
 	{ level: 50, id: "urorong", icon: "🐍", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
-		defaultName: "우로롱 (Urorong)", source: "Trickcal", spec: { kind: "procedural", builder: "urorong" } }
+		defaultName: "우로롱 (Urorong)", source: "Trickcal", spec: { kind: "procedural", builder: "urorong" } },
+	// Append the new Speakov roster after all existing pets to preserve sync codes.
+	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_NEW_CHARACTERS.map(character => ({
+		id: character.id,
+		level: character.level,
+		icon: character.icon,
+		moveMode: "bounce",
+		targetHeight: 0.72,
+		defaultName: `Mini ${character.name}`,
+		source: "Speakov",
+		spec: { kind: "glb", url: character.url, yawOffset: character.yawOffset }
+	})))
 ];
 
 const SPKMOD_PETS_BY_ID = new Map(SPKMOD_PET_CATALOG.map(p => [p.id, p]));
