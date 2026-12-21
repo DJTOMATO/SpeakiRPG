@@ -11,6 +11,13 @@ use the game's account-key recovery/import controls to access an existing
 account. Later updates to this new app retain its WebView storage and cookies.
 Do not uninstall or clear app data when updating.
 
+## Download and install
+
+Download **[SpeakiRPG-Android.apk](https://github.com/DJTOMATO/SpeakiRPG/releases/download/1.2.1/SpeakiRPG-Android.apk)**
+and install it on your device, allowing installation from this source when prompted.
+For updates, install the new APK over the existing app without uninstalling it or
+clearing its data.
+
 ## Wrapper behavior
 
 - Opens `https://speakirpg.overture.io.kr/` in a hardware-accelerated WebView.

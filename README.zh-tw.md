@@ -50,7 +50,7 @@
   - [🎬 創作者工作室：本地編輯 & 本地特效](#creator-studio-local-edits--local-effects)
   - [💃 移動特技、表情動作 & 鏡頭技巧](#movement-emotes--camera-tricks)
   - [⌨️ 快捷鍵 & 聊天指令總覽](#hotkeys--chat-commands-reference)
-- [2. 下載與安裝（桌面版）](#2-download--installation)
+- [2. 下載與安裝（桌面版 & Android）](#2-download--installation)
 - [3. 自行編譯快速入門指南](#3-self-compile-quick-start-guide)
 - [4. 如何使用](#4-how-to-use-it)
 - [5. SpeakiMod+ 的實裝與架構](#5-implementation-of-speakimod)
@@ -298,7 +298,7 @@
 
 ---
 
-<h2 id="2-download--installation">2. 下載與安裝（桌面版）</h2>
+<h2 id="2-download--installation">2. 下載與安裝（桌面版 & Android）</h2>
 
 [⬆ 返回頂部](#table-of-contents)
 
@@ -313,6 +313,22 @@
 > ```bash
 > xattr -cr /Applications/SpeakiRPG.app
 > ```
+
+### 📱 SpeakiRPG 手機版 (Android)
+官方現已正式支援由社群開發的 Android 客戶端！在手機或平板上也能暢玩內建 **SpeakiMod+** 的 SpeakiRPG。
+* **下載：** 下載 **[SpeakiRPG-Android.apk](https://github.com/DJTOMATO/SpeakiRPG/releases/download/1.2.1/SpeakiRPG-Android.apk)** 並在裝置上安裝。
+* **功能特色：** 觸控最佳化的行動端開關按鈕、長按釘選懸浮按鈕、分離式動作面板模式、高 DPI 解析度修復，以及自動更新模組功能。
+* **系統需求：** Android 8.0 或以上版本（需允許安裝未知來源的 APK 檔案）。
+
+<details>
+<summary><b>📱 Android 常見問題與排解</b></summary>
+
+* **啟動應用程式後，模組沒有載入：** 請強制關閉應用程式後再重新啟動。
+* **UI 介面被遮擋或超出螢幕範圍：**
+  * 嘗試旋轉手機螢幕方向，或點擊聊天室上方的行動端切換按鈕。
+  * 開啟模組設定（`⚙️`）並調低 **UI 縮放比例 (UI Scale)** 滑桿，或點擊**重設視窗位置 (`F3`)**。
+
+</details>
 
 ---
 
@@ -346,7 +362,7 @@
 
 <img width="203" height="124" alt="How to use" src="https://github.com/user-attachments/assets/4ba2eb21-8e70-4605-8b5d-cd6031229b29" />
 
-1. 啟動桌面版客戶端並登入 **Speaki RPG**。
+1. 啟動桌面版或 Android 客戶端並登入 **Speaki RPG**。
 2. 客戶端會自動偵測您的角色名稱、等級與經驗值。
 3. 您的 Discord Rich Presence 狀態會自動更新，向好友展示您的冒險進度（按下 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> 可強制立即更新）。
 4. 使用左上角的 **SpeakiMod+** HUD（點擊標題列最多 3 次可收合面板）即可開啟所有工具、視窗與設定！
@@ -407,8 +423,8 @@ Speaki MMO 官方開發者（**GMDT**）發表的官方聲明繁體中文翻譯�
 **Q: 使用這個工具安全嗎？我會被封鎖帳號 (Ban) 嗎？**
 > 根據開發者的官方聲明（請見[第 6 節](#6-official-developer-reaction--usage-policy)），只要不損害其他玩家權益的客戶端修改皆屬允許。諸如無人看管的自動打怪或外掛機器人等不公平優勢則嚴格禁止，並會導致帳號被封禁。
 
-**Q: 支援 Windows、Mac 與 Linux 嗎？**
-> Windows 和 macOS 桌面版可在 [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases) 下載。Linux 使用者可以按照[自行編譯指南](#3-self-compile-quick-start-guide)從原始碼建置。
+**Q: 支援 Windows、Mac、Linux 與 Android 嗎？**
+> 支援！Windows、macOS 與 Android (`.apk`) 版本皆可在 [Releases](https://github.com/DJTOMATO/SpeakiRPG/releases) 頁面下載。Linux 用戶可參考[自行編譯指南](#3-self-compile-quick-start-guide)在幾秒鐘內從原始碼建置執行。
 
 **Q: 這是免費的嗎？你們接受贊助或捐款嗎？**
 > 本專案 100% 免費且開源。我們**不接受**任何形式的捐款或商業盈利。
