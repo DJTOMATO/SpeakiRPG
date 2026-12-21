@@ -14,7 +14,7 @@
  * - Provided "AS IS", without warranty of any kind, express or implied.
  */
 // ============================================================================
-// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 10-100 PROGRESSION)
+// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 1-100 PROGRESSION)
 // ============================================================================
 
 const SPKMOD_SKIN_STORAGE_KEYS = {
@@ -133,10 +133,10 @@ const SPKMOD_SKIN_UI_FALLBACK_EN = {
 	shareInChatDisabledToast: "📡 Skin sharing is OFF. Enable 'Share My Skin with Other Players' in Wardrobe to sync with others.",
 	tabAll: "All",
 	tabUnlocked: "Unlocked",
-	tabColors: "🎨 Colors (Lv.10-100)",
-	tabOutfits: "👒 3D Outfits (Lv.10-100)",
+	tabColors: "🎨 Colors",
+	tabOutfits: "👒 3D Outfits",
 	tabSpeakov: "🎖️ Speakov",
-	tabFx: "✨ Special FX (Lv.60-100)",
+	tabFx: "✨ Special FX",
 	catColor: "Outfit Color",
 	catOutfit: "3D Costume",
 	catFx: "Special FX",
@@ -1001,7 +1001,7 @@ const SPKMOD_SKIN_CATALOG = [
 		costumeBuilder: "biblical"
 	},
 	// Append new skins to keep the existing cosmetic sync codes stable.
-	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_CHARACTERS, ...SPKMOD_SPEAKOV_NEW_CHARACTERS].map(character => ({
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_CHARACTERS, ...SPKMOD_SPEAKOV_NEW_CHARACTERS, ...SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS].map(character => ({
 		id: `costume_${character.id}`,
 		level: character.level,
 		category: "outfit",
@@ -1012,11 +1012,32 @@ const SPKMOD_SKIN_CATALOG = [
 	})))
 ];
 
+// Reserve the original wire codes before removing models moved to Vehicles.
+SPKMOD_SKIN_CATALOG.forEach((skin, index) => { skin.code = index + 1; });
+for (let index = SPKMOD_SKIN_CATALOG.length - 1; index >= 0; index--) {
+	if (SPKMOD_SKIN_CATALOG[index].characterModel?.vehicleCode) SPKMOD_SKIN_CATALOG.splice(index, 1);
+}
+
+function spkmodDistributeSkinUnlocks(catalog) {
+	// Spread the roster across all 100 XP levels without changing catalog/sync order.
+	const slots = Array.from({ length: catalog.length }, (_, index) => Math.ceil((index + 1) * 100 / catalog.length));
+	const fixed = new Map([["costume_speakov_medic", 30], ["costume_speakov_armorer", 90]]);
+	for (const skin of catalog) {
+		if (!fixed.has(skin.id)) continue;
+		skin.level = fixed.get(skin.id);
+		const slot = slots.indexOf(skin.level);
+		if (slot >= 0) slots.splice(slot, 1);
+	}
+	const ordered = catalog.filter(skin => !fixed.has(skin.id)).sort((a, b) => a.level - b.level || a.code - b.code);
+	ordered.forEach((skin, index) => { skin.level = slots[index]; });
+}
+spkmodDistributeSkinUnlocks(SPKMOD_SKIN_CATALOG);
+
 const SPKMOD_SKINS_BY_ID = new Map(SPKMOD_SKIN_CATALOG.map(s => [s.id, s]));
 const SPKMOD_SKIN_ID_TO_CODE = new Map();
 const SPKMOD_SKIN_CODE_TO_ID = new Map();
-SPKMOD_SKIN_CATALOG.forEach((s, idx) => {
-	const code = idx + 1;
+SPKMOD_SKIN_CATALOG.forEach(s => {
+	const code = s.code;
 	SPKMOD_SKIN_ID_TO_CODE.set(s.id, code);
 	SPKMOD_SKIN_CODE_TO_ID.set(code, s.id);
 });

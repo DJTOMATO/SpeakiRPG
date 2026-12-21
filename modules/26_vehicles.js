@@ -577,7 +577,15 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 107, id: "urorong", level: 50, category: "stealth", icon: "🐍", accent: "#b90e26",
 		defaultName: "우로롱 (Urorong)", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "urorong" }
-	}
+	},
+	// Former character skins keep their pet variants and use new, stable vehicle codes.
+	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_NEW_CHARACTERS.filter(character => character.vehicleCode).map(character => ({
+		code: character.vehicleCode, id: character.id, level: character.level, category: "stealth",
+		icon: character.icon, accent: character.accent, defaultName: character.name,
+		paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: character.url, targetHeight: character.vehicleHeight, yawOffset: character.yawOffset,
+			centerHorizontally: false, modelAnimations: true }
+	})))
 ];
 
 const SPKMOD_VEHICLES_BY_ID = new Map(SPKMOD_VEHICLE_CATALOG.map(v => [v.id, v]));
@@ -666,6 +674,36 @@ window.spkmodVehicleSettings = {
 };
 window.spkmodCarSystemEnabled = window.spkmodVehicleSettings.enabled !== false;
 window.BurgerCarColorIdx = window.spkmodVehicleSettings.colorIdx;
+
+function spkmodMigrateSpeakovVehicleSelections() {
+	const skins = window.spkmodSkinSettings;
+	const vehicles = window.spkmodVehicleSettings;
+	if (!skins || !vehicles) return;
+	let favoritesChanged = false;
+	for (const vehicle of SPKMOD_VEHICLE_CATALOG) {
+		if (!vehicle.spec.modelAnimations) continue;
+		const oldId = `costume_${vehicle.id}`;
+		if (skins.favorites?.delete(oldId)) {
+			vehicles.favorites.add(vehicle.id);
+			favoritesChanged = true;
+		}
+		if (skins.equippedId !== oldId) continue;
+		// Preserve an already equipped vehicle rather than replacing it during migration.
+		if (!vehicles.equippedId) vehicles.equippedId = vehicle.id;
+		if (!vehicles.lastEquippedId) vehicles.lastEquippedId = vehicle.id;
+		skins.equippedId = null;
+		try {
+			localStorage.removeItem(SPKMOD_SKIN_STORAGE_KEYS.equipped);
+			localStorage.setItem(SPKMOD_VEHICLE_STORAGE_KEYS.equipped, vehicles.equippedId);
+			localStorage.setItem(SPKMOD_VEHICLE_STORAGE_KEYS.lastEquipped, vehicles.lastEquippedId);
+		} catch (_) {}
+	}
+	if (favoritesChanged) {
+		spkmodSaveSkinFavorites(skins.favorites);
+		spkmodSaveVehicleFavorites(vehicles.favorites);
+	}
+}
+spkmodMigrateSpeakovVehicleSelections();
 
 function spkmodIsVehiclesSystemEnabled() {
 	return window.spkmodVehicleSettings.enabled !== false && window.spkmodCarSystemEnabled !== false;
@@ -3801,7 +3839,8 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 
 	// 2. Authentic Game World GLB Vehicles (normalized by Box3 footprint, SkinnedMesh-safe)
 	if (!built && spec.kind === "glb") {
-		const scene = await spkmodLoadVehicleGlbScene(spec.url, spec.fallbackUrl);
+		const animatedGltf = spec.modelAnimations ? await spkmodLoadGlbScene(spec.url) : null;
+		const scene = spec.modelAnimations ? animatedGltf?.scene : await spkmodLoadVehicleGlbScene(spec.url, spec.fallbackUrl);
 		if (!scene) return null;
 		if (!await spkmodWaitForCosmeticBuildTurn("vehicles", isAborted)) return null;
 		const root = new THREE.Group();
@@ -3812,6 +3851,18 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 			? spkmodCloneSceneWithSkins(scene)
 			: scene.clone(true);
 		if (!cloned) return null;
+		let modelAnimation = null;
+		if (animatedGltf?.animations?.length) {
+			const idle = animatedGltf.animations.find(clip => /idle/i.test(clip.name));
+			if (idle) {
+				const mixer = new THREE.AnimationMixer(cloned);
+				const walk = animatedGltf.animations.find(clip => /-walk$/i.test(clip.name));
+				const run = animatedGltf.animations.find(clip => /-run$/i.test(clip.name));
+				modelAnimation = { mixer, idle: mixer.clipAction(idle), walk: walk ? mixer.clipAction(walk) : null, run: run ? mixer.clipAction(run) : null };
+				modelAnimation.active = modelAnimation.idle.play();
+				mixer.update(0);
+			}
+		}
 		cloned.visible = true;
 		cloned.position.set(0, 0, 0);
 		cloned.rotation.set(0, 0, 0);
@@ -3849,12 +3900,15 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 			if (!box2.isEmpty()) {
 				const center2 = new THREE.Vector3();
 				box2.getCenter(center2);
-				cloned.position.x -= center2.x;
-				if (!spec.keepLocalZ) cloned.position.z -= center2.z;
+				if (spec.centerHorizontally !== false) {
+					cloned.position.x -= center2.x;
+					if (!spec.keepLocalZ) cloned.position.z -= center2.z;
+				}
 				cloned.position.y -= box2.min.y;
 			}
 		}
 		bodyGroup.add(cloned);
+		bodyGroup.rotation.y = spec.yawOffset || 0;
 
 		const animParts = [];
 		if (spec.flameZ != null) {
@@ -3876,6 +3930,7 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 			hoverAmp: spec.hoverAmp || 0,
 			rockAmp: spec.rockAmp || 0,
 			chugAmp: spec.chugAmp || 0,
+			modelAnimation,
 			animParts
 		};
 	}
@@ -4138,6 +4193,10 @@ function spkmodEnsureMountVisualsHook() {
 
 function spkmodRestoreVehicleEntry(entry, isLocal) {
 	if (!entry) return;
+	if (entry.modelAnimation) {
+		entry.modelAnimation.mixer.stopAllAction();
+		entry.modelAnimation.mixer.uncacheRoot(entry.modelAnimation.mixer.getRoot());
+	}
 	if (entry.root) {
 		spkmodDisposeVehicleObject(entry.root);
 	}
@@ -4369,6 +4428,17 @@ function spkmodTickVehicleEntry(entry, isLocal, container, playerId, avatarRoot,
 	const rawBlend = prevBlend + ((isMoving ? 1 : 0) - prevBlend) * Math.min(1, dt * (isMoving ? 14 : 9));
 	const moveBlend = (!isMoving && rawBlend < 0.001) ? 0 : ((isMoving && rawBlend > 0.999) ? 1 : rawBlend);
 	entry.moveBlend = moveBlend;
+	if (entry.modelAnimation) {
+		const animation = entry.modelAnimation;
+		const speed = dt > 0 ? dist / dt / ownerScale : 0;
+		const next = (speed > 3 && animation.run) || (isMoving && animation.walk) || animation.idle;
+		if (next !== animation.active) {
+			animation.active.fadeOut(0.15);
+			next.reset().fadeIn(0.15).play();
+			animation.active = next;
+		}
+		animation.mixer.update(Math.min(dt, 0.1));
+	}
 	const tSec = nowMs * 0.001;
 
 	// Spin wheels proportionally to ground distance covered (scaled by owner size potion)
@@ -4422,7 +4492,10 @@ function spkmodTickVehicleEntry(entry, isLocal, container, playerId, avatarRoot,
 			spkmodExitVehicleMountSit(ctrl);
 		}
 
-		if (entry.vehicle.id === "urorong") {
+		if (entry.modelAnimation) {
+			entry.stealthLift = 0;
+			entry.bodyGroup.position.y = 0;
+		} else if (entry.vehicle.id === "urorong") {
 			entry.stealthLift = 0;
 			entry.walkPhase += dt * (2.6 + moveBlend * 4.4);
 			entry.bodyGroup.position.y = Math.abs(Math.sin(entry.walkPhase)) * 0.008 * moveBlend;

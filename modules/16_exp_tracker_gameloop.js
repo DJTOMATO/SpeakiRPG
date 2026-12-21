@@ -263,6 +263,7 @@ function tick() {
 
 	const currentNick = (typeof gameState !== "undefined" && gameState && (gameState.myPlayerName || gameState.myStat?.name)) || "";
 	if (!currentNick || !gameState || !gameState.myStat) return;
+	spkmodNotifyCosmeticUnlocks(gameState);
 
 	if (lunTickCount % 20 === 0 && typeof hookPartyTargetElement === "function") {
 		hookPartyTargetElement();

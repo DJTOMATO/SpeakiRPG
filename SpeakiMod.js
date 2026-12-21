@@ -30905,6 +30905,7 @@ function tick() {
 
 	const currentNick = (typeof gameState !== "undefined" && gameState && (gameState.myPlayerName || gameState.myStat?.name)) || "";
 	if (!currentNick || !gameState || !gameState.myStat) return;
+	spkmodNotifyCosmeticUnlocks(gameState);
 
 	if (lunTickCount % 20 === 0 && typeof hookPartyTargetElement === "function") {
 		hookPartyTargetElement();
@@ -41701,20 +41702,72 @@ const SPKMOD_SPEAKOV_NEW_CHARACTERS = [
 	{ id: "speakov_archery_master", level: 80, name: "Archery Master", icon: "🏹", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_archery_master_1216E2_recipe.glb" },
 	{ id: "speakov_archery_pupil", level: 40, name: "Archery Pupil", icon: "🏹", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_archery_pupil_1216E2_recipe.glb" },
 	{ id: "speakov_frost_keeper", level: 90, name: "Frost Keeper", icon: "❄️", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_frost_keeper_1216E2_recipe.glb" },
-	{ id: "speakov_runaway_cart", level: 10, name: "Runaway Cart", icon: "🛒", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_runaway_cart_1216NH.glb" },
+	{ id: "speakov_runaway_cart", vehicleCode: 108, vehicleHeight: 1.15, level: 10, name: "Runaway Cart", icon: "🛒", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_runaway_cart_1216NH.glb" },
 	{ id: "speakov_hive_keeper", level: 70, name: "Hive Keeper", icon: "🐝", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_hive_keeper_1216H2_recipe.glb" },
 	{ id: "speakov_hive_hand", level: 20, name: "Hive Worker", icon: "🐝", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_hive_hand_1216H2_recipe.glb" },
 	{ id: "speakov_mill_ruffian_boss", level: 60, name: "Mill Ruffian Boss", icon: "🌾", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_mill_ruffian_1216H2_recipe.glb" },
 	{ id: "speakov_ball_gang", level: 40, name: "Ball Gang Member", icon: "⚽", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_ball_gang_1216H2_recipe.glb" },
-	{ id: "speakov_rogue_arcade", level: 80, name: "Rogue Arcade", icon: "🕹️", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_rogue_arcade_1216NH.glb" },
-	{ id: "speakov_walking_mushroom", level: 10, name: "Walking Mushroom", icon: "🍄", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_walking_mushroom_1216NH.glb" },
+	{ id: "speakov_rogue_arcade", vehicleCode: 111, vehicleHeight: 1.6, level: 80, name: "Rogue Arcade", icon: "🕹️", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_rogue_arcade_1216NH.glb" },
+	{ id: "speakov_walking_mushroom", vehicleCode: 109, vehicleHeight: 0.9, level: 10, name: "Walking Mushroom", icon: "🍄", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_walking_mushroom_1216NH.glb" },
 	{ id: "speakov_red_stalker", level: 90, name: "Red Stalker", icon: "🎯", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_red_stalker_1216H2_recipe.glb" },
 	{ id: "speakov_jailer", level: 50, name: "Jailer", icon: "🔑", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_jailer_1216H2_recipe.glb" },
 	{ id: "speakov_prison_warden", level: 100, name: "Prison Warden", icon: "🔒", accent: "#f87171", url: "/models/speakov/enemy-v3/speakov_boss_prison_warden_1216H2_recipe.glb" },
 	{ id: "speakov_dash_courier", level: 60, name: "Dash Courier", icon: "📦", accent: "#67e8f9", url: "/models/speakov/enemy-v3/speakov_enemy_dash_courier_1216H2_recipe.glb" },
-	{ id: "speakov_bear", level: 60, name: "Bear", icon: "🐻", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_bear_1216E2.glb" },
-	{ id: "speakov_bear_gun", level: 100, name: "Armed Bear", icon: "🐻", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_armed_bear_1216E2.glb" },
+	{ id: "speakov_bear", vehicleCode: 110, vehicleHeight: 1.7, level: 60, name: "Bear", icon: "🐻", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_bear_1216E2.glb" },
+	{ id: "speakov_bear_gun", vehicleCode: 112, vehicleHeight: 1.8, level: 100, name: "Armed Bear", icon: "🐻", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_armed_bear_1216E2.glb" },
 ].map(character => ({ ...character, yawOffset: Math.PI, useModelAnimations: true, centerHorizontally: false }));
+
+// Remaining live enemy/NPC models. Append to both catalogs without changing existing codes.
+const SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS = [
+	{ id: "speakov_raider_assault", level: 10, name: "Assault Raider", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_raider_assault.glb" },
+	{ id: "speakov_raider_cover", level: 10, name: "Cover Raider", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_raider_cover.glb" },
+	{ id: "speakov_raider_flanker", level: 20, name: "Flanking Raider", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_raider_flanker.glb" },
+	{ id: "speakov_berserker", level: 30, name: "Berserker", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_berserker.glb" },
+	{ id: "speakov_grenadier", level: 30, name: "Grenadier", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_grenadier.glb" },
+	{ id: "speakov_assault_captain", level: 70, name: "Assault Captain", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_assault_captain.glb" },
+	{ id: "speakov_bomb_maniac", level: 70, name: "Bomb Maniac", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_bomb_maniac.glb" },
+	{ id: "speakov_sniper_boss", level: 80, name: "Wandering Sniper", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_sniper_wanderer.glb" },
+	{ id: "speakov_heavy_merc", level: 50, name: "Heavy Mercenary", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_heavy_merc.glb" },
+	{ id: "speakov_raider_gunner", level: 30, name: "Raider Gunner", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_raider_gunner.glb" },
+	{ id: "speakov_sniper_merc", level: 40, name: "Sniper Mercenary", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_sniper_merc.glb" },
+	{ id: "speakov_handler", level: 40, name: "Handler", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_handler.glb" },
+	{ id: "speakov_bomber", level: 30, name: "Bomber", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_bomber.glb" },
+	{ id: "speakov_field_medic", level: 40, name: "Field Medic", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_medic.glb" },
+	{ id: "speakov_scarecrow_ambusher", level: 40, name: "Scarecrow Ambusher", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_scarecrow_ambusher.glb" },
+	{ id: "speakov_suppressor", level: 60, name: "Suppressor", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_suppressor.glb" },
+	{ id: "speakov_bulwark", level: 80, name: "Bulwark", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_bulwark.glb" },
+	{ id: "speakov_toxic_fog", level: 80, name: "Toxic Fog", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_toxic_fog.glb" },
+	{ id: "speakov_mortar_boss", level: 80, name: "Mortar Commander", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_mortar.glb" },
+	{ id: "speakov_lantern_keeper", level: 40, name: "Lantern Keeper", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_lantern_keeper.glb" },
+	{ id: "speakov_cider_thrower", level: 40, name: "Cider Thrower", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_cider_thrower.glb" },
+	{ id: "speakov_barrel_foreman", level: 70, name: "Barrel Foreman", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_barrel_foreman.glb" },
+	{ id: "speakov_smoker", level: 50, name: "Smoker", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_smoker.glb" },
+	{ id: "speakov_hook_laborer", level: 50, name: "Hook Laborer", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_hook_laborer.glb" },
+	{ id: "speakov_cart_pusher", level: 50, name: "Cart Pusher", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_cart_pusher.glb" },
+	{ id: "speakov_crane_operator", level: 80, name: "Crane Operator", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_crane_operator.glb" },
+	{ id: "speakov_chief_inspector", level: 80, name: "Chief Inspector", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_chief_inspector.glb" },
+	{ id: "speakov_inspector", level: 50, name: "Inspector", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_inspector.glb" },
+	{ id: "speakov_observatory_guard", level: 60, name: "Observatory Guard", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_observatory_guard.glb" },
+	{ id: "speakov_quarantine_researcher", level: 60, name: "Quarantine Researcher", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_quarantine_researcher.glb" },
+	{ id: "speakov_vent_infiltrator", level: 60, name: "Vent Infiltrator", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_vent_infiltrator.glb" },
+	{ id: "speakov_observatory_director", level: 90, name: "Observatory Director", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_observatory_director.glb" },
+	{ id: "speakov_artillery_spotter", level: 90, name: "Artillery Spotter", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_artillery_spotter.glb" },
+	{ id: "speakov_blast_chief", level: 90, name: "Demolition Chief", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_blast_chief.glb" },
+	{ id: "speakov_snow_scout", level: 60, name: "Snow Scout", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_snow_scout.glb" },
+	{ id: "speakov_heavy_gunner", level: 70, name: "Heavy Gunner", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_heavy_gunner.glb" },
+	{ id: "speakov_snow_mechanic", level: 90, name: "Snow Mechanic", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_snow_mechanic.glb" },
+	{ id: "speakov_avalanche_sapper", level: 100, name: "Avalanche Sapper", icon: "⭐", accent: "#f87171", url: "/models/speakov/enemy-v2/speakov_boss_avalanche_sapper.glb" },
+	{ id: "speakov_fortress_commander", level: 100, name: "Fortress Commander", icon: "🎖️", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_fortress_commander.glb" },
+	{ id: "speakov_ghost_sn", level: 70, name: "Ghost", icon: "👻", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_ghost.glb" },
+	{ id: "speakov_lion_dancer", level: 80, name: "Lion Dancer", icon: "🦁", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_mask_dance_lion.glb" },
+	{ id: "speakov_snowman_robot", level: 80, name: "Snowman Robot", icon: "⛄", accent: "#67e8f9", url: "/models/speakov/enemy-v2/speakov_enemy_snowman_robot.glb" },
+	{ id: "speakov_fisher", level: 20, name: "Fisher", icon: "🎣", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-fisher.glb", npc: "fisher", yawOffset: 3.141592653589793 },
+	{ id: "speakov_pinwheel", level: 30, name: "Pinwheel Vendor", icon: "🌬️", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-pinwheel.glb", npc: "pinwheel", yawOffset: 0.0 },
+	{ id: "speakov_granny", level: 30, name: "Orchard Granny", icon: "🍎", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-granny.glb", npc: "granny", yawOffset: 3.141592653589793 },
+	{ id: "speakov_bellkeeper", level: 50, name: "Bell Keeper", icon: "🔔", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-bellkeeper.glb", npc: "bellkeeper", yawOffset: 3.141592653589793 },
+	{ id: "speakov_wandering_merchant", level: 60, name: "Wandering Merchant", icon: "💰", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-wandering-merchant.glb", npc: "wandering-merchant", yawOffset: 0.0 },
+	{ id: "speakov_radio_operator", level: 70, name: "Radio Operator", icon: "📻", accent: "#67e8f9", url: "/models/speakov/base/npc/speakov-npc-radio-operator.glb", npc: "radio-operator", yawOffset: 0.0 },
+].map(character => ({ yawOffset: Math.PI, useModelAnimations: true, centerHorizontally: false, ...character }));
 
 
 // ============================================================================
@@ -42329,7 +42382,7 @@ const SPKMOD_PET_CATALOG = [
 	{ level: 50, id: "urorong", icon: "🐍", moveMode: "bounce", voiceType: "npc", targetHeight: 0.64,
 		defaultName: "우로롱 (Urorong)", source: "Trickcal", spec: { kind: "procedural", builder: "urorong" } },
 	// Append the new Speakov roster after all existing pets to preserve sync codes.
-	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_NEW_CHARACTERS.map(character => ({
+	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_NEW_CHARACTERS, ...SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS].map(character => ({
 		id: character.id,
 		level: character.level,
 		icon: character.icon,
@@ -48462,7 +48515,7 @@ window.pkmodPets = window.spkmodPets;
 
 
 // ============================================================================
-// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 10-100 PROGRESSION)
+// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 1-100 PROGRESSION)
 // ============================================================================
 
 const SPKMOD_SKIN_STORAGE_KEYS = {
@@ -48581,10 +48634,10 @@ const SPKMOD_SKIN_UI_FALLBACK_EN = {
 	shareInChatDisabledToast: "📡 Skin sharing is OFF. Enable 'Share My Skin with Other Players' in Wardrobe to sync with others.",
 	tabAll: "All",
 	tabUnlocked: "Unlocked",
-	tabColors: "🎨 Colors (Lv.10-100)",
-	tabOutfits: "👒 3D Outfits (Lv.10-100)",
+	tabColors: "🎨 Colors",
+	tabOutfits: "👒 3D Outfits",
 	tabSpeakov: "🎖️ Speakov",
-	tabFx: "✨ Special FX (Lv.60-100)",
+	tabFx: "✨ Special FX",
 	catColor: "Outfit Color",
 	catOutfit: "3D Costume",
 	catFx: "Special FX",
@@ -49449,7 +49502,7 @@ const SPKMOD_SKIN_CATALOG = [
 		costumeBuilder: "biblical"
 	},
 	// Append new skins to keep the existing cosmetic sync codes stable.
-	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_CHARACTERS, ...SPKMOD_SPEAKOV_NEW_CHARACTERS].map(character => ({
+	...(typeof SPKMOD_SPEAKOV_CHARACTERS === "undefined" ? [] : [...SPKMOD_SPEAKOV_CHARACTERS, ...SPKMOD_SPEAKOV_NEW_CHARACTERS, ...SPKMOD_SPEAKOV_ADDITIONAL_CHARACTERS].map(character => ({
 		id: `costume_${character.id}`,
 		level: character.level,
 		category: "outfit",
@@ -49460,11 +49513,32 @@ const SPKMOD_SKIN_CATALOG = [
 	})))
 ];
 
+// Reserve the original wire codes before removing models moved to Vehicles.
+SPKMOD_SKIN_CATALOG.forEach((skin, index) => { skin.code = index + 1; });
+for (let index = SPKMOD_SKIN_CATALOG.length - 1; index >= 0; index--) {
+	if (SPKMOD_SKIN_CATALOG[index].characterModel?.vehicleCode) SPKMOD_SKIN_CATALOG.splice(index, 1);
+}
+
+function spkmodDistributeSkinUnlocks(catalog) {
+	// Spread the roster across all 100 XP levels without changing catalog/sync order.
+	const slots = Array.from({ length: catalog.length }, (_, index) => Math.ceil((index + 1) * 100 / catalog.length));
+	const fixed = new Map([["costume_speakov_medic", 30], ["costume_speakov_armorer", 90]]);
+	for (const skin of catalog) {
+		if (!fixed.has(skin.id)) continue;
+		skin.level = fixed.get(skin.id);
+		const slot = slots.indexOf(skin.level);
+		if (slot >= 0) slots.splice(slot, 1);
+	}
+	const ordered = catalog.filter(skin => !fixed.has(skin.id)).sort((a, b) => a.level - b.level || a.code - b.code);
+	ordered.forEach((skin, index) => { skin.level = slots[index]; });
+}
+spkmodDistributeSkinUnlocks(SPKMOD_SKIN_CATALOG);
+
 const SPKMOD_SKINS_BY_ID = new Map(SPKMOD_SKIN_CATALOG.map(s => [s.id, s]));
 const SPKMOD_SKIN_ID_TO_CODE = new Map();
 const SPKMOD_SKIN_CODE_TO_ID = new Map();
-SPKMOD_SKIN_CATALOG.forEach((s, idx) => {
-	const code = idx + 1;
+SPKMOD_SKIN_CATALOG.forEach(s => {
+	const code = s.code;
 	SPKMOD_SKIN_ID_TO_CODE.set(s.id, code);
 	SPKMOD_SKIN_CODE_TO_ID.set(code, s.id);
 });
@@ -64780,7 +64854,15 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 107, id: "urorong", level: 50, category: "stealth", icon: "🐍", accent: "#b90e26",
 		defaultName: "우로롱 (Urorong)", paintable: false, pose: "none", hidePlayer: true, milestone: true, sfxType: "boing",
 		spec: { kind: "procedural", builder: "urorong" }
-	}
+	},
+	// Former character skins keep their pet variants and use new, stable vehicle codes.
+	...(typeof SPKMOD_SPEAKOV_NEW_CHARACTERS === "undefined" ? [] : SPKMOD_SPEAKOV_NEW_CHARACTERS.filter(character => character.vehicleCode).map(character => ({
+		code: character.vehicleCode, id: character.id, level: character.level, category: "stealth",
+		icon: character.icon, accent: character.accent, defaultName: character.name,
+		paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: character.url, targetHeight: character.vehicleHeight, yawOffset: character.yawOffset,
+			centerHorizontally: false, modelAnimations: true }
+	})))
 ];
 
 const SPKMOD_VEHICLES_BY_ID = new Map(SPKMOD_VEHICLE_CATALOG.map(v => [v.id, v]));
@@ -64869,6 +64951,36 @@ window.spkmodVehicleSettings = {
 };
 window.spkmodCarSystemEnabled = window.spkmodVehicleSettings.enabled !== false;
 window.BurgerCarColorIdx = window.spkmodVehicleSettings.colorIdx;
+
+function spkmodMigrateSpeakovVehicleSelections() {
+	const skins = window.spkmodSkinSettings;
+	const vehicles = window.spkmodVehicleSettings;
+	if (!skins || !vehicles) return;
+	let favoritesChanged = false;
+	for (const vehicle of SPKMOD_VEHICLE_CATALOG) {
+		if (!vehicle.spec.modelAnimations) continue;
+		const oldId = `costume_${vehicle.id}`;
+		if (skins.favorites?.delete(oldId)) {
+			vehicles.favorites.add(vehicle.id);
+			favoritesChanged = true;
+		}
+		if (skins.equippedId !== oldId) continue;
+		// Preserve an already equipped vehicle rather than replacing it during migration.
+		if (!vehicles.equippedId) vehicles.equippedId = vehicle.id;
+		if (!vehicles.lastEquippedId) vehicles.lastEquippedId = vehicle.id;
+		skins.equippedId = null;
+		try {
+			localStorage.removeItem(SPKMOD_SKIN_STORAGE_KEYS.equipped);
+			localStorage.setItem(SPKMOD_VEHICLE_STORAGE_KEYS.equipped, vehicles.equippedId);
+			localStorage.setItem(SPKMOD_VEHICLE_STORAGE_KEYS.lastEquipped, vehicles.lastEquippedId);
+		} catch (_) {}
+	}
+	if (favoritesChanged) {
+		spkmodSaveSkinFavorites(skins.favorites);
+		spkmodSaveVehicleFavorites(vehicles.favorites);
+	}
+}
+spkmodMigrateSpeakovVehicleSelections();
 
 function spkmodIsVehiclesSystemEnabled() {
 	return window.spkmodVehicleSettings.enabled !== false && window.spkmodCarSystemEnabled !== false;
@@ -68004,7 +68116,8 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 
 	// 2. Authentic Game World GLB Vehicles (normalized by Box3 footprint, SkinnedMesh-safe)
 	if (!built && spec.kind === "glb") {
-		const scene = await spkmodLoadVehicleGlbScene(spec.url, spec.fallbackUrl);
+		const animatedGltf = spec.modelAnimations ? await spkmodLoadGlbScene(spec.url) : null;
+		const scene = spec.modelAnimations ? animatedGltf?.scene : await spkmodLoadVehicleGlbScene(spec.url, spec.fallbackUrl);
 		if (!scene) return null;
 		if (!await spkmodWaitForCosmeticBuildTurn("vehicles", isAborted)) return null;
 		const root = new THREE.Group();
@@ -68015,6 +68128,18 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 			? spkmodCloneSceneWithSkins(scene)
 			: scene.clone(true);
 		if (!cloned) return null;
+		let modelAnimation = null;
+		if (animatedGltf?.animations?.length) {
+			const idle = animatedGltf.animations.find(clip => /idle/i.test(clip.name));
+			if (idle) {
+				const mixer = new THREE.AnimationMixer(cloned);
+				const walk = animatedGltf.animations.find(clip => /-walk$/i.test(clip.name));
+				const run = animatedGltf.animations.find(clip => /-run$/i.test(clip.name));
+				modelAnimation = { mixer, idle: mixer.clipAction(idle), walk: walk ? mixer.clipAction(walk) : null, run: run ? mixer.clipAction(run) : null };
+				modelAnimation.active = modelAnimation.idle.play();
+				mixer.update(0);
+			}
+		}
 		cloned.visible = true;
 		cloned.position.set(0, 0, 0);
 		cloned.rotation.set(0, 0, 0);
@@ -68052,12 +68177,15 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 			if (!box2.isEmpty()) {
 				const center2 = new THREE.Vector3();
 				box2.getCenter(center2);
-				cloned.position.x -= center2.x;
-				if (!spec.keepLocalZ) cloned.position.z -= center2.z;
+				if (spec.centerHorizontally !== false) {
+					cloned.position.x -= center2.x;
+					if (!spec.keepLocalZ) cloned.position.z -= center2.z;
+				}
 				cloned.position.y -= box2.min.y;
 			}
 		}
 		bodyGroup.add(cloned);
+		bodyGroup.rotation.y = spec.yawOffset || 0;
 
 		const animParts = [];
 		if (spec.flameZ != null) {
@@ -68079,6 +68207,7 @@ async function spkmodCreateVehicleModelInstance(vehicle, colorIdx, isCurrent = (
 			hoverAmp: spec.hoverAmp || 0,
 			rockAmp: spec.rockAmp || 0,
 			chugAmp: spec.chugAmp || 0,
+			modelAnimation,
 			animParts
 		};
 	}
@@ -68341,6 +68470,10 @@ function spkmodEnsureMountVisualsHook() {
 
 function spkmodRestoreVehicleEntry(entry, isLocal) {
 	if (!entry) return;
+	if (entry.modelAnimation) {
+		entry.modelAnimation.mixer.stopAllAction();
+		entry.modelAnimation.mixer.uncacheRoot(entry.modelAnimation.mixer.getRoot());
+	}
 	if (entry.root) {
 		spkmodDisposeVehicleObject(entry.root);
 	}
@@ -68572,6 +68705,17 @@ function spkmodTickVehicleEntry(entry, isLocal, container, playerId, avatarRoot,
 	const rawBlend = prevBlend + ((isMoving ? 1 : 0) - prevBlend) * Math.min(1, dt * (isMoving ? 14 : 9));
 	const moveBlend = (!isMoving && rawBlend < 0.001) ? 0 : ((isMoving && rawBlend > 0.999) ? 1 : rawBlend);
 	entry.moveBlend = moveBlend;
+	if (entry.modelAnimation) {
+		const animation = entry.modelAnimation;
+		const speed = dt > 0 ? dist / dt / ownerScale : 0;
+		const next = (speed > 3 && animation.run) || (isMoving && animation.walk) || animation.idle;
+		if (next !== animation.active) {
+			animation.active.fadeOut(0.15);
+			next.reset().fadeIn(0.15).play();
+			animation.active = next;
+		}
+		animation.mixer.update(Math.min(dt, 0.1));
+	}
 	const tSec = nowMs * 0.001;
 
 	// Spin wheels proportionally to ground distance covered (scaled by owner size potion)
@@ -68625,7 +68769,10 @@ function spkmodTickVehicleEntry(entry, isLocal, container, playerId, avatarRoot,
 			spkmodExitVehicleMountSit(ctrl);
 		}
 
-		if (entry.vehicle.id === "urorong") {
+		if (entry.modelAnimation) {
+			entry.stealthLift = 0;
+			entry.bodyGroup.position.y = 0;
+		} else if (entry.vehicle.id === "urorong") {
 			entry.stealthLift = 0;
 			entry.walkPhase += dt * (2.6 + moveBlend * 4.4);
 			entry.bodyGroup.position.y = Math.abs(Math.sin(entry.walkPhase)) * 0.008 * moveBlend;
@@ -70091,6 +70238,34 @@ window.spkmodVehicles = {
 		})));
 	}
 };
+
+
+const _spkmodCosmeticUnlockLevels = new Map();
+
+function spkmodNotifyCosmeticUnlocks(gs) {
+	const level = Number(gs?.myStat?.level);
+	const player = gs?.myPlayerId != null ? `id:${gs.myPlayerId}` : (gs?.myPlayerName || gs?.myStat?.name);
+	if (!player || !Number.isInteger(level) || level < 1 || typeof chatLog !== "function") return;
+	const previous = _spkmodCosmeticUnlockLevels.get(player);
+	// First observation is a login baseline. A transient lower level must not repeat rewards.
+	_spkmodCosmeticUnlockLevels.set(player, Math.max(previous ?? level, level));
+	if (previous === undefined || level <= previous) return;
+	const groups = [
+		[SPKMOD_SKIN_CATALOG, spkmodGetSkinDisplayName, "cosmeticUnlockSkins", "Skins (Alt+S): {0}"],
+		[SPKMOD_PET_CATALOG, spkmodGetPetDisplayName, "cosmeticUnlockPets", "Pets (Alt+P): {0}"],
+		[SPKMOD_VEHICLE_CATALOG, spkmodGetVehicleDisplayName, "cosmeticUnlockVehicles", "Vehicles: {0}"]
+	];
+	const parts = [];
+	for (const [catalog, displayName, key, fallback] of groups) {
+		const unlocked = catalog.filter(item => item.level > previous && item.level <= level).sort((a, b) => b.level - a.level);
+		if (!unlocked.length) continue;
+		let names = unlocked.slice(0, 3).map(displayName).join(", ");
+		if (unlocked.length > 3) names = tCustom("cosmeticUnlockMore", "{0} (+{1} more)", names, unlocked.length - 3);
+		parts.push(tCustom(key, fallback, names));
+	}
+	// chatLog only writes to the local chat panel; it does not send a chat packet.
+	if (parts.length) chatLog(tCustom("cosmeticUnlockToast", "🎉 Level {0} unlocked: {1}", level, parts.join(" • ")));
+}
 
 
 const spkmodWinter = (function () {

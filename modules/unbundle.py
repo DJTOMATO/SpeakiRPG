@@ -216,6 +216,7 @@ MODULE_SPECS = [
     {
         "name": "22_skins.js",
         "anchors": [
+            "// ============================================================================\n// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 1-100 PROGRESSION)",
             "// ============================================================================\n// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 10-100 PROGRESSION)",
             "const SPKMOD_SKIN_STORAGE_KEYS = {"
         ]
@@ -254,6 +255,10 @@ MODULE_SPECS = [
             "// ============================================================================\n// IN-GAME 3D VEHICLES WARDROBE & STEALTH BOX SYSTEM (LEVELS 10-100 + SYNC)",
             "const SPKMOD_VEHICLE_STORAGE_KEYS = {"
         ]
+    },
+    {
+        "name": "27_cosmetic_unlocks.js",
+        "anchors": ["const _spkmodCosmeticUnlockLevels = new Map();"]
     },
     {
         "name": "27_winter.js",

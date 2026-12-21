@@ -1,9 +1,20 @@
 {
   "releases": [
     {
+      "id": "3.4.7",
+      "version": "SpeakiMod+ 3.4.7",
+      "notes": [
+        "Redistributed skins so every level from 1–100 unlocks one or two skins. Medic unlocks at level 30.",
+        "Leveling up now shows a local chat notice listing newly unlocked skins, pets, and vehicles.",
+        "Fixed Speakov skin and pet centering so held weapons and backpacks no longer shift characters off their authored origins."
+      ]
+    },
+    {
       "id": "3.4.6",
       "version": "SpeakiMod+ 3.4.6",
       "notes": [
+        "Replaced the unavailable Armorer skin and pet with Stonemason at level 90, preserving saved selections.",
+        "Added the remaining 48 Speakov enemy and NPC models as skins and matching pets, unlocking at levels 10–100.",
         "Added a Speakov-only filter to the Skin Wardrobe.",
         "Added 21 new Speakov skins and matching pets to the Skin and Pet Managers, unlocking at levels 10–100."            
       ]
