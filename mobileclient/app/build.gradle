@@ -1,0 +1,112 @@
+import groovy.json.JsonSlurper
+import groovy.xml.MarkupBuilder
+
+plugins {
+    id 'com.android.application'
+}
+
+def releaseCode = providers.environmentVariable('ANDROID_VERSION_CODE').orElse('1')
+def signingFile = providers.environmentVariable('ANDROID_KEYSTORE_PATH')
+abstract class PrepareWrapper extends DefaultTask {
+    @InputFile @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getTranslationsFile()
+    @InputFile @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getArtworkFile()
+    @InputFile @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getHooksFile()
+    @OutputDirectory abstract DirectoryProperty getResourceOutput()
+    @OutputDirectory abstract DirectoryProperty getAssetOutput()
+
+    @TaskAction void prepare() {
+        def resourceRoot = resourceOutput.get().asFile
+        def translations = new JsonSlurper().parse(translationsFile.get().asFile)
+        def locales = ['en': 'values', 'ja': 'values-ja', 'ko': 'values-ko',
+                       'zh-TW': 'values-b+zh+Hant', 'zh-CN': 'values-b+zh+Hans',
+                       'es-419': 'values-b+es+419']
+        locales.each { language, directory ->
+            def destination = new File(resourceRoot, "${directory}/strings.xml")
+            destination.parentFile.mkdirs()
+            def text = new StringWriter()
+            def xml = new MarkupBuilder(text)
+            xml.resources {
+                translations.en.keySet().findAll { it.startsWith('mobileWrapper') }.sort().each { key ->
+                    def value = translations[language][key]
+                    if (!(value instanceof String)) {
+                        throw new GradleException("Missing ${language} translation: ${key}")
+                    }
+                    def name = key.replaceFirst('mobileWrapper', 'mobile').replaceAll(/([A-Z])/, '_$1').toLowerCase()
+                    string(name: name, value.replace('\\', '\\\\').replace("'", "\\'").replace('"', '\\"'))
+                }
+            }
+            destination.setText(text.toString(), 'UTF-8')
+        }
+        def icon = new File(resourceRoot, 'drawable-nodpi/launcher_art.png')
+        icon.parentFile.mkdirs()
+        icon.bytes = artworkFile.get().asFile.bytes
+        def hooks = new File(assetOutput.get().asFile, 'injects.js')
+        hooks.parentFile.mkdirs()
+        hooks.bytes = hooksFile.get().asFile.bytes
+    }
+}
+
+// Shared SpeakiRPG inputs; independent of the retired Android project.
+def prepareWrapper = tasks.register('prepareWrapper', PrepareWrapper) {
+    translationsFile.set(rootProject.file('../translations.json'))
+    artworkFile.set(rootProject.file('../icon.png'))
+    hooksFile.set(rootProject.file('../assets/injects.js'))
+    resourceOutput.set(layout.buildDirectory.dir('generated/wrapper/res'))
+    assetOutput.set(layout.buildDirectory.dir('generated/wrapper/assets'))
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    variant.sources.assets.addGeneratedSourceDirectory(prepareWrapper) { it.assetOutput }
+    variant.sources.res.addGeneratedSourceDirectory(prepareWrapper) { it.resourceOutput }
+}
+
+android {
+    namespace = 'io.github.djtomato.speakirpg.mobile'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'io.github.djtomato.speakirpg.mobile'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = releaseCode.get().toInteger()
+        versionName = '1.0.' + releaseCode.get()
+        if (versionCode < 1 || versionCode > 2100000000) {
+            throw new GradleException('ANDROID_VERSION_CODE must be between 1 and 2100000000')
+        }
+    }
+
+    signingConfigs {
+        if (signingFile.isPresent()) {
+            create('distribution') {
+                storeFile = file(signingFile.get())
+                storePassword = providers.environmentVariable('ANDROID_KEYSTORE_PASSWORD').get()
+                keyAlias = providers.environmentVariable('ANDROID_KEY_ALIAS').get()
+                keyPassword = providers.environmentVariable('ANDROID_KEY_PASSWORD').get()
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = '.debug'
+            versionNameSuffix = '-debug'
+        }
+        release {
+            if (signingFile.isPresent()) signingConfig = signingConfigs.distribution
+            minifyEnabled = false
+        }
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.17.1'
+    testImplementation 'junit:junit:4.13.2'
+}

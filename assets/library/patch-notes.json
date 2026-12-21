@@ -4,6 +4,7 @@
       "id": "3.4.5",
       "version": "SpeakiMod+ 3.4.5",
       "notes": [
+        "Added a new Android wrapper with a separate app identity. Install its APK as a new app; later signed updates keep the new client's saved data.",
         "Cosmetic updates now queue per player, with repeat messages merged to avoid a burst when several players enter a map at once.",
         "3D assets now load lazily with proper cancellation and disabled animation decoding, while cosmetic sync is throttled after map changes and player arrivals."
       ]

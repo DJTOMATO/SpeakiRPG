@@ -1,5 +1,12 @@
 {
   "en": {
+    "mobileWrapperAppName": "SpeakiRPG",
+    "mobileWrapperLoadError": "The game could not load. Check your connection and try again.",
+    "mobileWrapperRetry": "Try again",
+    "mobileWrapperUpdateWebview": "Update Android System WebView or Chrome, then reopen the app.",
+    "mobileWrapperOpenWebview": "Update WebView",
+    "mobileWrapperFileError": "The file could not be opened or saved. Exports must be 16 MB or smaller.",
+    "mobileWrapperLinkError": "No app could open this link.",
     "auraName1": "Candle Mote",
     "auraName2": "Dewfall",
     "auraName3": "Dandelion Drift",
@@ -2014,6 +2021,13 @@
     "statsPanelToggleLabel": "Damage Meter (Raid)"
   },
   "ja": {
+    "mobileWrapperAppName": "SpeakiRPG",
+    "mobileWrapperLoadError": "ゲームを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "mobileWrapperRetry": "再試行",
+    "mobileWrapperUpdateWebview": "Android System WebView または Chrome を更新し、アプリを開き直してください。",
+    "mobileWrapperOpenWebview": "WebView を更新",
+    "mobileWrapperFileError": "ファイルを開くか保存できませんでした。書き出すファイルは 16 MB 以下にしてください。",
+    "mobileWrapperLinkError": "このリンクを開けるアプリがありません。",
     "auraName1": "蝋燭の光",
     "auraName2": "朝露",
     "auraName3": "綿毛の舞",
@@ -4058,6 +4072,13 @@
     "statsPanelToggleLabel": "ダメージメーター（レイド）"
   },
   "ko": {
+    "mobileWrapperAppName": "SpeakiRPG",
+    "mobileWrapperLoadError": "게임을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
+    "mobileWrapperRetry": "다시 시도",
+    "mobileWrapperUpdateWebview": "Android 시스템 WebView 또는 Chrome을 업데이트한 후 앱을 다시 열어 주세요.",
+    "mobileWrapperOpenWebview": "WebView 업데이트",
+    "mobileWrapperFileError": "파일을 열거나 저장하지 못했습니다. 내보내는 파일은 16 MB 이하여야 합니다.",
+    "mobileWrapperLinkError": "이 링크를 열 수 있는 앱이 없습니다.",
     "auraName1": "촛불 티끌",
     "auraName2": "이슬비",
     "auraName3": "민들레 홀씨",
@@ -6072,6 +6093,13 @@
     "statsPanelToggleLabel": "대미지 미터 (레이드)"
   },
   "zh-TW": {
+    "mobileWrapperAppName": "SpeakiRPG",
+    "mobileWrapperLoadError": "無法載入遊戲。請檢查網路連線後再試一次。",
+    "mobileWrapperRetry": "再試一次",
+    "mobileWrapperUpdateWebview": "請更新 Android System WebView 或 Chrome，然後重新開啟應用程式。",
+    "mobileWrapperOpenWebview": "更新 WebView",
+    "mobileWrapperFileError": "無法開啟或儲存檔案。匯出的檔案大小不得超過 16 MB。",
+    "mobileWrapperLinkError": "沒有可開啟此連結的應用程式。",
     "auraName1": "燭光微塵",
     "auraName2": "晨露",
     "auraName3": "蒲公英飄舞",
@@ -8086,6 +8114,13 @@
     "statsPanelToggleLabel": "傷害統計（團隊副本）"
   },
   "zh-CN": {
+    "mobileWrapperAppName": "SpeakiRPG",
+    "mobileWrapperLoadError": "无法加载游戏。请检查网络连接后重试。",
+    "mobileWrapperRetry": "重试",
+    "mobileWrapperUpdateWebview": "请更新 Android System WebView 或 Chrome，然后重新打开应用。",
+    "mobileWrapperOpenWebview": "更新 WebView",
+    "mobileWrapperFileError": "无法打开或保存文件。导出的文件大小不得超过 16 MB。",
+    "mobileWrapperLinkError": "没有可打开此链接的应用。",
     "auraName1": "烛光微尘",
     "auraName2": "晨露",
     "auraName3": "蒲公英飘舞",
@@ -10100,6 +10135,13 @@
     "statsPanelToggleLabel": "伤害统计（团队副本）"
   },
   "es-419": {
+    "mobileWrapperAppName": "SpeakiRPG",
+    "mobileWrapperLoadError": "No se pudo cargar el juego. Revisa tu conexión e inténtalo de nuevo.",
+    "mobileWrapperRetry": "Reintentar",
+    "mobileWrapperUpdateWebview": "Actualiza Android System WebView o Chrome y vuelve a abrir la app.",
+    "mobileWrapperOpenWebview": "Actualizar WebView",
+    "mobileWrapperFileError": "No se pudo abrir o guardar el archivo. Los archivos exportados deben ser de 16 MB o menos.",
+    "mobileWrapperLinkError": "No hay ninguna app que pueda abrir este enlace.",
     "auraName1": "Mota de vela",
     "auraName2": "Rocío",
     "auraName3": "Danza de dientes de león",

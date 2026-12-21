@@ -1,0 +1,101 @@
+name: Build Android wrapper
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*', '[0-9]*']
+    paths:
+      - 'mobileclient/**'
+      - 'assets/injects.js'
+      - 'translations.json'
+      - 'icon.png'
+      - '.github/workflows/build-mobile.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mobileclient/**'
+      - 'assets/injects.js'
+      - 'translations.json'
+      - 'icon.png'
+      - '.github/workflows/build-mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobileclient
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare SDK and build number
+        run: |
+          sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+          echo "ANDROID_VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          chmod +x gradlew
+      - name: Check wrapper behavior and build test APK
+        run: |
+          node --test test/bootstrap.test.cjs
+          ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug
+          python3 verify-apk.py app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload test APK for pull requests
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpeakiRPG-Android-test
+          path: mobileclient/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Build signed distribution APK
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name. Follow mobileclient/README.md signing setup."
+              exit 1
+            fi
+          done
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/speaki-signing.p12"
+          trap 'rm -f -- "$ANDROID_KEYSTORE_PATH"' EXIT
+          python3 -c 'import base64, os, pathlib; pathlib.Path(os.environ["ANDROID_KEYSTORE_PATH"]).write_bytes(base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True))'
+          chmod 600 "$ANDROID_KEYSTORE_PATH"
+          ./gradlew --no-daemon assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          python3 verify-apk.py "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          test "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")" = 'io.github.djtomato.speakirpg.mobile'
+          test "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-code "$apk")" = "$ANDROID_VERSION_CODE"
+          mkdir -p build/distribution
+          cp "$apk" "build/distribution/SpeakiRPG-Android-${ANDROID_VERSION_CODE}.apk"
+      - name: Upload distribution APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpeakiRPG-Android
+          path: mobileclient/build/distribution/*.apk
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload check reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-check-reports
+          path: mobileclient/app/build/reports/
+          if-no-files-found: ignore
