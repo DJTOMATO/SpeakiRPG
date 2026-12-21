@@ -57,12 +57,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "mgsBox" }
 	},
 	{
-		code: 4, id: "shopping_cart", level: 15, category: "stealth", icon: "🛒", accent: "#94a3b8",
+		code: 4, id: "shopping_cart", level: 15, category: "fun", icon: "🛒", accent: "#94a3b8",
 		defaultName: "Supermarket Cart", paintable: true, pose: "sit", sfxType: "bell",
 		spec: { kind: "procedural", builder: "shoppingCart" }
 	},
 	{
-		code: 5, id: "spring_rider", level: 25, category: "stealth", icon: "🎠", accent: "#fb7185",
+		code: 5, id: "spring_rider", level: 25, category: "fun", icon: "🎠", accent: "#fb7185",
 		defaultName: "Playground Spring Rider", paintable: false, pose: "sit", sfxType: "boing",
 		spec: { kind: "glb", url: "/models/playground/playground-spring-rider.glb", targetHeight: 1.05, seatOffsetY: 0.72, rockAmp: 0.16 }
 	},
@@ -72,7 +72,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "scooter" }
 	},
 	{
-		code: 7, id: "duck_floatie", level: 40, category: "stealth", icon: "🦆", accent: "#facc15",
+		code: 7, id: "duck_floatie", level: 40, category: "fun", icon: "🦆", accent: "#facc15",
 		defaultName: "Giant Duck Floatie", paintable: false, pose: "sit", sfxType: "quack",
 		spec: { kind: "procedural", builder: "duckFloatie" }
 	},
@@ -178,12 +178,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "paperAirplane" }
 	},
 	{
-		code: 28, id: "land_shark", level: 72, category: "stealth", icon: "🦈", accent: "#64748b",
+		code: 28, id: "land_shark", level: 72, category: "fun", icon: "🦈", accent: "#64748b",
 		defaultName: "Land Shark Fin", paintable: false, pose: "sit", sfxType: "jaws",
 		spec: { kind: "procedural", builder: "landShark" }
 	},
 	{
-		code: 29, id: "bouncy_frog", level: 64, category: "stealth", icon: "🐸", accent: "#22c55e",
+		code: 29, id: "bouncy_frog", level: 64, category: "fun", icon: "🐸", accent: "#22c55e",
 		defaultName: "Giant Bouncy Frog", paintable: false, pose: "sit", sfxType: "ribbit",
 		spec: { kind: "procedural", builder: "bouncyFrog" }
 	},
@@ -193,12 +193,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "stealthMoai" }
 	},
 	{
-		code: 31, id: "golden_toilet", level: 67, category: "stealth", icon: "🚽", accent: "#facc15",
+		code: 31, id: "golden_toilet", level: 67, category: "fun", icon: "🚽", accent: "#facc15",
 		defaultName: "Golden Turbo Toilet", paintable: false, pose: "sit", sfxType: "flush",
 		spec: { kind: "procedural", builder: "goldenToilet" }
 	},
 	{
-		code: 32, id: "grand_piano", level: 62, category: "stealth", icon: "🎹", accent: "#1e293b",
+		code: 32, id: "grand_piano", level: 62, category: "fun", icon: "🎹", accent: "#1e293b",
 		defaultName: "Rolling Grand Piano", paintable: false, pose: "sit", sfxType: "piano",
 		spec: { kind: "procedural", builder: "grandPiano" }
 	},
@@ -238,17 +238,17 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "schoolBus" }
 	},
 	{
-		code: 40, id: "bubble_bathtub", level: 43, category: "stealth", icon: "🛁", accent: "#7dd3fc",
+		code: 40, id: "bubble_bathtub", level: 43, category: "fun", icon: "🛁", accent: "#7dd3fc",
 		defaultName: "Rolling Bubble Bathtub", paintable: false, pose: "sit", sfxType: "quack",
 		spec: { kind: "procedural", builder: "bubbleBathtub" }
 	},
 	{
-		code: 41, id: "giant_roomba", level: 38, category: "stealth", icon: "🤖", accent: "#22c55e",
+		code: 41, id: "giant_roomba", level: 38, category: "fun", icon: "🤖", accent: "#22c55e",
 		defaultName: "Giant Robot Vacuum", paintable: true, pose: "sit", sfxType: "scifi",
 		spec: { kind: "procedural", builder: "giantRoomba" }
 	},
 	{
-		code: 42, id: "swivel_chair", level: 19, category: "stealth", icon: "🪑", accent: "#ef4444",
+		code: 42, id: "swivel_chair", level: 19, category: "fun", icon: "🪑", accent: "#ef4444",
 		defaultName: "Spinning Office Swivel Chair", paintable: true, pose: "sit", sfxType: "squeak",
 		spec: { kind: "procedural", builder: "swivelChair" }
 	},
@@ -263,7 +263,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "sneakerCar" }
 	},
 	{
-		code: 45, id: "watermelon_boat", level: 32, category: "stealth", icon: "🍉", accent: "#f43f5e",
+		code: 45, id: "watermelon_boat", level: 32, category: "fun", icon: "🍉", accent: "#f43f5e",
 		defaultName: "Watermelon Slice Glider", paintable: false, pose: "sit", sfxType: "boing",
 		spec: { kind: "procedural", builder: "watermelonBoat" }
 	},
@@ -314,12 +314,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 	},
 	// --- 46 EXPANSION VEHICLES (STREET, STEALTH, FUN & AIR — REACHING 100 TOTAL!) ---
 	{
-		code: 55, id: "skateboard", level: 1, category: "stealth", icon: "🛹", accent: "#f97316",
+		code: 55, id: "skateboard", level: 1, category: "fun", icon: "🛹", accent: "#f97316",
 		defaultName: "Classic Street Skateboard", paintable: true, pose: "stand", sfxType: "squeak",
 		spec: { kind: "procedural", builder: "skateboard" }
 	},
 	{
-		code: 56, id: "red_wagon", level: 2, category: "stealth", icon: "🧸", accent: "#ef4444",
+		code: 56, id: "red_wagon", level: 2, category: "fun", icon: "🧸", accent: "#ef4444",
 		defaultName: "Little Red Toy Wagon", paintable: true, pose: "sit", sfxType: "squeak",
 		spec: { kind: "procedural", builder: "redWagon" }
 	},
@@ -364,7 +364,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "tukTuk" }
 	},
 	{
-		code: 65, id: "pizza_slice", level: 16, category: "stealth", icon: "🍕", accent: "#f59e0b",
+		code: 65, id: "pizza_slice", level: 16, category: "fun", icon: "🍕", accent: "#f59e0b",
 		defaultName: "Giant Pepperoni Pizza Slice", paintable: false, pose: "sit", sfxType: "chomp",
 		spec: { kind: "procedural", builder: "pizzaSlice" }
 	},
@@ -399,7 +399,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "vintageBeetle" }
 	},
 	{
-		code: 72, id: "teacup_ride", level: 37, category: "stealth", icon: "☕", accent: "#f472b6",
+		code: 72, id: "teacup_ride", level: 37, category: "fun", icon: "☕", accent: "#f472b6",
 		defaultName: "Spinning Carnival Teacup", paintable: true, pose: "sit", sfxType: "bell",
 		spec: { kind: "procedural", builder: "teacupRide" }
 	},
@@ -414,7 +414,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "tacoTruck" }
 	},
 	{
-		code: 75, id: "ramen_bowl", level: 44, category: "stealth", icon: "🍜", accent: "#dc2626",
+		code: 75, id: "ramen_bowl", level: 44, category: "fun", icon: "🍜", accent: "#dc2626",
 		defaultName: "Steaming Ramen Bowl", paintable: false, pose: "sit", sfxType: "chomp",
 		spec: { kind: "procedural", builder: "ramenBowl" }
 	},
@@ -434,7 +434,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "camperVan" }
 	},
 	{
-		code: 79, id: "corgi_ride", level: 56, category: "stealth", icon: "🐕", accent: "#f59e0b",
+		code: 79, id: "corgi_ride", level: 56, category: "fun", icon: "🐕", accent: "#f59e0b",
 		defaultName: "Chonky Corgi Ride", paintable: false, pose: "sit", sfxType: "bark",
 		spec: { kind: "procedural", builder: "corgiRide" }
 	},
@@ -454,7 +454,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "doubleBus" }
 	},
 	{
-		code: 83, id: "hamster_ball", level: 66, category: "stealth", icon: "🐹", accent: "#38bdf8",
+		code: 83, id: "hamster_ball", level: 66, category: "fun", icon: "🐹", accent: "#38bdf8",
 		defaultName: "Giant Rolling Hamster Ball", paintable: true, pose: "stand", sfxType: "squeak",
 		spec: { kind: "procedural", builder: "hamsterBall" }
 	},
@@ -479,7 +479,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "cementMixer" }
 	},
 	{
-		code: 88, id: "gaming_chair", level: 77, category: "stealth", icon: "🎮", accent: "#ec4899",
+		code: 88, id: "gaming_chair", level: 77, category: "fun", icon: "🎮", accent: "#ec4899",
 		defaultName: "RGB Pro Gaming Throne", paintable: true, pose: "sit", sfxType: "arcade",
 		spec: { kind: "procedural", builder: "gamingChair" }
 	},
@@ -494,7 +494,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "stretchLimo" }
 	},
 	{
-		code: 91, id: "giant_capybara", level: 82, category: "stealth", icon: "🍊", accent: "#b45309",
+		code: 91, id: "giant_capybara", level: 82, category: "fun", icon: "🍊", accent: "#b45309",
 		defaultName: "Chill Yuzu Capybara", paintable: false, pose: "sit", sfxType: "capy",
 		spec: { kind: "procedural", builder: "giantCapybara" }
 	},
@@ -534,7 +534,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 		spec: { kind: "procedural", builder: "crescentMoon" }
 	},
 	{
-		code: 99, id: "royal_throne", level: 98, category: "stealth", icon: "👑", accent: "#facc15",
+		code: 99, id: "royal_throne", level: 98, category: "fun", icon: "👑", accent: "#facc15",
 		defaultName: "Royal Golden Throne", paintable: true, pose: "sit", milestone: true, sfxType: "gong",
 		spec: { kind: "procedural", builder: "royalThrone" }
 	},
@@ -789,10 +789,12 @@ const SPKMOD_VEHICLE_UI_FALLBACK_EN = {
 	tabUnlocked: "Unlocked",
 	tabFavorites: "⭐ Favorites",
 	tabStreet: "🚗 Street",
-	tabStealth: "📦 Stealth & Fun",
+	tabStealth: "📦 Stealth Boxes",
+	tabFun: "🎠 Fun",
 	tabAir: "🛸 Air & Sci-Fi",
 	catStreet: "Street",
-	catStealth: "Stealth & Fun",
+	catStealth: "Stealth Boxes",
+	catFun: "Fun",
 	catAir: "Air & Sci-Fi",
 	tagStealthHide: "Hides Player",
 	tagPaintable: "Paintable",
@@ -5688,6 +5690,7 @@ function spkmodRenderVehiclesTabs() {
 		{ id: "favorites", label: `${spkmodGetVehicleUiText("tabFavorites")} (${favCount})` },
 		{ id: "street", label: spkmodGetVehicleUiText("tabStreet") },
 		{ id: "stealth", label: spkmodGetVehicleUiText("tabStealth") },
+		{ id: "fun", label: spkmodGetVehicleUiText("tabFun") },
 		{ id: "air", label: spkmodGetVehicleUiText("tabAir") }
 	];
 	for (const tb of tabs) {
@@ -5717,6 +5720,7 @@ function spkmodRenderVehiclesGrid() {
 		if (_spkmodVehicleFilterTab === "favorites" && !spkmodIsVehicleFavorite(v.id)) return false;
 		if (_spkmodVehicleFilterTab === "street" && v.category !== "street") return false;
 		if (_spkmodVehicleFilterTab === "stealth" && v.category !== "stealth") return false;
+		if (_spkmodVehicleFilterTab === "fun" && v.category !== "fun") return false;
 		if (_spkmodVehicleFilterTab === "air" && v.category !== "air") return false;
 		// Never show locked vehicles — keep future unlocks as mystery rewards!
 		if (!unlocked) {
@@ -5784,7 +5788,7 @@ function spkmodRenderVehiclesGrid() {
 		tags.className = "spkmod-veh-tags";
 		const catTag = document.createElement("span");
 		catTag.className = "spkmod-veh-tag";
-		catTag.innerText = spkmodGetVehicleUiText(v.category === "street" ? "catStreet" : (v.category === "stealth" ? "catStealth" : "catAir"));
+		catTag.innerText = spkmodGetVehicleUiText(({ street: "catStreet", stealth: "catStealth", fun: "catFun", air: "catAir" })[v.category]);
 		tags.appendChild(catTag);
 
 		if (v.hidePlayer) {
