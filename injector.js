@@ -162,50 +162,10 @@ try {
 }
 
 (() => {
-	const startupKey = "speaki-mod-startup";
-	let skip = false;
-	try { skip = sessionStorage.getItem(startupKey) === "skip"; } catch (_) {}
-	let started = false;
-	let previous = "";
-	let pending = Promise.resolve();
-
-	function readValue() {
-		const player = window.gameState;
-		const name = player?.myPlayerName || player?.myStat?.name;
-		return !player?.replayMode && typeof name === "string" ? name.trim().normalize("NFC").toLowerCase() : "";
-	}
-
-	function refresh() {
-		const current = readValue();
-		if (current === previous) return pending;
-		previous = current;
-		pending = (async () => {
-			if (!current) return;
-			const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(current));
-			if (previous !== current) return;
-			if (readValue() !== current) {
-				previous = "";
-				return;
-			}
-			const digest = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
-			const disabled = digest === "d0efa9f764dec6d762fc594858c2ca9fe39ffb33ab76755fdd7ffb56804963ea";
-			if (disabled === skip) return;
-
-			skip = disabled;
-			if (disabled) {
-				sessionStorage.setItem(startupKey, "skip");
-				if (started) location.reload();
-			} else {
-				sessionStorage.removeItem(startupKey);
-				window.injectSpeakiMod();
-			}
-		})().catch(() => {});
-		return pending;
-	}
-	setInterval(refresh, 250);
+	// Clear the startup flag.
+	try { sessionStorage.removeItem("speaki-mod-startup"); } catch (_) {}
 
 	window.injectSpeakiMod = () => {
-		if (skip) return;
 		if (window.__speakiModInjected) {
 			if (typeof window.__speakiInitInGame === "function") {
 				window.__speakiInitInGame();
@@ -215,20 +175,10 @@ try {
 		window.__speakiModInjected = true;
 		setTimeout(async () => {
 			try {
-				await refresh();
-				if (skip) {
-					window.__speakiModInjected = false;
-					return;
-				}
 				const source = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
 				const response = await fetch(source + "SpeakiMod.js?t=" + Date.now());
 				if (!response.ok) throw new Error(`SpeakiMod download returned HTTP ${response.status}`);
 				const modCode = await response.text();
-				await refresh();
-				if (skip) {
-					window.__speakiModInjected = false;
-					return;
-				}
 
 				const blob = URL.createObjectURL(
 					new Blob([modCode], { type: "text/javascript" })
@@ -240,7 +190,6 @@ try {
 				inj.src = blob;
 
 				document.head.appendChild(inj);
-				started = true;
 			} catch (e) {
 				console.error("[SpeakiMod] Failed to inject SpeakiMod.js:", e);
 			}
