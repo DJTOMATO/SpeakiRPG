@@ -3790,7 +3790,7 @@ spkmodI18nRenderers.push(() => {
 	try {
 		const page = document.getElementById("spkmod-settings-page-1");
 		if (!page || document.getElementById("spk-emote-wheel-row")) return;
-		let on = false; try { on = localStorage.getItem("spkmod-emote-wheel") === "true"; } catch (_) {}
+		let on = true; try { on = localStorage.getItem("spkmod-emote-wheel") === "true"; } catch (_) {}
 		lunPanelElements.emoteWheelToggleLabel = buildElement("span", {
 			style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
 			title: tCustom("emoteWheelToggleDesc", "Adds the winter emotes to the T wheel. Off = the game's wheel stays unmodified (seeing / syncing the winter emotes of other players keeps working)."),
