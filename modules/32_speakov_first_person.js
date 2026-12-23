@@ -32,6 +32,31 @@ const spkmodSpeakovFirstPerson = (() => {
 		const arsenal = p.arsenal || host;
 		const baseStation = p.baseStationControl || host;
 		const raidPrompts = p.raidPrompts || host;
+		const nativeCrosshair = p.crosshair;
+		let nativeCrosshairHidden = false;
+		function setNativeCrosshairHidden(hidden) {
+			const root = nativeCrosshair?.crosshair?.root;
+			if (hidden) {
+				if (root && !nativeCrosshairHidden) {
+					root.style.visibility = 'hidden';
+					nativeCrosshairHidden = true;
+				}
+			} else if (nativeCrosshairHidden) {
+				if (root) root.style.visibility = '';
+				nativeCrosshairHidden = false;
+			}
+		}
+		if (typeof nativeCrosshair?.update === 'function') {
+			const baseCrosshairUpdate = nativeCrosshair.update;
+			nativeCrosshair.update = function(...args) {
+				if (active()) {
+					setNativeCrosshairHidden(true);
+					return;
+				}
+				setNativeCrosshairHidden(false);
+				return baseCrosshairUpdate.apply(this, args);
+			};
+		}
 		if (typeof host.isActive !== 'function' || !ctx.camera || typeof inputCtrl.updateInput !== 'function' ||
 			typeof cameraView.updateCamera !== 'function' || typeof inputCtrl.aimAtScreenPoint !== 'function') return null;
 		const state = { host, enabled: false, yaw: 0, pitch: 0, canvas: null, eye: null, fov: null, body: null };
@@ -216,6 +241,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			clearViewModel();
 			clearGroundDetail();
 			restoreAimLine();
+			setNativeCrosshairHidden(false);
 			if (state.engaged) {
 				state.engaged = false;
 				inputCtrl.setFiring?.(false);
@@ -388,6 +414,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			}
 			if (!state.enabled || !state.canEnter()) { state.suspend(); return; }
 			state.engaged = true;
+			setNativeCrosshairHidden(true);
 			state.crosshair.hidden = false;
 		};
 		return state;
