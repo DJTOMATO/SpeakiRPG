@@ -440,9 +440,9 @@ function applyBbsThemeVisuals() {
 		lunHudElements.bbsModal.style.fontFamily = activeFont;
 		if (lunBbsTheme === "darknet" && !(window.localStorage && localStorage.getItem("spkmod-size-spkmod-bbs-modal"))) {
 			const curW = parseInt(lunHudElements.bbsModal.style.width || "0", 10);
-			if (!curW || curW < 640) lunHudElements.bbsModal.style.width = "690px";
+			if (!curW || curW < 720) lunHudElements.bbsModal.style.width = Math.min(760, Math.max(360, window.innerWidth - 40)) + "px";
 			const curH = parseInt(lunHudElements.bbsModal.style.height || "0", 10);
-			if (!curH || curH < 480) lunHudElements.bbsModal.style.height = "500px";
+			if (!curH || curH < 520) lunHudElements.bbsModal.style.height = Math.min(560, Math.max(280, window.innerHeight - 60)) + "px";
 		}
 	}
 	updateDarknetSortButtons();
@@ -1271,7 +1271,7 @@ function renderBbsPosts() {
 			const av = document.createElement("span");
 			av.className = "spkmod-bbs-dn-avatar";
 			av.innerHTML = typeof renderSpkmodInlineEmojis === "function"
-				? renderSpkmodInlineEmojis(":t_280:", "width: 14px; height: 14px; object-fit: contain; display: block; pointer-events: none;")
+				? renderSpkmodInlineEmojis(":t_280:", "width: 17px; height: 17px; object-fit: contain; display: block; pointer-events: none;")
 				: "👾";
 			headerLine.appendChild(av);
 
@@ -2064,8 +2064,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			display: flex;
 			align-items: flex-end;
 			justify-content: space-between;
-			height: 32px;
-			padding: 4px 10px 0 8px;
+			height: 38px;
+			padding: 5px 12px 0 10px;
 			flex-shrink: 0;
 			user-select: none;
 			cursor: move;
@@ -2079,15 +2079,15 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			min-width: 0;
 		}
 		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-chev {
-			width: 20px;
-			height: 20px;
+			width: 24px;
+			height: 24px;
 			border-radius: 5px;
 			background: rgba(255, 245, 252, 0.78);
 			color: #3d1e37;
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			font-size: 11px;
+			font-size: 13px;
 			font-weight: 900;
 			margin-bottom: 4px;
 			pointer-events: none;
@@ -2098,11 +2098,11 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			gap: 6px;
 			background: #241d24;
 			color: #f8e9f3;
-			padding: 4px 10px 5px 10px;
+			padding: 5px 13px 6px;
 			border-radius: 8px 8px 0 0;
-			font-size: 11px;
+			font-size: 13px;
 			font-weight: 700;
-			max-width: 200px;
+			max-width: 240px;
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -2116,13 +2116,13 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		}
 		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-tab-x {
 			color: #9f8798;
-			font-size: 12px;
+			font-size: 14px;
 			line-height: 1;
 			margin-left: 2px;
 		}
 		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-close {
 			color: #1c121a;
-			font-size: 16px;
+			font-size: 20px;
 			font-weight: 900;
 			cursor: pointer;
 			padding: 0 4px 4px;
@@ -2136,13 +2136,13 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-header-row {
 			background: #241d24 !important;
 			border-bottom: 1.5px solid #40323f !important;
-			padding: 6px 12px !important;
+			padding: 8px 14px !important;
 			margin: 0 !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-header-row > div:first-child::before {
 			content: "☰";
 			color: #b79ab0;
-			font-size: 13px;
+			font-size: 16px;
 			margin-right: 2px;
 			line-height: 1;
 		}
@@ -2157,6 +2157,9 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border-color: #5b4358 !important;
 			color: #f5d8ec !important;
 			border-radius: 6px !important;
+			height: 24px !important;
+			font-size: 11.5px !important;
+			padding: 0 6px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts {
 			padding: 10px 12px !important;
@@ -2197,6 +2200,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border: 1px solid #594156 !important;
 			border-radius: 8px !important;
 			color: #ffffff !important;
+			padding: 6px 10px !important;
+			font-size: 13px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-title-input:focus {
 			border-color: #f494d4 !important;
@@ -2207,6 +2212,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border: 1px solid #594156 !important;
 			border-radius: 10px !important;
 			color: #f8f1f6 !important;
+			padding: 8px 10px !important;
+			font-size: 13px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-input:focus {
 			border-color: #f494d4 !important;
@@ -2218,11 +2225,15 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border: 1px solid #ffb8e6 !important;
 			border-radius: 999px !important;
 			font-weight: 800 !important;
+			height: 32px !important;
+			font-size: 13px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-reply-bar {
 			background: rgba(244, 148, 212, 0.16) !important;
 			border-color: rgba(244, 148, 212, 0.45) !important;
 			color: #fbcfe8 !important;
+			padding: 4px 8px !important;
+			font-size: 11.5px !important;
 		}
 		#spkmod-bbs-dn-search-wrap,
 		#spkmod-bbs-dn-sortbar,
@@ -2237,15 +2248,15 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-search-wrap {
 			display: flex;
 			align-items: center;
-			gap: 5px;
+			gap: 6px;
 			background: #332833;
 			border: 1px solid #594156;
 			border-radius: 999px;
-			padding: 2px 10px;
-			flex: 1 1 130px;
-			max-width: 240px;
-			min-width: 90px;
-			height: 22px;
+			padding: 3px 12px;
+			flex: 1 1 150px;
+			max-width: 290px;
+			min-width: 100px;
+			height: 28px;
 			box-sizing: border-box;
 		}
 		#spkmod-bbs-dn-search-wrap:focus-within {
@@ -2257,7 +2268,7 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border: none;
 			outline: none;
 			color: #f8f1f6;
-			font-size: 11px;
+			font-size: 12.5px;
 			width: 100%;
 			min-width: 0;
 			font-family: inherit;
@@ -2266,8 +2277,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-sortbar {
 			display: flex;
 			align-items: center;
-			gap: 6px;
-			padding: 6px 12px 4px;
+			gap: 8px;
+			padding: 8px 14px 6px;
 			background: rgba(28, 21, 29, 0.85);
 			border-bottom: 1px solid rgba(244, 148, 212, 0.14);
 			flex-shrink: 0;
@@ -2277,8 +2288,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border: 1px solid #4d3a4b;
 			color: #bda3b7;
 			border-radius: 999px;
-			padding: 3px 10px;
-			font-size: 10.5px;
+			padding: 4px 13px;
+			font-size: 12px;
 			font-weight: 700;
 			cursor: pointer;
 			font-family: inherit;
@@ -2291,17 +2302,17 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-body {
 			container-type: inline-size;
-			gap: 10px;
-			padding: 8px 10px 8px 12px;
+			gap: 12px;
+			padding: 10px 12px 10px 14px;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts {
-			padding: 12px 4px 6px 0 !important;
-			gap: 10px !important;
+			padding: 14px 4px 8px 0 !important;
+			gap: 12px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-sidebar {
 			display: flex;
 			flex-direction: column;
-			width: 162px;
+			width: 196px;
 			flex-shrink: 0;
 			padding: 2px 0;
 		}
@@ -2310,15 +2321,16 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		}
 		.spkmod-bbs-dn-ad {
 			position: relative;
-			flex: 1 1 auto;
-			min-height: 220px;
+			flex: 0 1 auto;
+			width: 100%;
+			max-height: 100%;
 			border-radius: 12px;
 			border: 1.5px solid rgba(255, 210, 240, 0.55);
 			overflow: hidden;
 			cursor: pointer;
 			display: flex;
 			flex-direction: column;
-			align-items: stretch;
+			align-items: center;
 			justify-content: center;
 			padding: 0;
 			background: #1e1620;
@@ -2334,13 +2346,13 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			position: absolute;
 			top: 6px;
 			right: 6px;
-			width: 20px;
-			height: 20px;
+			width: 24px;
+			height: 24px;
 			border-radius: 999px;
 			border: 1px solid rgba(255,255,255,0.45);
 			background: rgba(0,0,0,0.45);
 			color: #fff;
-			font-size: 11px;
+			font-size: 13px;
 			cursor: pointer;
 			line-height: 1;
 			padding: 0;
@@ -2363,8 +2375,9 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		}
 		.spkmod-bbs-dn-ad-img {
 			width: 100%;
-			height: 100%;
-			object-fit: cover;
+			height: auto;
+			max-height: 100%;
+			object-fit: contain;
 			display: block;
 		}
 		.spkmod-bbs-dn-ad-bottom {
@@ -2386,19 +2399,19 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] .spkmod-bbs-root {
 			position: relative;
-			padding: 10px 14px 9px !important;
-			gap: 5px !important;
+			padding: 13px 16px 12px !important;
+			gap: 7px !important;
 		}
 		.spkmod-bbs-dn-heart-bubble {
 			position: absolute;
-			top: -8px;
-			right: 10px;
+			top: -10px;
+			right: 12px;
 			background: #f695d4;
 			color: #fff;
 			border: 1.5px solid #ffd4ef;
 			border-radius: 999px;
-			padding: 1px 9px;
-			font-size: 11px;
+			padding: 2px 11px;
+			font-size: 13px;
 			line-height: 1.3;
 			cursor: pointer;
 			box-shadow: 0 2px 6px rgba(0,0,0,0.4);
@@ -2426,8 +2439,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			flex-wrap: wrap;
 		}
 		.spkmod-bbs-dn-avatar {
-			width: 20px;
-			height: 20px;
+			width: 24px;
+			height: 24px;
 			border-radius: 999px;
 			background: rgba(244, 148, 212, 0.22);
 			border: 1px solid rgba(244, 148, 212, 0.45);
@@ -2436,26 +2449,26 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			justify-content: center;
 			flex-shrink: 0;
 		}
-		.spkmod-bbs-dn-name { font-weight: 700; color: #f4b7e0; font-size: 11px; }
-		.spkmod-bbs-dn-meta { color: #b993ae; font-size: 10px; }
-		.spkmod-bbs-dn-time { margin-left: auto; color: #957b8f; font-size: 9.5px; padding-right: 32px; }
-		.spkmod-bbs-dn-card-title { color: #ffffff; font-weight: 800; line-height: 1.3; word-break: break-word; padding-left: 26px; margin-bottom: 2px; }
-		.spkmod-bbs-dn-card-body { color: #f8f1f6; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding-left: 26px; }
-		.spkmod-bbs-dn-trans { margin-left: 26px; padding: 3px 8px; background: rgba(244, 148, 212, 0.12); border-left: 2px solid #f494d4; border-radius: 4px; font-size: 10.5px; color: #f9dff0; white-space: pre-wrap; word-break: break-word; }
-		.spkmod-bbs-dn-card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 26px; margin-top: 2px; }
+		.spkmod-bbs-dn-name { font-weight: 700; color: #f4b7e0; font-size: 13px; }
+		.spkmod-bbs-dn-meta { color: #b993ae; font-size: 11.5px; }
+		.spkmod-bbs-dn-time { margin-left: auto; color: #957b8f; font-size: 11px; padding-right: 40px; }
+		.spkmod-bbs-dn-card-title { color: #ffffff; font-weight: 800; line-height: 1.3; word-break: break-word; padding-left: 30px; margin-bottom: 2px; }
+		.spkmod-bbs-dn-card-body { color: #f8f1f6; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding-left: 30px; }
+		.spkmod-bbs-dn-trans { margin-left: 30px; padding: 5px 10px; background: rgba(244, 148, 212, 0.12); border-left: 2px solid #f494d4; border-radius: 4px; font-size: 12px; color: #f9dff0; white-space: pre-wrap; word-break: break-word; }
+		.spkmod-bbs-dn-card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 30px; margin-top: 2px; }
 		.spkmod-bbs-dn-act {
 			background: rgba(255, 255, 255, 0.06);
 			border: 1px solid rgba(244, 148, 212, 0.22);
 			color: #cfa9c4;
 			border-radius: 999px;
-			padding: 1px 8px;
-			height: 20px;
-			font-size: 10px;
+			padding: 2px 10px;
+			height: 24px;
+			font-size: 12px;
 			font-weight: 600;
 			cursor: pointer;
 			display: inline-flex;
 			align-items: center;
-			gap: 3px;
+			gap: 4px;
 			font-family: inherit;
 			transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
 		}
@@ -2471,8 +2484,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border: 1px solid rgba(244, 148, 212, 0.3);
 			color: #eab3d8;
 			border-radius: 999px;
-			padding: 2px 10px;
-			font-size: 10px;
+			padding: 4px 12px;
+			font-size: 11.5px;
 			font-weight: 700;
 			cursor: pointer;
 			font-family: inherit;
