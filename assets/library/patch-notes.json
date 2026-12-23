@@ -1,5 +1,12 @@
 {
   "releases": [
+      {
+        "id": "3.5.0",
+        "version": "SpeakiMod+ 3.5.0",
+        "notes": [
+        "크크큭~..."
+        ]
+      },
     {
       "id": "3.4.9",
       "version": "SpeakiMod+ 3.4.9",

@@ -916,7 +916,7 @@
     "bbsBtnTooltip": ":t_280: DarkNet",
     "bbsTitle": ":t_280: DarkNet",
     "bbsPostingAs": "Posting as: {0} (Lv.{1})",
-    "bbsPlaceholder": "Write a message... (Enter to send, Shift+Enter for newline)",
+    "bbsPlaceholder": "Write a message... (Enter for newline, Ctrl+Enter to send)",
     "bbsPostBtn": "Post",
     "bbsTranslateBtn": "Translate",
     "bbsShowOriginal": "Original",
@@ -2205,7 +2205,14 @@
     "fpsPlayerLimit5": "5 (12m)",
     "fpsPlayerLimit0": "None (0)",
     "fpsDpr65": "0.65x",
-    "aiNpcBtnTooltip": "Speaki AI Chat"
+    "aiNpcBtnTooltip": "Speaki AI Chat",
+    "bbsSearchPlaceholder": "Face the Truth",
+    "bbsSortBest": "Best",
+    "bbsSortHot": "Hot",
+    "bbsSortNew": "New",
+    "bbsDislike": "Dislike",
+    "bbsUndislike": "Remove dislike",
+    "bbsTitlePlaceholder": "Thread title (optional)"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -3023,7 +3030,7 @@
     "bbsBtnTooltip": ":t_280: ダークネット",
     "bbsTitle": ":t_280: ダークネット",
     "bbsPostingAs": "投稿者: {0} (Lv.{1})",
-    "bbsPlaceholder": "メッセージを入力... (Enterで送信、Shift+Enterで改行)",
+    "bbsPlaceholder": "メッセージを入力... (Enterで改行、Ctrl+Enterで送信)",
     "bbsPostBtn": "送信",
     "bbsTranslateBtn": "翻訳",
     "bbsShowOriginal": "原文",
@@ -4443,7 +4450,14 @@
     "fpsPlayerLimit5": "5人 (12m)",
     "fpsPlayerLimit0": "非表示 (0)",
     "fpsDpr65": "0.65x",
-    "aiNpcBtnTooltip": "スピキ AIチャット"
+    "aiNpcBtnTooltip": "スピキ AIチャット",
+    "bbsSearchPlaceholder": "真実に向き合う",
+    "bbsSortBest": "ベスト",
+    "bbsSortHot": "注目",
+    "bbsSortNew": "新着",
+    "bbsDislike": "低評価",
+    "bbsUndislike": "低評価を解除",
+    "bbsTitlePlaceholder": "スレッドタイトル (任意)"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -5362,7 +5376,7 @@
     "bbsBtnTooltip": ":t_280: DarkNet",
     "bbsTitle": ":t_280: DarkNet",
     "bbsPostingAs": "작성자: {0} (Lv.{1})",
-    "bbsPlaceholder": "메시지를 입력하세요... (Enter로 전송, Shift+Enter 줄바꿈)",
+    "bbsPlaceholder": "메시지를 입력하세요... (Enter 줄바꿈, Ctrl+Enter 전송)",
     "bbsPostBtn": "등록",
     "bbsTranslateBtn": "번역",
     "bbsShowOriginal": "원문",
@@ -6651,7 +6665,14 @@
     "fpsPlayerLimit5": "5명 (12m)",
     "fpsPlayerLimit0": "없음 (0)",
     "fpsDpr65": "0.65x",
-    "aiNpcBtnTooltip": "스피키 AI 채팅"
+    "aiNpcBtnTooltip": "스피키 AI 채팅",
+    "bbsSearchPlaceholder": "진실과 마주하기",
+    "bbsSortBest": "베스트",
+    "bbsSortHot": "인기",
+    "bbsSortNew": "최신",
+    "bbsDislike": "비추천",
+    "bbsUndislike": "비추천 취소",
+    "bbsTitlePlaceholder": "스레드 제목 (선택)"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -7570,7 +7591,7 @@
     "bbsBtnTooltip": ":t_280: DarkNet",
     "bbsTitle": ":t_280: DarkNet",
     "bbsPostingAs": "發布者: {0} (Lv.{1})",
-    "bbsPlaceholder": "輸入留言... (Enter 發送，Shift+Enter 換行)",
+    "bbsPlaceholder": "輸入留言... (Enter 換行，Ctrl+Enter 發送)",
     "bbsPostBtn": "發送",
     "bbsTranslateBtn": "翻譯",
     "bbsShowOriginal": "原文",
@@ -8859,7 +8880,14 @@
     "fpsPlayerLimit5": "5人 (12m)",
     "fpsPlayerLimit0": "無 (0)",
     "fpsDpr65": "0.65x",
-    "aiNpcBtnTooltip": "Speaki AI 聊天"
+    "aiNpcBtnTooltip": "Speaki AI 聊天",
+    "bbsSearchPlaceholder": "直面真相",
+    "bbsSortBest": "最佳",
+    "bbsSortHot": "熱門",
+    "bbsSortNew": "最新",
+    "bbsDislike": "倒讚",
+    "bbsUndislike": "取消倒讚",
+    "bbsTitlePlaceholder": "主題標題 (選填)"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -9778,7 +9806,7 @@
     "bbsBtnTooltip": ":t_280: DarkNet",
     "bbsTitle": ":t_280: DarkNet",
     "bbsPostingAs": "发布者: {0} (Lv.{1})",
-    "bbsPlaceholder": "输入留言... (Enter 发送，Shift+Enter 换行)",
+    "bbsPlaceholder": "输入留言... (Enter 换行，Ctrl+Enter 发送)",
     "bbsPostBtn": "发送",
     "bbsTranslateBtn": "翻译",
     "bbsShowOriginal": "原文",
@@ -11067,7 +11095,14 @@
     "fpsPlayerLimit5": "5人 (12m)",
     "fpsPlayerLimit0": "无 (0)",
     "fpsDpr65": "0.65x",
-    "aiNpcBtnTooltip": "Speaki AI 聊天"
+    "aiNpcBtnTooltip": "Speaki AI 聊天",
+    "bbsSearchPlaceholder": "直面真相",
+    "bbsSortBest": "最佳",
+    "bbsSortHot": "热门",
+    "bbsSortNew": "最新",
+    "bbsDislike": "踩",
+    "bbsUndislike": "取消踩",
+    "bbsTitlePlaceholder": "主题标题 (选填)"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -11986,7 +12021,7 @@
     "bbsBtnTooltip": ":t_280: DarkNet",
     "bbsTitle": ":t_280: DarkNet",
     "bbsPostingAs": "Publicando como: {0} (Nv.{1})",
-    "bbsPlaceholder": "Escribe un mensaje... (Enter para enviar, Shift+Enter salto de línea)",
+    "bbsPlaceholder": "Escribe un mensaje... (Enter salto de línea, Ctrl+Enter para enviar)",
     "bbsPostBtn": "Publicar",
     "bbsTranslateBtn": "Traducir",
     "bbsShowOriginal": "Original",
@@ -13273,6 +13308,13 @@
     "fpsPlayerLimit5": "5 (12m)",
     "fpsPlayerLimit0": "Ninguno (0)",
     "fpsDpr65": "0.65x",
-    "aiNpcBtnTooltip": "Chat IA de Speaki"
+    "aiNpcBtnTooltip": "Chat IA de Speaki",
+    "bbsSearchPlaceholder": "Enfrenta la verdad",
+    "bbsSortBest": "Mejor",
+    "bbsSortHot": "Popular",
+    "bbsSortNew": "Nuevo",
+    "bbsDislike": "No me gusta",
+    "bbsUndislike": "Quitar no me gusta",
+    "bbsTitlePlaceholder": "Título del hilo (opcional)"
   }
 }

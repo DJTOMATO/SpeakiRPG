@@ -63,6 +63,12 @@ function loadEmojiCatalogFile(url, targetObj) {
         if (aiIconSpan) {
             aiIconSpan.innerHTML = renderSpkmodInlineEmojis(":SPK_33:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;");
         }
+        const dnTabTitle = document.getElementById("spkmod-bbs-dn-tab-title");
+        if (dnTabTitle) {
+            const raw = (typeof t === "function") ? t("bbsTitle") : "";
+            const titleStr = (!raw || raw === "bbsTitle") ? ":t_280: DarkNet" : (raw.includes(":t_280:") ? raw : ":t_280: " + raw);
+            dnTabTitle.innerHTML = renderSpkmodInlineEmojis(titleStr, "height: 14px; width: 14px; object-fit: contain; vertical-align: middle; margin-right: 4px; display: inline-block; pointer-events: none; user-select: none;");
+        }
     };
     return fetch(url).then(res => {
         if (!res.ok) throw new Error("HTTP " + res.status);

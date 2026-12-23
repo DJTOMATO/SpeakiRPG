@@ -46,13 +46,158 @@ try {
 	}
 } catch (_) {}
 
+var lunBbsDislikedPostIds = new Set();
+try {
+	const rawDisliked = localStorage.getItem("spkmod-bbs-disliked-ids");
+	if (rawDisliked) {
+		const parsed = JSON.parse(rawDisliked);
+		if (Array.isArray(parsed)) lunBbsDislikedPostIds = new Set(parsed);
+	}
+} catch (_) {}
+
+var lunBbsSortMode = "new"; // "best" | "hot" | "new"
+var lunBbsSearchQuery = "";
+var lunBbsAdIndex = 0;
+var lunBbsAdRotateTimer = null;
+
+const SPKMOD_BBS_DN_I18N = {
+	en: {
+		bbsSearchPlaceholder: "Face the Truth",
+		bbsSortBest: "Best",
+		bbsSortHot: "Hot",
+		bbsSortNew: "New",
+		bbsTitlePlaceholder: "Thread title (optional)"
+	},
+	ja: {
+		bbsSearchPlaceholder: "真実に向き合う",
+		bbsSortBest: "ベスト",
+		bbsSortHot: "注目",
+		bbsSortNew: "新着",
+		bbsTitlePlaceholder: "スレッドタイトル (任意)"
+	},
+	ko: {
+		bbsSearchPlaceholder: "진실과 마주하기",
+		bbsSortBest: "베스트",
+		bbsSortHot: "인기",
+		bbsSortNew: "최신",
+		bbsTitlePlaceholder: "스레드 제목 (선택)"
+	},
+	"zh-TW": {
+		bbsSearchPlaceholder: "直面真相",
+		bbsSortBest: "最佳",
+		bbsSortHot: "熱門",
+		bbsSortNew: "最新",
+		bbsTitlePlaceholder: "主題標題 (選填)"
+	},
+	"zh-CN": {
+		bbsSearchPlaceholder: "直面真相",
+		bbsSortBest: "最佳",
+		bbsSortHot: "热门",
+		bbsSortNew: "最新",
+		bbsTitlePlaceholder: "主题标题 (选填)"
+	},
+	"es-419": {
+		bbsSearchPlaceholder: "Enfrenta la verdad",
+		bbsSortBest: "Mejor",
+		bbsSortHot: "Popular",
+		bbsSortNew: "Nuevo",
+		bbsTitlePlaceholder: "Título del hilo (opcional)"
+	}
+};
+
+function tBbsDn(key) {
+	const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+	const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+	const str = (tr[lang] && tr[lang][key])
+		|| (SPKMOD_BBS_DN_I18N[lang] && SPKMOD_BBS_DN_I18N[lang][key])
+		|| (tr.en && tr.en[key])
+		|| (SPKMOD_BBS_DN_I18N.en && SPKMOD_BBS_DN_I18N.en[key])
+		|| key;
+	return typeof spkmodApplyBuiltInPlaceholders === "function" ? spkmodApplyBuiltInPlaceholders(str) : str;
+}
+
+const SPKMOD_DARKNET_ASSETS_BASE = (typeof SPKMOD_REPO_ASSETS === "string" && SPKMOD_REPO_ASSETS)
+	? SPKMOD_REPO_ASSETS
+	: "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+
+const SPKMOD_DARKNET_ADS = [1, 2, 3, 4, 5].map(n => ({
+	img: `${SPKMOD_DARKNET_ASSETS_BASE}assets/darknet/${n}.png`,
+	alt: `Darknet Banner ${n}`
+}));
+
+function startDarknetAdAutoRotate() {
+	if (lunBbsAdRotateTimer) return;
+	lunBbsAdRotateTimer = setInterval(() => {
+		const modal = lunHudElements && lunHudElements.bbsModal;
+		if (!modal || lunBbsTheme !== "darknet") return;
+		const st = modal.style.display;
+		if (st === "none" || !st) return;
+		lunBbsAdIndex = (lunBbsAdIndex + 1) % SPKMOD_DARKNET_ADS.length;
+		renderDarknetAdBanner();
+	}, 18000);
+}
+
+function renderDarknetAdBanner() {
+	const slot = bbsModalElements.darknetAdSlot;
+	if (!slot) return;
+	const ad = SPKMOD_DARKNET_ADS[lunBbsAdIndex % SPKMOD_DARKNET_ADS.length];
+	slot.style.background = "#1e1620";
+	slot.innerHTML = "";
+
+	const cycleBtn = document.createElement("button");
+	cycleBtn.type = "button";
+	cycleBtn.className = "spkmod-bbs-dn-ad-next";
+	cycleBtn.innerText = "↻";
+	cycleBtn.title = "Next banner";
+	cycleBtn.onclick = (e) => {
+		e.stopPropagation();
+		lunBbsAdIndex = (lunBbsAdIndex + 1) % SPKMOD_DARKNET_ADS.length;
+		renderDarknetAdBanner();
+	};
+	slot.appendChild(cycleBtn);
+
+	const img = document.createElement("img");
+	img.className = "spkmod-bbs-dn-ad-img";
+	img.src = ad.img;
+	img.alt = ad.alt;
+	img.draggable = false;
+	img.onerror = () => { img.style.display = "none"; };
+	slot.appendChild(img);
+
+	slot.onclick = (e) => {
+		e.stopPropagation();
+		lunBbsAdIndex = (lunBbsAdIndex + 1) % SPKMOD_DARKNET_ADS.length;
+		renderDarknetAdBanner();
+	};
+
+	startDarknetAdAutoRotate();
+}
+
+function updateDarknetSortButtons() {
+	if (!bbsModalElements.darknetSortBtns) return;
+	for (const [mode, btn] of Object.entries(bbsModalElements.darknetSortBtns)) {
+		if (!btn) continue;
+		const active = lunBbsSortMode === mode;
+		btn.classList.toggle("active", active);
+		btn.setAttribute("aria-pressed", String(active));
+	}
+}
+
 function escapeBbsHtml(text) {
 	if (!text) return '';
 	return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function formatBbsHtmlText(text) {
+	let out = escapeBbsHtml(text);
+	if (typeof parseCustomEmojisToHtml === "function") {
+		out = parseCustomEmojisToHtml(out);
+	}
+	return out.replace(/\r\n|\r|\n/g, "<br>");
+}
+
 // --- BBS THEMING & FONT SCALING ---
-var lunBbsTheme = (window.localStorage && localStorage.getItem("spkmod-bbs-theme")) || "normal";
+var lunBbsTheme = (window.localStorage && localStorage.getItem("spkmod-bbs-theme")) || "darknet";
 var lunBbsFontSize = parseInt((window.localStorage && localStorage.getItem("spkmod-bbs-font-size")) || "11", 10);
 if (isNaN(lunBbsFontSize) || lunBbsFontSize < 9 || lunBbsFontSize > 18) {
 	lunBbsFontSize = 11;
@@ -199,13 +344,35 @@ const LUN_BBS_THEMES = {
 		fontFamily: "'Consolas', monospace",
 		padding: "3px 8px",
 		lineHeight: "1.4"
+	},
+	"darknet": {
+		id: "darknet",
+		name: "Darknet (Game)",
+		icon: "🌸",
+		modalBg: "#201a21",
+		modalBorder: "2.5px solid #f494d4",
+		postsBg: "transparent",
+		postRootBg: "linear-gradient(135deg, rgba(46, 36, 47, 0.94) 0%, rgba(62, 43, 60, 0.92) 60%, rgba(42, 33, 44, 0.95) 100%)",
+		postReplyBg: "rgba(34, 26, 35, 0.88)",
+		postBorder: "1.5px solid #e78cc8",
+		replyBorderLeft: "2.5px solid #e78cc8",
+		textColor: "#f8f1f6",
+		nameColor: "#f2b6df",
+		levelColor: "#c8a2bc",
+		anchorColor: "#f494d4",
+		timeColor: "#9e8699",
+		bulletColorRoot: "#f494d4",
+		bulletColorChild: "#f494d4",
+		fontFamily: '"SpkOneMobilePop", "SpkDFPPop1W9", "SpkMochiyPop", "Mochiy Pop One", "SpkKNBobohei", sans-serif',
+		padding: "8px 12px",
+		lineHeight: "1.45"
 	}
 };
 
 function formatBbsTime(ts, themeId) {
 	if (!ts) return "";
 	const d = new Date(ts);
-	const activeTheme = themeId || lunBbsTheme || "normal";
+	const activeTheme = themeId || lunBbsTheme || "darknet";
 
 	const y = d.getFullYear();
 	const yy = String(y).slice(-2);
@@ -236,6 +403,9 @@ function formatBbsTime(ts, themeId) {
 	} else if (activeTheme === "amber") {
 		// Amber format: 10/16 7:01PM
 		return `${monthNum}/${dateNum} ${h12}:${min}${ampm}`;
+	} else if (activeTheme === "darknet") {
+		// Darknet format: 10/16 19:01
+		return `${monthNum}/${dateNum} ${h24}:${min}`;
 	} else {
 		// Normal / actual detailed format: 2026-10-16 (Fri) 19:30:00
 		return `${y}-${m}-${day} (${dayName}) ${h24}:${min}:${s}`;
@@ -243,7 +413,7 @@ function formatBbsTime(ts, themeId) {
 }
 
 function setBbsTheme(themeId) {
-	if (!LUN_BBS_THEMES[themeId]) themeId = "normal";
+	if (!LUN_BBS_THEMES[themeId]) themeId = "darknet";
 	lunBbsTheme = themeId;
 	if (window.localStorage) {
 		localStorage.setItem("spkmod-bbs-theme", themeId);
@@ -253,29 +423,47 @@ function setBbsTheme(themeId) {
 }
 
 function applyBbsThemeVisuals() {
-	const t = LUN_BBS_THEMES[lunBbsTheme] || LUN_BBS_THEMES["normal"];
+	const t = LUN_BBS_THEMES[lunBbsTheme] || LUN_BBS_THEMES["darknet"];
+	let activeFont = t.fontFamily;
+	if (lunBbsTheme === "darknet") {
+		if (typeof ensureSpkmodFontResources === "function") {
+			ensureSpkmodFontResources("trickcalPop");
+		}
+		if (typeof buildSpkmodFontStack === "function") {
+			activeFont = buildSpkmodFontStack("trickcalPop") || t.fontFamily;
+		}
+	}
 	if (lunHudElements.bbsModal) {
+		lunHudElements.bbsModal.setAttribute("data-bbs-theme", lunBbsTheme);
 		lunHudElements.bbsModal.style.background = t.modalBg;
 		lunHudElements.bbsModal.style.border = t.modalBorder;
-		lunHudElements.bbsModal.style.fontFamily = t.fontFamily;
+		lunHudElements.bbsModal.style.fontFamily = activeFont;
+		if (lunBbsTheme === "darknet" && !(window.localStorage && localStorage.getItem("spkmod-size-spkmod-bbs-modal"))) {
+			const curW = parseInt(lunHudElements.bbsModal.style.width || "0", 10);
+			if (!curW || curW < 640) lunHudElements.bbsModal.style.width = "690px";
+			const curH = parseInt(lunHudElements.bbsModal.style.height || "0", 10);
+			if (!curH || curH < 480) lunHudElements.bbsModal.style.height = "500px";
+		}
 	}
+	updateDarknetSortButtons();
+	if (lunBbsTheme === "darknet") renderDarknetAdBanner();
 	if (bbsModalElements.postsContainer) {
-		bbsModalElements.postsContainer.style.fontFamily = t.fontFamily;
+		bbsModalElements.postsContainer.style.fontFamily = activeFont;
 	}
 	if (bbsModalElements.input) {
-		bbsModalElements.input.style.fontFamily = t.fontFamily;
+		bbsModalElements.input.style.fontFamily = activeFont;
 		bbsModalElements.input.style.fontSize = Math.max(10.5, lunBbsFontSize) + "px";
 	}
 	if (bbsModalElements.themeSelect) {
 		bbsModalElements.themeSelect.value = lunBbsTheme;
-		bbsModalElements.themeSelect.style.fontFamily = t.fontFamily;
+		bbsModalElements.themeSelect.style.fontFamily = activeFont;
 	}
 	if (bbsModalElements.fontSizeBadge) {
 		bbsModalElements.fontSizeBadge.innerText = `${lunBbsFontSize}px`;
-		bbsModalElements.fontSizeBadge.style.fontFamily = t.fontFamily;
+		bbsModalElements.fontSizeBadge.style.fontFamily = activeFont;
 	}
 	if (bbsModalElements.iconOnlyContainer) {
-		bbsModalElements.iconOnlyContainer.style.fontFamily = t.fontFamily;
+		bbsModalElements.iconOnlyContainer.style.fontFamily = activeFont;
 	}
 	if (bbsModalElements.iconOnlyCheckbox) {
 		bbsModalElements.iconOnlyCheckbox.checked = lunBbsIconOnlyActions;
@@ -350,7 +538,15 @@ function updateBbsComposerState() {
 	}
 	const canPost = (me.level >= 3 || me.isStaff);
 
+	if (bbsModalElements.titleInput) {
+		bbsModalElements.titleInput.placeholder = tBbsDn("bbsTitlePlaceholder");
+	}
 	if (!canPost) {
+		if (bbsModalElements.titleInput) {
+			bbsModalElements.titleInput.readOnly = true;
+			bbsModalElements.titleInput.style.cursor = "not-allowed";
+			bbsModalElements.titleInput.style.opacity = "0.75";
+		}
 		bbsModalElements.input.readOnly = true;
 		bbsModalElements.input.placeholder = t("bbsLevelRequired") || "Your level is not enough to post here (Level 3+ required)";
 		bbsModalElements.input.style.cursor = "not-allowed";
@@ -368,8 +564,13 @@ function updateBbsComposerState() {
 			bbsModalElements.emojiBtn.style.cursor = "not-allowed";
 		}
 	} else {
+		if (bbsModalElements.titleInput) {
+			bbsModalElements.titleInput.readOnly = false;
+			bbsModalElements.titleInput.style.cursor = "";
+			bbsModalElements.titleInput.style.opacity = "1";
+		}
 		bbsModalElements.input.readOnly = false;
-		bbsModalElements.input.placeholder = t("bbsPlaceholder") || "Write a message... (Enter to send, Shift+Enter for newline)";
+		bbsModalElements.input.placeholder = t("bbsPlaceholder") || "Write a message... (Enter for newline, Ctrl+Enter to send)";
 		bbsModalElements.input.style.cursor = "";
 		bbsModalElements.input.style.opacity = "1";
 		bbsModalElements.input.style.borderColor = "rgba(255, 255, 255, 0.2)";
@@ -525,6 +726,7 @@ function updateBbsReplyBar() {
 	if (!bbsModalElements.replyBar) return;
 	if (lunBbsReplyTarget) {
 		bbsModalElements.replyBar.style.display = "flex";
+		if (bbsModalElements.titleInput) bbsModalElements.titleInput.style.display = "none";
 		if (bbsModalElements.replyBarText) {
 			bbsModalElements.replyBarText.innerText = "↩ " + t("bbsReplyingTo", lunBbsReplyTarget.id, lunBbsReplyTarget.username);
 		}
@@ -533,6 +735,7 @@ function updateBbsReplyBar() {
 		}
 	} else {
 		bbsModalElements.replyBar.style.display = "none";
+		if (bbsModalElements.titleInput) bbsModalElements.titleInput.style.display = "";
 	}
 }
 
@@ -835,7 +1038,7 @@ function renderBbsPosts() {
 	if (!bbsModalElements.postsContainer) return;
 	const container = bbsModalElements.postsContainer;
 	const me = getMyBbsInfo();
-	const curTheme = LUN_BBS_THEMES[lunBbsTheme] || LUN_BBS_THEMES["normal"];
+	const curTheme = LUN_BBS_THEMES[lunBbsTheme] || LUN_BBS_THEMES["darknet"];
 	const baseFs = lunBbsFontSize || 11;
 	const smallFs = Math.max(8, Math.round(baseFs * 0.86 * 10) / 10);
 	const btnFs = Math.max(7.5, Math.round(baseFs * 0.78 * 10) / 10);
@@ -854,7 +1057,55 @@ function renderBbsPosts() {
 	container.innerHTML = "";
 	const unreadCutoff = lunBbsLastReadId;
 
-	const roots = buildBbsTree(lunBbsPosts);
+	const countDescendants = (n, seen = new Set()) => {
+		if (!n || !Array.isArray(n.children)) return 0;
+		let total = 0;
+		for (const c of n.children) {
+			if (seen.has(c.post.id)) continue;
+			seen.add(c.post.id);
+			total += 1 + countDescendants(c, seen);
+		}
+		return total;
+	};
+	const nodeMatchesQuery = (n, q, seen = new Set()) => {
+		if (!n || seen.has(n.post.id)) return false;
+		seen.add(n.post.id);
+		const p = n.post;
+		if (String(p.id).includes(q)) return true;
+		if (String(p.username || "").toLowerCase().includes(q)) return true;
+		if (String(p.title || "").toLowerCase().includes(q)) return true;
+		if (String(p.message || "").toLowerCase().includes(q)) return true;
+		if (Array.isArray(n.children)) {
+			for (const c of n.children) {
+				if (nodeMatchesQuery(c, q, seen)) return true;
+			}
+		}
+		return false;
+	};
+
+	let roots = buildBbsTree(lunBbsPosts);
+	if (curTheme.id === "darknet") {
+		const q = (lunBbsSearchQuery || "").trim().toLowerCase().replace(/^#/, "");
+		if (q) roots = roots.filter(r => nodeMatchesQuery(r, q));
+		if (lunBbsSortMode === "best") {
+			roots = [...roots].sort((a, b) => {
+				const sa = (Number(a.post.hearts) || 0) - (Number(a.post.dislikes) || 0);
+				const sb = (Number(b.post.hearts) || 0) - (Number(b.post.dislikes) || 0);
+				return sb - sa || b.post.id - a.post.id;
+			});
+		} else if (lunBbsSortMode === "hot") {
+			roots = [...roots].sort((a, b) => {
+				const ha = countDescendants(a) * 2 + (Number(a.post.hearts) || 0);
+				const hb = countDescendants(b) * 2 + (Number(b.post.hearts) || 0);
+				return hb - ha || b.post.id - a.post.id;
+			});
+		}
+	}
+
+	if (roots.length === 0) {
+		container.innerHTML = `<div style="text-align: center; color: #b79ab0; font-size: ${baseFs}px; padding: 30px 10px;">${t("bbsEmpty") || "No matching posts."}</div>`;
+		return;
+	}
 
 	function renderNode(node, depth, visited = new Set()) {
 		if (visited.has(node.post.id) || depth > 10) return;
@@ -863,6 +1114,7 @@ function renderBbsPosts() {
 		const post = node.post;
 		const postEl = document.createElement("div");
 		postEl.id = `spkmod-bbs-post-${post.id}`;
+		postEl.className = depth > 0 ? "spkmod-bbs-post spkmod-bbs-reply" : "spkmod-bbs-post spkmod-bbs-root";
 		postEl.dataset.depth = String(depth);
 
 		const indentPx = Math.min(depth, 4) * (curTheme.id === "simple" ? 16 : 22);
@@ -918,6 +1170,16 @@ function renderBbsPosts() {
 		lvSpan.style.cssText = `color: ${curTheme.levelColor}; margin-right: 4px; font-size: ${baseFs}px;`;
 		lineEl.appendChild(lvSpan);
 
+		// Optional Thread Title (root posts only)
+		const postTitle = (depth === 0 && typeof post.title === "string") ? post.title.trim() : "";
+		if (postTitle) {
+			const titleSpan = document.createElement("span");
+			titleSpan.style.cssText = `color: ${curTheme.anchorColor}; font-weight: 800; font-size: ${baseFs + 0.5}px; margin-right: 4px;`;
+			titleSpan.innerHTML = `[${formatBbsHtmlText(postTitle)}]`;
+			lineEl.appendChild(titleSpan);
+			lineEl.appendChild(document.createElement("br"));
+		}
+
 		// Message body - if replying to parent, strip redundant >>parentId prefix
 		const msgSpan = document.createElement("span");
 		msgSpan.style.cssText = `color: ${curTheme.textColor}; font-weight: 400; white-space: pre-wrap; font-size: ${baseFs}px;`;
@@ -928,11 +1190,7 @@ function renderBbsPosts() {
 				rawMsg = stripped;
 			}
 		}
-		const escapedMsg = escapeBbsHtml(rawMsg);
-		let linkedMsg = escapedMsg;
-		if (typeof parseCustomEmojisToHtml === "function") {
-			linkedMsg = parseCustomEmojisToHtml(linkedMsg);
-		}
+		let linkedMsg = formatBbsHtmlText(rawMsg);
 		linkedMsg = linkedMsg.replace(/&gt;&gt;(\d+)/g, (match, pNum) => {
 			return `<span class="spkmod-bbs-quote-anchor" data-target="${pNum}" style="color: ${curTheme.anchorColor}; text-decoration: underline; cursor: pointer; font-weight: 600;">&gt;&gt;${pNum}</span>`;
 		});
@@ -984,11 +1242,229 @@ function renderBbsPosts() {
 		};
 		actionsSpan.appendChild(replyBtn);
 
-		// Heart / Like button with counter
+		const isDarknet = curTheme.id === "darknet";
+		const heartCount = (typeof post.hearts === "number") ? post.hearts : 0;
+		const dislikeCount = (typeof post.dislikes === "number") ? post.dislikes : 0;
+		const isHearted = lunBbsHeartedPostIds.has(post.id);
+		const isDisliked = lunBbsDislikedPostIds.has(post.id);
+		const totalReplies = countDescendants(node);
+
+		if (isDarknet) {
+			if (depth === 0) {
+				const heartBubble = document.createElement("button");
+				heartBubble.type = "button";
+				heartBubble.className = "spkmod-bbs-dn-heart-bubble" + (isHearted ? " active" : "");
+				heartBubble.innerText = isHearted ? "❤️" : "♡";
+				heartBubble.title = isHearted ? (t("bbsUnheart") || "Remove heart") : (t("bbsHeart") || "Heart this post");
+				heartBubble.onpointerdown = (e) => e.stopPropagation();
+				heartBubble.onmousedown = (e) => e.stopPropagation();
+				heartBubble.onclick = (e) => {
+					e.stopPropagation();
+					toggleBbsHeart(post.id, heartBubble);
+				};
+				postEl.appendChild(heartBubble);
+			}
+
+			const headerLine = document.createElement("div");
+			headerLine.className = "spkmod-bbs-dn-card-head";
+
+			const av = document.createElement("span");
+			av.className = "spkmod-bbs-dn-avatar";
+			av.innerHTML = typeof renderSpkmodInlineEmojis === "function"
+				? renderSpkmodInlineEmojis(":t_280:", "width: 14px; height: 14px; object-fit: contain; display: block; pointer-events: none;")
+				: "👾";
+			headerLine.appendChild(av);
+
+			const nameEl = document.createElement("span");
+			nameEl.className = "spkmod-bbs-dn-name";
+			nameEl.innerText = post.username || "Player";
+			headerLine.appendChild(nameEl);
+
+			const lvEl = document.createElement("span");
+			lvEl.className = "spkmod-bbs-dn-meta";
+			lvEl.innerText = `Lv.${post.level || 1} · #${post.id}`;
+			headerLine.appendChild(lvEl);
+
+			const postTs = post.createdAt || post.timestamp;
+			if (postTs) {
+				const tsEl = document.createElement("span");
+				tsEl.className = "spkmod-bbs-dn-time";
+				tsEl.innerText = formatBbsTime(postTs, curTheme.id);
+				headerLine.appendChild(tsEl);
+			}
+			postEl.appendChild(headerLine);
+
+			if (postTitle) {
+				const titleLine = document.createElement("div");
+				titleLine.className = "spkmod-bbs-dn-card-title";
+				titleLine.style.fontSize = (baseFs + 3) + "px";
+				titleLine.innerHTML = formatBbsHtmlText(postTitle);
+				postEl.appendChild(titleLine);
+			}
+
+			const bodyLine = document.createElement("div");
+			bodyLine.className = "spkmod-bbs-dn-card-body";
+			bodyLine.style.fontSize = (postTitle ? (baseFs + 0.5) : (depth === 0 ? baseFs + 1.5 : baseFs + 0.5)) + "px";
+			if (postTitle) bodyLine.style.color = "#e9d5e4";
+			bodyLine.innerHTML = linkedMsg;
+			postEl.appendChild(bodyLine);
+
+			if (lunBbsTranslations[post.id]) {
+				const transData = lunBbsTranslations[post.id];
+				const transStr = (typeof transData === "object" && transData !== null) ? transData.text : transData;
+				let transLangCode = (typeof transData === "object" && transData !== null && transData.lang)
+					? transData.lang
+					: ((typeof lunTranslateTarget === "string" && lunTranslateTarget) ? lunTranslateTarget : spkmodLang);
+				if (transLangCode === "es-419") transLangCode = "es";
+				if (transLangCode === "en-US") transLangCode = "en";
+				const transBox = document.createElement("div");
+				transBox.className = "spkmod-bbs-dn-trans";
+				const transText = formatBbsHtmlText(transStr);
+				transBox.innerHTML = `<span style="opacity:0.8;margin-right:4px;">🌐 [${(transLangCode || "en").toUpperCase()}]:</span>${transText}`;
+				postEl.appendChild(transBox);
+			}
+
+			const footLine = document.createElement("div");
+			footLine.className = "spkmod-bbs-dn-card-foot";
+
+			const likeBtn = document.createElement("button");
+			likeBtn.type = "button";
+			likeBtn.className = "spkmod-bbs-dn-act" + (isHearted ? " liked" : "");
+			likeBtn.innerText = `👍 ${heartCount}`;
+			likeBtn.title = isHearted ? (t("bbsUnheart") || "Remove heart") : (t("bbsHeart") || "Like");
+			likeBtn.onclick = (e) => { e.stopPropagation(); toggleBbsHeart(post.id, likeBtn); };
+			footLine.appendChild(likeBtn);
+
+			const disBtn = document.createElement("button");
+			disBtn.type = "button";
+			disBtn.className = "spkmod-bbs-dn-act" + (isDisliked ? " disliked" : "");
+			disBtn.innerText = `👎 ${dislikeCount}`;
+			disBtn.title = isDisliked ? tCustom("bbsUndislike", "Remove dislike") : tCustom("bbsDislike", "Dislike");
+			disBtn.onclick = (e) => { e.stopPropagation(); toggleBbsDislike(post.id, disBtn); };
+			footLine.appendChild(disBtn);
+
+			const repBtn = document.createElement("button");
+			repBtn.type = "button";
+			repBtn.className = "spkmod-bbs-dn-act";
+			repBtn.innerText = `💬 ${totalReplies}`;
+			repBtn.title = `Reply to #${post.id}`;
+			repBtn.onclick = (e) => { e.stopPropagation(); setBbsReplyTarget(post.id, post.username); };
+			footLine.appendChild(repBtn);
+
+			const trBtn = document.createElement("button");
+			trBtn.type = "button";
+			const isTrans = Boolean(lunBbsTranslations[post.id]);
+			trBtn.className = "spkmod-bbs-dn-act" + (isTrans ? " active" : "");
+			trBtn.innerText = "🌐";
+			trBtn.title = isTrans ? (t("bbsShowOriginal") || "Show original") : (t("bbsTranslateBtn") || "Translate message");
+			trBtn.onclick = async (e) => {
+				e.stopPropagation();
+				if (lunBbsTranslations[post.id]) {
+					delete lunBbsTranslations[post.id];
+					renderBbsPosts();
+				} else {
+					trBtn.innerText = "⏳";
+					trBtn.disabled = true;
+					let targetLang = (typeof lunTranslateTarget === "string" && lunTranslateTarget) ? lunTranslateTarget : spkmodLang;
+					if (targetLang === "en-US") targetLang = "en";
+					if (targetLang === "es-419") targetLang = "es";
+					if (!targetLang) targetLang = "en";
+					try {
+						const translated = (typeof translateTextToLang === "function")
+							? await translateTextToLang(rawMsg, targetLang)
+							: rawMsg;
+						lunBbsTranslations[post.id] = { text: translated, lang: targetLang };
+					} catch (_) {
+						lunBbsTranslations[post.id] = { text: rawMsg, lang: targetLang };
+					}
+					renderBbsPosts();
+				}
+			};
+			footLine.appendChild(trBtn);
+
+			if (me.isStaff) {
+				const delBtn = document.createElement("button");
+				delBtn.type = "button";
+				delBtn.className = "spkmod-bbs-dn-act danger";
+				delBtn.innerText = "🗑️";
+				delBtn.title = "Delete post (Staff)";
+				delBtn.onclick = async (e) => {
+					e.stopPropagation();
+					const confirmMsg = t("bbsDeleteConfirm", post.id, post.username) || `Delete post #${post.id} by ${post.username}?`;
+					const confirmed = await spkmodConfirm({
+						title: "🗑️ Delete BBS Post",
+						message: confirmMsg,
+						confirmText: "Delete",
+						confirmDanger: true,
+						cancelText: "Cancel"
+					});
+					if (confirmed) deleteBbsPost(post.id);
+				};
+				footLine.appendChild(delBtn);
+			}
+
+			postEl.appendChild(footLine);
+
+			postEl.querySelectorAll(".spkmod-bbs-quote-anchor").forEach(anchor => {
+				anchor.onclick = (e) => {
+					e.stopPropagation();
+					const targetId = parseInt(anchor.getAttribute("data-target"), 10);
+					let targetEl = document.getElementById(`spkmod-bbs-post-${targetId}`);
+					if (!targetEl && lunBbsCollapseReplies && typeof findRootForPostId === "function") {
+						const rootNode = findRootForPostId(roots, targetId);
+						if (rootNode) {
+							lunBbsExpandedThreadIds.add(rootNode.post.id);
+							renderBbsPosts();
+							targetEl = document.getElementById(`spkmod-bbs-post-${targetId}`);
+						}
+					}
+					if (targetEl && bbsModalElements.postsContainer) {
+						const cRect = bbsModalElements.postsContainer.getBoundingClientRect();
+						const tRect = targetEl.getBoundingClientRect();
+						bbsModalElements.postsContainer.scrollTop += (tRect.top - cRect.top) - 30;
+						targetEl.style.transition = "box-shadow 0.3s";
+						targetEl.style.boxShadow = "0 0 0 2px #f494d4, 0 0 18px rgba(244,148,212,0.5)";
+						setTimeout(() => { targetEl.style.boxShadow = ""; }, 1200);
+					}
+				};
+			});
+
+			container.appendChild(postEl);
+			if (node.children && node.children.length > 0) {
+				const shouldCollapse = lunBbsCollapseReplies && depth === 0 && !lunBbsExpandedThreadIds.has(node.post.id);
+				if (shouldCollapse) {
+					const bar = document.createElement("button");
+					bar.type = "button";
+					bar.className = "spkmod-bbs-dn-collapse-bar";
+					bar.innerText = `💬 ${totalReplies} ${totalReplies === 1 ? "reply" : "replies"} ▸`;
+					bar.onclick = (e) => {
+						e.stopPropagation();
+						lunBbsExpandedThreadIds.add(node.post.id);
+						renderBbsPosts();
+					};
+					container.appendChild(bar);
+				} else {
+					for (const child of node.children) renderNode(child, depth + 1, new Set(visited));
+					if (lunBbsCollapseReplies && depth === 0) {
+						const hideBar = document.createElement("button");
+						hideBar.type = "button";
+						hideBar.className = "spkmod-bbs-dn-collapse-bar";
+						hideBar.innerText = `▲ Hide replies (${totalReplies})`;
+						hideBar.onclick = (e) => {
+							e.stopPropagation();
+							lunBbsExpandedThreadIds.delete(node.post.id);
+							renderBbsPosts();
+						};
+						container.appendChild(hideBar);
+					}
+				}
+			}
+			return;
+		}
+
+		// Standard (non-darknet) inline layout
 		const heartBtn = document.createElement("button");
 		heartBtn.className = "spkmod-bbs-heart-btn";
-		const heartCount = (typeof post.hearts === "number") ? post.hearts : 0;
-		const isHearted = lunBbsHeartedPostIds.has(post.id);
 		const heartIcon = isHearted ? "❤️" : "🤍";
 
 		heartBtn.title = isHearted ? (t("bbsUnheart") || "Remove heart") : (t("bbsHeart") || "Heart this reply");
@@ -1092,11 +1568,8 @@ function renderBbsPosts() {
 			if (transLangCode === "en-US") transLangCode = "en";
 
 			const transBox = document.createElement("div");
-			transBox.style.cssText = `margin-top: 2px; padding: 2px 6px; background: rgba(30, 58, 138, 0.35); border-left: 2px solid ${curTheme.anchorColor}; border-radius: 3px; font-size: ${smallFs}px; color: ${curTheme.textColor}; word-break: break-word;`;
-			let transText = escapeBbsHtml(transStr);
-			if (typeof parseCustomEmojisToHtml === "function") {
-				transText = parseCustomEmojisToHtml(transText);
-			}
+			transBox.style.cssText = `margin-top: 2px; padding: 2px 6px; background: rgba(30, 58, 138, 0.35); border-left: 2px solid ${curTheme.anchorColor}; border-radius: 3px; font-size: ${smallFs}px; color: ${curTheme.textColor}; white-space: pre-wrap; word-break: break-word;`;
+			const transText = formatBbsHtmlText(transStr);
 			transBox.innerHTML = `<span style="font-size: ${Math.max(7.5, smallFs - 1.5)}px; opacity: 0.8; margin-right: 4px;">🌐 [${(transLangCode || 'en').toUpperCase()}]:</span>${transText}`;
 			postEl.appendChild(transBox);
 		}
@@ -1281,6 +1754,7 @@ async function sendBbsPost() {
 	}
 
 	const replyToId = lunBbsReplyTarget ? lunBbsReplyTarget.id : null;
+	const titleVal = (!replyToId && bbsModalElements.titleInput) ? bbsModalElements.titleInput.value.trim().slice(0, 80) : "";
 	const postMessage = replyToId ? `>>${replyToId} ${msg}` : msg;
 
 	try {
@@ -1297,6 +1771,9 @@ async function sendBbsPost() {
 			message: postMessage,
 			replyTo: replyToId
 		};
+		if (titleVal) {
+			bodyPayload.title = titleVal;
+		}
 		if (adminSecret) {
 			bodyPayload.adminSecret = adminSecret;
 		}
@@ -1309,6 +1786,7 @@ async function sendBbsPost() {
 		const data = await res.json();
 		if (data && data.success) {
 			bbsModalElements.input.value = "";
+			if (bbsModalElements.titleInput) bbsModalElements.titleInput.value = "";
 			if (bbsModalElements.charCount) bbsModalElements.charCount.innerText = "0/500";
 			lunBbsReplyTarget = null;
 			if (window.lunEmojiTargetInput === bbsModalElements.input) {
@@ -1450,6 +1928,11 @@ async function toggleBbsHeart(postId, btnEl) {
 	if (nextHearted) {
 		lunBbsHeartedPostIds.add(postId);
 		post.hearts = (typeof post.hearts === "number" ? post.hearts : 0) + 1;
+		if (lunBbsDislikedPostIds.has(postId)) {
+			lunBbsDislikedPostIds.delete(postId);
+			post.dislikes = Math.max(0, (typeof post.dislikes === "number" ? post.dislikes : 1) - 1);
+			if (window.localStorage) localStorage.setItem("spkmod-bbs-disliked-ids", JSON.stringify(Array.from(lunBbsDislikedPostIds)));
+		}
 	} else {
 		lunBbsHeartedPostIds.delete(postId);
 		post.hearts = Math.max(0, (typeof post.hearts === "number" ? post.hearts : 1) - 1);
@@ -1481,10 +1964,13 @@ async function toggleBbsHeart(postId, btnEl) {
 			const data = await res.json();
 			if (data && data.success && typeof data.hearts === "number") {
 				post.hearts = data.hearts;
-				if (data.userHearted) {
-					lunBbsHeartedPostIds.add(postId);
-				} else {
-					lunBbsHeartedPostIds.delete(postId);
+				if (typeof data.dislikes === "number") post.dislikes = data.dislikes;
+				if (data.userHearted) lunBbsHeartedPostIds.add(postId);
+				else lunBbsHeartedPostIds.delete(postId);
+				if (typeof data.userDisliked === "boolean") {
+					if (data.userDisliked) lunBbsDislikedPostIds.add(postId);
+					else lunBbsDislikedPostIds.delete(postId);
+					if (window.localStorage) localStorage.setItem("spkmod-bbs-disliked-ids", JSON.stringify(Array.from(lunBbsDislikedPostIds)));
 				}
 				if (window.localStorage) {
 					localStorage.setItem("spkmod-bbs-hearted-ids", JSON.stringify(Array.from(lunBbsHeartedPostIds)));
@@ -1497,12 +1983,539 @@ async function toggleBbsHeart(postId, btnEl) {
 	}
 }
 
+async function toggleBbsDislike(postId, btnEl) {
+	const post = Array.isArray(lunBbsPosts) && lunBbsPosts.find(p => p.id === postId);
+	if (!post) return;
+
+	const me = getMyBbsInfo();
+	const nextDisliked = !lunBbsDislikedPostIds.has(postId);
+
+	if (nextDisliked) {
+		lunBbsDislikedPostIds.add(postId);
+		post.dislikes = (typeof post.dislikes === "number" ? post.dislikes : 0) + 1;
+		if (lunBbsHeartedPostIds.has(postId)) {
+			lunBbsHeartedPostIds.delete(postId);
+			post.hearts = Math.max(0, (typeof post.hearts === "number" ? post.hearts : 1) - 1);
+			if (window.localStorage) localStorage.setItem("spkmod-bbs-hearted-ids", JSON.stringify(Array.from(lunBbsHeartedPostIds)));
+		}
+	} else {
+		lunBbsDislikedPostIds.delete(postId);
+		post.dislikes = Math.max(0, (typeof post.dislikes === "number" ? post.dislikes : 1) - 1);
+	}
+	if (window.localStorage) {
+		localStorage.setItem("spkmod-bbs-disliked-ids", JSON.stringify(Array.from(lunBbsDislikedPostIds)));
+	}
+	if (btnEl) {
+		btnEl.style.transform = "scale(1.2)";
+		setTimeout(() => { if (btnEl) btnEl.style.transform = "scale(1)"; }, 120);
+	}
+	renderBbsPosts();
+
+	try {
+		const sUrl = SPKMOD_SERVER_URL;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		const res = await safeFetch(`${sUrl}/api/bbs/dislike`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				postId: postId,
+				username: me.username,
+				playerId: me.playerId
+			})
+		});
+		if (res.ok) {
+			const data = await res.json();
+			if (data && data.success && typeof data.dislikes === "number") {
+				post.dislikes = data.dislikes;
+				if (typeof data.hearts === "number") post.hearts = data.hearts;
+				if (data.userDisliked) lunBbsDislikedPostIds.add(postId);
+				else lunBbsDislikedPostIds.delete(postId);
+				if (data.userHearted) lunBbsHeartedPostIds.add(postId);
+				else if (typeof data.userHearted === "boolean") lunBbsHeartedPostIds.delete(postId);
+				if (window.localStorage) {
+					localStorage.setItem("spkmod-bbs-disliked-ids", JSON.stringify(Array.from(lunBbsDislikedPostIds)));
+					localStorage.setItem("spkmod-bbs-hearted-ids", JSON.stringify(Array.from(lunBbsHeartedPostIds)));
+				}
+				renderBbsPosts();
+			}
+		}
+	} catch (_) {}
+}
+
+if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
+	const dnStyle = document.createElement("style");
+	dnStyle.id = "spkmod-bbs-darknet-theme-style";
+	dnStyle.textContent = `
+		#spkmod-bbs-darknet-chrome { display: none; }
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] {
+			padding: 0 !important;
+			gap: 0 !important;
+			border: 2.5px solid #f494d4 !important;
+			border-radius: 10px !important;
+			overflow: hidden;
+			box-shadow: 0 0 0 1px rgba(255, 196, 236, 0.45), 0 0 22px rgba(244, 148, 212, 0.35), 0 14px 36px rgba(0, 0, 0, 0.72) !important;
+			background-color: #201a21 !important;
+			background-image:
+				linear-gradient(rgba(244, 148, 212, 0.065) 1px, transparent 1px),
+				linear-gradient(90deg, rgba(244, 148, 212, 0.065) 1px, transparent 1px) !important;
+			background-size: 26px 26px !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-darknet-chrome {
+			display: flex;
+			align-items: flex-end;
+			justify-content: space-between;
+			height: 32px;
+			padding: 4px 10px 0 8px;
+			flex-shrink: 0;
+			user-select: none;
+			cursor: move;
+			background: linear-gradient(100deg, #f3a4d8 0%, #f7c7e8 28%, #eb92cc 54%, #f9bce4 80%, #f09ad4 100%);
+			border-bottom: 1px solid #d472b2;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-left {
+			display: flex;
+			align-items: flex-end;
+			gap: 6px;
+			min-width: 0;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-chev {
+			width: 20px;
+			height: 20px;
+			border-radius: 5px;
+			background: rgba(255, 245, 252, 0.78);
+			color: #3d1e37;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 11px;
+			font-weight: 900;
+			margin-bottom: 4px;
+			pointer-events: none;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-tab {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			background: #241d24;
+			color: #f8e9f3;
+			padding: 4px 10px 5px 10px;
+			border-radius: 8px 8px 0 0;
+			font-size: 11px;
+			font-weight: 700;
+			max-width: 200px;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-tab-title {
+			display: inline-flex;
+			align-items: center;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-tab-x {
+			color: #9f8798;
+			font-size: 12px;
+			line-height: 1;
+			margin-left: 2px;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-close {
+			color: #1c121a;
+			font-size: 16px;
+			font-weight: 900;
+			cursor: pointer;
+			padding: 0 4px 4px;
+			line-height: 1;
+			transition: transform 0.1s ease, opacity 0.15s ease;
+		}
+		#spkmod-bbs-darknet-chrome .spkmod-bbs-dn-close:hover {
+			opacity: 0.72;
+			transform: scale(1.08);
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-header-row {
+			background: #241d24 !important;
+			border-bottom: 1.5px solid #40323f !important;
+			padding: 6px 12px !important;
+			margin: 0 !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-header-row > div:first-child::before {
+			content: "☰";
+			color: #b79ab0;
+			font-size: 13px;
+			margin-right: 2px;
+			line-height: 1;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-close {
+			display: none !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-theme-select,
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-font-controls,
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-icon-only-container,
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-collapse-container {
+			background: #332732 !important;
+			border-color: #5b4358 !important;
+			color: #f5d8ec !important;
+			border-radius: 6px !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts {
+			padding: 10px 12px !important;
+			gap: 8px !important;
+			scrollbar-color: #d97cb9 #241d24;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts::-webkit-scrollbar { width: 8px; }
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts::-webkit-scrollbar-track { background: #241d24; }
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts::-webkit-scrollbar-thumb {
+			background: #b8679c;
+			border-radius: 999px;
+			border: 2px solid #241d24;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] .spkmod-bbs-root {
+			border: 1.5px solid #e78cc8 !important;
+			border-radius: 10px !important;
+			box-shadow: inset 0 -10px 18px rgba(244, 148, 212, 0.08), 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+			transition: border-color 0.15s ease, box-shadow 0.15s ease;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] .spkmod-bbs-root:hover {
+			border-color: #ffb0e4 !important;
+			box-shadow: inset 0 -10px 20px rgba(244, 148, 212, 0.14), 0 0 12px rgba(244, 148, 212, 0.22) !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] .spkmod-bbs-reply {
+			border-top: none !important;
+			border-right: none !important;
+			border-bottom: 1px solid rgba(244, 148, 212, 0.16) !important;
+			border-left: 2.5px solid #e78cc8 !important;
+			border-radius: 0 8px 8px 0 !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-composer {
+			background: #221b23 !important;
+			border-top: 1.5px solid #40323f !important;
+			padding: 8px 12px 10px !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-title-input {
+			background: #332833 !important;
+			border: 1px solid #594156 !important;
+			border-radius: 8px !important;
+			color: #ffffff !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-title-input:focus {
+			border-color: #f494d4 !important;
+			box-shadow: 0 0 0 2px rgba(244, 148, 212, 0.2) !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-input {
+			background: #332833 !important;
+			border: 1px solid #594156 !important;
+			border-radius: 10px !important;
+			color: #f8f1f6 !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-input:focus {
+			border-color: #f494d4 !important;
+			box-shadow: 0 0 0 2px rgba(244, 148, 212, 0.2) !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-submit-btn {
+			background: linear-gradient(90deg, #e57ac2 0%, #f49fd6 100%) !important;
+			color: #1f141d !important;
+			border: 1px solid #ffb8e6 !important;
+			border-radius: 999px !important;
+			font-weight: 800 !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-reply-bar {
+			background: rgba(244, 148, 212, 0.16) !important;
+			border-color: rgba(244, 148, 212, 0.45) !important;
+			color: #fbcfe8 !important;
+		}
+		#spkmod-bbs-dn-search-wrap,
+		#spkmod-bbs-dn-sortbar,
+		#spkmod-bbs-dn-sidebar { display: none; }
+		#spkmod-bbs-body {
+			display: flex;
+			flex: 1 1 auto;
+			min-height: 120px;
+			min-width: 0;
+			overflow: hidden;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-search-wrap {
+			display: flex;
+			align-items: center;
+			gap: 5px;
+			background: #332833;
+			border: 1px solid #594156;
+			border-radius: 999px;
+			padding: 2px 10px;
+			flex: 1 1 130px;
+			max-width: 240px;
+			min-width: 90px;
+			height: 22px;
+			box-sizing: border-box;
+		}
+		#spkmod-bbs-dn-search-wrap:focus-within {
+			border-color: #f494d4;
+			box-shadow: 0 0 0 2px rgba(244, 148, 212, 0.2);
+		}
+		#spkmod-bbs-dn-search {
+			background: transparent;
+			border: none;
+			outline: none;
+			color: #f8f1f6;
+			font-size: 11px;
+			width: 100%;
+			min-width: 0;
+			font-family: inherit;
+		}
+		#spkmod-bbs-dn-search::placeholder { color: #9c8297; }
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-sortbar {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			padding: 6px 12px 4px;
+			background: rgba(28, 21, 29, 0.85);
+			border-bottom: 1px solid rgba(244, 148, 212, 0.14);
+			flex-shrink: 0;
+		}
+		.spkmod-bbs-dn-sort-btn {
+			background: #2f2430;
+			border: 1px solid #4d3a4b;
+			color: #bda3b7;
+			border-radius: 999px;
+			padding: 3px 10px;
+			font-size: 10.5px;
+			font-weight: 700;
+			cursor: pointer;
+			font-family: inherit;
+			transition: background 0.15s, color 0.15s, border-color 0.15s;
+		}
+		.spkmod-bbs-dn-sort-btn.active {
+			background: linear-gradient(90deg, #e57ac2 0%, #f49fd6 100%);
+			border-color: #ffb8e6;
+			color: #1f141d;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-body {
+			container-type: inline-size;
+			gap: 10px;
+			padding: 8px 10px 8px 12px;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts {
+			padding: 2px 4px 6px 0 !important;
+			gap: 10px !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-sidebar {
+			display: flex;
+			flex-direction: column;
+			width: 162px;
+			flex-shrink: 0;
+			padding: 2px 0;
+		}
+		@container (max-width: 520px) {
+			#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-sidebar { display: none !important; }
+		}
+		.spkmod-bbs-dn-ad {
+			position: relative;
+			flex: 1 1 auto;
+			min-height: 220px;
+			border-radius: 12px;
+			border: 1.5px solid rgba(255, 210, 240, 0.55);
+			overflow: hidden;
+			cursor: pointer;
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			justify-content: center;
+			padding: 0;
+			background: #1e1620;
+			box-sizing: border-box;
+			box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+			transition: transform 0.15s ease, box-shadow 0.15s ease;
+		}
+		.spkmod-bbs-dn-ad:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 0 14px rgba(244, 148, 212, 0.4), 0 8px 20px rgba(0, 0, 0, 0.5);
+		}
+		.spkmod-bbs-dn-ad-next {
+			position: absolute;
+			top: 6px;
+			right: 6px;
+			width: 20px;
+			height: 20px;
+			border-radius: 999px;
+			border: 1px solid rgba(255,255,255,0.45);
+			background: rgba(0,0,0,0.45);
+			color: #fff;
+			font-size: 11px;
+			cursor: pointer;
+			line-height: 1;
+			padding: 0;
+			z-index: 2;
+		}
+		.spkmod-bbs-dn-ad-top {
+			font-size: 14px;
+			font-weight: 900;
+			color: #fff;
+			text-shadow: 0 2px 0 #151024, 0 -1px 0 #151024, 1px 0 0 #151024, -1px 0 0 #151024;
+			line-height: 1.15;
+			z-index: 1;
+		}
+		.spkmod-bbs-dn-ad-sub {
+			font-size: 10px;
+			font-weight: 700;
+			color: rgba(255, 255, 255, 0.92);
+			text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+			z-index: 1;
+		}
+		.spkmod-bbs-dn-ad-img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			display: block;
+		}
+		.spkmod-bbs-dn-ad-bottom {
+			font-size: 11px;
+			font-weight: 800;
+			color: #fff;
+			text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+			z-index: 1;
+		}
+		.spkmod-bbs-dn-ad-cta {
+			margin-top: 4px;
+			background: rgba(255, 255, 255, 0.92);
+			color: #1f141d;
+			font-size: 10px;
+			font-weight: 900;
+			padding: 3px 10px;
+			border-radius: 999px;
+			z-index: 1;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] .spkmod-bbs-root {
+			position: relative;
+			padding: 10px 14px 9px !important;
+			gap: 5px !important;
+		}
+		.spkmod-bbs-dn-heart-bubble {
+			position: absolute;
+			top: -8px;
+			right: 10px;
+			background: #f695d4;
+			color: #fff;
+			border: 1.5px solid #ffd4ef;
+			border-radius: 999px;
+			padding: 1px 9px;
+			font-size: 11px;
+			line-height: 1.3;
+			cursor: pointer;
+			box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+			transition: transform 0.12s ease, background 0.15s ease;
+		}
+		.spkmod-bbs-dn-heart-bubble::after {
+			content: "";
+			position: absolute;
+			bottom: -4px;
+			right: 10px;
+			width: 7px;
+			height: 7px;
+			background: #f695d4;
+			border-right: 1.5px solid #ffd4ef;
+			border-bottom: 1.5px solid #ffd4ef;
+			transform: rotate(45deg);
+		}
+		.spkmod-bbs-dn-heart-bubble:hover { transform: scale(1.1); background: #ff79ce; }
+		.spkmod-bbs-dn-heart-bubble.active { background: #ff4fa3; border-color: #ffe3f2; }
+		.spkmod-bbs-dn-heart-bubble.active::after { background: #ff4fa3; border-color: #ffe3f2; }
+		.spkmod-bbs-dn-card-head {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			flex-wrap: wrap;
+		}
+		.spkmod-bbs-dn-avatar {
+			width: 20px;
+			height: 20px;
+			border-radius: 999px;
+			background: rgba(244, 148, 212, 0.22);
+			border: 1px solid rgba(244, 148, 212, 0.45);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+		}
+		.spkmod-bbs-dn-name { font-weight: 700; color: #f4b7e0; font-size: 11px; }
+		.spkmod-bbs-dn-meta { color: #b993ae; font-size: 10px; }
+		.spkmod-bbs-dn-time { margin-left: auto; color: #957b8f; font-size: 9.5px; padding-right: 32px; }
+		.spkmod-bbs-dn-card-title { color: #ffffff; font-weight: 800; line-height: 1.3; word-break: break-word; padding-left: 26px; margin-bottom: 2px; }
+		.spkmod-bbs-dn-card-body { color: #f8f1f6; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding-left: 26px; }
+		.spkmod-bbs-dn-trans { margin-left: 26px; padding: 3px 8px; background: rgba(244, 148, 212, 0.12); border-left: 2px solid #f494d4; border-radius: 4px; font-size: 10.5px; color: #f9dff0; white-space: pre-wrap; word-break: break-word; }
+		.spkmod-bbs-dn-card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 26px; margin-top: 2px; }
+		.spkmod-bbs-dn-act {
+			background: rgba(255, 255, 255, 0.06);
+			border: 1px solid rgba(244, 148, 212, 0.22);
+			color: #cfa9c4;
+			border-radius: 999px;
+			padding: 1px 8px;
+			height: 20px;
+			font-size: 10px;
+			font-weight: 600;
+			cursor: pointer;
+			display: inline-flex;
+			align-items: center;
+			gap: 3px;
+			font-family: inherit;
+			transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+		}
+		.spkmod-bbs-dn-act:hover { background: rgba(244, 148, 212, 0.18); border-color: #f494d4; color: #fff; }
+		.spkmod-bbs-dn-act.liked { background: rgba(255, 92, 168, 0.26); border-color: #ff7cc2; color: #ffd6ec; }
+		.spkmod-bbs-dn-act.disliked { background: rgba(99, 102, 241, 0.26); border-color: #818cf8; color: #e0e7ff; }
+		.spkmod-bbs-dn-act.active { background: rgba(244, 148, 212, 0.26); border-color: #f494d4; color: #fff; }
+		.spkmod-bbs-dn-act.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+		.spkmod-bbs-dn-collapse-bar {
+			align-self: flex-start;
+			margin-left: 22px;
+			background: rgba(51, 39, 50, 0.85);
+			border: 1px solid rgba(244, 148, 212, 0.3);
+			color: #eab3d8;
+			border-radius: 999px;
+			padding: 2px 10px;
+			font-size: 10px;
+			font-weight: 700;
+			cursor: pointer;
+			font-family: inherit;
+		}
+	`;
+	document.head.appendChild(dnStyle);
+}
+
 document.body.appendChild(
 	lunHudElements.bbsModal = buildElement("div", {
 		id: "spkmod-bbs-modal",
 		className: "hidden",
 		style: "display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; box-sizing: border-box; min-width: 360px; min-height: 280px; max-height: 94vh;"
 	}, [
+		// Darknet holographic browser chrome bar (shown only on data-bbs-theme="darknet")
+		bbsModalElements.darknetChrome = buildElement("div", {
+			id: "spkmod-bbs-darknet-chrome"
+		}, [
+			buildElement("div", { className: "spkmod-bbs-dn-left" }, [
+				buildElement("span", { className: "spkmod-bbs-dn-chev", innerText: "⌄" }),
+				buildElement("div", { className: "spkmod-bbs-dn-tab" }, [
+					bbsModalElements.darknetTabTitle = buildElement("span", {
+						id: "spkmod-bbs-dn-tab-title",
+						className: "spkmod-bbs-dn-tab-title",
+						innerHTML: (function() {
+							const raw = t("bbsTitle");
+							const titleStr = (!raw || raw === "bbsTitle") ? ":t_280: DarkNet" : (raw.includes(":t_280:") ? raw : ":t_280: " + raw);
+							return typeof renderSpkmodInlineEmojis === "function"
+								? renderSpkmodInlineEmojis(titleStr, "height: 14px; width: 14px; object-fit: contain; vertical-align: middle; margin-right: 4px; display: inline-block; pointer-events: none; user-select: none;")
+								: titleStr;
+						})()
+					}),
+					buildElement("span", { className: "spkmod-bbs-dn-tab-x", innerText: "×" })
+				])
+			]),
+			buildElement("span", {
+				className: "spkmod-bbs-dn-close",
+				innerText: "✕",
+				onpointerdown: (e) => e.stopPropagation(),
+				onmousedown: (e) => e.stopPropagation(),
+				onclick: (e) => { e.stopPropagation(); toggleBbsModal(); }
+			})
+		]),
 		// Header row
 		bbsModalElements.headerRow = buildElement("div", {
 			id: "spkmod-bbs-header-row",
@@ -1523,6 +2536,25 @@ document.body.appendChild(
 				bbsModalElements.countBadge = buildElement("span", {
 					innerText: "0",
 					style: "font-size: 9.5px; background: rgba(255,255,255,0.12); padding: 1px 6px; border-radius: 8px; color: #94a3b8; font-weight: bold; cursor: move; user-select: none;"
+				})
+			]),
+			buildElement("div", {
+				id: "spkmod-bbs-dn-search-wrap",
+				onpointerdown: (e) => e.stopPropagation(),
+				onmousedown: (e) => e.stopPropagation()
+			}, [
+				buildElement("span", { innerText: "🔍", style: "font-size: 11px; opacity: 0.75; pointer-events: none;" }),
+				bbsModalElements.darknetSearchInput = buildElement("input", {
+					id: "spkmod-bbs-dn-search",
+					type: "search",
+					placeholder: tBbsDn("bbsSearchPlaceholder"),
+					oninput: (e) => {
+						lunBbsSearchQuery = e.target.value || "";
+						renderBbsPosts();
+					},
+					onkeydown: (e) => e.stopPropagation(),
+					onkeyup: (e) => e.stopPropagation(),
+					onkeypress: (e) => e.stopPropagation()
 				})
 			]),
 			buildElement("div", { style: "display: flex; align-items: center; gap: 5px; flex-wrap: wrap;" }, [
@@ -1564,6 +2596,7 @@ document.body.appendChild(
 					onclick: (e) => e.stopPropagation(),
 					onchange: (e) => { e.stopPropagation(); setBbsTheme(e.target.value); }
 				}, [
+					buildElement("option", { value: "darknet", innerText: "🌸 Darknet (Game)" }),
 					buildElement("option", { value: "normal", innerText: "🌙 Normal" }),
 					buildElement("option", { value: "simple", innerText: "⚡ Simple (Briefer)" }),
 					buildElement("option", { value: "retro", innerText: "📜 Retro 2ch" }),
@@ -1665,17 +2698,49 @@ document.body.appendChild(
 				})
 			])
 		]),
-		// Posts container
-		bbsModalElements.postsContainer = buildElement("div", {
-			id: "spkmod-bbs-posts",
-			style: "display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 120px; max-height: none; overflow-y: auto; padding-right: 3px; scrollbar-width: thin;"
-		}),
+		// Darknet sort pill bar (Best / Hot / New)
+		bbsModalElements.darknetSortBar = buildElement("div", { id: "spkmod-bbs-dn-sortbar" }, (function() {
+			bbsModalElements.darknetSortBtns = {};
+			const defs = [
+				["best", "🔥 " + tBbsDn("bbsSortBest")],
+				["hot", "⚡ " + tBbsDn("bbsSortHot")],
+				["new", "✨ " + tBbsDn("bbsSortNew")]
+			];
+			return defs.map(([mode, label]) => {
+				const btn = buildElement("button", {
+					type: "button",
+					className: "spkmod-bbs-dn-sort-btn" + (lunBbsSortMode === mode ? " active" : ""),
+					innerText: label,
+					onclick: (e) => {
+						e.stopPropagation();
+						lunBbsSortMode = mode;
+						updateDarknetSortButtons();
+						renderBbsPosts();
+					}
+				});
+				bbsModalElements.darknetSortBtns[mode] = btn;
+				return btn;
+			});
+		})()),
+		// Body wrapper (posts + optional Darknet right-side banner)
+		buildElement("div", { id: "spkmod-bbs-body" }, [
+			// Posts container
+			bbsModalElements.postsContainer = buildElement("div", {
+				id: "spkmod-bbs-posts",
+				style: "display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 120px; max-height: none; overflow-y: auto; padding-right: 3px; scrollbar-width: thin;"
+			}),
+			// Right-side parody ad banner sidebar (shown only in Darknet theme)
+			bbsModalElements.darknetSidebar = buildElement("div", { id: "spkmod-bbs-dn-sidebar" }, [
+				bbsModalElements.darknetAdSlot = buildElement("div", { className: "spkmod-bbs-dn-ad" })
+			])
+		]),
 		// Status feedback
 		bbsModalElements.statusMsg = buildElement("div", {
 			style: "color: #f87171; font-size: 10px; text-align: center; display: none; padding: 2px 0; flex-shrink: 0;"
 		}),
 		// Composer bottom
 		buildElement("div", {
+			id: "spkmod-bbs-composer",
 			style: "display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1); flex-shrink: 0;"
 		}, [
 			buildElement("div", { style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;" }, [
@@ -1726,12 +2791,30 @@ document.body.appendChild(
 					}
 				})
 			]),
+			bbsModalElements.titleInput = buildElement("input", {
+				id: "spkmod-bbs-title-input",
+				type: "text",
+				maxLength: 80,
+				placeholder: tBbsDn("bbsTitlePlaceholder"),
+				style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; color: #fff; padding: 4px 6px; font-size: 11px; font-weight: 700; outline: none; font-family: inherit; margin-bottom: 3px;",
+				onpointerdown: (e) => { e.stopPropagation(); },
+				onmousedown: (e) => { e.stopPropagation(); },
+				onkeydown: (e) => {
+					e.stopPropagation();
+					if (e.key === "Enter") {
+						e.preventDefault();
+						if (bbsModalElements.input) bbsModalElements.input.focus();
+					}
+				},
+				onkeyup: (e) => { e.stopPropagation(); },
+				onkeypress: (e) => { e.stopPropagation(); }
+			}),
 			bbsModalElements.input = buildElement("textarea", {
 				id: "spkmod-bbs-input",
-				rows: 2,
+				rows: 3,
 				maxLength: 500,
-				placeholder: t("bbsPlaceholder") || "Write a message... (Enter to send, Shift+Enter for newline)",
-				style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; padding: 6px; font-size: 11px; resize: none; outline: none; font-family: inherit;",
+				placeholder: t("bbsPlaceholder") || "Write a message... (Enter for newline, Ctrl+Enter to send)",
+				style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; padding: 6px; font-size: 11px; resize: none; outline: none; font-family: inherit; max-height: 110px; overflow-y: auto;",
 				onpointerdown: (e) => { e.stopPropagation(); },
 				onmousedown: (e) => { e.stopPropagation(); },
 				onfocus: () => {
@@ -1761,7 +2844,7 @@ document.body.appendChild(
 						}
 						return;
 					}
-					if (e.key === "Enter" && !e.shiftKey) {
+					if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
 						e.preventDefault();
 						sendBbsPost();
 					}
@@ -1815,6 +2898,13 @@ function updateBbsI18n() {
 		} else {
 			bbsModalElements.headerTitle.innerText = titleStr;
 		}
+		if (bbsModalElements.darknetTabTitle) {
+			if (typeof renderSpkmodInlineEmojis === "function") {
+				bbsModalElements.darknetTabTitle.innerHTML = renderSpkmodInlineEmojis(titleStr, "height: 14px; width: 14px; object-fit: contain; vertical-align: middle; margin-right: 4px; display: inline-block; pointer-events: none; user-select: none;");
+			} else {
+				bbsModalElements.darknetTabTitle.innerText = titleStr;
+			}
+		}
 	}
 	if (bbsModalElements.emojiBtn) {
 		bbsModalElements.emojiBtn.title = t("bbsEmojiBtnTooltip") || "Insert emoji";
@@ -1844,6 +2934,17 @@ function updateBbsI18n() {
 	if (bbsModalElements.collapseRepliesContainer) {
 		bbsModalElements.collapseRepliesContainer.title = t("bbsCollapseRepliesTooltip") || "Collapse post replies into expandable buttons";
 	}
+	if (bbsModalElements.titleInput) {
+		bbsModalElements.titleInput.placeholder = tBbsDn("bbsTitlePlaceholder");
+	}
+	if (bbsModalElements.darknetSearchInput) {
+		bbsModalElements.darknetSearchInput.placeholder = tBbsDn("bbsSearchPlaceholder");
+	}
+	if (bbsModalElements.darknetSortBtns) {
+		if (bbsModalElements.darknetSortBtns.best) bbsModalElements.darknetSortBtns.best.innerText = "🔥 " + tBbsDn("bbsSortBest");
+		if (bbsModalElements.darknetSortBtns.hot) bbsModalElements.darknetSortBtns.hot.innerText = "⚡ " + tBbsDn("bbsSortHot");
+		if (bbsModalElements.darknetSortBtns.new) bbsModalElements.darknetSortBtns.new.innerText = "✨ " + tBbsDn("bbsSortNew");
+	}
 	if (typeof updateBbsReplyBar === "function") updateBbsReplyBar();
 	if (typeof renderBbsPosts === "function") renderBbsPosts();
 }
@@ -1855,8 +2956,8 @@ if (typeof spkmodI18nRenderers !== "undefined") {
 }
 
 setTimeout(() => {
-	if (typeof makeDraggable === 'function' && lunHudElements.bbsModal && (bbsModalElements.headerRow || bbsModalElements.headerTitle)) {
-		makeDraggable(lunHudElements.bbsModal, [bbsModalElements.headerRow, bbsModalElements.headerTitle].filter(Boolean));
+	if (typeof makeDraggable === 'function' && lunHudElements.bbsModal && (bbsModalElements.darknetChrome || bbsModalElements.headerRow || bbsModalElements.headerTitle)) {
+		makeDraggable(lunHudElements.bbsModal, [bbsModalElements.darknetChrome, bbsModalElements.headerRow, bbsModalElements.headerTitle].filter(Boolean));
 	}
 	if (typeof makeResizable === 'function' && lunHudElements.bbsModal && bbsModalElements.resizeHandle) {
 		makeResizable(lunHudElements.bbsModal, bbsModalElements.resizeHandle, {
