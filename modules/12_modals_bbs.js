@@ -2295,7 +2295,7 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			padding: 8px 10px 8px 12px;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-posts {
-			padding: 2px 4px 6px 0 !important;
+			padding: 12px 4px 6px 0 !important;
 			gap: 10px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-dn-sidebar {
