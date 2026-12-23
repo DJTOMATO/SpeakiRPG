@@ -298,21 +298,14 @@ async function patchScript(og, src) {
 			`function ${fn}(){if(window.spkmodResolutionOverride>1&&${isMobileLayout}())return Math.min(window.spkmodResolutionOverride,4);let ${e};if(${isMobileLayout}())${e2}=${getSettings}().resolutionScale;else{let ${dpr}=window.devicePixelRatio;`
 	);
 
-	// Frame limiter fix: keep the frame schedule instead of re-anchoring on every rendered frame
-	code = code.replace(
-		/shouldRender\(([\w$]+),([\w$]+)\)\{if\(\2<=0\)return!0;let ([\w$]+)=1e3\/\2\*([\w$]+);return \1-this\.lastFrameTimeMs<\3\?!1:\(this\.lastFrameTimeMs=\1,!0\)\}/,
-		(_m, e, t, n, k) =>
-			`shouldRender(${e},${t}){if(${t}<=0)return!0;const p=1e3/${t};const d=${e}-this.lastFrameTimeMs;if(d<p*${k})return!1;this.lastFrameTimeMs=d>p*2?${e}:this.lastFrameTimeMs+p;return!0}`
-	);
-
 	// 1. Rewrite relative asset imports to absolute URLs
 	code = code.replaceAll(/from\s*"\.\//g, 'from "https://speakirpg.overture.io.kr/assets/');
 
 	// 2. Multi-layered GameState & Injector Hooking:
 	// Layer A: Internal GameState method hook on connect(e)
-	const reqChannelPattern = /connect\(([^)]*)\)\s*\{\s*this\.requestedChannel\s*=/;
+	const reqChannelPattern = /connect\(([^)]*)\)\s*\{\s*(this(?:\.parts\.zoneEntry)?\.requestedChannel\s*=)/;
 	if (reqChannelPattern.test(code)) {
-		code = code.replace(reqChannelPattern, (_match, args) => `connect(${args}){window.speakiInjectorVer = 2; window.gameState = this; window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; ${authBridge} this.requestedChannel=`);
+		code = code.replace(reqChannelPattern, (_match, args, assign) => `connect(${args}){window.speakiInjectorVer = 2; window.gameState = this; window.getAudioListener = () => ${m_vc}; if (${m_i18n}) window.i18n = ${m_i18n}; if (${m_i18nMap}) window.i18nMap = ${m_i18nMap}; window.getGameSettings = ${m_getSettings}; window.updateGameSettings = ${m_updateSettings}; ${authBridge} ${assign}`);
 	}
 
 	// Layer B: Internal GameState method hook on handleLogin(e)
