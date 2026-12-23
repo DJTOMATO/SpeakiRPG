@@ -1,13 +1,19 @@
 {
   "releases": [
       {
+        "id": "3.5.1",
+        "version": "SpeakiMod+ 3.5.1",
+        "notes": [
+            "Speakov First person mode fixed",
+            "Burger time skins and fat speaki fixed",
+            "Raid meter fix"
+        ]
+      },
+      {
         "id": "3.5.0",
         "version": "SpeakiMod+ 3.5.0",
         "notes": [
-        "크크큭~...",
-        "Speakov First person mode fixed",
-        "Burger time skins and fat speaki fixed",
-        "Raid meter fix"
+        "크크큭~..."
         ]
       },
     {
