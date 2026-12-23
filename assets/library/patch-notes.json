@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "id": "3.4.8",
+      "version": "SpeakiMod+ 3.4.8",
+      "notes": [
+        "Added a 1-click FPS Boost preset button (Off / Low / Mid / High) on the HUD and in Settings > Gameplay, alongside individual Player Limit, Snowman Distance, and Resolution Scale controls.",
+        "Reorganized Settings with clear section headers, moved Quick Login to the title bar for access from any tab, fixed the oversized Monatium Cinema button, and removed duplicate shortcuts.",
+        "Fixed mouse-wheel scrolling inside mod windows so it no longer zooms the game camera.",
+        "Merged Winter Lights orbs into a single GPU-billboarded draw call and trimmed HUD blur and shader overhead.",
+        "Fixed clicking snowmen to open the Snowman Archive and restored the Express Train departure light after the game update."
+      ]
+    },
+    {
       "id": "3.4.7",
       "version": "SpeakiMod+ 3.4.7",
       "notes": [
@@ -19,7 +30,7 @@
         "Replaced the unavailable Armorer skin and pet with Stonemason at level 90, preserving saved selections.",
         "Added the remaining 48 Speakov enemy and NPC models as skins and matching pets, unlocking at levels 10–100.",
         "Added a Speakov-only filter to the Skin Wardrobe.",
-        "Added 21 new Speakov skins and matching pets to the Skin and Pet Managers, unlocking at levels 10–100."            
+        "Added 21 new Speakov skins and matching pets to the Skin and Pet Managers, unlocking at levels 10–100."
       ]
     },
     {
@@ -46,40 +57,40 @@
         "Tutorial prompts can now be hidden in the Gameplay settings without affecting game progress.",
         "Added cinemas to Monatium and Ghost Swamp."
       ]
-    },  
+    },
     {
-        "id": "3.4.2",
-        "version": "SpeakiMod+ 3.4.2",
-        "notes": [
-          "Android Service Shutdown. Players can recover their account key to prevent losing progress",
-          "Party Raid Stats UI and Train departure timer implementation (thanks wechselstift)!"
-        ]
-      },
+      "id": "3.4.2",
+      "version": "SpeakiMod+ 3.4.2",
+      "notes": [
+        "Android Service Shutdown. Players can recover their account key to prevent losing progress",
+        "Party Raid Stats UI and Train departure timer implementation (thanks wechselstift)!"
+      ]
+    },
     {
       "id": "3.4.1",
-          "version": "SpeakiMod+ 3.4.1",
-          "notes": [  
-            "Aura system.",
-            "Fixed Settings menu"
-          ]
+      "version": "SpeakiMod+ 3.4.1",
+      "notes": [
+        "Aura system.",
+        "Fixed Settings menu"
+      ]
     },
-          {
-            "id": "3.4.0",
-            "version": "SpeakiMod+ 3.4.0",
-            "notes": [
-              "Settings now has Chat, Gameplay, Appearance, Cosmetics, Audio & Cinema, and System tabs in a compact, scrollable window. Find the new Enable Auras System toggle under Cosmetics; disabling it keeps your saved aura choice.",
-              "Open the Aura Browser with the crystal ball button beside Spark FX in the HUD. Choose any unlocked aura, save favorites, preview styles, and control sharing. Auras unlock every 10 levels from 10 to 100, and your equipped choice is saved."
-            ]
-          },
-      {
-        "id": "3.3.8",
-        "version": "SpeakiMod+ 3.3.8",
-        "notes": [
-          "우로롱?!",
-          "Avatar HUD fix",
-          "Aura"
-        ]
-      },
+    {
+      "id": "3.4.0",
+      "version": "SpeakiMod+ 3.4.0",
+      "notes": [
+        "Settings now has Chat, Gameplay, Appearance, Cosmetics, Audio & Cinema, and System tabs in a compact, scrollable window. Find the new Enable Auras System toggle under Cosmetics; disabling it keeps your saved aura choice.",
+        "Open the Aura Browser with the crystal ball button beside Spark FX in the HUD. Choose any unlocked aura, save favorites, preview styles, and control sharing. Auras unlock every 10 levels from 10 to 100, and your equipped choice is saved."
+      ]
+    },
+    {
+      "id": "3.3.8",
+      "version": "SpeakiMod+ 3.3.8",
+      "notes": [
+        "우로롱?!",
+        "Avatar HUD fix",
+        "Aura"
+      ]
+    },
     {
       "id": "3.3.7",
       "version": "SpeakiMod+ 3.3.7",

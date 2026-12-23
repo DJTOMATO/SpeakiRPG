@@ -1343,30 +1343,40 @@ function observeSpkmodPanel(state, panelType, callback) {
     // Fallback only if the panel has not been mounted yet.
     if (!state.initObserver && document.body) {
         state.initObserver = new MutationObserver(records => {
-            const possiblePanelAdded = records.some(record =>
-                [...record.addedNodes].some(node => {
-                    if (node.nodeType !== 1) return false;
-
-                    return (
+            if (state.initScanTimer) return;
+            let possiblePanelAdded = false;
+            for (let r = 0; r < records.length && !possiblePanelAdded; r++) {
+                const added = records[r].addedNodes;
+                for (let i = 0; i < added.length; i++) {
+                    const node = added[i];
+                    if (node.nodeType !== 1) continue;
+                    if (node.id && node.id.startsWith("spkmod-")) continue;
+                    if (
                         node.matches?.(_spkmodPanelSelector) ||
                         node.closest?.(_spkmodPanelSelector) ||
                         node.querySelector?.(_spkmodPanelSelector)
-                    );
-                })
-            );
+                    ) {
+                        possiblePanelAdded = true;
+                        break;
+                    }
+                }
+            }
 
             if (!possiblePanelAdded) return;
 
-            for (const panel of document.querySelectorAll(
-                _spkmodPanelSelector
-            )) {
-                if (
-					getPanelType(panel) == panelType &&
-					attachSpkmodPanel(state, panel, callback)
-				) {
-                    return;
+            state.initScanTimer = setTimeout(() => {
+                state.initScanTimer = 0;
+                for (const panel of document.querySelectorAll(
+                    _spkmodPanelSelector
+                )) {
+                    if (
+                        getPanelType(panel) == panelType &&
+                        attachSpkmodPanel(state, panel, callback)
+                    ) {
+                        return;
+                    }
                 }
-            }
+            }, 150);
         });
 
         state.initObserver.observe(document.body, {

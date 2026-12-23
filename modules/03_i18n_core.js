@@ -1762,10 +1762,293 @@ function updateKnownBotVisibility() {
     }
 }
 
+var spkmodFpsPlayerLimit = (typeof window !== "undefined" && window.localStorage && localStorage.getItem("spkmod-fps-player-limit")) || "all";
+var spkmodFpsSnowmanMode = (typeof window !== "undefined" && window.localStorage && localStorage.getItem("spkmod-fps-snowman-mode")) || "normal";
+var spkmodFpsDprCap = (typeof window !== "undefined" && window.localStorage && localStorage.getItem("spkmod-fps-dpr-cap")) || "auto";
+const SPKMOD_FPS_PLAYER_LIMIT_CFG = {
+    "35": { maxCount: 35, maxDistSq: 35 * 35 },
+    "20": { maxCount: 20, maxDistSq: 25 * 25 },
+    "10": { maxCount: 10, maxDistSq: 15 * 15 }
+};
+let _spkmodFpsBoostTimer = null;
+let _spkmodDprProbeTimer = null;
+let _spkmodDprWasCustom = false;
+
+function spkmodApplySnowmanFpsMode() {
+    const gs = typeof gameState !== "undefined" ? gameState : (typeof window !== "undefined" ? window.gameState : null);
+    const sp = gs?.snowPiles || gs?.parts?.snow?.snowPiles;
+    if (!sp || !sp.pilesRoot) return;
+    if (spkmodFpsSnowmanMode === "hidden") {
+        if (sp.pilesRoot.visible !== false) sp.pilesRoot.visible = false;
+        sp.__spkmodFpsHidden = true;
+        return;
+    }
+    if (sp.__spkmodFpsHidden) {
+        sp.pilesRoot.visible = true;
+        sp.__spkmodFpsHidden = false;
+    }
+    if (!(sp.piles instanceof Map)) return;
+    if (spkmodFpsSnowmanMode === "near") {
+        const pc = gs?.playerContainer?.position;
+        for (const pile of sp.piles.values()) {
+            const far = pc ? ((pile.x - pc.x) * (pile.x - pc.x) + (pile.z - pc.z) * (pile.z - pc.z) > 20 * 20) : false;
+            if (far) {
+                if (pile.fineGroup && pile.fineGroup.visible !== false) pile.fineGroup.visible = false;
+                if (pile.coarseGroup && pile.coarseGroup.visible !== false) pile.coarseGroup.visible = false;
+                pile.__spkmodFpsCulled = true;
+            } else if (pile.__spkmodFpsCulled) {
+                if (pile.fineGroup) pile.fineGroup.visible = true;
+                else if (pile.coarseGroup) pile.coarseGroup.visible = true;
+                pile.__spkmodFpsCulled = false;
+            }
+        }
+    } else {
+        for (const pile of sp.piles.values()) {
+            if (pile.__spkmodFpsCulled) {
+                if (pile.fineGroup) pile.fineGroup.visible = true;
+                else if (pile.coarseGroup) pile.coarseGroup.visible = true;
+                pile.__spkmodFpsCulled = false;
+            }
+        }
+    }
+}
+
+function spkmodCaptureAndApplyDpr(renderer) {
+    if (!renderer || typeof renderer.setPixelRatio !== "function") return;
+    window.__spkmodCapturedRenderer = renderer;
+    const isAuto = spkmodFpsDprCap === "auto";
+    if (isAuto && !_spkmodDprWasCustom) return;
+    const target = isAuto ? Math.min(window.devicePixelRatio || 1, 2) : Math.max(0.5, Math.min(2, Number(spkmodFpsDprCap) || 1));
+    _spkmodDprWasCustom = !isAuto;
+    try {
+        const cur = typeof renderer.getPixelRatio === "function" ? renderer.getPixelRatio() : NaN;
+        if (!Number.isFinite(cur) || Math.abs(cur - target) > 0.01) {
+            renderer.setPixelRatio(target);
+            const el = renderer.domElement;
+            const w = (el && el.clientWidth) || window.innerWidth;
+            const h = (el && el.clientHeight) || window.innerHeight;
+            if (typeof renderer.setSize === "function" && w > 0 && h > 0) {
+                renderer.setSize(w, h, false);
+            }
+        }
+    } catch (_) {}
+}
+
+function spkmodApplyDprCap() {
+    if (typeof window === "undefined") return;
+    const known = window.__spkmodCapturedRenderer || (typeof spkmodShaderRuntime !== "undefined" && spkmodShaderRuntime && spkmodShaderRuntime.renderer);
+    if (known) {
+        spkmodCaptureAndApplyDpr(known);
+        return;
+    }
+    if (spkmodFpsDprCap === "auto" || _spkmodDprProbeTimer) return;
+    let tries = 0;
+    _spkmodDprProbeTimer = setInterval(() => {
+        tries++;
+        const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+        const sc = gs && gs.scene;
+        if (sc) {
+            clearInterval(_spkmodDprProbeTimer);
+            _spkmodDprProbeTimer = null;
+            const prevAfter = sc.onAfterRender;
+            const probe = function(r) {
+                if (typeof prevAfter === "function") {
+                    try { prevAfter.apply(this, arguments); } catch (_) {}
+                }
+                if (sc.onAfterRender === probe) sc.onAfterRender = prevAfter;
+                if (r && typeof r.setPixelRatio === "function") spkmodCaptureAndApplyDpr(r);
+            };
+            probe.__spkmodPrevAfter = prevAfter;
+            sc.onAfterRender = probe;
+        } else if (tries > 120) {
+            clearInterval(_spkmodDprProbeTimer);
+            _spkmodDprProbeTimer = null;
+        }
+    }, 250);
+}
+
+function spkmodSyncFpsBoostTimer() {
+    const needTimer = spkmodFpsPlayerLimit !== "all" || spkmodFpsSnowmanMode !== "normal";
+    if (needTimer && !_spkmodFpsBoostTimer) {
+        _spkmodFpsBoostTimer = setInterval(() => {
+            if (document.hidden) return;
+            if (spkmodFpsPlayerLimit !== "all") spkmodApplyKnownBotVisibility();
+            if (spkmodFpsSnowmanMode !== "normal") spkmodApplySnowmanFpsMode();
+        }, 450);
+    } else if (!needTimer && _spkmodFpsBoostTimer) {
+        clearInterval(_spkmodFpsBoostTimer);
+        _spkmodFpsBoostTimer = null;
+    }
+}
+
+const SPKMOD_FPS_PRESETS = {
+    off:  { playerLimit: "all", snowmanMode: "normal", dprCap: "auto" },
+    low:  { playerLimit: "35",  snowmanMode: "near",   dprCap: "1.0"  },
+    mid:  { playerLimit: "20",  snowmanMode: "near",   dprCap: "0.85" },
+    high: { playerLimit: "10",  snowmanMode: "hidden", dprCap: "0.75" }
+};
+const SPKMOD_FPS_PRESET_ORDER = ["off", "low", "mid", "high"];
+const SPKMOD_FPS_PRESET_META = {
+    off:    ["fpsPresetOff",    "Off"],
+    low:    ["fpsPresetLow",    "Low"],
+    mid:    ["fpsPresetMid",    "Mid"],
+    high:   ["fpsPresetHigh",   "High"],
+    custom: ["fpsPresetCustom", "Custom"]
+};
+
+function spkmodDetectFpsPreset() {
+    for (const name of SPKMOD_FPS_PRESET_ORDER) {
+        const p = SPKMOD_FPS_PRESETS[name];
+        if (spkmodFpsPlayerLimit === p.playerLimit && spkmodFpsSnowmanMode === p.snowmanMode && spkmodFpsDprCap === p.dprCap) {
+            return name;
+        }
+    }
+    return "custom";
+}
+
+function spkmodSyncFpsBoostUI() {
+    const preset = spkmodDetectFpsPreset();
+    const els = (typeof lunPanelElements !== "undefined" && lunPanelElements) ? lunPanelElements : null;
+    if (els) {
+        if (els.fpsPresetSelect && els.fpsPresetSelect.value !== preset) els.fpsPresetSelect.value = preset;
+        if (els.fpsPlayerLimitSelect && els.fpsPlayerLimitSelect.value !== spkmodFpsPlayerLimit) els.fpsPlayerLimitSelect.value = spkmodFpsPlayerLimit;
+        if (els.fpsSnowmanModeSelect && els.fpsSnowmanModeSelect.value !== spkmodFpsSnowmanMode) els.fpsSnowmanModeSelect.value = spkmodFpsSnowmanMode;
+        if (els.fpsDprCapSelect && els.fpsDprCapSelect.value !== spkmodFpsDprCap) els.fpsDprCapSelect.value = spkmodFpsDprCap;
+        if (els.fpsBoostHudBtn) {
+            const meta = SPKMOD_FPS_PRESET_META[preset] || SPKMOD_FPS_PRESET_META.off;
+            const prefix = typeof tCustom === "function" ? tCustom("fpsBoostBtnPrefix", "FPS Boost") : "FPS Boost";
+            const label = typeof tCustom === "function" ? tCustom(meta[0], meta[1]) : meta[1];
+            const txt = "⚡ " + prefix + ": " + label;
+            if (typeof setText === "function") setText(els.fpsBoostHudBtn, txt);
+            else els.fpsBoostHudBtn.innerText = txt;
+            const active = preset !== "off";
+            els.fpsBoostHudBtn.style.background = active ? "rgba(250, 204, 21, 0.2)" : "";
+            els.fpsBoostHudBtn.style.borderColor = active ? "#facc15" : "";
+            els.fpsBoostHudBtn.style.color = active ? "#fde047" : "";
+        }
+    }
+}
+if (typeof window !== "undefined") window.spkmodSyncFpsBoostUI = spkmodSyncFpsBoostUI;
+
+window.spkmodApplyFpsPreset = function(preset) {
+    const p = SPKMOD_FPS_PRESETS[preset];
+    if (!p) {
+        spkmodSyncFpsBoostUI();
+        return;
+    }
+    spkmodFpsPlayerLimit = p.playerLimit;
+    spkmodFpsSnowmanMode = p.snowmanMode;
+    spkmodFpsDprCap = p.dprCap;
+    if (typeof window !== "undefined" && window.localStorage) {
+        try {
+            localStorage.setItem("spkmod-fps-player-limit", spkmodFpsPlayerLimit);
+            localStorage.setItem("spkmod-fps-snowman-mode", spkmodFpsSnowmanMode);
+            localStorage.setItem("spkmod-fps-dpr-cap", spkmodFpsDprCap);
+            localStorage.setItem("spkmod-fps-preset", preset);
+        } catch (_) {}
+    }
+    spkmodApplyKnownBotVisibility();
+    spkmodApplySnowmanFpsMode();
+    spkmodApplyDprCap();
+    spkmodSyncFpsBoostTimer();
+    spkmodSyncFpsBoostUI();
+};
+
+window.spkmodCycleFpsPreset = function() {
+    const cur = spkmodDetectFpsPreset();
+    const idx = SPKMOD_FPS_PRESET_ORDER.indexOf(cur);
+    const next = idx >= 0 ? SPKMOD_FPS_PRESET_ORDER[(idx + 1) % SPKMOD_FPS_PRESET_ORDER.length] : "off";
+    window.spkmodApplyFpsPreset(next);
+};
+
+window.spkmodSetFpsPlayerLimit = function(val) {
+    spkmodFpsPlayerLimit = SPKMOD_FPS_PLAYER_LIMIT_CFG[val] ? String(val) : "all";
+    if (typeof window !== "undefined" && window.localStorage) {
+        try {
+            localStorage.setItem("spkmod-fps-player-limit", spkmodFpsPlayerLimit);
+            localStorage.setItem("spkmod-fps-preset", spkmodDetectFpsPreset());
+        } catch (_) {}
+    }
+    spkmodApplyKnownBotVisibility();
+    spkmodSyncFpsBoostTimer();
+    spkmodSyncFpsBoostUI();
+};
+
+window.spkmodSetFpsSnowmanMode = function(val) {
+    spkmodFpsSnowmanMode = (val === "near" || val === "hidden") ? val : "normal";
+    if (typeof window !== "undefined" && window.localStorage) {
+        try {
+            localStorage.setItem("spkmod-fps-snowman-mode", spkmodFpsSnowmanMode);
+            localStorage.setItem("spkmod-fps-preset", spkmodDetectFpsPreset());
+        } catch (_) {}
+    }
+    spkmodApplySnowmanFpsMode();
+    spkmodSyncFpsBoostTimer();
+    spkmodSyncFpsBoostUI();
+};
+
+window.spkmodSetFpsDprCap = function(val) {
+    spkmodFpsDprCap = (val === "1.0" || val === "0.85" || val === "0.75") ? val : "auto";
+    if (typeof window !== "undefined" && window.localStorage) {
+        try {
+            localStorage.setItem("spkmod-fps-dpr-cap", spkmodFpsDprCap);
+            localStorage.setItem("spkmod-fps-preset", spkmodDetectFpsPreset());
+        } catch (_) {}
+    }
+    spkmodApplyDprCap();
+    spkmodSyncFpsBoostUI();
+};
+
+if (typeof window !== "undefined") {
+    let _spkmodDprResizeTimer = 0;
+    window.addEventListener("resize", () => {
+        if (spkmodFpsDprCap === "auto") return;
+        clearTimeout(_spkmodDprResizeTimer);
+        _spkmodDprResizeTimer = setTimeout(spkmodApplyDprCap, 120);
+    });
+    if (spkmodFpsPlayerLimit !== "all" || spkmodFpsSnowmanMode !== "normal") {
+        spkmodSyncFpsBoostTimer();
+    }
+    if (spkmodFpsDprCap !== "auto") {
+        spkmodApplyDprCap();
+    }
+}
+
 function spkmodApplyKnownBotVisibility() {
     const remoteMap = gameState?.remotePlayers?.remotePlayers;
 
     if (!(remoteMap instanceof Map)) return;
+
+    const crowdHiddenPlayers = new Set();
+    const limitCfg = SPKMOD_FPS_PLAYER_LIMIT_CFG[spkmodFpsPlayerLimit];
+    const myPos = gameState?.playerContainer?.position;
+    if (limitCfg && myPos) {
+        const eligible = [];
+        for (const player of remoteMap.values()) {
+            const container = player?.container;
+            if (!container) continue;
+            const name = player.info?.name;
+            const accId = player.info?.userId || player.info?.id || player.info?.playerId;
+            const isBot = lunHideKnownBotsEnabled && isKnownBotName(name, player.info?.level, accId);
+            const isBlocked = isBlockedUser(name);
+            const isWhitelisted = isSolitudeWhitelisted(name);
+            const hideBySolitude = lunHideAllOtherPlayers && !isWhitelisted;
+            if (hideBySolitude || isBot || isBlocked || isWhitelisted) continue;
+            const pPos = container.position;
+            const d2 = pPos ? ((pPos.x - myPos.x) * (pPos.x - myPos.x) + (pPos.z - myPos.z) * (pPos.z - myPos.z)) : 0;
+            if (d2 > limitCfg.maxDistSq) {
+                crowdHiddenPlayers.add(player);
+            } else {
+                eligible.push({ player, d2 });
+            }
+        }
+        if (eligible.length > limitCfg.maxCount) {
+            eligible.sort((a, b) => a.d2 - b.d2);
+            for (let i = limitCfg.maxCount; i < eligible.length; i++) {
+                crowdHiddenPlayers.add(eligible[i].player);
+            }
+        }
+    }
 
     for (const player of remoteMap.values()) {
         const container = player?.container;
@@ -1779,7 +2062,7 @@ function spkmodApplyKnownBotVisibility() {
         const isBlocked = isBlockedUser(name);
         const isWhitelisted = isSolitudeWhitelisted(name);
         const hideBySolitude = lunHideAllOtherPlayers && !isWhitelisted;
-        const visible = !(hideBySolitude || isBot || isBlocked);
+        const visible = !(hideBySolitude || isBot || isBlocked || crowdHiddenPlayers.has(player));
 
         if (container.visible !== visible) {
             container.visible = visible;
@@ -1806,7 +2089,7 @@ function spkmodApplyKnownBotVisibility() {
             const ownerIsBlocked = isBlockedUser(ownerName);
             const ownerIsWhitelisted = isSolitudeWhitelisted(ownerName);
             const hideOwnerBySolitude = lunHideAllOtherPlayers && !ownerIsWhitelisted;
-            const visible = !(hideOwnerBySolitude || ownerIsBot || ownerIsBlocked);
+            const visible = !(hideOwnerBySolitude || ownerIsBot || ownerIsBlocked || crowdHiddenPlayers.has(owner));
 
             if (root.visible !== visible) {
                 root.visible = visible;

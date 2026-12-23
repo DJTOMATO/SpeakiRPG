@@ -683,6 +683,53 @@ const spkmodWinter = (function () {
 		}
 		return orbMakeGeo(BG, Attr, pos, col, idx);
 	}
+	function orbsMergedGeo(BG, Attr, L) {
+		const e = L.e, ringPts = [[0, 0]];
+		for (const u of ORB_RINGS) {
+			const r = u * ORB_SIZE;
+			for (let k = 0; k < ORB_SEG; k++) { const a = k / ORB_SEG * Math.PI * 2; ringPts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+		}
+		const vertsPerOrb = ringPts.length;
+		const idxTpl = [];
+		for (let k = 0; k < ORB_SEG; k++) idxTpl.push(0, 1 + k, 1 + (k + 1) % ORB_SEG);
+		for (let r = 0; r < ORB_RINGS.length - 1; r++) for (let k = 0; k < ORB_SEG; k++) {
+			const a = 1 + r * ORB_SEG + k, b = 1 + r * ORB_SEG + (k + 1) % ORB_SEG;
+			idxTpl.push(a, a + ORB_SEG, b, b, a + ORB_SEG, b + ORB_SEG);
+		}
+		const colorTpl = ORB_COLORS.map(col => {
+			const c = new Float32Array(vertsPerOrb * 3);
+			c[0] = c[1] = c[2] = 1;
+			let o = 3;
+			for (const u of ORB_RINGS) {
+				const I = Math.pow(1 - u, ORB_FALLOFF), wh = Math.pow(Math.max(0, 1 - u / ORB_CORE), 2);
+				const cr = (col[0] * (1 - wh) + wh) * I, cg = (col[1] * (1 - wh) + wh) * I, cb = (col[2] * (1 - wh) + wh) * I;
+				for (let k = 0; k < ORB_SEG; k++) { c[o++] = cr; c[o++] = cg; c[o++] = cb; }
+			}
+			return c;
+		});
+		const nOrbs = L.pts.length, totalVerts = nOrbs * vertsPerOrb;
+		const pos = new Float32Array(totalVerts * 3), cl = new Float32Array(totalVerts * 3), off = new Float32Array(totalVerts * 2);
+		const idx = new Array(nOrbs * idxTpl.length);
+		let ptr = 0;
+		for (let i = 0; i < nOrbs; i++) {
+			const p = L.pts[i], base = i * vertsPerOrb, srcC = colorTpl[i % ORB_COLORS.length];
+			const cx = e[0] * p.lx + e[4] * p.ly + e[8] * p.lz + e[12];
+			const cy = e[1] * p.lx + e[5] * p.ly + e[9] * p.lz + e[13];
+			const cz = e[2] * p.lx + e[6] * p.ly + e[10] * p.lz + e[14];
+			cl.set(srcC, base * 3);
+			for (let v = 0; v < vertsPerOrb; v++) {
+				const b3 = (base + v) * 3, b2 = (base + v) * 2;
+				pos[b3] = cx; pos[b3 + 1] = cy; pos[b3 + 2] = cz;
+				off[b2] = ringPts[v][0]; off[b2 + 1] = ringPts[v][1];
+			}
+			for (let t = 0; t < idxTpl.length; t++) idx[ptr++] = base + idxTpl[t];
+		}
+		const g = orbMakeGeo(BG, Attr, pos, cl, idx);
+		g.setAttribute("aOrbOffset", new Attr(off, 2));
+		g.computeBoundingSphere();
+		if (g.boundingSphere) g.boundingSphere.radius += ORB_SIZE;
+		return g;
+	}
 	function orbsBuild() {
 		const g = gs(), scene = g && g.scene;
 		if (!orbsOn || !scene || orbs || !inZone()) return;
@@ -691,37 +738,30 @@ const spkmodWinter = (function () {
 		const Mesh = C.plane.constructor;
 		const BG = Object.getPrototypeOf(C.plane.geometry.constructor.prototype).constructor;
 		const Attr = C.plane.geometry.attributes.position.constructor;
-		const L = orbLayout(C.plane), e = L.e;
-		const geos = ORB_COLORS.map(col => orbGeo(BG, Attr, col));
+		const L = orbLayout(C.plane);
+		const ogeo = orbsMergedGeo(BG, Attr, L);
 		const mat = new C.Basic({ vertexColors: true, transparent: true, blending: 2, depthWrite: false, side: 2 });
 		const gmat = new C.Basic({ vertexColors: true, transparent: true, blending: 2, depthWrite: false, side: 2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 		mat.userData.outlineParameters = { visible: false };
 		gmat.userData.outlineParameters = { visible: false };
-		orbs = { plane: C.plane, meshes: [], ground: null, geos: geos, mats: [mat, gmat], frame: -1, cam: null };
-		// billboard: all orbs face the camera; the camera quaternion is read once per render (first orb drawn)
-		const face = (r, sc, cam) => {
-			const O = orbs; if (!O) return;
-			const fr = r.info && r.info.render ? r.info.render.frame : -2;
-			if (fr === O.frame && O.cam === cam) return;
-			O.frame = fr; O.cam = cam;
-			for (const m of O.meshes) { m.quaternion.copy(cam.quaternion); m.updateMatrix(); m.matrixWorld.copy(m.matrix); }
+		mat.customProgramCacheKey = () => "spkmod-orb-billboard-v1";
+		mat.onBeforeCompile = sh => {
+			sh.vertexShader = sh.vertexShader
+				.replace("#include <common>", "#include <common>\nattribute vec2 aOrbOffset;")
+				.replace("#include <project_vertex>", "vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 );\nmvPosition.xy += aOrbOffset;\ngl_Position = projectionMatrix * mvPosition;");
 		};
-		for (let i = 0; i < L.pts.length; i++) {
-			const p = L.pts[i], m = new Mesh(geos[i % ORB_COLORS.length], mat);
-			m.name = "spkmod_orb";
-			m.frustumCulled = false; m.matrixAutoUpdate = false;
-			m.position.set(e[0] * p.lx + e[4] * p.ly + e[8] * p.lz + e[12], e[1] * p.lx + e[5] * p.ly + e[9] * p.lz + e[13], e[2] * p.lx + e[6] * p.ly + e[10] * p.lz + e[14]);
-			m.onBeforeRender = face;
-			scene.add(m);
-			orbs.meshes.push(m);
-		}
+		const mesh = new Mesh(ogeo, mat);
+		mesh.name = "spkmod_orb";
+		mesh.frustumCulled = true; mesh.matrixAutoUpdate = false;
+		scene.add(mesh);
+		orbs = { plane: C.plane, meshes: [mesh], ground: null, geos: [ogeo], mats: [mat, gmat] };
 		const ggeo = glowGeo(BG, Attr, L), ground = new Mesh(ggeo, gmat);
 		ground.name = "spkmod_orbglow";
 		ground.frustumCulled = false; ground.matrixAutoUpdate = false;
 		ground.matrix.copy(C.plane.matrixWorld); ground.matrixWorld.copy(ground.matrix);
 		scene.add(ground);
 		orbs.ground = ground;
-		geos.push(ggeo);
+		orbs.geos.push(ggeo);
 		orbs.night = null;
 		orbsApplyNight();
 		clearInterval(orbsNightTimer); orbsNightTimer = setInterval(orbsApplyNight, 300);   // follows the day / night switch quickly

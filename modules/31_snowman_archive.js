@@ -337,7 +337,7 @@ const spkSnowmanArchive = (() => {
 		press = null;
 		const view = window.spkSnowmanScene;
 		const player = window.gameState;
-		const manager = player?.snowPiles;
+		const manager = player?.snowPiles || player?.parts?.snow?.snowPiles;
 		const Raycaster = window.spkSnowmanNative?.Raycaster;
 		if (!start || start.id !== event.pointerId || Math.hypot(start.x - event.clientX, start.y - event.clientY) > 6 ||
 			event.target !== view?.canvas || !Raycaster || !manager?.active) return;

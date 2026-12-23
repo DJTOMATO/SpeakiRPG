@@ -61,7 +61,7 @@ const spkDepartureLight = (() => {
 
 	const until = ph => mod(dwell - mod(ph - stationS, CYCLE) / SPEED, 60);
 	function fromTrains(g, fresh) {
-		const list = g.expressTrains; let res = NaN;
+		const list = g.expressTrains || (g.parts && g.parts.rides && g.parts.rides.expressTrains); let res = NaN;
 		if (!Array.isArray(list)) return res;
 		for (let i = 0; i < list.length; i++) {
 			const t = list[i], ph = t && t.phase && t.phase.renderedPhaseRadians, r = t && (t.locomotiveRoot || t.root || t.group);
@@ -79,7 +79,8 @@ const spkDepartureLight = (() => {
 	}
 	const pick = r => { const m = r && r.motion; if (m && Number.isFinite(m.scheduleProgressM) && Number.isFinite(r.serverTimeMs) && r.rideId >= 10 && r.rideId <= 14 && (!best || r.serverTimeMs > best.serverTimeMs)) best = r; };
 	function fromSnapshots(g) {
-		const rides = g.rideStateStore && g.rideStateStore.rides, ck = g.rideServerClock;
+		const store = g.rideStateStore || (g.parts && g.parts.rides && g.parts.rides.rideStateStore);
+		const rides = store && store.rides, ck = g.rideServerClock;
 		if (!rides || !ck || !ck.hasOffset) return NaN;
 		best = null; rides.forEach(pick); const r = best; best = null;
 		return r ? until(r.motion.scheduleProgressM + SPEED * (performance.now() - ck.offsetMs - r.serverTimeMs) / 1000) : NaN;

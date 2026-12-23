@@ -1051,6 +1051,44 @@ spkmodI18nRenderers.push(() => {
 		if (lunPanelElements.bgOpacitySelect.options[4]) lunPanelElements.bgOpacitySelect.options[4].innerText = t("bgOpacityLightGlass") || "Light Glass";
 		if (lunPanelElements.bgOpacitySelect.options[5]) lunPanelElements.bgOpacitySelect.options[5].innerText = t("bgOpacityHeavyGlass") || "Heavy Glass";
 	}
+	if (lunPanelElements.fpsPresetLabel) setText(lunPanelElements.fpsPresetLabel, tCustom("fpsPresetLabel", "FPS Boost Preset"));
+	if (lunPanelElements.fpsPresetSelect && lunPanelElements.fpsPresetSelect.options) {
+		const opts = lunPanelElements.fpsPresetSelect.options;
+		if (opts[0]) setText(opts[0], tCustom("fpsPresetOff", "Off"));
+		if (opts[1]) setText(opts[1], tCustom("fpsPresetLow", "Low"));
+		if (opts[2]) setText(opts[2], tCustom("fpsPresetMid", "Mid"));
+		if (opts[3]) setText(opts[3], tCustom("fpsPresetHigh", "High"));
+		if (opts[4]) setText(opts[4], tCustom("fpsPresetCustom", "Custom"));
+	}
+	if (lunPanelElements.fpsPlayerLimitLabel) setText(lunPanelElements.fpsPlayerLimitLabel, tCustom("fpsPlayerLimitLabel", "Nearby Player Limit"));
+	if (lunPanelElements.fpsPlayerLimitSelect && lunPanelElements.fpsPlayerLimitSelect.options) {
+		const opts = lunPanelElements.fpsPlayerLimitSelect.options;
+		if (opts[0]) setText(opts[0], tCustom("fpsPlayerLimitAll", "All"));
+		if (opts[1]) setText(opts[1], tCustom("fpsPlayerLimit35", "35 (35m)"));
+		if (opts[2]) setText(opts[2], tCustom("fpsPlayerLimit20", "20 (25m)"));
+		if (opts[3]) setText(opts[3], tCustom("fpsPlayerLimit10", "10 (15m)"));
+	}
+	if (lunPanelElements.fpsSnowmanModeLabel) setText(lunPanelElements.fpsSnowmanModeLabel, tCustom("fpsSnowmanModeLabel", "Snowman Distance"));
+	if (lunPanelElements.fpsSnowmanModeSelect && lunPanelElements.fpsSnowmanModeSelect.options) {
+		const opts = lunPanelElements.fpsSnowmanModeSelect.options;
+		if (opts[0]) setText(opts[0], tCustom("fpsSnowmanNormal", "Normal"));
+		if (opts[1]) setText(opts[1], tCustom("fpsSnowmanNear", "Near (<20m)"));
+		if (opts[2]) setText(opts[2], tCustom("fpsSnowmanHidden", "Hidden"));
+	}
+	if (lunPanelElements.fpsDprCapLabel) setText(lunPanelElements.fpsDprCapLabel, tCustom("fpsDprCapLabel", "Resolution Scale"));
+	if (lunPanelElements.fpsDprCapSelect && lunPanelElements.fpsDprCapSelect.options) {
+		const opts = lunPanelElements.fpsDprCapSelect.options;
+		if (opts[0]) setText(opts[0], tCustom("fpsDprAuto", "Auto"));
+		if (opts[1]) setText(opts[1], tCustom("fpsDpr100", "1.0x"));
+		if (opts[2]) setText(opts[2], tCustom("fpsDpr85", "0.85x"));
+		if (opts[3]) setText(opts[3], tCustom("fpsDpr75", "0.75x"));
+	}
+	if (Array.isArray(lunPanelElements.settingsGroupHeaders)) {
+		for (const item of lunPanelElements.settingsGroupHeaders) {
+			if (item && item.el) setText(item.el, tCustom(item.key, item.fallback));
+		}
+	}
+	if (typeof spkmodSyncFpsBoostUI === "function") spkmodSyncFpsBoostUI();
 	if (lunPanelElements.hudBgLabel) setText(lunPanelElements.hudBgLabel, t("hudBackgroundLabel"));
 	if (lunPanelElements.fontPresetLabel) setText(lunPanelElements.fontPresetLabel, t("fontPresetLabel") || "Game Font");
 	if (lunPanelElements.fontPresetSelect && lunPanelElements.fontPresetSelect.options) {

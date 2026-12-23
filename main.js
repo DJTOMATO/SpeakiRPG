@@ -21,6 +21,7 @@ const { GAME_ORIGIN, loadPageHooks } = require('./page-hooks');
 
 // Allow Web Audio to play immediately on launch without waiting for user interaction
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.commandLine.appendSwitch('force_high_performance_gpu');
 const RPC = require('discord-rpc');
 const clientId = '861430403955949569';
 

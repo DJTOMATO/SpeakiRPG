@@ -176,15 +176,17 @@ function updateDynamicStyles() {
 			--spkmod-accent: ${lunAccentColor};
 		}
 		${customFontRules}
-				#app { filter: ${filterRule}; }
+		${filterRule !== "none" ? `#app { filter: ${filterRule}; }` : ""}
 		#app > *:not(.sr-game-canvas):not(canvas):not(.sr-click-ripple-layer) { zoom: ${lunGameUiScale} !important; }
 		#spkmod-hud, #spkmod-settings-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal { transform: scale(var(--spkmod-scale)); transform-origin: top left; }
 		#spkmod-pq, body > #spkmod-panel { transform: scale(var(--spkmod-scale)); transform-origin: top right; }
 		#spkmod-main, #spkmod-pq, #spkmod-settings-modal, #spkmod-gamepad-modal, #spkmod-players-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal, .spkmod-panel-btn, .spkmod-panel-counter, .spkmod-panel-combo, #spkmod-discord-btn, .spkmod-friend-panel-menu {
 			background: var(--spkmod-bg) !important;
-			backdrop-filter: var(--spkmod-blur) !important;
 			border-color: var(--spkmod-accent) !important;
 		}
+		${blurRule !== "none" ? `#spkmod-main, #spkmod-pq, #spkmod-settings-modal, #spkmod-gamepad-modal, #spkmod-players-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal {
+			backdrop-filter: var(--spkmod-blur) !important;
+		}` : ""}
 		#spkmod-main {
 			background-image: ${bgImageFinal} !important;
 			background-size: cover !important;
@@ -484,7 +486,10 @@ document.head.appendChild(buildElement(
 		.spkmod-settings-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 		.spkmod-settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 		.spkmod-settings-content > [hidden] { display: none !important; }
-		.spkmod-settings-content .spkmod-settings-col { min-height: 100%; gap: 10px; }
+		.spkmod-settings-content .spkmod-settings-col { min-height: 100%; gap: 6px; }
+		.spkmod-settings-content .spkmod-settings-col > .spkmod-panel-btn { flex: 0 0 auto !important; }
+		.spkmod-settings-group-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #facc15; opacity: 0.92; margin: 10px 0 3px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+		.spkmod-settings-group-title:first-child { margin-top: 2px; }
 		.spkmod-settings-content .spkmod-panel-cat { flex-shrink: 0; }
 		.spkmod-settings-content .spkmod-panel-cat > span { white-space: normal; overflow-wrap: anywhere; }
 		.spkmod-settings-content input[type="text"], .spkmod-settings-content select { min-width: 0; max-width: 55%; }
@@ -2126,6 +2131,18 @@ document.body.appendChild(
 					}
 				})
 			]),
+			buildElement("div", { className: "spkmod-panel-cat" }, [
+				lunPanelElements.fpsBoostHudBtn = buildElement("button", {
+					id: "spkmod-fps-boost-btn",
+					className: "spkmod-panel-btn",
+					style: "padding: 5px 6px; font-size: 11px; flex: 1; text-align: center; font-weight: bold; cursor: pointer;",
+					innerText: "⚡ " + tCustom("fpsBoostBtnPrefix", "FPS Boost") + ": " + tCustom("fpsPresetOff", "Off"),
+					onclick: (e) => {
+						e.preventDefault();
+						if (typeof window.spkmodCycleFpsPreset === "function") window.spkmodCycleFpsPreset();
+					}
+				})
+			]),
 			buildElement("div", { className: "spkmod-panel-cat", style: "display: flex; gap: 4px;" }, [
 				lunPanelElements.localEffectsBtn = buildElement("button", {
 					className: "spkmod-panel-btn",
@@ -3474,6 +3491,42 @@ document.body.appendChild(
 					])
 				]),
 				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.fpsPresetLabel = buildElement("span", { style: "color: #facc15; font-size: 11px; font-weight: bold; flex: 1;", innerText: tCustom("fpsPresetLabel", "FPS Boost Preset") }),
+					lunPanelElements.fpsPresetSelect = buildElement("select", { className: "spkmod-panel-combo", value: spkmodDetectFpsPreset(), onchange: e => { if (typeof window.spkmodApplyFpsPreset === "function") window.spkmodApplyFpsPreset(e.target.value); } }, [
+						buildElement("option", { value: "off", innerText: tCustom("fpsPresetOff", "Off"), selected: spkmodDetectFpsPreset() === "off" }),
+						buildElement("option", { value: "low", innerText: tCustom("fpsPresetLow", "Low"), selected: spkmodDetectFpsPreset() === "low" }),
+						buildElement("option", { value: "mid", innerText: tCustom("fpsPresetMid", "Mid"), selected: spkmodDetectFpsPreset() === "mid" }),
+						buildElement("option", { value: "high", innerText: tCustom("fpsPresetHigh", "High"), selected: spkmodDetectFpsPreset() === "high" }),
+						buildElement("option", { value: "custom", innerText: tCustom("fpsPresetCustom", "Custom"), selected: spkmodDetectFpsPreset() === "custom" })
+					])
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.fpsPlayerLimitLabel = buildElement("span", { style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;", innerText: tCustom("fpsPlayerLimitLabel", "Nearby Player Limit") }),
+					lunPanelElements.fpsPlayerLimitSelect = buildElement("select", { className: "spkmod-panel-combo", value: spkmodFpsPlayerLimit, onchange: e => { if (typeof window.spkmodSetFpsPlayerLimit === "function") window.spkmodSetFpsPlayerLimit(e.target.value); } }, [
+						buildElement("option", { value: "all", innerText: tCustom("fpsPlayerLimitAll", "All"), selected: spkmodFpsPlayerLimit === "all" }),
+						buildElement("option", { value: "35", innerText: tCustom("fpsPlayerLimit35", "35 (35m)"), selected: spkmodFpsPlayerLimit === "35" }),
+						buildElement("option", { value: "20", innerText: tCustom("fpsPlayerLimit20", "20 (25m)"), selected: spkmodFpsPlayerLimit === "20" }),
+						buildElement("option", { value: "10", innerText: tCustom("fpsPlayerLimit10", "10 (15m)"), selected: spkmodFpsPlayerLimit === "10" })
+					])
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.fpsSnowmanModeLabel = buildElement("span", { style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;", innerText: tCustom("fpsSnowmanModeLabel", "Snowman Distance") }),
+					lunPanelElements.fpsSnowmanModeSelect = buildElement("select", { className: "spkmod-panel-combo", value: spkmodFpsSnowmanMode, onchange: e => { if (typeof window.spkmodSetFpsSnowmanMode === "function") window.spkmodSetFpsSnowmanMode(e.target.value); } }, [
+						buildElement("option", { value: "normal", innerText: tCustom("fpsSnowmanNormal", "Normal"), selected: spkmodFpsSnowmanMode === "normal" }),
+						buildElement("option", { value: "near", innerText: tCustom("fpsSnowmanNear", "Near (<20m)"), selected: spkmodFpsSnowmanMode === "near" }),
+						buildElement("option", { value: "hidden", innerText: tCustom("fpsSnowmanHidden", "Hidden"), selected: spkmodFpsSnowmanMode === "hidden" })
+					])
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
+					lunPanelElements.fpsDprCapLabel = buildElement("span", { style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;", innerText: tCustom("fpsDprCapLabel", "Resolution Scale") }),
+					lunPanelElements.fpsDprCapSelect = buildElement("select", { className: "spkmod-panel-combo", value: spkmodFpsDprCap, onchange: e => { if (typeof window.spkmodSetFpsDprCap === "function") window.spkmodSetFpsDprCap(e.target.value); } }, [
+						buildElement("option", { value: "auto", innerText: tCustom("fpsDprAuto", "Auto"), selected: spkmodFpsDprCap === "auto" }),
+						buildElement("option", { value: "1.0", innerText: tCustom("fpsDpr100", "1.0x"), selected: spkmodFpsDprCap === "1.0" }),
+						buildElement("option", { value: "0.85", innerText: tCustom("fpsDpr85", "0.85x"), selected: spkmodFpsDprCap === "0.85" }),
+						buildElement("option", { value: "0.75", innerText: tCustom("fpsDpr75", "0.75x"), selected: spkmodFpsDprCap === "0.75" })
+					])
+				]),
+				buildElement("div", { className: "spkmod-panel-cat" }, [
 					lunPanelElements.hudBgLabel = buildElement("span", { style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;", innerText: t("hudBackgroundLabel") }),
 					lunPanelElements.hudBgSelect = buildElement("select", { className: "spkmod-panel-combo", value: lunHudBackground, onchange: e => { 
 						lunHudBackground = e.target.value; 
@@ -3729,30 +3782,94 @@ function spkmodBuildSettingsTabs(modal) {
 	});
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
-		[1, ["showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
+		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
 		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];
+	const col1MoveToGameplay = new Set(["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel"]);
 	for (const row of [...columns[0].children]) {
 		const match = groups.find(([, refs]) => refs.some(ref => lunPanelElements[ref] && row.contains(lunPanelElements[ref])));
 		panels[match ? match[0] : 0].appendChild(row);
 	}
-	for (const row of [...columns[1].children]) panels[2].appendChild(row);
+	for (const row of [...columns[1].children]) {
+		const toGameplay = [...col1MoveToGameplay].some(ref => lunPanelElements[ref] && row.contains(lunPanelElements[ref]));
+		panels[toGameplay ? 1 : 2].appendChild(row);
+	}
 	for (const child of [...modal.children]) {
 		if (child !== header && child !== grid && child !== lunPanelElements.settingsResizeHandle) panels[5].appendChild(child);
 	}
-	for (const [id, index] of [["spkmod-settings-accounts-btn", 5], ["spkmod-settings-css-btn", 2], ["spkmod-settings-respack-btn", 2], ["spkmod-settings-cinema-btn", 4]]) {
-		const button = modal.querySelector("#" + id);
-		if (button) panels[index].appendChild(button);
+	// Keep Quick Login in the title bar for 1-click access from any tab.
+	const accountsBtn = modal.querySelector("#spkmod-settings-accounts-btn");
+	if (accountsBtn) {
+		accountsBtn.style.cssText = "flex: 0 0 auto; padding: 3px 9px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;";
 	}
+	// Remove duplicate header shortcuts already present inside Appearance.
+	for (const dupId of ["spkmod-settings-css-btn", "spkmod-settings-respack-btn"]) {
+		const dup = modal.querySelector("#" + dupId);
+		if (dup) dup.remove();
+	}
+	// Fix Monatium Cinema button sizing so it never stretches vertically.
+	const cinemaBtn = modal.querySelector("#spkmod-settings-cinema-btn");
+	if (cinemaBtn) {
+		cinemaBtn.style.cssText = "flex: 0 0 auto; width: 100%; padding: 7px 10px; font-size: 11px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;";
+		panels[4].appendChild(cinemaBtn);
+	}
+	// Hide redundant legacy single-column headers and add clear grouped section titles.
+	if (lunPanelElements.settingsCatGeneral) lunPanelElements.settingsCatGeneral.style.display = "none";
+	if (lunPanelElements.settingsCatHUD) lunPanelElements.settingsCatHUD.style.display = "none";
+	lunPanelElements.settingsGroupHeaders = [];
+	const rowOf = ref => {
+		const el = lunPanelElements[ref];
+		if (!el) return null;
+		let cur = el;
+		while (cur && cur.parentElement && !cur.parentElement.classList.contains("spkmod-settings-col")) cur = cur.parentElement;
+		return cur;
+	};
+	const addGroupHeader = (panel, beforeRef, key, fallback) => {
+		const h = buildElement("div", { className: "spkmod-settings-group-title", innerText: tCustom(key, fallback) });
+		lunPanelElements.settingsGroupHeaders.push({ el: h, key, fallback });
+		const target = beforeRef ? rowOf(beforeRef) : null;
+		if (target && target.parentElement === panel) panel.insertBefore(h, target);
+		else if (beforeRef === null) panel.insertBefore(h, panel.firstChild);
+		else panel.appendChild(h);
+	};
+	addGroupHeader(panels[0], null, "settingsGroupChatMod", "Chat & Moderation");
+	addGroupHeader(panels[0], "translateToggleLabel", "settingsGroupTranslation", "Translation");
+	// Place Performance (FPS Boost) at the top of Gameplay tab.
+	for (const ref of ["fpsDprCapLabel", "fpsSnowmanModeLabel", "fpsPlayerLimitLabel", "fpsPresetLabel"]) {
+		const r = rowOf(ref);
+		if (r && r.parentElement === panels[1]) panels[1].insertBefore(r, panels[1].firstChild);
+	}
+	addGroupHeader(panels[1], "fpsPresetLabel", "settingsGroupPerf", "Performance (FPS Boost)");
+	addGroupHeader(panels[1], "fpPitchLabel", "settingsGroupCamera", "Camera & Controls");
+	addGroupHeader(panels[1], "showCoordsToggleLabel", "settingsGroupWorld", "World & Gameplay");
+	addGroupHeader(panels[2], null, "settingsGroupHudTrackers", "HUD & Trackers");
+	addGroupHeader(panels[2], "uiScaleLabel", "settingsGroupTheme", "Theme & Layout");
+
 	modal.insertBefore(tabs, grid); modal.insertBefore(content, grid); grid.remove();
 	header.style.flexShrink = "0";
 	header.style.cursor = "move";
 	modal.classList.add("spkmod-tabbed-settings");
 	select(0);
+	if (typeof spkmodSyncFpsBoostUI === "function") spkmodSyncFpsBoostUI();
 }
 spkmodBuildSettingsTabs(lunHudElements.settingsModal);
+
+// Prevent mouse-wheel scrolling inside any mod window from zooming the game camera.
+if (lunHudElements.settingsModal && !lunHudElements.settingsModal.__spkmodWheelGuarded) {
+	lunHudElements.settingsModal.__spkmodWheelGuarded = true;
+	lunHudElements.settingsModal.addEventListener("wheel", e => { e.stopPropagation(); }, { passive: true });
+}
+if (!window.__spkmodGlobalWheelGuard) {
+	window.__spkmodGlobalWheelGuard = true;
+	document.addEventListener("wheel", e => {
+		const t = e.target;
+		if (t && typeof t.closest === "function" && t.closest('#spkmod-settings-modal, #spkmod-hud, .spkmod-settings-content, .spk-snow-gallery, [id^="spkmod-"][id$="-modal"]:not(#spkmod-map-modal)')) {
+			e.stopPropagation();
+		}
+	}, false);
+}
 
 spkmodI18nRenderers.push(() => {
 	setText(lunPanelElements.tutorialPopupsToggleLabel, t("tutorialPopupsToggleLabel"));

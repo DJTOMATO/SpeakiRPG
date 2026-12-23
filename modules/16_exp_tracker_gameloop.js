@@ -314,22 +314,26 @@ function tick() {
 		}
 
 		// Speedometer calculation
-		if (gameState?.playerContainer) {
+		if (lunSpeedometerEnabled && gameState?.playerContainer) {
 			const now = performance.now();
 			const currentPos = gameState.playerContainer.position;
-			if (!window._lunLastSpeedPos) {
+			const last = window._lunLastSpeedPos;
+			if (!last) {
 				window._lunLastSpeedPos = { x: currentPos.x, y: currentPos.y, z: currentPos.z, t: now };
 			} else {
-				const dtSec = (now - window._lunLastSpeedPos.t) / 1000;
+				const dtSec = (now - last.t) / 1000;
 				if (dtSec >= 0.08) {
-					const dx = currentPos.x - window._lunLastSpeedPos.x;
-					const dy = currentPos.y - window._lunLastSpeedPos.y;
-					const dz = currentPos.z - window._lunLastSpeedPos.z;
+					const dx = currentPos.x - last.x;
+					const dy = currentPos.y - last.y;
+					const dz = currentPos.z - last.z;
 					const dist = Math.hypot(dx, dy, dz);
 					const instantSpeed = dist / dtSec;
 					lunCurrentSpeedMps = lunCurrentSpeedMps * 0.7 + instantSpeed * 0.3;
-					window._lunLastSpeedPos = { x: currentPos.x, y: currentPos.y, z: currentPos.z, t: now };
-					if (lunSpeedometerEnabled && lunHudElements.speedometerTracker) {
+					last.x = currentPos.x;
+					last.y = currentPos.y;
+					last.z = currentPos.z;
+					last.t = now;
+					if (lunHudElements.speedometerTracker) {
 						setText(lunHudElements.speedometerTracker, t("speedometerText", lunCurrentSpeedMps.toFixed(1)));
 					}
 				}

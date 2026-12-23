@@ -520,15 +520,14 @@ function injectQuickLoginIntoSettingsModal() {
 	if (!lunHudElements || !lunHudElements.settingsModal) return;
 	if (document.getElementById("spkmod-settings-ql-section")) return;
 
-	const settingsGrid = lunHudElements.settingsModal.querySelector(".spkmod-settings-grid");
-	if (!settingsGrid) return;
-
-	const col = settingsGrid.firstElementChild || settingsGrid;
-	if (!col) return;
+	const modal = lunHudElements.settingsModal;
+	const tabsBar = modal.querySelector(".spkmod-settings-tabs");
+	const settingsGrid = modal.querySelector(".spkmod-settings-grid");
+	const mountParent = tabsBar ? modal : (settingsGrid ? (settingsGrid.firstElementChild || settingsGrid) : modal);
 
 	const section = document.createElement("div");
 	section.id = "spkmod-settings-ql-section";
-	section.style.cssText = "display: none; contain: inline-size; width: 100%; box-sizing: border-box; margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;";
+	section.style.cssText = "display: none; flex-shrink: 0; contain: inline-size; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px 10px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 8px;";
 
 	const title = document.createElement("span");
 	title.className = "spkmod-settings-section-title";
@@ -638,7 +637,8 @@ function injectQuickLoginIntoSettingsModal() {
 	privacyNote.innerText = "🔒 " + t("quickLoginPrivacyNotice");
 	section.appendChild(privacyNote);
 
-	col.appendChild(section);
+	if (tabsBar) modal.insertBefore(section, tabsBar);
+	else mountParent.appendChild(section);
 
 	refreshSettingsAccounts();
 

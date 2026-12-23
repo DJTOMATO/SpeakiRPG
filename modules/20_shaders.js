@@ -863,7 +863,7 @@ function spkmodEnableShaderHook() {
 			} else {
 				const now = Date.now();
 				const curZone = gs.zoneId ?? null;
-				if (now - rt.lastSyncMs > 750 || curZone !== rt.lastZoneId) {
+				if (now - rt.lastSyncMs > 3000 || curZone !== rt.lastZoneId) {
 					rt.lastSyncMs = now;
 					rt.lastZoneId = curZone;
 					spkmodSyncSceneLightingAndShadows(rt.activeCfg);
@@ -902,17 +902,37 @@ function spkmodEnableShaderHook() {
 					const prevOverride = sc.overrideMaterial;
 					const prevBg = sc.background;
 					const prevFog = sc.fog;
-					const prevClearCol = new rt.THREE.Color();
+					const prevClearCol = rt._tmpClearCol || (rt._tmpClearCol = new rt.THREE.Color());
 					rt.renderer.getClearColor(prevClearCol);
 					const prevClearAlpha = rt.renderer.getClearAlpha();
-					const hiddenObjs = [];
+					const hiddenObjs = rt._hiddenObjs || (rt._hiddenObjs = []);
+					hiddenObjs.length = 0;
 
-					sc.traverse((obj) => {
-						if (spkmodShouldHideInNormalPass(obj)) {
-							obj.visible = false;
-							hiddenObjs.push(obj);
+					if (!rt._normalHideCandidates || rt._normalHideScene !== sc || curZone !== rt._normalHideZone || now - (rt._normalHideAt || 0) > 1000) {
+						const candidates = rt._normalHideCandidates || (rt._normalHideCandidates = []);
+						candidates.length = 0;
+						rt._normalHideScene = sc;
+						rt._normalHideZone = curZone;
+						rt._normalHideAt = now;
+						sc.traverse((obj) => {
+							if (spkmodShouldHideInNormalPass(obj)) {
+								candidates.push(obj);
+								if (obj.visible) {
+									obj.visible = false;
+									hiddenObjs.push(obj);
+								}
+							}
+						});
+					} else {
+						const candidates = rt._normalHideCandidates;
+						for (let i = 0; i < candidates.length; i++) {
+							const obj = candidates[i];
+							if (obj.visible) {
+								obj.visible = false;
+								hiddenObjs.push(obj);
+							}
 						}
-					});
+					}
 
 					try {
 						sc.overrideMaterial = rt.normalMat;
@@ -923,7 +943,8 @@ function spkmodEnableShaderHook() {
 						rt.renderer.clear();
 						rt.origRender(sc, cam);
 					} finally {
-						for (const obj of hiddenObjs) obj.visible = true;
+						for (let i = 0; i < hiddenObjs.length; i++) hiddenObjs[i].visible = true;
+						hiddenObjs.length = 0;
 						sc.overrideMaterial = prevOverride;
 						sc.background = prevBg;
 						sc.fog = prevFog;
