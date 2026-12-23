@@ -888,7 +888,7 @@ document.head.appendChild(buildElement(
 		}
 		#spkmod-resource-pack-modal {
 			position: fixed !important;
-			z-index: 2147483645 !important;
+			z-index: 2147483600 !important;
 			width: 660px;
 			height: 540px;
 			min-width: 460px;
@@ -987,13 +987,16 @@ document.head.appendChild(buildElement(
 			display: none !important;
 		}
 		
-		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn,
+		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn, .spkmod-floating-button {
+			z-index: 2147483500 !important;
+		}
+
 		#spkmod-settings-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal,
 		#spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal,
 		#spkmod-edits-modal, #spkmod-quests-modal, #spkmod-map-modal,
 		#spkmod-jukebox-modal, #spkmod-css-modal, .spkmod-music-modal,
-		#spkmod-resource-pack-modal, .spkmod-floating-button {
-			z-index: 2147483645 !important;
+		#spkmod-resource-pack-modal {
+			z-index: 2147483600 !important;
 		}
 
 		#spkmod-emoji-picker-v2, #spkmod-emoji-picker,

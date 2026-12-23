@@ -5013,6 +5013,10 @@ var spkmodTopZIndex = 2147483600;
 
 function bringToFront(element) {
 	if (!element) return;
+	if (element.id === "spkmod-hud") {
+		element.style.setProperty("z-index", "2147483500", "important");
+		return;
+	}
 	if (element.id === "spkmod-emoji-picker-v2" || element.id === "spkmod-emoji-picker") {
 		element.style.setProperty("z-index", "2147483646", "important");
 		return;
@@ -10365,7 +10369,7 @@ document.head.appendChild(buildElement(
 		}
 		#spkmod-resource-pack-modal {
 			position: fixed !important;
-			z-index: 2147483645 !important;
+			z-index: 2147483600 !important;
 			width: 660px;
 			height: 540px;
 			min-width: 460px;
@@ -10464,13 +10468,16 @@ document.head.appendChild(buildElement(
 			display: none !important;
 		}
 		
-		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn,
+		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn, .spkmod-floating-button {
+			z-index: 2147483500 !important;
+		}
+
 		#spkmod-settings-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal,
 		#spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal,
 		#spkmod-edits-modal, #spkmod-quests-modal, #spkmod-map-modal,
 		#spkmod-jukebox-modal, #spkmod-css-modal, .spkmod-music-modal,
-		#spkmod-resource-pack-modal, .spkmod-floating-button {
-			z-index: 2147483645 !important;
+		#spkmod-resource-pack-modal {
+			z-index: 2147483600 !important;
 		}
 
 		#spkmod-emoji-picker-v2, #spkmod-emoji-picker,
@@ -25509,6 +25516,47 @@ var lunBbsSortMode = "new"; // "best" | "hot" | "new"
 var lunBbsSearchQuery = "";
 var lunBbsAdIndex = 0;
 var lunBbsAdRotateTimer = null;
+const lunBbsAvatarSalt = Math.floor(Math.random() * 2147483647);
+var lunBbsEmojiPoolCache = { count: -1, items: [] };
+
+function getDarknetRandomAvatarHtml(post) {
+	const sources = [
+		typeof lunCustomEmojis !== "undefined" ? lunCustomEmojis : null,
+		typeof lunTrickcalEmojis !== "undefined" ? lunTrickcalEmojis : null,
+		typeof lunTrickcal2Emojis !== "undefined" ? lunTrickcal2Emojis : null,
+		typeof lunTrickcal3Emojis !== "undefined" ? lunTrickcal3Emojis : null,
+		typeof lunTrickcal4Emojis !== "undefined" ? lunTrickcal4Emojis : null,
+		typeof lunTrickcal5Emojis !== "undefined" ? lunTrickcal5Emojis : null
+	];
+	let totalKeys = 0;
+	for (const s of sources) {
+		if (s && typeof s === "object") totalKeys += Object.keys(s).length;
+	}
+	if (totalKeys !== lunBbsEmojiPoolCache.count) {
+		const items = [];
+		for (const s of sources) {
+			if (!s || typeof s !== "object") continue;
+			for (const [k, v] of Object.entries(s)) {
+				if (typeof v === "string" && v) items.push([k, v]);
+			}
+		}
+		lunBbsEmojiPoolCache = { count: totalKeys, items };
+	}
+	const pool = lunBbsEmojiPoolCache.items;
+	if (pool.length > 0) {
+		const key = `${lunBbsAvatarSalt}:${(post && post.id) || 0}:${(post && post.username) || ""}`;
+		let h = 2166136261;
+		for (let i = 0; i < key.length; i++) {
+			h ^= key.charCodeAt(i);
+			h = Math.imul(h, 16777619);
+		}
+		const [name, url] = pool[(h >>> 0) % pool.length];
+		return `<img src="${escapeBbsHtml(url)}" alt=":${escapeBbsHtml(name)}:" style="width: 19px; height: 19px; object-fit: contain; display: block; pointer-events: none;" loading="lazy">`;
+	}
+	return typeof renderSpkmodInlineEmojis === "function"
+		? renderSpkmodInlineEmojis(":t_280:", "width: 17px; height: 17px; object-fit: contain; display: block; pointer-events: none;")
+		: "👾";
+}
 
 const SPKMOD_BBS_DN_I18N = {
 	en: {
@@ -25797,8 +25845,8 @@ const LUN_BBS_THEMES = {
 	},
 	"darknet": {
 		id: "darknet",
-		name: "Darknet (Game)",
-		icon: "🌸",
+		name: "Darknet",
+		icon: "",
 		modalBg: "#201a21",
 		modalBorder: "2.5px solid #f494d4",
 		postsBg: "transparent",
@@ -26720,9 +26768,7 @@ function renderBbsPosts() {
 
 			const av = document.createElement("span");
 			av.className = "spkmod-bbs-dn-avatar";
-			av.innerHTML = typeof renderSpkmodInlineEmojis === "function"
-				? renderSpkmodInlineEmojis(":t_280:", "width: 17px; height: 17px; object-fit: contain; display: block; pointer-events: none;")
-				: "👾";
+			av.innerHTML = getDarknetRandomAvatarHtml(post);
 			headerLine.appendChild(av);
 
 			const nameEl = document.createElement("span");
@@ -27596,7 +27642,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			margin-right: 2px;
 			line-height: 1;
 		}
-		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-close {
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-close,
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-icon-only-container {
 			display: none !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-theme-select,
@@ -27669,13 +27716,22 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			border-color: #f494d4 !important;
 			box-shadow: 0 0 0 2px rgba(244, 148, 212, 0.2) !important;
 		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-emoji-btn {
+			background: #332833 !important;
+			border: 1px solid #594156 !important;
+			border-radius: 10px !important;
+		}
+		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-emoji-btn:hover {
+			border-color: #f494d4 !important;
+		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-submit-btn {
 			background: linear-gradient(90deg, #e57ac2 0%, #f49fd6 100%) !important;
 			color: #1f141d !important;
 			border: 1px solid #ffb8e6 !important;
-			border-radius: 999px !important;
+			border-radius: 10px !important;
 			font-weight: 800 !important;
-			height: 32px !important;
+			height: auto !important;
+			min-height: 36px !important;
 			font-size: 13px !important;
 		}
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] #spkmod-bbs-reply-bar {
@@ -28059,7 +28115,7 @@ document.body.appendChild(
 					onclick: (e) => e.stopPropagation(),
 					onchange: (e) => { e.stopPropagation(); setBbsTheme(e.target.value); }
 				}, [
-					buildElement("option", { value: "darknet", innerText: "🌸 Darknet (Game)" }),
+					buildElement("option", { value: "darknet", innerText: "Darknet" }),
 					buildElement("option", { value: "normal", innerText: "🌙 Normal" }),
 					buildElement("option", { value: "simple", innerText: "⚡ Simple (Briefer)" }),
 					buildElement("option", { value: "retro", innerText: "📜 Retro 2ch" }),
@@ -28206,14 +28262,33 @@ document.body.appendChild(
 			id: "spkmod-bbs-composer",
 			style: "display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1); flex-shrink: 0;"
 		}, [
-			buildElement("div", { style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;" }, [
+			bbsModalElements.replyBar = buildElement("div", {
+				id: "spkmod-bbs-reply-bar",
+				style: "display: none; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 4px; padding: 2px 6px; font-size: 10px; color: #7dd3fc; margin-bottom: 2px;"
+			}, [
+				bbsModalElements.replyBarText = buildElement("span", {
+					innerText: "↩ Replying to #1"
+				}),
+				bbsModalElements.replyBarCancel = buildElement("span", {
+					innerText: "✕ " + (t("bbsCancelReply") || "Cancel"),
+					style: "cursor: pointer; color: #f87171; font-weight: bold; margin-left: 8px; font-size: 9.5px;",
+					onclick: (e) => {
+						e.stopPropagation();
+						setBbsReplyTarget(null);
+					}
+				})
+			]),
+			buildElement("div", {
+				id: "spkmod-bbs-composer-row",
+				style: "display: flex; align-items: stretch; gap: 6px; width: 100%; min-width: 0;"
+			}, [
 				bbsModalElements.emojiBtn = buildElement("button", {
 					id: "spkmod-bbs-emoji-btn",
 					innerText: "😀",
 					title: t("bbsEmojiBtnTooltip") || "Insert emoji",
-					style: "background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 1px 4px; line-height: 1; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.85; transition: opacity 0.15s, transform 0.1s;",
-					onmouseenter: (e) => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.transform = "scale(1.1)"; },
-					onmouseleave: (e) => { e.currentTarget.style.opacity = "0.85"; e.currentTarget.style.transform = "scale(1)"; },
+					style: "width: 34px; min-height: 34px; align-self: stretch; flex-shrink: 0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); cursor: pointer; font-size: 18px; padding: 0; line-height: 1; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.9; transition: opacity 0.15s, border-color 0.15s, transform 0.1s;",
+					onmouseenter: (e) => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.transform = "scale(1.04)"; },
+					onmouseleave: (e) => { e.currentTarget.style.opacity = "0.9"; e.currentTarget.style.transform = "scale(1)"; },
 					onpointerdown: (e) => { e.stopPropagation(); },
 					onmousedown: (e) => { e.stopPropagation(); },
 					onclick: (e) => {
@@ -28233,99 +28308,91 @@ document.body.appendChild(
 						}
 					}
 				}),
-				bbsModalElements.charCount = buildElement("span", {
-					innerText: "0/500",
-					style: "color: #64748b; font-size: 9.5px;"
-				})
-			]),
-			bbsModalElements.replyBar = buildElement("div", {
-				id: "spkmod-bbs-reply-bar",
-				style: "display: none; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 4px; padding: 2px 6px; font-size: 10px; color: #7dd3fc; margin-bottom: 2px;"
-			}, [
-				bbsModalElements.replyBarText = buildElement("span", {
-					innerText: "↩ Replying to #1"
-				}),
-				bbsModalElements.replyBarCancel = buildElement("span", {
-					innerText: "✕ " + (t("bbsCancelReply") || "Cancel"),
-					style: "cursor: pointer; color: #f87171; font-weight: bold; margin-left: 8px; font-size: 9.5px;",
-					onclick: (e) => {
-						e.stopPropagation();
-						setBbsReplyTarget(null);
-					}
-				})
-			]),
-			bbsModalElements.titleInput = buildElement("input", {
-				id: "spkmod-bbs-title-input",
-				type: "text",
-				maxLength: 80,
-				placeholder: tBbsDn("bbsTitlePlaceholder"),
-				style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; color: #fff; padding: 4px 6px; font-size: 11px; font-weight: 700; outline: none; font-family: inherit; margin-bottom: 3px;",
-				onpointerdown: (e) => { e.stopPropagation(); },
-				onmousedown: (e) => { e.stopPropagation(); },
-				onkeydown: (e) => {
-					e.stopPropagation();
-					if (e.key === "Enter") {
-						e.preventDefault();
-						if (bbsModalElements.input) bbsModalElements.input.focus();
-					}
-				},
-				onkeyup: (e) => { e.stopPropagation(); },
-				onkeypress: (e) => { e.stopPropagation(); }
-			}),
-			bbsModalElements.input = buildElement("textarea", {
-				id: "spkmod-bbs-input",
-				rows: 3,
-				maxLength: 500,
-				placeholder: t("bbsPlaceholder") || "Write a message... (Enter for newline, Ctrl+Enter to send)",
-				style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; padding: 6px; font-size: 11px; resize: none; outline: none; font-family: inherit; max-height: 110px; overflow-y: auto;",
-				onpointerdown: (e) => { e.stopPropagation(); },
-				onmousedown: (e) => { e.stopPropagation(); },
-				onfocus: () => {
-					const me = getMyBbsInfo();
-					if (me.level < 3 && !me.isStaff) {
-						if (bbsModalElements.statusMsg) {
-							bbsModalElements.statusMsg.innerText = t("bbsLevelRequired") || "Your level is not enough to post here (Level 3+ required)";
-							bbsModalElements.statusMsg.style.display = "";
-							setTimeout(() => { if (bbsModalElements.statusMsg) bbsModalElements.statusMsg.style.display = "none"; }, 3500);
+				buildElement("div", {
+					style: "display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0;"
+				}, [
+					bbsModalElements.titleInput = buildElement("input", {
+						id: "spkmod-bbs-title-input",
+						type: "text",
+						maxLength: 80,
+						placeholder: tBbsDn("bbsTitlePlaceholder"),
+						style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; color: #fff; padding: 4px 6px; font-size: 11px; font-weight: 700; outline: none; font-family: inherit;",
+						onpointerdown: (e) => { e.stopPropagation(); },
+						onmousedown: (e) => { e.stopPropagation(); },
+						onkeydown: (e) => {
+							e.stopPropagation();
+							if (e.key === "Enter") {
+								e.preventDefault();
+								if (bbsModalElements.input) bbsModalElements.input.focus();
+							}
+						},
+						onkeyup: (e) => { e.stopPropagation(); },
+						onkeypress: (e) => { e.stopPropagation(); }
+					}),
+					bbsModalElements.input = buildElement("textarea", {
+						id: "spkmod-bbs-input",
+						rows: 2,
+						maxLength: 500,
+						placeholder: t("bbsPlaceholder") || "Write a message... (Enter for newline, Ctrl+Enter to send)",
+						style: "width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; padding: 6px; font-size: 11px; resize: none; outline: none; font-family: inherit; max-height: 96px; overflow-y: auto;",
+						onpointerdown: (e) => { e.stopPropagation(); },
+						onmousedown: (e) => { e.stopPropagation(); },
+						onfocus: () => {
+							const me = getMyBbsInfo();
+							if (me.level < 3 && !me.isStaff) {
+								if (bbsModalElements.statusMsg) {
+									bbsModalElements.statusMsg.innerText = t("bbsLevelRequired") || "Your level is not enough to post here (Level 3+ required)";
+									bbsModalElements.statusMsg.style.display = "";
+									setTimeout(() => { if (bbsModalElements.statusMsg) bbsModalElements.statusMsg.style.display = "none"; }, 3500);
+								}
+							}
+						},
+						oninput: () => {
+							if (bbsModalElements.charCount && bbsModalElements.input) {
+								bbsModalElements.charCount.innerText = `${bbsModalElements.input.value.length}/500`;
+							}
+						},
+						onkeydown: (e) => {
+							e.stopPropagation();
+							const me = getMyBbsInfo();
+							if (me.level < 3 && !me.isStaff) {
+								e.preventDefault();
+								if (bbsModalElements.statusMsg) {
+									bbsModalElements.statusMsg.innerText = t("bbsLevelRequired") || "Your level is not enough to post here (Level 3+ required)";
+									bbsModalElements.statusMsg.style.display = "";
+									setTimeout(() => { if (bbsModalElements.statusMsg) bbsModalElements.statusMsg.style.display = "none"; }, 3500);
+								}
+								return;
+							}
+							if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+								e.preventDefault();
+								sendBbsPost();
+							}
+						},
+						onkeyup: (e) => {
+							e.stopPropagation();
+						},
+						onkeypress: (e) => {
+							e.stopPropagation();
 						}
-					}
-				},
-				oninput: () => {
-					if (bbsModalElements.charCount && bbsModalElements.input) {
-						bbsModalElements.charCount.innerText = `${bbsModalElements.input.value.length}/500`;
-					}
-				},
-				onkeydown: (e) => {
-					e.stopPropagation();
-					const me = getMyBbsInfo();
-					if (me.level < 3 && !me.isStaff) {
-						e.preventDefault();
-						if (bbsModalElements.statusMsg) {
-							bbsModalElements.statusMsg.innerText = t("bbsLevelRequired") || "Your level is not enough to post here (Level 3+ required)";
-							bbsModalElements.statusMsg.style.display = "";
-							setTimeout(() => { if (bbsModalElements.statusMsg) bbsModalElements.statusMsg.style.display = "none"; }, 3500);
-						}
-						return;
-					}
-					if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-						e.preventDefault();
-						sendBbsPost();
-					}
-				},
-				onkeyup: (e) => {
-					e.stopPropagation();
-				},
-				onkeypress: (e) => {
-					e.stopPropagation();
-				}
-			}),
-			bbsModalElements.submitBtn = buildElement("button", {
-				id: "spkmod-bbs-submit-btn",
-				className: "spkmod-panel-btn",
-				innerText: "📤 " + (t("bbsPostBtn") || "Post"),
-				style: "width: 100%; height: 26px; padding: 0; background: #2563eb; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; font-weight: bold; font-size: 11px; cursor: pointer;",
-				onclick: () => sendBbsPost()
-			})
+					})
+				]),
+				buildElement("div", {
+					style: "display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px; width: 84px; flex-shrink: 0;"
+				}, [
+					bbsModalElements.submitBtn = buildElement("button", {
+						id: "spkmod-bbs-submit-btn",
+						className: "spkmod-panel-btn",
+						innerText: "📤 " + (t("bbsPostBtn") || "Post"),
+						style: "width: 100%; flex: 1 1 auto; min-height: 34px; padding: 0 8px; background: #2563eb; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer;",
+						onclick: () => sendBbsPost()
+					}),
+					bbsModalElements.charCount = buildElement("span", {
+						innerText: "0/500",
+						style: "color: #94a3b8; font-size: 10px; text-align: center; line-height: 1.1; user-select: none;"
+					})
+				])
+			])
 		]),
 		// Corner resize handle
 		bbsModalElements.resizeHandle = buildElement("div", {

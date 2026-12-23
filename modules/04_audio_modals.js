@@ -499,6 +499,10 @@ var spkmodTopZIndex = 2147483600;
 
 function bringToFront(element) {
 	if (!element) return;
+	if (element.id === "spkmod-hud") {
+		element.style.setProperty("z-index", "2147483500", "important");
+		return;
+	}
 	if (element.id === "spkmod-emoji-picker-v2" || element.id === "spkmod-emoji-picker") {
 		element.style.setProperty("z-index", "2147483646", "important");
 		return;
