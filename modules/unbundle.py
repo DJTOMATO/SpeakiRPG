@@ -85,11 +85,29 @@ MODULE_SPECS = [
         ]
     },
     {
-        "name": "06_ui_styles_hud.js",
+        "name": "06_ui_styles.js",
         "anchors": [
             "function updateDynamicStyles() {",
             "function updateHudBgDropdown() {",
             'const spkmodBorderWidth = "1.5px";'
+        ]
+    },
+    {
+        "name": "06b_ui_hud.js",
+        "anchors": [
+            'document.body.appendChild(\n\tlunHudElements.hud = buildElement("div", {'
+        ]
+    },
+    {
+        "name": "06c_ui_settings.js",
+        "anchors": [
+            'document.body.appendChild(\n\tlunHudElements.settingsModal = buildElement("div", {'
+        ]
+    },
+    {
+        "name": "06d_ui_css_respack.js",
+        "anchors": [
+            "const SPKMOD_CSS_SNIPPETS = ["
         ]
     },
     {
@@ -188,11 +206,17 @@ MODULE_SPECS = [
         ]
     },
     {
-        "name": "19_cinema.js",
+        "name": "19_cinema_core.js",
         "anchors": [
             "// ============================================================================\n// IN-GAME 3D MOVIE THEATER & CINEMA PLAYER (CSS3DRENDERER + YOUTUBE)",
             "var SPKMOD_CINEMA_DEFAULT_CONFIG = window.SPKMOD_CINEMA_DEFAULT_CONFIG",
             "var spkmodCinemaConfig = window.spkmodCinemaConfig"
+        ]
+    },
+    {
+        "name": "19b_cinema_ui_fx.js",
+        "anchors": [
+            "// ============================================================================\n// CINEMA MODE FLOATING PILL & VOLUME DOCK (NEAR THEATER TRIGGER)"
         ]
     },
     {
@@ -207,18 +231,48 @@ MODULE_SPECS = [
         "anchors": ["const SPKMOD_SPEAKOV_CHARACTERS = ["]
     },
     {
-        "name": "21_pets.js",
+        "name": "21_pets_catalog.js",
         "anchors": [
             "// ============================================================================\n// IN-GAME 3D PET COMPANION SYSTEM & PET MANAGER (100 LEVELS PROGRESSION)",
             "const SPKMOD_PET_STORAGE_KEYS = {"
         ]
     },
     {
-        "name": "22_skins.js",
+        "name": "21b_pets_builders.js",
+        "anchors": [
+            "// ============================================================================\n// 5. 3D MODEL BUILDERS (GLB, ISOLATED NATIVE MONSTER, PROCEDURAL & FBX CHAR)"
+        ]
+    },
+    {
+        "name": "21c_pets_runtime.js",
+        "anchors": [
+            "// ============================================================================\n// 6. PET INSTANCE LIFECYCLE, SOUND, SPEECH BUBBLES & DANCE DETECTION"
+        ]
+    },
+    {
+        "name": "21d_pets_sync_ui.js",
+        "anchors": [
+            "// ============================================================================\n// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>:)"
+        ]
+    },
+    {
+        "name": "22_skins_catalog.js",
         "anchors": [
             "// ============================================================================\n// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 1-100 PROGRESSION)",
             "// ============================================================================\n// IN-GAME 3D SKIN, COSTUME & BODY WIDTH SYSTEM (LEVELS 10-100 PROGRESSION)",
             "const SPKMOD_SKIN_STORAGE_KEYS = {"
+        ]
+    },
+    {
+        "name": "22b_skins_builders.js",
+        "anchors": [
+            "// ============================================================================\n// 5. 3D COSTUME & ACCESSORY BUILDERS (REAL GLBs + TOON-SHADED COSTUME PARTS)"
+        ]
+    },
+    {
+        "name": "22c_skins_runtime.js",
+        "anchors": [
+            "// ============================================================================\n// 6. PER-PLAYER SKIN APPLICATION & CLEAN RESTORE (LOCAL + REMOTE)"
         ]
     },
     {
@@ -250,10 +304,22 @@ MODULE_SPECS = [
         ]
     },
     {
-        "name": "26_vehicles.js",
+        "name": "26_vehicles_catalog.js",
         "anchors": [
             "// ============================================================================\n// IN-GAME 3D VEHICLES WARDROBE & STEALTH BOX SYSTEM (LEVELS 10-100 + SYNC)",
             "const SPKMOD_VEHICLE_STORAGE_KEYS = {"
+        ]
+    },
+    {
+        "name": "26b_vehicles_builders.js",
+        "anchors": [
+            "// ============================================================================\n// 4. 3D ASSET LOADER & PROCEDURAL VEHICLE BUILDERS (INCLUDING MGS BOX)"
+        ]
+    },
+    {
+        "name": "26c_vehicles_runtime.js",
+        "anchors": [
+            "// ============================================================================\n// 5. LIVE VEHICLE RUNTIME (LOCAL + REMOTE SPAWN, STEALTH HIDE, ANIMATIONS)"
         ]
     },
     {

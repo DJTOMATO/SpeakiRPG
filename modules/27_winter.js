@@ -85,7 +85,8 @@ const spkmodWinter = (function () {
 		M.at = now;
 		let v = false;
 		try {
-			const en = gs().mountVisuals && gs().mountVisuals.entries;
+			const mv = gs().mountVisuals || (gs().parts && gs().parts.mounts && gs().parts.mounts.mountVisuals);
+			const en = mv && mv.entries;
 			if (en) {
 				if (id != null && (en.has(id) || en.has(Number(id)) || en.has(String(id)))) v = true;
 				else for (const e of en.values()) if (e && e.cartGroup && e.cartGroup.parent === c) { v = true; break; }

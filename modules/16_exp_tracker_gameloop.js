@@ -249,7 +249,16 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
-	if (lunTickCount % 20 === 0) { spkmodUpdateGmBossButton(); spkmodAuraTick(); }
+	if (lunTickCount % 20 === 0) {
+		spkmodUpdateGmBossButton();
+		spkmodAuraTick();
+		const aiBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.aiNpcBtn) || document.getElementById("spkmod-ai-npc-btn");
+		if (aiBtn) {
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const inZone1 = !!(gs && gs.zoneId != null && Number(gs.zoneId) % 10000 === 1);
+			aiBtn.classList.toggle("hidden", !inZone1);
+		}
+	}
 	spkmodSpeakovFirstPerson(window.gameState);
 	if (lunTickCount % 20 === 0) spkmodAvatarController.sync();
 	if (lunTickCount % 20 === 0 && typeof spkmodEnsureBurgerFatSceneHook === "function") {

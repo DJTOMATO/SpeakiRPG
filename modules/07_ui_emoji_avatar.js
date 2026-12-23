@@ -59,6 +59,10 @@ function loadEmojiCatalogFile(url, targetObj) {
         if (bbsIconSpan && typeof renderSpkmodInlineEmojis === "function") {
             bbsIconSpan.innerHTML = renderSpkmodInlineEmojis(":t_280:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;");
         }
+        const aiIconSpan = document.getElementById("spkmod-ai-npc-btn-icon");
+        if (aiIconSpan) {
+            aiIconSpan.innerHTML = renderSpkmodInlineEmojis(":SPK_33:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;");
+        }
     };
     return fetch(url).then(res => {
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -675,6 +679,19 @@ function updateHudIconTooltips() {
         const rawTip = t("bbsBtnTooltip");
         const tipStr = (!rawTip || rawTip === "bbsBtnTooltip") ? ":t_280: DarkNet" : (rawTip.includes(":t_280:") ? rawTip : ":t_280: " + rawTip);
         setSpkmodRichTooltip(lunPanelElements.bbsBtn, tipStr);
+    }
+    if (lunPanelElements.aiNpcBtn) {
+        setSpkmodRichTooltip(lunPanelElements.aiNpcBtn, ":SPK_33: " + tCustom("aiNpcBtnTooltip", "Speaki AI Chat"));
+    }
+    if (lunPanelElements.snowmanBtn) {
+        setSpkmodRichTooltip(lunPanelElements.snowmanBtn, "⛄ " + tCustom("snowman_title", "Snowman Archive"));
+    }
+    if (lunPanelElements.libraryBtn) {
+        setSpkmodRichTooltip(lunPanelElements.libraryBtn, "📚 " + tCustom("library_title", "Library"));
+    }
+    if (lunPanelElements.aurasBtn) {
+        const auraTip = tCustom("auraBrowserTitle", "Aura Browser");
+        setSpkmodRichTooltip(lunPanelElements.aurasBtn, "🔮 " + auraTip.replace(/^🔮\s*/, ""));
     }
 
     // 7. Info button

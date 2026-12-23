@@ -228,7 +228,7 @@ function spkmodPlayBurgerCarAudio(sfxPath, gainMultiplier = 1) {
 
 function spkmodHasActiveNativeMount(container, playerId) {
 	try {
-		const entries = typeof gameState !== "undefined" ? gameState?.mountVisuals?.entries : null;
+		const entries = typeof gameState !== "undefined" ? (gameState?.mountVisuals?.entries || gameState?.parts?.mounts?.mountVisuals?.entries) : null;
 		if (!entries) return false;
 		if (playerId != null && playerId !== "") {
 			if (entries.has(playerId) || entries.has(Number(playerId)) || entries.has(String(playerId))) {
@@ -248,7 +248,7 @@ function spkmodHasActiveNativeMount(container, playerId) {
 
 function spkmodSetNativeCartVisible(container, playerId, visible) {
 	try {
-		const entries = typeof gameState !== "undefined" ? gameState?.mountVisuals?.entries : null;
+		const entries = typeof gameState !== "undefined" ? (gameState?.mountVisuals?.entries || gameState?.parts?.mounts?.mountVisuals?.entries) : null;
 		if (!entries || entries.size === 0) return;
 		const vis = !!visible;
 		let matched = false;
@@ -1316,8 +1316,13 @@ function spkmodAuraButtonText() { return t("auraBrowserTitle"); }
 function spkmodUpdateAuraButton() {
 	const button = lunPanelElements.aurasBtn;
 	if (button) {
-		button.title = t("auraBrowserTitle");
-		button.setAttribute("aria-label", t("auraBrowserTitle"));
+		const auraTip = t("auraBrowserTitle");
+		if (typeof setSpkmodRichTooltip === "function") {
+			setSpkmodRichTooltip(button, "🔮 " + String(auraTip || "Aura Browser").replace(/^🔮\s*/, ""));
+		} else {
+			button.title = auraTip;
+		}
+		button.setAttribute("aria-label", auraTip);
 		button.classList?.toggle("hidden", !spkmodAuraSettings.enabled);
 	}
 }

@@ -830,8 +830,13 @@ spkmodI18nRenderers.push(() => {
         lunPanelElements.gmBossBtn.title = t("gmBossTip");
     }
 	if (lunPanelElements.aurasBtn) {
-		lunPanelElements.aurasBtn.title = t("auraBrowserTitle");
-		lunPanelElements.aurasBtn.setAttribute("aria-label", t("auraBrowserTitle"));
+		const auraTip = t("auraBrowserTitle");
+		if (typeof setSpkmodRichTooltip === "function") {
+			setSpkmodRichTooltip(lunPanelElements.aurasBtn, "🔮 " + String(auraTip || "Aura Browser").replace(/^🔮\s*/, ""));
+		} else {
+			lunPanelElements.aurasBtn.title = auraTip;
+		}
+		lunPanelElements.aurasBtn.setAttribute("aria-label", auraTip);
 	}
 	if (lunPanelElements.killSelfBtn) setText(lunPanelElements.killSelfBtn, t("killSelfBtn"));
 	if (lunPanelElements.killEveryoneBtn) setText(lunPanelElements.killEveryoneBtn, t("killEveryoneBtn"));
@@ -1058,7 +1063,8 @@ spkmodI18nRenderers.push(() => {
 		if (opts[1]) setText(opts[1], tCustom("fpsPresetLow", "Low"));
 		if (opts[2]) setText(opts[2], tCustom("fpsPresetMid", "Mid"));
 		if (opts[3]) setText(opts[3], tCustom("fpsPresetHigh", "High"));
-		if (opts[4]) setText(opts[4], tCustom("fpsPresetCustom", "Custom"));
+		if (opts[4]) setText(opts[4], tCustom("fpsPresetExtreme", "Extreme"));
+		if (opts[5]) setText(opts[5], tCustom("fpsPresetCustom", "Custom"));
 	}
 	if (lunPanelElements.fpsPlayerLimitLabel) setText(lunPanelElements.fpsPlayerLimitLabel, tCustom("fpsPlayerLimitLabel", "Nearby Player Limit"));
 	if (lunPanelElements.fpsPlayerLimitSelect && lunPanelElements.fpsPlayerLimitSelect.options) {
@@ -1067,6 +1073,8 @@ spkmodI18nRenderers.push(() => {
 		if (opts[1]) setText(opts[1], tCustom("fpsPlayerLimit35", "35 (35m)"));
 		if (opts[2]) setText(opts[2], tCustom("fpsPlayerLimit20", "20 (25m)"));
 		if (opts[3]) setText(opts[3], tCustom("fpsPlayerLimit10", "10 (15m)"));
+		if (opts[4]) setText(opts[4], tCustom("fpsPlayerLimit5", "5 (12m)"));
+		if (opts[5]) setText(opts[5], tCustom("fpsPlayerLimit0", "None (0)"));
 	}
 	if (lunPanelElements.fpsSnowmanModeLabel) setText(lunPanelElements.fpsSnowmanModeLabel, tCustom("fpsSnowmanModeLabel", "Snowman Distance"));
 	if (lunPanelElements.fpsSnowmanModeSelect && lunPanelElements.fpsSnowmanModeSelect.options) {
@@ -1082,6 +1090,7 @@ spkmodI18nRenderers.push(() => {
 		if (opts[1]) setText(opts[1], tCustom("fpsDpr100", "1.0x"));
 		if (opts[2]) setText(opts[2], tCustom("fpsDpr85", "0.85x"));
 		if (opts[3]) setText(opts[3], tCustom("fpsDpr75", "0.75x"));
+		if (opts[4]) setText(opts[4], tCustom("fpsDpr65", "0.65x"));
 	}
 	if (Array.isArray(lunPanelElements.settingsGroupHeaders)) {
 		for (const item of lunPanelElements.settingsGroupHeaders) {

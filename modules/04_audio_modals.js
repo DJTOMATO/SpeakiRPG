@@ -1392,6 +1392,7 @@ const SPKMOD_SETTINGS_KEYS = new Set([
 	"spkmod-filter-enabled",
 	"spkmod-font-preset",
 	"spkmod-fps-dpr-cap",
+	"spkmod-fps-extreme-fx",
 	"spkmod-fps-player-limit",
 	"spkmod-fps-preset",
 	"spkmod-fps-snowman-mode",

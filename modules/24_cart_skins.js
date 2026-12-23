@@ -863,8 +863,11 @@ function spkmodApplySkinToEntry(entry, skinId) {
 	const job = { skinId, cartMode };
 	_spkmodPendingCartBuilds.set(cg, job);
 	const isAborted = spkmodCosmeticBuildGuard("carts", spkmodIsCartSkinsSystemEnabled,
-		() => _spkmodPendingCartBuilds.get(cg) === job && entry.cartGroup === cg &&
-			(!gameState?.mountVisuals?.entries || Array.from(gameState.mountVisuals.entries.values()).includes(entry)));
+		() => {
+			const mvEntries = gameState?.mountVisuals?.entries || gameState?.parts?.mounts?.mountVisuals?.entries;
+			return _spkmodPendingCartBuilds.get(cg) === job && entry.cartGroup === cg &&
+				(!mvEntries || Array.from(mvEntries.values()).includes(entry));
+		});
 	(async () => {
 		if (isAborted()) return;
 		if (!await spkmodEnsureThree() || !await spkmodWaitForCosmeticBuildTurn("carts", isAborted)) return;
@@ -1166,7 +1169,7 @@ let _spkmodCartLastReconcileMs = 0;
 
 function spkmodReconcileAllCartSkins() {
 	if (typeof gameState === "undefined" || !gameState) return;
-	const mv = gameState.mountVisuals;
+	const mv = gameState?.mountVisuals || gameState?.parts?.mounts?.mountVisuals;
 	if (!mv || !mv.entries || typeof mv.entries.entries !== "function") return;
 
 	if (!mv.__spkmodCartSkinsHooked) {
@@ -1271,7 +1274,7 @@ function spkmodCartSkinsMasterLoop(nowMs) {
 		}
 
 		// 2. Smoothly roll the 4 wheels on any Normal Cart HW_skin.fbx overlay
-		const mv = gameState.mountVisuals;
+		const mv = gameState?.mountVisuals || gameState?.parts?.mounts?.mountVisuals;
 		if (mv && mv.entries) {
 			for (const entry of mv.entries.values()) {
 				const overlay = entry?.cartGroup?.__spkmodCartOverlayRef;
@@ -1441,8 +1444,9 @@ window.spkmodSetCartSkinsSystemEnabled = function(nextEnabled, silentToast = fal
 			resource.listeners.length = 0;
 			if (resource.state === "loading") _spkmodCartSkinResources.delete(id);
 		}
-		if (typeof gameState !== "undefined" && gameState?.mountVisuals?.entries) {
-			for (const entry of gameState.mountVisuals.entries.values()) {
+		const mvReset = typeof gameState !== "undefined" ? (gameState?.mountVisuals || gameState?.parts?.mounts?.mountVisuals) : null;
+		if (mvReset?.entries) {
+			for (const entry of mvReset.entries.values()) {
 				if (entry && entry.cartGroup) spkmodClearSkinFromCartGroup(entry.cartGroup);
 			}
 		}

@@ -224,6 +224,71 @@ try {
 			}
 		}, 250);
 	}
+	// Compatibility bridge for properties moved into gameState.parts by the game's modular refactor.
+	if (typeof window !== 'undefined' && !window.__spkmodPartsCompatInstalled) {
+		window.__spkmodPartsCompatInstalled = true;
+		const SPKMOD_MOVED_GS_PROPS = [
+			["snowPiles", "snow"],
+			["expressTrains", "rides"],
+			["rideStateStore", "rides"],
+			["isLocalOnTrampoline", "rides"],
+			["trampolineRhythm", "rides"],
+			["mountVisuals", "mounts"],
+			["remotePetRegistry", "companions"],
+			["remoteDroneCoreRegistry", "companions"],
+			["burgerShop", "minigameKitchen"],
+			["applyLocalSkin", "localAvatar"],
+			["effectiveLocalSkinCode", "localAvatar"],
+			["forcedSkinCodeOf", "localAvatar"],
+			["setLocalSkin", "localAvatar"],
+			["setLocalSoccerTeam", "localAvatar"],
+			["myVisualScalePermille", "localAvatar"],
+			["partyMemberNamesBySlot", "social"],
+			["tryJump", "social"],
+			["trySendChat", "social"],
+			["tryUsePortal", "entryRequests"],
+			["volleyEffects", "combatResults"],
+			["requestedChannel", "zoneEntry"]
+		];
+		const spkmodInstallPartsCompat = (gs) => {
+			if (!gs || !gs.parts || gs.__spkmodPartsCompat) return false;
+			gs.__spkmodPartsCompat = true;
+			for (let i = 0; i < SPKMOD_MOVED_GS_PROPS.length; i++) {
+				const prop = SPKMOD_MOVED_GS_PROPS[i][0];
+				const partKey = SPKMOD_MOVED_GS_PROPS[i][1];
+				const part = gs.parts[partKey];
+				if (!part || (prop in gs)) continue;
+				try {
+					Object.defineProperty(gs, prop, {
+						configurable: true,
+						get() {
+							const v = part[prop];
+							return typeof v === "function" ? v.bind(part) : v;
+						},
+						set(v) {
+							part[prop] = v;
+						}
+					});
+				} catch (_) {}
+			}
+			return true;
+		};
+		window.spkmodInstallPartsCompat = spkmodInstallPartsCompat;
+		let _compatTries = 0;
+		const _compatTimer = setInterval(() => {
+			_compatTries++;
+			if (window.gameState && window.gameState.parts) {
+				spkmodInstallPartsCompat(window.gameState);
+				clearInterval(_compatTimer);
+			} else if (_compatTries > 200) {
+				clearInterval(_compatTimer);
+			}
+		}, 200);
+		if (window.gameState && window.gameState.parts) {
+			spkmodInstallPartsCompat(window.gameState);
+			clearInterval(_compatTimer);
+		}
+	}
 	if (typeof GPU !== 'undefined' && GPU.prototype && typeof GPU.prototype.requestAdapter === 'function' && /Win/i.test(navigator.platform || navigator.userAgent || '')) {
 		const _spkOrigRequestAdapter = GPU.prototype.requestAdapter;
 		GPU.prototype.requestAdapter = function(options) {

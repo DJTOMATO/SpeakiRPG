@@ -1,14 +1,26 @@
 {
   "releases": [
     {
+      "id": "3.4.9",
+      "version": "SpeakiMod+ 3.4.9",
+      "notes": [
+        "Added Extreme FPS Boost preset (shadows, particles & winter FX off)",
+        "Added Speaki AI chat button in Zone 1",
+        "Replaced Mod UI Scale slider with - / + buttons",
+        "Unified hover tooltips for Aura Browser, Snowman Archive & Library",
+        "Fixed game update compatibility (vehicles, carts, pets, skins, raids)",
+        "Fixed vehicle stacking with Pumpkin Cart & reload restore"
+      ]
+    },
+    {
       "id": "3.4.8",
       "version": "SpeakiMod+ 3.4.8",
       "notes": [
-        "Added a 1-click FPS Boost preset button (Off / Low / Mid / High) on the HUD and in Settings > Gameplay, alongside individual Player Limit, Snowman Distance, and Resolution Scale controls.",
-        "Reorganized Settings with clear section headers, moved Quick Login to the title bar for access from any tab, fixed the oversized Monatium Cinema button, and removed duplicate shortcuts.",
-        "Fixed mouse-wheel scrolling inside mod windows so it no longer zooms the game camera.",
-        "Merged Winter Lights orbs into a single GPU-billboarded draw call and trimmed HUD blur and shader overhead.",
-        "Fixed clicking snowmen to open the Snowman Archive and restored the Express Train departure light after the game update."
+        "Added FPS Boost presets (Off / Low / Mid / High) on HUD & Settings",
+        "Redesigned Settings with grouped sections & Quick Login in title bar",
+        "Fixed mouse-wheel scrolling inside mod windows",
+        "Fixed oversized Monatium Cinema button",
+        "Fixed snowman click-to-open & train departure light"
       ]
     },
     {
