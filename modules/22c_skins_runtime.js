@@ -1174,22 +1174,22 @@ const _spkmodPatchedNativeSkinGameStates = new WeakSet();
 
 function spkmodPatchGameStateForModNativeSkins(gs) {
 	if (!gs || typeof gs !== "object") return;
-	if (!_spkmodPatchedNativeSkinGameStates.has(gs)) {
-		_spkmodPatchedNativeSkinGameStates.add(gs);
-		if (typeof gs.effectiveLocalSkinCode === "function") {
-			const origEffectiveLocalSkinCode = gs.effectiveLocalSkinCode;
-			gs.effectiveLocalSkinCode = function(...args) {
-				const origCode = origEffectiveLocalSkinCode.apply(this, args);
-				if (origCode) return origCode;
-				if (_spkmodActiveModNativeSkinCode && Number(this.mySkinItemId || 0) === 0 && spkmodIsSkinsSystemEnabled()) {
-					return _spkmodActiveModNativeSkinCode;
-				}
-				return origCode;
-			};
-		}
-		if (typeof gs.forcedSkinCodeOf === "function") {
-			const origForcedSkinCodeOf = gs.forcedSkinCodeOf;
-			gs.forcedSkinCodeOf = function(playerId, ...rest) {
+	const la = (gs.parts && gs.parts.localAvatar) || gs;
+	if (typeof la.effectiveLocalSkinCode === "function" && !_spkmodPatchedNativeSkinGameStates.has(la)) {
+		_spkmodPatchedNativeSkinGameStates.add(la);
+		const origEffectiveLocalSkinCode = la.effectiveLocalSkinCode;
+		la.effectiveLocalSkinCode = function(...args) {
+			const origCode = origEffectiveLocalSkinCode.apply(this, args);
+			if (origCode) return origCode;
+			const mySkinId = Number(((this && this.mySkinItemId) ?? gs.mySkinItemId) || 0);
+			if (_spkmodActiveModNativeSkinCode && mySkinId === 0 && spkmodIsSkinsSystemEnabled()) {
+				return _spkmodActiveModNativeSkinCode;
+			}
+			return origCode;
+		};
+		if (typeof la.forcedSkinCodeOf === "function") {
+			const origForcedSkinCodeOf = la.forcedSkinCodeOf;
+			la.forcedSkinCodeOf = function(playerId, ...rest) {
 				const orig = origForcedSkinCodeOf.call(this, playerId, ...rest);
 				if (orig) return orig;
 				if (!spkmodIsSkinsSystemEnabled() || window.spkmodSkinSettings.showRemoteSkins === false) return orig;
@@ -1234,9 +1234,10 @@ function spkmodSetLocalModNativeSkinCode(nextCode) {
 	}
 	if (gs) {
 		spkmodPatchGameStateForModNativeSkins(gs);
-		if ((prev !== normalized || (normalized && gsChanged)) && typeof gs.applyLocalSkin === "function") {
+		const la = (gs.parts && gs.parts.localAvatar) || gs;
+		if ((prev !== normalized || (normalized && gsChanged)) && typeof la.applyLocalSkin === "function") {
 			_spkmodLastLocalNativeAppliedGs = gs;
-			try { gs.applyLocalSkin(); } catch (_) {}
+			try { la.applyLocalSkin(); } catch (_) {}
 		}
 	}
 }
@@ -1267,10 +1268,12 @@ function spkmodSyncRemoteModNativeSkinCodes(nextMap) {
 
 function spkmodHasNativeLocalSkin() {
 	if (typeof gameState === "undefined" || !gameState) return false;
-	const mySkinId = Number(gameState.mySkinItemId || 0);
-	const installedId = Number(gameState.localSkinInstalledItemId || 0);
-	const effectiveId = (typeof gameState.effectiveLocalSkinItemId === "function")
-		? Number(gameState.effectiveLocalSkinItemId() || 0)
+	const la = (gameState.parts && gameState.parts.localAvatar) || gameState;
+	const mySkinId = Number((la.mySkinItemId ?? gameState.mySkinItemId) || 0);
+	const installedId = Number((la.localSkinInstalledItemId ?? gameState.localSkinInstalledItemId) || 0);
+	const effFn = typeof la.effectiveLocalSkinItemId === "function" ? la.effectiveLocalSkinItemId.bind(la) : gameState.effectiveLocalSkinItemId;
+	const effectiveId = (typeof effFn === "function")
+		? Number(effFn() || 0)
 		: mySkinId;
 	if (mySkinId !== 0 || installedId !== 0 || effectiveId !== 0) return true;
 	if (_spkmodActiveModNativeSkinCode) return false;

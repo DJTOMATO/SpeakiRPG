@@ -237,17 +237,22 @@ try {
 			["remotePetRegistry", "companions"],
 			["remoteDroneCoreRegistry", "companions"],
 			["burgerShop", "minigameKitchen"],
+			["lunchKitchen", "minigameKitchen"],
 			["applyLocalSkin", "localAvatar"],
 			["effectiveLocalSkinCode", "localAvatar"],
 			["forcedSkinCodeOf", "localAvatar"],
 			["setLocalSkin", "localAvatar"],
 			["setLocalSoccerTeam", "localAvatar"],
 			["myVisualScalePermille", "localAvatar"],
+			["mySkinItemId", "localAvatar"],
+			["localBaseAvatar", "localAvatar"],
 			["partyMemberNamesBySlot", "social"],
 			["tryJump", "social"],
 			["trySendChat", "social"],
 			["tryUsePortal", "entryRequests"],
 			["volleyEffects", "combatResults"],
+			["handleSkillResult", "combatResults"],
+			["applySkillResultEffects", "combatResults"],
 			["requestedChannel", "zoneEntry"]
 		];
 		const spkmodInstallPartsCompat = (gs) => {
@@ -274,19 +279,14 @@ try {
 			return true;
 		};
 		window.spkmodInstallPartsCompat = spkmodInstallPartsCompat;
-		let _compatTries = 0;
-		const _compatTimer = setInterval(() => {
-			_compatTries++;
-			if (window.gameState && window.gameState.parts) {
-				spkmodInstallPartsCompat(window.gameState);
-				clearInterval(_compatTimer);
-			} else if (_compatTries > 200) {
-				clearInterval(_compatTimer);
+		setInterval(() => {
+			const gs = window.gameState;
+			if (gs && gs.parts && !gs.__spkmodPartsCompat) {
+				spkmodInstallPartsCompat(gs);
 			}
-		}, 200);
+		}, 1000);
 		if (window.gameState && window.gameState.parts) {
 			spkmodInstallPartsCompat(window.gameState);
-			clearInterval(_compatTimer);
 		}
 	}
 	if (typeof GPU !== 'undefined' && GPU.prototype && typeof GPU.prototype.requestAdapter === 'function' && /Win/i.test(navigator.platform || navigator.userAgent || '')) {
@@ -22721,7 +22721,8 @@ function spkmodCARestorePropHolders(e) {
 
 function spkmodCAContainers() {
 	const gs = typeof gameState !== "undefined" ? gameState : (typeof window !== "undefined" ? window.gameState : null);
-	const c = gs && gs.burgerShop && gs.burgerShop.customers;
+	const bs = (gs && gs.parts && gs.parts.minigameKitchen && gs.parts.minigameKitchen.burgerShop) || (gs && gs.burgerShop);
+	const c = bs && bs.customers;
 	if (!c) return [];
 	const list = Array.isArray(c) ? c : (typeof c.values === "function" ? [...c.values()] : Object.values(c));
 	return list.map(e => e && e.container).filter(Boolean);
@@ -27548,7 +27549,7 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] {
 			padding: 0 !important;
 			gap: 0 !important;
-			min-width: min(680px, 96vw) !important;
+			min-width: min(740px, 96vw) !important;
 			min-height: min(560px, 90vh) !important;
 			border: 2.5px solid #f494d4 !important;
 			border-radius: 10px !important;
@@ -27765,7 +27766,7 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			padding: 3px 12px;
 			flex: 1 1 150px;
 			max-width: 290px;
-			min-width: 100px;
+			min-width: 155px;
 			height: 28px;
 			box-sizing: border-box;
 		}
@@ -28503,8 +28504,8 @@ setTimeout(() => {
 	}
 	if (typeof makeResizable === 'function' && lunHudElements.bbsModal && bbsModalElements.resizeHandle) {
 		makeResizable(lunHudElements.bbsModal, bbsModalElements.resizeHandle, {
-			minWidth: 360,
-			minHeight: 280
+			minWidth: 740,
+			minHeight: 560
 		});
 	}
 	if (lunHudElements.bbsModal && !(window.localStorage && localStorage.getItem("spkmod-size-spkmod-bbs-modal"))) {
@@ -58784,22 +58785,22 @@ const _spkmodPatchedNativeSkinGameStates = new WeakSet();
 
 function spkmodPatchGameStateForModNativeSkins(gs) {
 	if (!gs || typeof gs !== "object") return;
-	if (!_spkmodPatchedNativeSkinGameStates.has(gs)) {
-		_spkmodPatchedNativeSkinGameStates.add(gs);
-		if (typeof gs.effectiveLocalSkinCode === "function") {
-			const origEffectiveLocalSkinCode = gs.effectiveLocalSkinCode;
-			gs.effectiveLocalSkinCode = function(...args) {
-				const origCode = origEffectiveLocalSkinCode.apply(this, args);
-				if (origCode) return origCode;
-				if (_spkmodActiveModNativeSkinCode && Number(this.mySkinItemId || 0) === 0 && spkmodIsSkinsSystemEnabled()) {
-					return _spkmodActiveModNativeSkinCode;
-				}
-				return origCode;
-			};
-		}
-		if (typeof gs.forcedSkinCodeOf === "function") {
-			const origForcedSkinCodeOf = gs.forcedSkinCodeOf;
-			gs.forcedSkinCodeOf = function(playerId, ...rest) {
+	const la = (gs.parts && gs.parts.localAvatar) || gs;
+	if (typeof la.effectiveLocalSkinCode === "function" && !_spkmodPatchedNativeSkinGameStates.has(la)) {
+		_spkmodPatchedNativeSkinGameStates.add(la);
+		const origEffectiveLocalSkinCode = la.effectiveLocalSkinCode;
+		la.effectiveLocalSkinCode = function(...args) {
+			const origCode = origEffectiveLocalSkinCode.apply(this, args);
+			if (origCode) return origCode;
+			const mySkinId = Number(((this && this.mySkinItemId) ?? gs.mySkinItemId) || 0);
+			if (_spkmodActiveModNativeSkinCode && mySkinId === 0 && spkmodIsSkinsSystemEnabled()) {
+				return _spkmodActiveModNativeSkinCode;
+			}
+			return origCode;
+		};
+		if (typeof la.forcedSkinCodeOf === "function") {
+			const origForcedSkinCodeOf = la.forcedSkinCodeOf;
+			la.forcedSkinCodeOf = function(playerId, ...rest) {
 				const orig = origForcedSkinCodeOf.call(this, playerId, ...rest);
 				if (orig) return orig;
 				if (!spkmodIsSkinsSystemEnabled() || window.spkmodSkinSettings.showRemoteSkins === false) return orig;
@@ -58844,9 +58845,10 @@ function spkmodSetLocalModNativeSkinCode(nextCode) {
 	}
 	if (gs) {
 		spkmodPatchGameStateForModNativeSkins(gs);
-		if ((prev !== normalized || (normalized && gsChanged)) && typeof gs.applyLocalSkin === "function") {
+		const la = (gs.parts && gs.parts.localAvatar) || gs;
+		if ((prev !== normalized || (normalized && gsChanged)) && typeof la.applyLocalSkin === "function") {
 			_spkmodLastLocalNativeAppliedGs = gs;
-			try { gs.applyLocalSkin(); } catch (_) {}
+			try { la.applyLocalSkin(); } catch (_) {}
 		}
 	}
 }
@@ -58877,10 +58879,12 @@ function spkmodSyncRemoteModNativeSkinCodes(nextMap) {
 
 function spkmodHasNativeLocalSkin() {
 	if (typeof gameState === "undefined" || !gameState) return false;
-	const mySkinId = Number(gameState.mySkinItemId || 0);
-	const installedId = Number(gameState.localSkinInstalledItemId || 0);
-	const effectiveId = (typeof gameState.effectiveLocalSkinItemId === "function")
-		? Number(gameState.effectiveLocalSkinItemId() || 0)
+	const la = (gameState.parts && gameState.parts.localAvatar) || gameState;
+	const mySkinId = Number((la.mySkinItemId ?? gameState.mySkinItemId) || 0);
+	const installedId = Number((la.localSkinInstalledItemId ?? gameState.localSkinInstalledItemId) || 0);
+	const effFn = typeof la.effectiveLocalSkinItemId === "function" ? la.effectiveLocalSkinItemId.bind(la) : gameState.effectiveLocalSkinItemId;
+	const effectiveId = (typeof effFn === "function")
+		? Number(effFn() || 0)
 		: mySkinId;
 	if (mySkinId !== 0 || installedId !== 0 || effectiveId !== 0) return true;
 	if (_spkmodActiveModNativeSkinCode) return false;
@@ -74943,22 +74947,34 @@ const spkmodSpeakovFirstPerson = (() => {
 	let current, button;
 
 	function install(host) {
-		if (typeof host.isActive !== 'function' || !host.camera || typeof host.updateInput !== 'function' ||
-			typeof host.updateCamera !== 'function' || typeof host.aimAtScreenPoint !== 'function') return null;
+		const p = host.parts || {};
+		const inputCtrl = p.inputControl || host;
+		const cameraView = p.cameraView || host;
+		const touchCtrl = p.touchControls || host;
+		const actors = p.actors || host;
+		const overlays = p.overlays || host;
+		const mapSession = p.mapSession || host;
+		const spectateResult = p.spectateResult || host;
+		const hud = p.hud || host;
+		const arsenal = p.arsenal || host;
+		const baseStation = p.baseStationControl || host;
+		const raidPrompts = p.raidPrompts || host;
+		if (typeof host.isActive !== 'function' || !host.camera || typeof inputCtrl.updateInput !== 'function' ||
+			typeof cameraView.updateCamera !== 'function' || typeof inputCtrl.aimAtScreenPoint !== 'function') return null;
 		const state = { host, enabled: false, yaw: 0, pitch: 0, canvas: null, eye: null, fov: null, body: null };
 		let requesting = false, releasing = false, attemptedResume = false, viewModel, groundDetail;
-		const baseCamera = host.updateCamera;
-		const baseInput = host.updateInput;
-		const baseAim = host.aimAtScreenPoint;
-		const baseVisuals = host.updateVisuals;
-		const baseMobileYaw = host.updateMobileYaw;
+		const baseCamera = cameraView.updateCamera;
+		const baseInput = inputCtrl.updateInput;
+		const baseAim = inputCtrl.aimAtScreenPoint;
+		const baseVisuals = actors.updateVisuals;
+		const baseMobileYaw = touchCtrl.updateMobileYaw;
 		let hiddenAimLine;
 		function restoreAimLine() {
 			if (!hiddenAimLine) return;
 			hiddenAimLine.line.visible = hiddenAimLine.visible;
 			hiddenAimLine = null;
 		}
-		const coverGuide = host.coverGuide;
+		const coverGuide = overlays.coverGuide || host.coverGuide;
 		const updateCoverGuide = coverGuide?.update;
 		if (typeof updateCoverGuide === 'function') {
 			coverGuide.update = function(...args) {
@@ -74989,14 +75005,14 @@ const spkmodSpeakovFirstPerson = (() => {
 			groundDetail = null;
 		}
 		function updateGroundDetail(position) {
-			const THREE = host.phase === 1 && host.mapReady && host.mapGeometry ? spkmodGetThreeIfReady() : window.THREE;
+			const THREE = host.phase === 1 && mapSession.mapReady && mapSession.mapGeometry ? spkmodGetThreeIfReady() : window.THREE;
 			// Match the raid terrain and leave the base and its station floors alone.
-			if (host.phase !== 1 || !host.mapReady || !host.mapGeometry || !THREE?.BufferGeometry) {
+			if (host.phase !== 1 || !mapSession.mapReady || !mapSession.mapGeometry || !THREE?.BufferGeometry) {
 				clearGroundDetail();
 				return;
 			}
 			const step = 1.8, tileX = Math.floor(position.x / step), tileZ = Math.floor(position.z / step);
-			if (groundDetail?.tileX === tileX && groundDetail.tileZ === tileZ && groundDetail.map === host.mapGeometry) return;
+			if (groundDetail?.tileX === tileX && groundDetail.tileZ === tileZ && groundDetail.map === mapSession.mapGeometry) return;
 			const vertices = [], colors = [];
 			const tones = ['#827a57', '#5a513c', '#777957', '#424b39'].map(color => new THREE.Color(color));
 			const random = (x, z, salt) => {
@@ -75007,7 +75023,7 @@ const spkmodSpeakovFirstPerson = (() => {
 				for (let x = tileX - 9; x <= tileX + 9; x++) {
 					if (Math.hypot(x - tileX, z - tileZ) > 9 || random(x, z, 1) < .23) continue;
 					const cx = (x + random(x, z, 2)) * step, cz = (z + random(x, z, 3)) * step;
-					const center = host.standingY(cx, cz);
+					const center = mapSession.standingY(cx, cz);
 					const size = .13 + random(x, z, 4) ** 2 * .48;
 					const rotation = random(x, z, 5) * Math.PI * 2;
 					const rim = [];
@@ -75015,7 +75031,7 @@ const spkmodSpeakovFirstPerson = (() => {
 						const angle = rotation + corner * Math.PI * 2 / 5;
 						const distance = size * (.55 + random(x, z, corner + 6) * .45);
 						const px = cx + Math.cos(angle) * distance, pz = cz + Math.sin(angle) * distance * .66;
-						rim.push([px, host.standingY(px, pz), pz]);
+						rim.push([px, mapSession.standingY(px, pz), pz]);
 					}
 					if (!Number.isFinite(center) || rim.some(([, y]) => !Number.isFinite(y) || Math.abs(y - center) > .14)) continue;
 					const tone = tones[Math.floor(random(x, z, 11) * tones.length)];
@@ -75033,14 +75049,14 @@ const spkmodSpeakovFirstPerson = (() => {
 			if (groundDetail) {
 				groundDetail.mesh.geometry.dispose();
 				groundDetail.mesh.geometry = geometry;
-				Object.assign(groundDetail, { tileX, tileZ, map: host.mapGeometry });
+				Object.assign(groundDetail, { tileX, tileZ, map: mapSession.mapGeometry });
 			} else {
 				const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .32, depthWrite: false });
 				const mesh = new THREE.Mesh(geometry, material);
 				mesh.name = 'spkmod-speakov-ground-detail';
 				mesh.raycast = () => {};
 				host.scene.add(mesh);
-				groundDetail = { mesh, tileX, tileZ, map: host.mapGeometry };
+				groundDetail = { mesh, tileX, tileZ, map: mapSession.mapGeometry };
 			}
 		}
 		function clearViewModel() {
@@ -75070,7 +75086,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			}
 		}
 		function updateViewModel(visual) {
-			const knife = host.isKnifeHeld?.();
+			const knife = arsenal.isKnifeHeld?.();
 			const slot = visual?.avatar?.getObjectByName(knife ? 'speakov-shell-knife' : 'speakov-shell-weapon');
 			const part = slot?.children[0];
 			if (!part) { clearViewModel(); return; }
@@ -75129,7 +75145,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			restoreAimLine();
 			if (state.engaged) {
 				state.engaged = false;
-				host.setFiring?.(false);
+				inputCtrl.setFiring?.(false);
 				host.stance?.holdAim?.(false);
 			}
 			if (state.fov !== null) {
@@ -75149,10 +75165,10 @@ const spkmodSpeakovFirstPerson = (() => {
 		}
 		function menuOpen() {
 			return !!(host.stationPanel?.isOpen?.() || host.lootView?.isOpen?.() || host.settingsPanel?.isOpen ||
-				host.battleControlsVisible || host.battleNavigationVisible || host.quickTalkOpen || host.abandonConfirmShowing);
+				hud.battleControlsVisible || hud.battleNavigationVisible || inputCtrl.quickTalkOpen || hud.abandonConfirmShowing);
 		}
 		state.canEnter = () => !!(state.canvas?.isConnected && host.isActive() && host.localObjectId != null &&
-			host.spectateTargetId == null && host.canAcceptMoveInput?.() && !menuOpen());
+			spectateResult.spectateTargetId == null && inputCtrl.canAcceptMoveInput?.() && !menuOpen());
 		state.locked = locked;
 		state.resume = async (gesture = false) => {
 			if (!state.enabled || !state.canEnter() || locked() || requesting || releasing ||
@@ -75179,17 +75195,23 @@ const spkmodSpeakovFirstPerson = (() => {
 			attemptedResume = false;
 			return state.resume(true);
 		};
-		for (const name of ['openStationWindow', 'closeStationWindow', 'openBag', 'toggleCarryWindow', 'closeLootWindow',
-			'toggleBattleNavigation', 'toggleBattleHelpCards', 'toggleQuickTalk', 'closeQuickTalk']) {
-			const original = host[name];
-			if (typeof original !== 'function') continue;
-			host[name] = function(...args) {
-				const result = original.apply(this, args);
-				if (state.enabled && menuOpen()) state.suspend();
-				else state.resume();
-				return result;
-			};
-		}
+		const wrapMenuMethods = (target, names) => {
+			if (!target) return;
+			for (const name of names) {
+				const original = target[name];
+				if (typeof original !== 'function') continue;
+				target[name] = function(...args) {
+					const result = original.apply(this, args);
+					if (state.enabled && menuOpen()) state.suspend();
+					else state.resume();
+					return result;
+				};
+			}
+		};
+		wrapMenuMethods(baseStation, ['openStationWindow', 'closeStationWindow', 'openBag', 'toggleCarryWindow']);
+		wrapMenuMethods(raidPrompts, ['closeLootWindow']);
+		wrapMenuMethods(hud, ['toggleBattleNavigation', 'toggleBattleHelpCards']);
+		wrapMenuMethods(inputCtrl, ['toggleQuickTalk', 'closeQuickTalk']);
 		state.mouse = event => {
 			if (!active()) return;
 			state.yaw = (state.yaw - event.movementX * .0025) % (Math.PI * 2);
@@ -75209,55 +75231,62 @@ const spkmodSpeakovFirstPerson = (() => {
 			state.canvas.parentNode.append(crosshair);
 		};
 
-		host.updateCamera = function(dt) {
-			const position = active() && this.viewDisplayPosition();
+		cameraView.updateCamera = function(dt) {
+			const position = active() && spectateResult.viewDisplayPosition();
 			if (!position) {
 				if (locked() || state.fov !== null) state.suspend();
 				return baseCamera.call(this, dt);
 			}
 			if (state.fov === null) {
-				state.fov = this.camera.fov;
-				this.camera.fov = 75;
-				this.camera.updateProjectionMatrix();
+				state.fov = host.camera.fov;
+				host.camera.fov = 75;
+				host.camera.updateProjectionMatrix();
 			}
-			const ground = this.standingY(position.x, position.z);
+			const viewLevel = typeof mapSession.viewLevel === 'function' ? mapSession.viewLevel() : undefined;
+			const ground = viewLevel === undefined
+				? mapSession.standingY(position.x, position.z)
+				: mapSession.standingY(position.x, position.z, viewLevel);
 			state.eye ??= ground;
 			state.eye += (ground - state.eye) * (1 - Math.exp(-Math.max(0, dt) / .09));
 			const x = Math.sin(state.yaw), z = Math.cos(state.yaw), pitch = Math.cos(state.pitch);
-			this.camera.position.set(position.x, state.eye + 1.08, position.z);
-			this.camera.lookAt(position.x + x * pitch, state.eye + 1.08 + Math.sin(state.pitch), position.z + z * pitch);
-			this.camera.updateMatrixWorld();
-			this.updateSunFrustum?.(position.x, ground, position.z);
+			host.camera.position.set(position.x, state.eye + 1.08, position.z);
+			host.camera.lookAt(position.x + x * pitch, state.eye + 1.08 + Math.sin(state.pitch), position.z + z * pitch);
+			host.camera.updateMatrixWorld();
+			cameraView.updateSunFrustum?.(position.x, ground, position.z);
 			updateGroundDetail(position);
 		};
-		host.updateVisuals = function(...args) {
-			const result = baseVisuals.apply(this, args);
-			const visual = active() && this.playerVisuals.get(this.localObjectId);
-			const root = visual?.root;
-			if (root && state.body?.root !== root) {
-				if (state.body) state.body.root.visible = state.body.visible;
-				state.body = { root, visible: root.visible };
-			}
-			if (root) root.visible = false;
-			if (visual) updateViewModel(visual);
-			else clearViewModel();
-			return result;
-		};
-		host.aimAtScreenPoint = function(x, y) {
+		if (typeof baseVisuals === 'function') {
+			actors.updateVisuals = function(...args) {
+				const result = baseVisuals.apply(this, args);
+				const visual = active() && actors.playerVisuals.get(host.localObjectId);
+				const root = visual?.root;
+				if (root && state.body?.root !== root) {
+					if (state.body) state.body.root.visible = state.body.visible;
+					state.body = { root, visible: root.visible };
+				}
+				if (root) root.visible = false;
+				if (visual) updateViewModel(visual);
+				else clearViewModel();
+				return result;
+			};
+		}
+		inputCtrl.aimAtScreenPoint = function(x, y) {
 			if (!active()) return baseAim.call(this, x, y);
-			const cx = this.viewportWidth / 2, cy = this.viewportHeight / 2;
-			this.playerYaws.set(this.localObjectId, state.yaw);
-			this.raycaster.setFromCamera(this.cursorNdcScratch.set(0, 0), this.camera);
+			const cx = host.viewportWidth / 2, cy = host.viewportHeight / 2;
+			host.playerYaws.set(host.localObjectId, state.yaw);
+			host.raycaster.setFromCamera(host.cursorNdcScratch.set(0, 0), host.camera);
 			if (!this.projectCursorToGround()) {
-				const dir = this.raycaster.ray.direction;
-				this.aimPoint.copy(this.camera.position).addScaledVector(dir, 30);
+				const dir = host.raycaster.ray.direction;
+				host.aimPoint.copy(host.camera.position).addScaledVector(dir, 30);
 			}
 			this.headAimTargetId = this.pickCursorHead?.(cx, cy, this.headAimTargetId)?.id ?? 0;
 		};
-		host.updateMobileYaw = function(...args) {
-			if (!active()) return baseMobileYaw?.apply(this, args);
-		};
-		host.updateInput = function(...args) {
+		if (typeof baseMobileYaw === 'function') {
+			touchCtrl.updateMobileYaw = function(...args) {
+				if (!active()) return baseMobileYaw.apply(this, args);
+			};
+		}
+		inputCtrl.updateInput = function(...args) {
 			const basis = window.spkSpeakovInputBasis;
 			if (!active() || !basis) return baseInput.apply(this, args);
 			const keys = ['w', 'a', 's', 'd'].filter(key => this.pressedKeys.has(key));
@@ -75265,14 +75294,14 @@ const spkmodSpeakovFirstPerson = (() => {
 			const strafe = +keys.includes('d') - +keys.includes('a');
 			const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
 			const dx = forward * sin - strafe * cos, dz = forward * cos + strafe * sin;
-			const { x, y } = this.joystickVector;
+			const { x, y } = touchCtrl.joystickVector;
 			for (const key of keys) this.pressedKeys.delete(key);
-			this.joystickVector.set(dx * basis.x + dz * basis.z, -dx * basis.z + dz * basis.x);
+			touchCtrl.joystickVector.set(dx * basis.x + dz * basis.z, -dx * basis.z + dz * basis.x);
 			try {
 				this.aimAtScreenPoint();
 				return baseInput.apply(this, args);
 			} finally {
-				this.joystickVector.set(x, y);
+				touchCtrl.joystickVector.set(x, y);
 				for (const key of keys) this.pressedKeys.add(key);
 			}
 		};
@@ -75541,7 +75570,8 @@ const spkmodLibrary = (() => {
 	let tries = 0;
 	const iv = setInterval(() => {
 		const g = window.gameState;
-		if (g && typeof g.handleSkillResult === "function") { clearInterval(iv); try { spkStatsBoot(g); } catch (_) {} }
+		const cr = g && ((g.parts && g.parts.combatResults) || g);
+		if (cr && typeof cr.handleSkillResult === "function") { clearInterval(iv); try { spkStatsBoot(g); } catch (_) {} }
 		else if (++tries > 600) clearInterval(iv);
 	}, 500);
 })();
@@ -75574,7 +75604,7 @@ function spkStatsBoot(gs) {
 	const idOfName = nm => { const k = lc(nm); if (!k) return null; if (lc(myName()) === k) return gs.myPlayerId; for (const id of remote().keys()) if (lc(nameOfId(id)) === k) return id; return null; };
 	const roleOfClass = c => typeof c !== "number" ? null : c === 0 ? "dealer" : c === 2 ? "healer" : "tank";      // 0 = dealer, 2 = healer, everything else = tank
 	const roleOfSkill = s => (typeof s !== "number" || s < 2 || s >= 9000) ? null : s >= 21 ? CFG.roleMap[2] : s >= 11 ? CFG.roleMap[1] : CFG.roleMap[0];
-	function myClassField() { for (const o of [gs.localAvatar, gs.localBaseAvatar, gs.myStat, gs.myInfo, gs]) { try { if (o && typeof o.classId === "number") return o.classId; if (o && typeof o.myClassId === "number") return o.myClassId; } catch (_) {} } return null; }
+	function myClassField() { const la = gs.parts && gs.parts.localAvatar; for (const o of [gs.localAvatar, la, la && la.localBaseAvatar, gs.localBaseAvatar, gs.myStat, gs.myInfo, gs]) { try { if (o && typeof o.classId === "number") return o.classId; if (o && typeof o.myClassId === "number") return o.myClassId; } catch (_) {} } return null; }
 	function hotbarRole() { try { for (const sl of gs.skillHotbar.slots || []) { const r = roleOfSkill(sl && sl.skillId); if (r) return r; } } catch (_) {} return null; }
 	function roleOf(id) {
 		if (id == null) return null;
@@ -75602,15 +75632,16 @@ function spkStatsBoot(gs) {
 		const h = healOf(res); if (h > 0) { healTotals.set(res.casterId, (healTotals.get(res.casterId) || 0) + h); dirty = true; }
 		if (typeof res.damage === "number" && res.damage > 0 && !isPlayerId(res.targetId)) { totals.set(res.casterId, (totals.get(res.casterId) || 0) + res.damage); dirty = true; }
 	};
-	const origHSR = gs.handleSkillResult;
-	gs.handleSkillResult = function (res) { try { countRes(res); } catch (_) {} return origHSR.apply(this, arguments); };
-	if (typeof gs.applySkillResultEffects === "function") { const origASE = gs.applySkillResultEffects; gs.applySkillResultEffects = function (res) { try { countRes(res); } catch (_) {} return origASE.apply(this, arguments); }; }
+	const cr = (gs.parts && gs.parts.combatResults) || gs;
+	const origHSR = cr.handleSkillResult;
+	cr.handleSkillResult = function (res) { try { countRes(res); } catch (_) {} return origHSR.apply(this, arguments); };
+	if (typeof cr.applySkillResultEffects === "function") { const origASE = cr.applySkillResultEffects; cr.applySkillResultEffects = function (res) { try { countRes(res); } catch (_) {} return origASE.apply(this, arguments); }; }
 	const avProto = gs.localAvatar && Object.getPrototypeOf(gs.localAvatar), origSetClass = avProto && avProto.setClassId;
 	if (avProto && typeof origSetClass === "function" && !origSetClass.__spk) {
 		avProto.setClassId = function (c) { try { this.__spkClassId = c; dirty = true; } catch (_) {} return origSetClass.apply(this, arguments); };
 		avProto.setClassId.__spk = true;
 	}
-	const ve = gs.volleyEffects, origHandle = ve && ve.handle;      // skill meta of a cast carries the real classId
+	const ve = cr.volleyEffects || gs.volleyEffects, origHandle = ve && ve.handle;      // skill meta of a cast carries the real classId
 	if (ve && typeof origHandle === "function") ve.handle = function (a, b) {
 		try { const cid = a && a.casterId, c = b && b.classId; if (cid != null && typeof c === "number" && isPlayerId(cid)) { classSeen.set(cid, c); dirty = true; } } catch (_) {}
 		return origHandle.apply(this, arguments);

@@ -836,7 +836,8 @@ function spkmodCARestorePropHolders(e) {
 
 function spkmodCAContainers() {
 	const gs = typeof gameState !== "undefined" ? gameState : (typeof window !== "undefined" ? window.gameState : null);
-	const c = gs && gs.burgerShop && gs.burgerShop.customers;
+	const bs = (gs && gs.parts && gs.parts.minigameKitchen && gs.parts.minigameKitchen.burgerShop) || (gs && gs.burgerShop);
+	const c = bs && bs.customers;
 	if (!c) return [];
 	const list = Array.isArray(c) ? c : (typeof c.values === "function" ? [...c.values()] : Object.values(c));
 	return list.map(e => e && e.container).filter(Boolean);

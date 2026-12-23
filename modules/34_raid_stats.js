@@ -18,7 +18,8 @@
 	let tries = 0;
 	const iv = setInterval(() => {
 		const g = window.gameState;
-		if (g && typeof g.handleSkillResult === "function") { clearInterval(iv); try { spkStatsBoot(g); } catch (_) {} }
+		const cr = g && ((g.parts && g.parts.combatResults) || g);
+		if (cr && typeof cr.handleSkillResult === "function") { clearInterval(iv); try { spkStatsBoot(g); } catch (_) {} }
 		else if (++tries > 600) clearInterval(iv);
 	}, 500);
 })();
@@ -51,7 +52,7 @@ function spkStatsBoot(gs) {
 	const idOfName = nm => { const k = lc(nm); if (!k) return null; if (lc(myName()) === k) return gs.myPlayerId; for (const id of remote().keys()) if (lc(nameOfId(id)) === k) return id; return null; };
 	const roleOfClass = c => typeof c !== "number" ? null : c === 0 ? "dealer" : c === 2 ? "healer" : "tank";      // 0 = dealer, 2 = healer, everything else = tank
 	const roleOfSkill = s => (typeof s !== "number" || s < 2 || s >= 9000) ? null : s >= 21 ? CFG.roleMap[2] : s >= 11 ? CFG.roleMap[1] : CFG.roleMap[0];
-	function myClassField() { for (const o of [gs.localAvatar, gs.localBaseAvatar, gs.myStat, gs.myInfo, gs]) { try { if (o && typeof o.classId === "number") return o.classId; if (o && typeof o.myClassId === "number") return o.myClassId; } catch (_) {} } return null; }
+	function myClassField() { const la = gs.parts && gs.parts.localAvatar; for (const o of [gs.localAvatar, la, la && la.localBaseAvatar, gs.localBaseAvatar, gs.myStat, gs.myInfo, gs]) { try { if (o && typeof o.classId === "number") return o.classId; if (o && typeof o.myClassId === "number") return o.myClassId; } catch (_) {} } return null; }
 	function hotbarRole() { try { for (const sl of gs.skillHotbar.slots || []) { const r = roleOfSkill(sl && sl.skillId); if (r) return r; } } catch (_) {} return null; }
 	function roleOf(id) {
 		if (id == null) return null;
@@ -79,15 +80,16 @@ function spkStatsBoot(gs) {
 		const h = healOf(res); if (h > 0) { healTotals.set(res.casterId, (healTotals.get(res.casterId) || 0) + h); dirty = true; }
 		if (typeof res.damage === "number" && res.damage > 0 && !isPlayerId(res.targetId)) { totals.set(res.casterId, (totals.get(res.casterId) || 0) + res.damage); dirty = true; }
 	};
-	const origHSR = gs.handleSkillResult;
-	gs.handleSkillResult = function (res) { try { countRes(res); } catch (_) {} return origHSR.apply(this, arguments); };
-	if (typeof gs.applySkillResultEffects === "function") { const origASE = gs.applySkillResultEffects; gs.applySkillResultEffects = function (res) { try { countRes(res); } catch (_) {} return origASE.apply(this, arguments); }; }
+	const cr = (gs.parts && gs.parts.combatResults) || gs;
+	const origHSR = cr.handleSkillResult;
+	cr.handleSkillResult = function (res) { try { countRes(res); } catch (_) {} return origHSR.apply(this, arguments); };
+	if (typeof cr.applySkillResultEffects === "function") { const origASE = cr.applySkillResultEffects; cr.applySkillResultEffects = function (res) { try { countRes(res); } catch (_) {} return origASE.apply(this, arguments); }; }
 	const avProto = gs.localAvatar && Object.getPrototypeOf(gs.localAvatar), origSetClass = avProto && avProto.setClassId;
 	if (avProto && typeof origSetClass === "function" && !origSetClass.__spk) {
 		avProto.setClassId = function (c) { try { this.__spkClassId = c; dirty = true; } catch (_) {} return origSetClass.apply(this, arguments); };
 		avProto.setClassId.__spk = true;
 	}
-	const ve = gs.volleyEffects, origHandle = ve && ve.handle;      // skill meta of a cast carries the real classId
+	const ve = cr.volleyEffects || gs.volleyEffects, origHandle = ve && ve.handle;      // skill meta of a cast carries the real classId
 	if (ve && typeof origHandle === "function") ve.handle = function (a, b) {
 		try { const cid = a && a.casterId, c = b && b.classId; if (cid != null && typeof c === "number" && isPlayerId(cid)) { classSeen.set(cid, c); dirty = true; } } catch (_) {}
 		return origHandle.apply(this, arguments);

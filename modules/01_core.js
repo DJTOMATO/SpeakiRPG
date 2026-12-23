@@ -237,17 +237,22 @@ try {
 			["remotePetRegistry", "companions"],
 			["remoteDroneCoreRegistry", "companions"],
 			["burgerShop", "minigameKitchen"],
+			["lunchKitchen", "minigameKitchen"],
 			["applyLocalSkin", "localAvatar"],
 			["effectiveLocalSkinCode", "localAvatar"],
 			["forcedSkinCodeOf", "localAvatar"],
 			["setLocalSkin", "localAvatar"],
 			["setLocalSoccerTeam", "localAvatar"],
 			["myVisualScalePermille", "localAvatar"],
+			["mySkinItemId", "localAvatar"],
+			["localBaseAvatar", "localAvatar"],
 			["partyMemberNamesBySlot", "social"],
 			["tryJump", "social"],
 			["trySendChat", "social"],
 			["tryUsePortal", "entryRequests"],
 			["volleyEffects", "combatResults"],
+			["handleSkillResult", "combatResults"],
+			["applySkillResultEffects", "combatResults"],
 			["requestedChannel", "zoneEntry"]
 		];
 		const spkmodInstallPartsCompat = (gs) => {
@@ -274,19 +279,14 @@ try {
 			return true;
 		};
 		window.spkmodInstallPartsCompat = spkmodInstallPartsCompat;
-		let _compatTries = 0;
-		const _compatTimer = setInterval(() => {
-			_compatTries++;
-			if (window.gameState && window.gameState.parts) {
-				spkmodInstallPartsCompat(window.gameState);
-				clearInterval(_compatTimer);
-			} else if (_compatTries > 200) {
-				clearInterval(_compatTimer);
+		setInterval(() => {
+			const gs = window.gameState;
+			if (gs && gs.parts && !gs.__spkmodPartsCompat) {
+				spkmodInstallPartsCompat(gs);
 			}
-		}, 200);
+		}, 1000);
 		if (window.gameState && window.gameState.parts) {
 			spkmodInstallPartsCompat(window.gameState);
-			clearInterval(_compatTimer);
 		}
 	}
 	if (typeof GPU !== 'undefined' && GPU.prototype && typeof GPU.prototype.requestAdapter === 'function' && /Win/i.test(navigator.platform || navigator.userAgent || '')) {

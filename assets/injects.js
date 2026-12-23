@@ -289,7 +289,7 @@ async function patchScript(og, src) {
 			code += `\ntry{window.spkSnowmanNative={decode:${decode},build:(design,stage)=>${build}(design,${radius}(stage),"fine"),dispose:${dispose},load:${load},Renderer:${renderer},Scene:${scene},Camera:${camera},Raycaster:${raycaster},Ambient:${ambient},Directional:${directional}}}catch(_){}\n`;
 		}
 	}
-	const speakovMovement = code.match(/=([\w$]+)\(!!this\.pressedKeys\.has\([\x60'"]d[\x60'"]\)-\+!!this\.pressedKeys\.has\([\x60'"]a[\x60'"]\)\+this\.joystickVector\.x/);
+	const speakovMovement = code.match(/=([\w$]+)\(!!this\.pressedKeys\.has\([\x60'"]d[\x60'"]\)-\+!!this\.pressedKeys\.has\([\x60'"]a[\x60'"]\)\+this(?:\.ctx)?(?:\.touchControls)?\.joystickVector\.x/);
 	if (speakovMovement) code += `\ntry{window.spkSpeakovInputBasis=${speakovMovement[1]}(1,0)}catch(_){}\n`;
 	
 	code = code.replace(

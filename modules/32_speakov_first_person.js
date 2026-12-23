@@ -19,22 +19,34 @@ const spkmodSpeakovFirstPerson = (() => {
 	let current, button;
 
 	function install(host) {
-		if (typeof host.isActive !== 'function' || !host.camera || typeof host.updateInput !== 'function' ||
-			typeof host.updateCamera !== 'function' || typeof host.aimAtScreenPoint !== 'function') return null;
+		const p = host.parts || {};
+		const inputCtrl = p.inputControl || host;
+		const cameraView = p.cameraView || host;
+		const touchCtrl = p.touchControls || host;
+		const actors = p.actors || host;
+		const overlays = p.overlays || host;
+		const mapSession = p.mapSession || host;
+		const spectateResult = p.spectateResult || host;
+		const hud = p.hud || host;
+		const arsenal = p.arsenal || host;
+		const baseStation = p.baseStationControl || host;
+		const raidPrompts = p.raidPrompts || host;
+		if (typeof host.isActive !== 'function' || !host.camera || typeof inputCtrl.updateInput !== 'function' ||
+			typeof cameraView.updateCamera !== 'function' || typeof inputCtrl.aimAtScreenPoint !== 'function') return null;
 		const state = { host, enabled: false, yaw: 0, pitch: 0, canvas: null, eye: null, fov: null, body: null };
 		let requesting = false, releasing = false, attemptedResume = false, viewModel, groundDetail;
-		const baseCamera = host.updateCamera;
-		const baseInput = host.updateInput;
-		const baseAim = host.aimAtScreenPoint;
-		const baseVisuals = host.updateVisuals;
-		const baseMobileYaw = host.updateMobileYaw;
+		const baseCamera = cameraView.updateCamera;
+		const baseInput = inputCtrl.updateInput;
+		const baseAim = inputCtrl.aimAtScreenPoint;
+		const baseVisuals = actors.updateVisuals;
+		const baseMobileYaw = touchCtrl.updateMobileYaw;
 		let hiddenAimLine;
 		function restoreAimLine() {
 			if (!hiddenAimLine) return;
 			hiddenAimLine.line.visible = hiddenAimLine.visible;
 			hiddenAimLine = null;
 		}
-		const coverGuide = host.coverGuide;
+		const coverGuide = overlays.coverGuide || host.coverGuide;
 		const updateCoverGuide = coverGuide?.update;
 		if (typeof updateCoverGuide === 'function') {
 			coverGuide.update = function(...args) {
@@ -65,14 +77,14 @@ const spkmodSpeakovFirstPerson = (() => {
 			groundDetail = null;
 		}
 		function updateGroundDetail(position) {
-			const THREE = host.phase === 1 && host.mapReady && host.mapGeometry ? spkmodGetThreeIfReady() : window.THREE;
+			const THREE = host.phase === 1 && mapSession.mapReady && mapSession.mapGeometry ? spkmodGetThreeIfReady() : window.THREE;
 			// Match the raid terrain and leave the base and its station floors alone.
-			if (host.phase !== 1 || !host.mapReady || !host.mapGeometry || !THREE?.BufferGeometry) {
+			if (host.phase !== 1 || !mapSession.mapReady || !mapSession.mapGeometry || !THREE?.BufferGeometry) {
 				clearGroundDetail();
 				return;
 			}
 			const step = 1.8, tileX = Math.floor(position.x / step), tileZ = Math.floor(position.z / step);
-			if (groundDetail?.tileX === tileX && groundDetail.tileZ === tileZ && groundDetail.map === host.mapGeometry) return;
+			if (groundDetail?.tileX === tileX && groundDetail.tileZ === tileZ && groundDetail.map === mapSession.mapGeometry) return;
 			const vertices = [], colors = [];
 			const tones = ['#827a57', '#5a513c', '#777957', '#424b39'].map(color => new THREE.Color(color));
 			const random = (x, z, salt) => {
@@ -83,7 +95,7 @@ const spkmodSpeakovFirstPerson = (() => {
 				for (let x = tileX - 9; x <= tileX + 9; x++) {
 					if (Math.hypot(x - tileX, z - tileZ) > 9 || random(x, z, 1) < .23) continue;
 					const cx = (x + random(x, z, 2)) * step, cz = (z + random(x, z, 3)) * step;
-					const center = host.standingY(cx, cz);
+					const center = mapSession.standingY(cx, cz);
 					const size = .13 + random(x, z, 4) ** 2 * .48;
 					const rotation = random(x, z, 5) * Math.PI * 2;
 					const rim = [];
@@ -91,7 +103,7 @@ const spkmodSpeakovFirstPerson = (() => {
 						const angle = rotation + corner * Math.PI * 2 / 5;
 						const distance = size * (.55 + random(x, z, corner + 6) * .45);
 						const px = cx + Math.cos(angle) * distance, pz = cz + Math.sin(angle) * distance * .66;
-						rim.push([px, host.standingY(px, pz), pz]);
+						rim.push([px, mapSession.standingY(px, pz), pz]);
 					}
 					if (!Number.isFinite(center) || rim.some(([, y]) => !Number.isFinite(y) || Math.abs(y - center) > .14)) continue;
 					const tone = tones[Math.floor(random(x, z, 11) * tones.length)];
@@ -109,14 +121,14 @@ const spkmodSpeakovFirstPerson = (() => {
 			if (groundDetail) {
 				groundDetail.mesh.geometry.dispose();
 				groundDetail.mesh.geometry = geometry;
-				Object.assign(groundDetail, { tileX, tileZ, map: host.mapGeometry });
+				Object.assign(groundDetail, { tileX, tileZ, map: mapSession.mapGeometry });
 			} else {
 				const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .32, depthWrite: false });
 				const mesh = new THREE.Mesh(geometry, material);
 				mesh.name = 'spkmod-speakov-ground-detail';
 				mesh.raycast = () => {};
 				host.scene.add(mesh);
-				groundDetail = { mesh, tileX, tileZ, map: host.mapGeometry };
+				groundDetail = { mesh, tileX, tileZ, map: mapSession.mapGeometry };
 			}
 		}
 		function clearViewModel() {
@@ -146,7 +158,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			}
 		}
 		function updateViewModel(visual) {
-			const knife = host.isKnifeHeld?.();
+			const knife = arsenal.isKnifeHeld?.();
 			const slot = visual?.avatar?.getObjectByName(knife ? 'speakov-shell-knife' : 'speakov-shell-weapon');
 			const part = slot?.children[0];
 			if (!part) { clearViewModel(); return; }
@@ -205,7 +217,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			restoreAimLine();
 			if (state.engaged) {
 				state.engaged = false;
-				host.setFiring?.(false);
+				inputCtrl.setFiring?.(false);
 				host.stance?.holdAim?.(false);
 			}
 			if (state.fov !== null) {
@@ -225,10 +237,10 @@ const spkmodSpeakovFirstPerson = (() => {
 		}
 		function menuOpen() {
 			return !!(host.stationPanel?.isOpen?.() || host.lootView?.isOpen?.() || host.settingsPanel?.isOpen ||
-				host.battleControlsVisible || host.battleNavigationVisible || host.quickTalkOpen || host.abandonConfirmShowing);
+				hud.battleControlsVisible || hud.battleNavigationVisible || inputCtrl.quickTalkOpen || hud.abandonConfirmShowing);
 		}
 		state.canEnter = () => !!(state.canvas?.isConnected && host.isActive() && host.localObjectId != null &&
-			host.spectateTargetId == null && host.canAcceptMoveInput?.() && !menuOpen());
+			spectateResult.spectateTargetId == null && inputCtrl.canAcceptMoveInput?.() && !menuOpen());
 		state.locked = locked;
 		state.resume = async (gesture = false) => {
 			if (!state.enabled || !state.canEnter() || locked() || requesting || releasing ||
@@ -255,17 +267,23 @@ const spkmodSpeakovFirstPerson = (() => {
 			attemptedResume = false;
 			return state.resume(true);
 		};
-		for (const name of ['openStationWindow', 'closeStationWindow', 'openBag', 'toggleCarryWindow', 'closeLootWindow',
-			'toggleBattleNavigation', 'toggleBattleHelpCards', 'toggleQuickTalk', 'closeQuickTalk']) {
-			const original = host[name];
-			if (typeof original !== 'function') continue;
-			host[name] = function(...args) {
-				const result = original.apply(this, args);
-				if (state.enabled && menuOpen()) state.suspend();
-				else state.resume();
-				return result;
-			};
-		}
+		const wrapMenuMethods = (target, names) => {
+			if (!target) return;
+			for (const name of names) {
+				const original = target[name];
+				if (typeof original !== 'function') continue;
+				target[name] = function(...args) {
+					const result = original.apply(this, args);
+					if (state.enabled && menuOpen()) state.suspend();
+					else state.resume();
+					return result;
+				};
+			}
+		};
+		wrapMenuMethods(baseStation, ['openStationWindow', 'closeStationWindow', 'openBag', 'toggleCarryWindow']);
+		wrapMenuMethods(raidPrompts, ['closeLootWindow']);
+		wrapMenuMethods(hud, ['toggleBattleNavigation', 'toggleBattleHelpCards']);
+		wrapMenuMethods(inputCtrl, ['toggleQuickTalk', 'closeQuickTalk']);
 		state.mouse = event => {
 			if (!active()) return;
 			state.yaw = (state.yaw - event.movementX * .0025) % (Math.PI * 2);
@@ -285,55 +303,62 @@ const spkmodSpeakovFirstPerson = (() => {
 			state.canvas.parentNode.append(crosshair);
 		};
 
-		host.updateCamera = function(dt) {
-			const position = active() && this.viewDisplayPosition();
+		cameraView.updateCamera = function(dt) {
+			const position = active() && spectateResult.viewDisplayPosition();
 			if (!position) {
 				if (locked() || state.fov !== null) state.suspend();
 				return baseCamera.call(this, dt);
 			}
 			if (state.fov === null) {
-				state.fov = this.camera.fov;
-				this.camera.fov = 75;
-				this.camera.updateProjectionMatrix();
+				state.fov = host.camera.fov;
+				host.camera.fov = 75;
+				host.camera.updateProjectionMatrix();
 			}
-			const ground = this.standingY(position.x, position.z);
+			const viewLevel = typeof mapSession.viewLevel === 'function' ? mapSession.viewLevel() : undefined;
+			const ground = viewLevel === undefined
+				? mapSession.standingY(position.x, position.z)
+				: mapSession.standingY(position.x, position.z, viewLevel);
 			state.eye ??= ground;
 			state.eye += (ground - state.eye) * (1 - Math.exp(-Math.max(0, dt) / .09));
 			const x = Math.sin(state.yaw), z = Math.cos(state.yaw), pitch = Math.cos(state.pitch);
-			this.camera.position.set(position.x, state.eye + 1.08, position.z);
-			this.camera.lookAt(position.x + x * pitch, state.eye + 1.08 + Math.sin(state.pitch), position.z + z * pitch);
-			this.camera.updateMatrixWorld();
-			this.updateSunFrustum?.(position.x, ground, position.z);
+			host.camera.position.set(position.x, state.eye + 1.08, position.z);
+			host.camera.lookAt(position.x + x * pitch, state.eye + 1.08 + Math.sin(state.pitch), position.z + z * pitch);
+			host.camera.updateMatrixWorld();
+			cameraView.updateSunFrustum?.(position.x, ground, position.z);
 			updateGroundDetail(position);
 		};
-		host.updateVisuals = function(...args) {
-			const result = baseVisuals.apply(this, args);
-			const visual = active() && this.playerVisuals.get(this.localObjectId);
-			const root = visual?.root;
-			if (root && state.body?.root !== root) {
-				if (state.body) state.body.root.visible = state.body.visible;
-				state.body = { root, visible: root.visible };
-			}
-			if (root) root.visible = false;
-			if (visual) updateViewModel(visual);
-			else clearViewModel();
-			return result;
-		};
-		host.aimAtScreenPoint = function(x, y) {
+		if (typeof baseVisuals === 'function') {
+			actors.updateVisuals = function(...args) {
+				const result = baseVisuals.apply(this, args);
+				const visual = active() && actors.playerVisuals.get(host.localObjectId);
+				const root = visual?.root;
+				if (root && state.body?.root !== root) {
+					if (state.body) state.body.root.visible = state.body.visible;
+					state.body = { root, visible: root.visible };
+				}
+				if (root) root.visible = false;
+				if (visual) updateViewModel(visual);
+				else clearViewModel();
+				return result;
+			};
+		}
+		inputCtrl.aimAtScreenPoint = function(x, y) {
 			if (!active()) return baseAim.call(this, x, y);
-			const cx = this.viewportWidth / 2, cy = this.viewportHeight / 2;
-			this.playerYaws.set(this.localObjectId, state.yaw);
-			this.raycaster.setFromCamera(this.cursorNdcScratch.set(0, 0), this.camera);
+			const cx = host.viewportWidth / 2, cy = host.viewportHeight / 2;
+			host.playerYaws.set(host.localObjectId, state.yaw);
+			host.raycaster.setFromCamera(host.cursorNdcScratch.set(0, 0), host.camera);
 			if (!this.projectCursorToGround()) {
-				const dir = this.raycaster.ray.direction;
-				this.aimPoint.copy(this.camera.position).addScaledVector(dir, 30);
+				const dir = host.raycaster.ray.direction;
+				host.aimPoint.copy(host.camera.position).addScaledVector(dir, 30);
 			}
 			this.headAimTargetId = this.pickCursorHead?.(cx, cy, this.headAimTargetId)?.id ?? 0;
 		};
-		host.updateMobileYaw = function(...args) {
-			if (!active()) return baseMobileYaw?.apply(this, args);
-		};
-		host.updateInput = function(...args) {
+		if (typeof baseMobileYaw === 'function') {
+			touchCtrl.updateMobileYaw = function(...args) {
+				if (!active()) return baseMobileYaw.apply(this, args);
+			};
+		}
+		inputCtrl.updateInput = function(...args) {
 			const basis = window.spkSpeakovInputBasis;
 			if (!active() || !basis) return baseInput.apply(this, args);
 			const keys = ['w', 'a', 's', 'd'].filter(key => this.pressedKeys.has(key));
@@ -341,14 +366,14 @@ const spkmodSpeakovFirstPerson = (() => {
 			const strafe = +keys.includes('d') - +keys.includes('a');
 			const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
 			const dx = forward * sin - strafe * cos, dz = forward * cos + strafe * sin;
-			const { x, y } = this.joystickVector;
+			const { x, y } = touchCtrl.joystickVector;
 			for (const key of keys) this.pressedKeys.delete(key);
-			this.joystickVector.set(dx * basis.x + dz * basis.z, -dx * basis.z + dz * basis.x);
+			touchCtrl.joystickVector.set(dx * basis.x + dz * basis.z, -dx * basis.z + dz * basis.x);
 			try {
 				this.aimAtScreenPoint();
 				return baseInput.apply(this, args);
 			} finally {
-				this.joystickVector.set(x, y);
+				touchCtrl.joystickVector.set(x, y);
 				for (const key of keys) this.pressedKeys.add(key);
 			}
 		};
