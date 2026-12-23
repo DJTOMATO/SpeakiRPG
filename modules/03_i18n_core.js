@@ -1836,7 +1836,9 @@ function spkmodCaptureAndApplyDpr(renderer) {
 
 function spkmodApplyDprCap() {
     if (typeof window === "undefined") return;
-    const known = window.__spkmodCapturedRenderer || (typeof spkmodShaderRuntime !== "undefined" && spkmodShaderRuntime && spkmodShaderRuntime.renderer);
+    let shaderRenderer = null;
+    try { shaderRenderer = (typeof spkmodShaderRuntime !== "undefined" && spkmodShaderRuntime && spkmodShaderRuntime.renderer) || null; } catch (_) {}
+    const known = window.__spkmodCapturedRenderer || shaderRenderer;
     if (known) {
         spkmodCaptureAndApplyDpr(known);
         return;
@@ -1872,8 +1874,10 @@ function spkmodSyncFpsBoostTimer() {
     if (needTimer && !_spkmodFpsBoostTimer) {
         _spkmodFpsBoostTimer = setInterval(() => {
             if (document.hidden) return;
-            if (spkmodFpsPlayerLimit !== "all") spkmodApplyKnownBotVisibility();
-            if (spkmodFpsSnowmanMode !== "normal") spkmodApplySnowmanFpsMode();
+            try {
+                if (spkmodFpsPlayerLimit !== "all") spkmodApplyKnownBotVisibility();
+                if (spkmodFpsSnowmanMode !== "normal") spkmodApplySnowmanFpsMode();
+            } catch (_) {}
         }, 450);
     } else if (!needTimer && _spkmodFpsBoostTimer) {
         clearInterval(_spkmodFpsBoostTimer);
@@ -2006,12 +2010,13 @@ if (typeof window !== "undefined") {
         clearTimeout(_spkmodDprResizeTimer);
         _spkmodDprResizeTimer = setTimeout(spkmodApplyDprCap, 120);
     });
-    if (spkmodFpsPlayerLimit !== "all" || spkmodFpsSnowmanMode !== "normal") {
-        spkmodSyncFpsBoostTimer();
-    }
-    if (spkmodFpsDprCap !== "auto") {
-        spkmodApplyDprCap();
-    }
+    // Defer until the whole bundle has evaluated (later modules declare let/const used here).
+    setTimeout(() => {
+        try {
+            if (spkmodFpsPlayerLimit !== "all" || spkmodFpsSnowmanMode !== "normal") spkmodSyncFpsBoostTimer();
+            if (spkmodFpsDprCap !== "auto") spkmodApplyDprCap();
+        } catch (e) { console.warn("[SpeakiMod+] FPS Boost startup failed:", e); }
+    }, 0);
 }
 
 function spkmodApplyKnownBotVisibility() {
