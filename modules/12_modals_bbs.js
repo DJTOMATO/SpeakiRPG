@@ -94,10 +94,12 @@ function getDarknetRandomAvatarHtml(post) {
 			h = Math.imul(h, 16777619);
 		}
 		const [name, url] = pool[(h >>> 0) % pool.length];
-		return `<img src="${escapeBbsHtml(url)}" alt=":${escapeBbsHtml(name)}:" style="width: 19px; height: 19px; object-fit: contain; display: block; pointer-events: none;" loading="lazy">`;
+		const safeName = escapeBbsHtml(name);
+		const safeUrl = escapeBbsHtml(url);
+		return `<span class="spkmod-custom-emoji" data-name="${safeName}" data-url="${safeUrl}" title=":${safeName}:" style="width: 100%; height: 100%; display: block;"><img src="${safeUrl}" alt=":${safeName}:" style="width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.12); display: block; pointer-events: none;" loading="lazy"></span>`;
 	}
 	return typeof renderSpkmodInlineEmojis === "function"
-		? renderSpkmodInlineEmojis(":t_280:", "width: 17px; height: 17px; object-fit: contain; display: block; pointer-events: none;")
+		? renderSpkmodInlineEmojis(":t_280:", "width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;")
 		: "👾";
 }
 
@@ -2089,6 +2091,8 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 		#spkmod-bbs-modal[data-bbs-theme="darknet"] {
 			padding: 0 !important;
 			gap: 0 !important;
+			min-width: min(740px, 96vw) !important;
+			min-height: min(560px, 90vh) !important;
 			border: 2.5px solid #f494d4 !important;
 			border-radius: 10px !important;
 			overflow: hidden;
@@ -2304,7 +2308,7 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			padding: 3px 12px;
 			flex: 1 1 150px;
 			max-width: 290px;
-			min-width: 100px;
+			min-width: 155px;
 			height: 28px;
 			box-sizing: border-box;
 		}
@@ -2488,23 +2492,31 @@ if (!document.getElementById("spkmod-bbs-darknet-theme-style")) {
 			flex-wrap: wrap;
 		}
 		.spkmod-bbs-dn-avatar {
-			width: 24px;
-			height: 24px;
-			border-radius: 999px;
+			width: 34px;
+			height: 34px;
+			border-radius: 50%;
+			overflow: hidden;
+			box-sizing: border-box;
 			background: rgba(244, 148, 212, 0.22);
-			border: 1px solid rgba(244, 148, 212, 0.45);
+			border: 1.5px solid rgba(244, 148, 212, 0.65);
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
 			flex-shrink: 0;
+			cursor: pointer;
+			transition: border-color 0.15s ease, box-shadow 0.15s ease;
+		}
+		.spkmod-bbs-dn-avatar:hover {
+			border-color: #ffb8e6;
+			box-shadow: 0 0 8px rgba(244, 148, 212, 0.55);
 		}
 		.spkmod-bbs-dn-name { font-weight: 700; color: #f4b7e0; font-size: 13px; }
 		.spkmod-bbs-dn-meta { color: #b993ae; font-size: 11.5px; }
 		.spkmod-bbs-dn-time { margin-left: auto; color: #957b8f; font-size: 11px; padding-right: 40px; }
-		.spkmod-bbs-dn-card-title { color: #ffffff; font-weight: 800; line-height: 1.3; word-break: break-word; padding-left: 30px; margin-bottom: 2px; }
-		.spkmod-bbs-dn-card-body { color: #f8f1f6; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding-left: 30px; }
-		.spkmod-bbs-dn-trans { margin-left: 30px; padding: 5px 10px; background: rgba(244, 148, 212, 0.12); border-left: 2px solid #f494d4; border-radius: 4px; font-size: 12px; color: #f9dff0; white-space: pre-wrap; word-break: break-word; }
-		.spkmod-bbs-dn-card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 30px; margin-top: 2px; }
+		.spkmod-bbs-dn-card-title { color: #ffffff; font-weight: 800; line-height: 1.3; word-break: break-word; padding-left: 40px; margin-bottom: 2px; }
+		.spkmod-bbs-dn-card-body { color: #f8f1f6; line-height: 1.45; white-space: pre-wrap; word-break: break-word; padding-left: 40px; }
+		.spkmod-bbs-dn-trans { margin-left: 40px; padding: 5px 10px; background: rgba(244, 148, 212, 0.12); border-left: 2px solid #f494d4; border-radius: 4px; font-size: 12px; color: #f9dff0; white-space: pre-wrap; word-break: break-word; }
+		.spkmod-bbs-dn-card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 40px; margin-top: 2px; }
 		.spkmod-bbs-dn-act {
 			background: rgba(255, 255, 255, 0.06);
 			border: 1px solid rgba(244, 148, 212, 0.22);
@@ -3034,13 +3046,18 @@ setTimeout(() => {
 	}
 	if (typeof makeResizable === 'function' && lunHudElements.bbsModal && bbsModalElements.resizeHandle) {
 		makeResizable(lunHudElements.bbsModal, bbsModalElements.resizeHandle, {
-			minWidth: 360,
-			minHeight: 280
+			minWidth: 740,
+			minHeight: 560
 		});
 	}
 	if (lunHudElements.bbsModal && !(window.localStorage && localStorage.getItem("spkmod-size-spkmod-bbs-modal"))) {
-		lunHudElements.bbsModal.style.width = "520px";
-		lunHudElements.bbsModal.style.height = "480px";
+		if (lunBbsTheme === "darknet") {
+			lunHudElements.bbsModal.style.width = Math.min(760, Math.max(360, window.innerWidth - 40)) + "px";
+			lunHudElements.bbsModal.style.height = Math.min(580, Math.max(280, window.innerHeight - 60)) + "px";
+		} else {
+			lunHudElements.bbsModal.style.width = "520px";
+			lunHudElements.bbsModal.style.height = "480px";
+		}
 	}
 	if (lunHudElements.bbsModal) {
 		// Prevent scrolling inside the BBS modal from zooming the game camera
