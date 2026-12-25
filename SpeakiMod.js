@@ -77984,6 +77984,7 @@ const spkmodMusicJam = (() => {
 	}
 
 	function findBlockingJamHost() {
+		if (isLocalOnConcertStage() && window.spkmodConcertStage?.isLocalPartyLeader?.()) return null;
 		if (state.joinedLeaderKey) {
 			const leader = state.activeRemoteSongs.get(state.joinedLeaderKey);
 			return leader?.name || "Jam";
@@ -78019,8 +78020,9 @@ const spkmodMusicJam = (() => {
 
 	function updateStageSpecialsVisibility() {
 		const onStage = isLocalOnConcertStage();
+		const isConcertLeader = onStage && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
 		if (typeof stageSpecialsBar !== "undefined") {
-			stageSpecialsBar.style.display = (!state.joinedLeaderKey && onStage) ? "" : "none";
+			stageSpecialsBar.style.display = (onStage && (!state.joinedLeaderKey || isConcertLeader)) ? "" : "none";
 		}
 		if (typeof updateJoinPromptBanner === "function") updateJoinPromptBanner();
 	}
@@ -78235,6 +78237,7 @@ const spkmodMusicJam = (() => {
 	function autoJoinConcertStageJam() {
 		if (window.spkmodMusicJamEnabled === false) return false;
 		if (!isLocalOnConcertStage()) return false;
+		if (window.spkmodConcertStage?.isLocalPartyLeader?.()) return false;
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
 		let fallbackKey = "";
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
@@ -78256,7 +78259,57 @@ const spkmodMusicJam = (() => {
 		if (!nearbyPillEl) {
 			nearbyPillEl = document.createElement("div");
 			nearbyPillEl.id = "spkmod-jam-nearby-pill";
-			nearbyPillEl.style.cssText = "position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:2147483590;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #67e8f9;color:#e0f2fe;font-size:11.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.55);max-width:92vw;flex-wrap:wrap;justify-content:center;";
+			nearbyPillEl.style.cssText = "position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:2147483590;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 10px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #67e8f9;color:#e0f2fe;font-size:11.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.55);max-width:92vw;flex-wrap:wrap;justify-content:center;cursor:grab;user-select:none;touch-action:none;";
+			try {
+				const savedPos = JSON.parse(localStorage.getItem("spkmod-jam-pill-pos") || "null");
+				if (savedPos && Number.isFinite(savedPos.left) && Number.isFinite(savedPos.top)) {
+					const clLeft = Math.max(8, Math.min(window.innerWidth - 120, savedPos.left));
+					const clTop = Math.max(8, Math.min(window.innerHeight - 44, savedPos.top));
+					nearbyPillEl.style.transform = "none";
+					nearbyPillEl.style.left = `${clLeft}px`;
+					nearbyPillEl.style.top = `${clTop}px`;
+				}
+			} catch (_) {}
+			let dragActive = false, dragStartX = 0, dragStartY = 0, dragOrigLeft = 0, dragOrigTop = 0;
+			nearbyPillEl.addEventListener("pointerdown", (ev) => {
+				if (ev.button !== 0 && ev.pointerType === "mouse") return;
+				if (ev.target && ev.target.closest && ev.target.closest("button, select, input")) return;
+				const rect = nearbyPillEl.getBoundingClientRect();
+				nearbyPillEl.style.transform = "none";
+				nearbyPillEl.style.left = `${rect.left}px`;
+				nearbyPillEl.style.top = `${rect.top}px`;
+				dragActive = true;
+				dragStartX = ev.clientX;
+				dragStartY = ev.clientY;
+				dragOrigLeft = rect.left;
+				dragOrigTop = rect.top;
+				nearbyPillEl.style.cursor = "grabbing";
+				try { nearbyPillEl.setPointerCapture(ev.pointerId); } catch (_) {}
+				ev.stopPropagation();
+			});
+			nearbyPillEl.addEventListener("pointermove", (ev) => {
+				if (!dragActive) return;
+				const rect = nearbyPillEl.getBoundingClientRect();
+				const nextLeft = Math.max(8, Math.min(window.innerWidth - rect.width - 8, dragOrigLeft + (ev.clientX - dragStartX)));
+				const nextTop = Math.max(8, Math.min(window.innerHeight - rect.height - 8, dragOrigTop + (ev.clientY - dragStartY)));
+				nearbyPillEl.style.left = `${nextLeft}px`;
+				nearbyPillEl.style.top = `${nextTop}px`;
+				ev.stopPropagation();
+			});
+			const endPillDrag = (ev) => {
+				if (!dragActive) return;
+				dragActive = false;
+				nearbyPillEl.style.cursor = "grab";
+				try { nearbyPillEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+				const rect = nearbyPillEl.getBoundingClientRect();
+				try { localStorage.setItem("spkmod-jam-pill-pos", JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) })); } catch (_) {}
+			};
+			nearbyPillEl.addEventListener("pointerup", endPillDrag);
+			nearbyPillEl.addEventListener("pointercancel", endPillDrag);
+			const dragHandle = document.createElement("span");
+			dragHandle.textContent = "⋮⋮";
+			dragHandle.title = "Drag to move";
+			dragHandle.style.cssText = "color:rgba(148,163,184,0.75);font-size:11px;margin-right:-2px;letter-spacing:-1px;";
 			nearbyPillTxt = document.createElement("span");
 			nearbyPillMembers = document.createElement("span");
 			nearbyPillMembers.style.cssText = "color:#fbcfe8;font-size:11px;font-weight:600;border-left:1px solid rgba(103,232,249,0.35);padding-left:8px;";
@@ -78336,7 +78389,7 @@ const spkmodMusicJam = (() => {
 				setJamVolume(nearbyPillVolSlider.value / 100);
 			};
 			volPillWrap.append(nearbyPillVolIcon, nearbyPillVolSlider);
-			nearbyPillEl.append(nearbyPillTxt, nearbyPillJoinBtn, nearbyPillMembers, nearbyPillInstSel, volPillWrap, nearbyPillMuteBtn);
+			nearbyPillEl.append(dragHandle, nearbyPillTxt, nearbyPillJoinBtn, nearbyPillMembers, nearbyPillInstSel, volPillWrap, nearbyPillMuteBtn);
 			document.body.appendChild(nearbyPillEl);
 		}
 		nearbyPillKey = key;
@@ -79893,9 +79946,10 @@ const spkmodMusicJam = (() => {
 			joinedLeaveBtn.textContent = `🚪 ${tJam("jamLeave")}`;
 			syncJoinedInstButtons();
 			joinedBanner.style.display = "flex";
-			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "none";
-			if (typeof songsBar !== "undefined") songsBar.style.display = "none";
-			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = "none";
+			const isConcertLeader = isLocalOnConcertStage() && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
+			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = isConcertLeader ? "" : "none";
+			if (typeof songsBar !== "undefined") songsBar.style.display = isConcertLeader ? "" : "none";
+			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = isConcertLeader ? "" : "none";
 			modal.classList.add("spkmod-jam-joined");
 		} else {
 			joinedBanner.style.display = "none";
