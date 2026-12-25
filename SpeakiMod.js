@@ -2578,6 +2578,12 @@ var lunPanelElements = {
 	burgerFatCustomersToggleInput: null,
 	snowTrailToggleLabel: null,
 	snowTrailToggleInput: null,
+	propsSystemToggleLabel: null,
+	propsSystemToggleInput: null,
+	musicJamToggleLabel: null,
+	musicJamToggleInput: null,
+	socialFxToggleLabel: null,
+	socialFxToggleInput: null,
 	separatePanelLabel: null,
 	separatePanelToggleInput: null,
 	hidePlayerLevelsLabel: null,
@@ -2622,6 +2628,12 @@ var lunExpTrackerDisplayL2 = null;
 
 var lunChannelTrackerWindow = 60 * lunTPS; // [SpeakiMod+] Reduced from 25s to 60s
 var lunChannelTrackerNextTicks = 0;
+
+try {
+	if (typeof window.spkmodPropsSystemEnabled === "undefined") window.spkmodPropsSystemEnabled = localStorage.getItem("spkmod-props-system-enabled") !== "false";
+	if (typeof window.spkmodMusicJamEnabled === "undefined") window.spkmodMusicJamEnabled = localStorage.getItem("spkmod-music-jam-enabled") !== "false";
+	if (typeof window.spkmodSocialFxEnabled === "undefined") window.spkmodSocialFxEnabled = localStorage.getItem("spkmod-social-fx-enabled") !== "false";
+} catch (_) {}
 
 
 var lunCurrencyTrackerWindow = 60 * lunTPS; // [SpeakiMod+] Reduced from 25s to 60s
@@ -12907,6 +12919,75 @@ document.body.appendChild(
 					})
 				]),
 
+				// Placeable 3D Props Master Toggle (Low-end PCs)
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.propsSystemToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "⛺ " + tCustom("propsSystemToggleLabel", "Enable Placeable 3D Props"),
+						title: tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs")
+					}),
+					lunPanelElements.propsSystemToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodPropsSystemEnabled !== false),
+						title: tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs"),
+						onchange: e => {
+							if (typeof window.spkmodSetPropsSystemEnabled === "function") {
+								window.spkmodSetPropsSystemEnabled(e.target.checked);
+							} else {
+								window.spkmodPropsSystemEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-props-system-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.propsBtn) lunPanelElements.propsBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
+				// Music Jam & 3D Instruments Master Toggle (Low-end PCs)
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.musicJamToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎹 " + tCustom("musicJamToggleLabel", "Enable Music Jam & 3D Instruments"),
+						title: tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons")
+					}),
+					lunPanelElements.musicJamToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodMusicJamEnabled !== false),
+						title: tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons"),
+						onchange: e => {
+							if (typeof window.spkmodSetMusicJamEnabled === "function") {
+								window.spkmodSetMusicJamEnabled(e.target.checked);
+							} else {
+								window.spkmodMusicJamEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-music-jam-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", !e.target.checked);
+								if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
+				// Social 3D FX Master Toggle (Low-end PCs)
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.socialFxToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎆 " + tCustom("socialFxToggleLabel", "Enable Social 3D FX"),
+						title: tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles")
+					}),
+					lunPanelElements.socialFxToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodSocialFxEnabled !== false),
+						title: tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles"),
+						onchange: e => {
+							if (typeof window.spkmodSetSocialFxEnabled === "function") {
+								window.spkmodSetSocialFxEnabled(e.target.checked);
+							} else {
+								window.spkmodSocialFxEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-social-fx-enabled", e.target.checked ? "true" : "false");
+							}
+						}
+					})
+				]),
+
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
 					lunPanelElements.reviveHotkeyLabel = buildElement("span", {
@@ -13436,7 +13517,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];
@@ -30621,6 +30702,27 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.snowTrailToggleInput) {
 		lunPanelElements.snowTrailToggleInput.title = tCustom("snowTrailToggleDesc", "Enable or disable interactive 3D snow trails left by players, carts, and snowballs");
 	}
+	if (lunPanelElements.propsSystemToggleLabel) {
+		setText(lunPanelElements.propsSystemToggleLabel, "⛺ " + tCustom("propsSystemToggleLabel", "Enable Placeable 3D Props"));
+		lunPanelElements.propsSystemToggleLabel.title = tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs");
+	}
+	if (lunPanelElements.propsSystemToggleInput) {
+		lunPanelElements.propsSystemToggleInput.title = tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs");
+	}
+	if (lunPanelElements.musicJamToggleLabel) {
+		setText(lunPanelElements.musicJamToggleLabel, "🎹 " + tCustom("musicJamToggleLabel", "Enable Music Jam & 3D Instruments"));
+		lunPanelElements.musicJamToggleLabel.title = tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons");
+	}
+	if (lunPanelElements.musicJamToggleInput) {
+		lunPanelElements.musicJamToggleInput.title = tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons");
+	}
+	if (lunPanelElements.socialFxToggleLabel) {
+		setText(lunPanelElements.socialFxToggleLabel, "🎆 " + tCustom("socialFxToggleLabel", "Enable Social 3D FX"));
+		lunPanelElements.socialFxToggleLabel.title = tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles");
+	}
+	if (lunPanelElements.socialFxToggleInput) {
+		lunPanelElements.socialFxToggleInput.title = tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles");
+	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
 	if (lunPanelElements.resetPositionsBtn) setText(lunPanelElements.resetPositionsBtn, "🔄 " + (t("resetPositionsBtn") || "Reset Window Positions (F3)"));
@@ -37896,6 +37998,7 @@ window.addEventListener("keydown", e => {
 		}
 	}
 	if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+		if (typeof window.spkmodIsPianoCapturingKeys === "function" && window.spkmodIsPianoCapturingKeys()) return;
 		const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
 		if (tag !== "input" && tag !== "textarea" && !document.activeElement.isContentEditable) {
 			e.preventDefault();
@@ -76500,7 +76603,8 @@ const spkmodMusicJam = (() => {
 			jamRhythmCombo: "Combo",
 			jamRhythmRanks: "Ranks",
 			jamDiffEasy: "Easy", jamDiffNormal: "Normal", jamDiffHard: "Hard", jamDiffExtreme: "Extreme",
-			jamNoScores: "No scores yet.", jamLoading: "⏳ Loading..."
+			jamNoScores: "No scores yet.", jamLoading: "⏳ Loading...",
+			jamMidiReminder: "💡 Want to submit a song in MIDI format? Please send it in our support Discord server!"
 		},
 		ja: {
 			jamBtnTooltip: "ピアノ＆オルゴール (ジャムセッション)",
@@ -76528,7 +76632,8 @@ const spkmodMusicJam = (() => {
 			jamRhythmCombo: "コンボ",
 			jamRhythmRanks: "ランキング",
 			jamDiffEasy: "イージー", jamDiffNormal: "ノーマル", jamDiffHard: "ハード", jamDiffExtreme: "エクストリーム",
-			jamNoScores: "まだスコアがありません。", jamLoading: "⏳ 読み込み中..."
+			jamNoScores: "まだスコアがありません。", jamLoading: "⏳ 読み込み中...",
+			jamMidiReminder: "💡 MIDI形式で曲を投稿したい場合は、サポートDiscordサーバーまで送ってください！"
 		},
 		ko: {
 			jamBtnTooltip: "피아노 & 오르골 (잼 세션)",
@@ -76556,7 +76661,8 @@ const spkmodMusicJam = (() => {
 			jamRhythmCombo: "콤보",
 			jamRhythmRanks: "랭킹",
 			jamDiffEasy: "쉬움", jamDiffNormal: "보통", jamDiffHard: "어려움", jamDiffExtreme: "익스트림",
-			jamNoScores: "아직 점수가 없습니다.", jamLoading: "⏳ 불러오는 중..."
+			jamNoScores: "아직 점수가 없습니다.", jamLoading: "⏳ 불러오는 중...",
+			jamMidiReminder: "💡 MIDI 형식으로 곡을 제출하고 싶다면 지원 Discord 서버로 보내주세요!"
 		},
 		"zh-TW": {
 			jamBtnTooltip: "鋼琴＆音樂盒 (即興合奏)",
@@ -76584,7 +76690,8 @@ const spkmodMusicJam = (() => {
 			jamRhythmCombo: "連擊",
 			jamRhythmRanks: "排行",
 			jamDiffEasy: "簡單", jamDiffNormal: "普通", jamDiffHard: "困難", jamDiffExtreme: "極限",
-			jamNoScores: "尚無分數。", jamLoading: "⏳ 載入中..."
+			jamNoScores: "尚無分數。", jamLoading: "⏳ 載入中...",
+			jamMidiReminder: "💡 想投稿 MIDI 格式的歌曲嗎？請傳送到我們的支援 Discord 伺服器！"
 		},
 		"zh-CN": {
 			jamBtnTooltip: "钢琴＆音乐盒 (即兴合奏)",
@@ -76612,7 +76719,8 @@ const spkmodMusicJam = (() => {
 			jamRhythmCombo: "连击",
 			jamRhythmRanks: "排行",
 			jamDiffEasy: "简单", jamDiffNormal: "普通", jamDiffHard: "困难", jamDiffExtreme: "极限",
-			jamNoScores: "暂无分数。", jamLoading: "⏳ 加载中..."
+			jamNoScores: "暂无分数。", jamLoading: "⏳ 加载中...",
+			jamMidiReminder: "💡 想投稿 MIDI 格式的歌曲吗？请发送到我们的支持 Discord 服务器！"
 		},
 		"es-419": {
 			jamBtnTooltip: "Piano y Caja Musical (Jam en vivo)",
@@ -76640,7 +76748,8 @@ const spkmodMusicJam = (() => {
 			jamRhythmCombo: "Combo",
 			jamRhythmRanks: "Ranking",
 			jamDiffEasy: "Fácil", jamDiffNormal: "Normal", jamDiffHard: "Difícil", jamDiffExtreme: "Extremo",
-			jamNoScores: "Sin puntuaciones aún.", jamLoading: "⏳ Cargando..."
+			jamNoScores: "Sin puntuaciones aún.", jamLoading: "⏳ Cargando...",
+			jamMidiReminder: "💡 ¿Quieres enviar una canción en formato MIDI? ¡Compártela en nuestro servidor de Discord de soporte!"
 		}
 	};
 
@@ -77002,9 +77111,41 @@ const spkmodMusicJam = (() => {
 			if (!isRemote && startPos) {
 				const curGs = typeof gameState !== "undefined" ? gameState : window.gameState;
 				const curPos = curGs?.playerContainer?.position;
-				if (!curPos || (startZone !== null && curGs.zoneId !== startZone) || Math.hypot(curPos.x - startPos.x, curPos.z - startPos.z) > 1.2) {
+				if (!curPos || (startZone !== null && curGs.zoneId !== startZone)) {
 					stopLocalSongs(true);
+					if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
 					return;
+				}
+				const movedDist = Math.hypot(curPos.x - startPos.x, curPos.z - startPos.z);
+				if (state.joinedLeaderKey) {
+					const leader = state.activeRemoteSongs.get(state.joinedLeaderKey);
+					const leaderSpatial = leader ? getSpatialGainAndPan(leader.playerId, leader.name) : null;
+					const outOfRange = (leaderSpatial && leaderSpatial.worldPos) ? leaderSpatial.dist > 8.0 : movedDist > 4.5;
+					if (outOfRange) {
+						stopLocalSongs(true);
+						if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
+						return;
+					}
+				} else {
+					if (movedDist > 3.0) {
+						stopLocalSongs(true);
+						if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
+						return;
+					}
+					for (const [k, s] of state.activeRemoteSongs.entries()) {
+						if (state.mutedPlayers.has(k)) continue;
+						const sp = getSpatialGainAndPan(s.playerId, s.name);
+						if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
+							stopLocalSongs(true);
+							if (statusEl) {
+								statusEl.style.color = "#fde047";
+								statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
+								statusEl.style.display = "block";
+								setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+							}
+							return;
+						}
+					}
 				}
 			}
 			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username) : null;
@@ -77036,6 +77177,9 @@ const spkmodMusicJam = (() => {
 								window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
 									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: curInst, isJoined: !!state.joinedLeaderKey }
 								}));
+								if (!state.joinedLeaderKey) {
+									showNearbyJamPill("local", gs.myPlayerName || "You", 0, "", gs.playerContainer.position);
+								}
 							}
 						}
 					}, delay);
@@ -77044,11 +77188,14 @@ const spkmodMusicJam = (() => {
 					const now = performance.now();
 					if (now - lastFloatAt >= 500) {
 						lastFloatAt = now;
+						if (remoteKey) {
+							state.activeJammers.set(remoteKey, { key: remoteKey, name: opts.username || "Player", playerId: opts.playerId || "", inst: curInst, lastSeen: now });
+						}
 						spawnFloatingNote(curWorldPos, "#67e8f9");
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
 							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: curInst }
 						}));
-						if (remoteKey && allowAudio) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir);
+						if (remoteKey && allowAudio) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
 					}
 				}
 			}
@@ -77093,6 +77240,7 @@ const spkmodMusicJam = (() => {
 		remoteSongIntervals: new Set(),
 		remoteSongByPlayer: new Map(),
 		activeRemoteSongs: new Map(),
+		activeJammers: new Map(), // key -> { key, name, playerId, inst, lastSeen }
 		joinedLeaderKey: "",
 		localSongBroadcasting: false,
 		loadingToken: 0,
@@ -77482,6 +77630,7 @@ const spkmodMusicJam = (() => {
 		} else {
 			state.localSongBroadcasting = false;
 		}
+		if (nearbyPillKey === "local" && nearbyPillEl) nearbyPillEl.style.display = "none";
 		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
 		updateJoinedUi();
 	}
@@ -77567,21 +77716,73 @@ const spkmodMusicJam = (() => {
 
 	let nearbyPillEl = null;
 	let nearbyPillTxt = null;
+	let nearbyPillMembers = null;
 	let nearbyPillJoinBtn = null;
 	let nearbyPillMuteBtn = null;
 	let nearbyPillKey = "";
 	let nearbyPillTimer = null;
-	function showNearbyJamPill(key, name, dist, dir) {
+
+	function getInstEmoji(instId) {
+		return (INSTRUMENTS.find(i => i.id === instId)?.label || "🎵").split(" ")[0];
+	}
+
+	function getJamSessionMembers(hostKey, hostName, hostPos) {
+		const now = performance.now();
+		for (const [k, j] of [...state.activeJammers.entries()]) {
+			if (now - j.lastSeen > 5000) state.activeJammers.delete(k);
+		}
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myName = (gs?.myPlayerName || "You").trim();
+		const seen = new Set();
+		const members = [];
+		const addMember = (mKey, mName, emoji) => {
+			const clean = String(mName || "Player").trim();
+			const dedupe = mKey === "local" ? "__local__" : clean.toLowerCase();
+			if (seen.has(dedupe)) return;
+			seen.add(dedupe);
+			members.push(`${emoji} ${clean}`);
+		};
+		if (hostKey === "local") {
+			addMember("local", myName, getInstEmoji(state.instrument));
+		} else {
+			const hostInfo = state.activeJammers.get(hostKey);
+			addMember(hostKey, hostName, getInstEmoji(hostInfo?.inst || "piano"));
+			if (state.joinedLeaderKey === hostKey) {
+				addMember("local", myName, getInstEmoji(state.instrument));
+			}
+		}
+		if (hostPos) {
+			for (const [k, j] of state.activeJammers.entries()) {
+				if (k === hostKey) continue;
+				const jPos = getSpatialGainAndPan(j.playerId, j.name).worldPos;
+				if (jPos && Math.hypot(jPos.x - hostPos.x, jPos.z - hostPos.z) <= 8.5) {
+					addMember(k, j.name, getInstEmoji(j.inst));
+				}
+			}
+		}
+		const maxShow = 5;
+		const shown = members.slice(0, maxShow).join(", ");
+		const extra = members.length > maxShow ? ` +${members.length - maxShow}` : "";
+		return `👥 ${members.length}: ${shown}${extra}`;
+	}
+
+	function showNearbyJamPill(key, name, dist, dir, hostPos) {
 		if (!nearbyPillEl) {
 			nearbyPillEl = document.createElement("div");
 			nearbyPillEl.id = "spkmod-jam-nearby-pill";
-			nearbyPillEl.style.cssText = "position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:2147483590;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #67e8f9;color:#e0f2fe;font-size:11.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.55);";
+			nearbyPillEl.style.cssText = "position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:2147483590;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #67e8f9;color:#e0f2fe;font-size:11.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.55);max-width:92vw;flex-wrap:wrap;justify-content:center;";
 			nearbyPillTxt = document.createElement("span");
+			nearbyPillMembers = document.createElement("span");
+			nearbyPillMembers.style.cssText = "color:#fbcfe8;font-size:11px;font-weight:600;border-left:1px solid rgba(103,232,249,0.35);padding-left:8px;";
 			nearbyPillJoinBtn = document.createElement("button");
 			nearbyPillJoinBtn.type = "button";
 			nearbyPillJoinBtn.style.cssText = "background:linear-gradient(135deg,#831843,#db2777);border:1px solid #f472b6;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;";
 			nearbyPillJoinBtn.onclick = (ev) => {
 				ev.stopPropagation();
+				if (nearbyPillKey && state.joinedLeaderKey === nearbyPillKey) {
+					stopLocalSongs(true);
+					return;
+				}
 				state.hearOthers = true;
 				syncChk.checked = true;
 				ensureAudioCtx();
@@ -77608,18 +77809,35 @@ const spkmodMusicJam = (() => {
 				renderPlayersList();
 				nearbyPillEl.style.display = "none";
 			};
-			nearbyPillEl.append(nearbyPillTxt, nearbyPillJoinBtn, nearbyPillMuteBtn);
+			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillJoinBtn, nearbyPillMuteBtn);
 			document.body.appendChild(nearbyPillEl);
 		}
 		nearbyPillKey = key;
-		nearbyPillTxt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
-		nearbyPillJoinBtn.textContent = "🎹 " + tJam("jamJoin");
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const pos = hostPos || (key === "local" ? gs?.playerContainer?.position : null);
+		nearbyPillMembers.textContent = getJamSessionMembers(key, name, pos);
+		if (key === "local") {
+			nearbyPillTxt.textContent = `🎵 ${name}`;
+			nearbyPillJoinBtn.style.display = "none";
+			nearbyPillMuteBtn.style.display = "none";
+		} else if (state.joinedLeaderKey === key) {
+			nearbyPillTxt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
+			nearbyPillJoinBtn.textContent = "🚪 " + tJam("jamLeave");
+			nearbyPillJoinBtn.style.display = "";
+			nearbyPillMuteBtn.style.display = "none";
+		} else {
+			nearbyPillTxt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
+			nearbyPillJoinBtn.textContent = "🎹 " + tJam("jamJoin");
+			nearbyPillJoinBtn.style.display = "";
+			nearbyPillMuteBtn.style.display = "";
+		}
 		nearbyPillEl.style.display = "flex";
 		if (nearbyPillTimer) clearTimeout(nearbyPillTimer);
 		nearbyPillTimer = setTimeout(() => { if (nearbyPillEl) nearbyPillEl.style.display = "none"; }, 4500);
 	}
 
 	function handleIncomingJam(evt) {
+		if (window.spkmodMusicJamEnabled === false) return;
 		if (!evt || !state.hearOthers || window.spkmodCinemaActive) return;
 		if (evt.sessionId && evt.sessionId === state.sessionId) return;
 		const key = String(evt.playerId || evt.username || "").trim();
@@ -77632,6 +77850,7 @@ const spkmodMusicJam = (() => {
 				state.remoteSongByPlayer.delete(key);
 			}
 			state.activeRemoteSongs.delete(key);
+			state.activeJammers.delete(key);
 			if (nearbyPillKey === key && nearbyPillEl) nearbyPillEl.style.display = "none";
 			window.dispatchEvent(new CustomEvent("spkmod-jam-stop", {
 				detail: { isLocal: false, playerId: evt.playerId || "", username: evt.username || "" }
@@ -77653,11 +77872,12 @@ const spkmodMusicJam = (() => {
 			renderPlayersList();
 		}
 		if (state.mutedPlayers.has(key)) return;
+		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
+		state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst, lastSeen: performance.now() });
 		const primaryKey = getPrimaryRemoteSongKey();
 		if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
-			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir);
+			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 		}
-		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 
 		if (evt.songId && SONGS[evt.songId]) {
 			const sharedStart = performance.now();
@@ -77736,6 +77956,10 @@ const spkmodMusicJam = (() => {
 	}
 
 	function syncSse() {
+		if (window.spkmodMusicJamEnabled === false && window.spkmodSocialFxEnabled === false && window.spkmodPropsSystemEnabled === false) {
+			closeSse();
+			return;
+		}
 		const wantSpectate = lsGet("spkmod-social-spectate", "true") !== "false";
 		if ((!state.hearOthers && !wantSpectate) || typeof EventSource !== "function") {
 			closeSse();
@@ -78816,7 +79040,12 @@ const spkmodMusicJam = (() => {
 	const statusEl = document.createElement("div");
 	statusEl.style.cssText = "display:none;color:#fca5a5;font-size:10.5px;text-align:center;";
 
-	modal.append(head, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, playersBar, statusEl);
+	const midiReminderEl = document.createElement("div");
+	midiReminderEl.className = "spkmod-jam-piano-only";
+	midiReminderEl.style.cssText = "color:#94a3b8;font-size:10px;text-align:center;line-height:1.3;padding:2px 4px;";
+	midiReminderEl.textContent = tJam("jamMidiReminder");
+
+	modal.append(head, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, playersBar, statusEl, midiReminderEl);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -78842,7 +79071,16 @@ const spkmodMusicJam = (() => {
 		if (modal.classList.contains("hidden")) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-		if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+		if (tag === "textarea" || e.target?.isContentEditable) return;
+		if (tag === "input") {
+			const inputType = (e.target.type || "").toLowerCase();
+			if (!["checkbox", "range", "button", "radio"].includes(inputType)) return;
+			if (modal.contains(e.target)) {
+				e.target.blur();
+			} else {
+				return;
+			}
+		}
 		if (tag === "select") {
 			if (modal.contains(e.target)) {
 				e.target.blur();
@@ -78975,6 +79213,7 @@ const spkmodMusicJam = (() => {
 		updateRhythmHud();
 		renderPlayersList();
 		updateJoinedUi();
+		midiReminderEl.textContent = tJam("jamMidiReminder");
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.jamBtn) {
 			if (typeof setSpkmodRichTooltip === "function") {
 				setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tJam("jamBtnTooltip"));
@@ -78994,6 +79233,29 @@ const spkmodMusicJam = (() => {
 	if (typeof spkmodI18nRenderers !== "undefined") {
 		spkmodI18nRenderers.push(updateI18n);
 	}
+
+	window.spkmodSetMusicJamEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodMusicJamEnabled = on;
+		try { localStorage.setItem("spkmod-music-jam-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined") {
+			if (lunPanelElements.musicJamToggleInput) lunPanelElements.musicJamToggleInput.checked = on;
+			if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", !on);
+			if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", !on);
+		}
+		if (!on) {
+			stopSongs(true);
+			toggleModal(false);
+			if (nearbyPillEl) nearbyPillEl.style.display = "none";
+		}
+		syncSse();
+	};
+	setTimeout(() => {
+		if (window.spkmodMusicJamEnabled === false && typeof lunPanelElements !== "undefined") {
+			if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", true);
+			if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", true);
+		}
+	}, 400);
 
 	window.spkmodToggleMusicJamModal = toggleModal;
 	window.spkmodToggleRhythmModal = toggleRhythmModal;
@@ -79617,6 +79879,7 @@ const spkmodSocialHub = (() => {
 	};
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
+		if (window.spkmodSocialFxEnabled === false) return;
 		if (activeFwBursts >= 6 || !worldPos) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
@@ -80334,7 +80597,6 @@ const spkmodSocialHub = (() => {
 		if (kind === "firework") {
 			const pos = findWorldPos(evt.playerId, name);
 			if (pos) spawnFireworkBurst(pos, value);
-			pushEvent("games", "🎆", `${name} launched ${value}!`);
 			return;
 		}
 		if (kind === "duel") {
@@ -80983,7 +81245,7 @@ const spkmodSocialHub = (() => {
 			tSpan.style.cssText = "color:#94a3b8;font-size:10px;flex-shrink:0;";
 			tSpan.textContent = ev.time;
 			const msgSpan = document.createElement("span");
-			msgSpan.textContent = `${ev.icon} ${ev.text}`;
+			msgSpan.textContent = `${ev.icon} ${ev.text}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
 			row.append(tSpan, msgSpan);
 			evList.appendChild(row);
 		}
@@ -80997,9 +81259,20 @@ const spkmodSocialHub = (() => {
 
 	function pushEvent(cat, icon, text) {
 		if (!text) return;
-		const now = new Date();
+		const ts = Date.now();
+		const now = new Date(ts);
 		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-		eventFeed.push({ cat: cat || "games", icon: icon || "📢", text: String(text), time });
+		const c = cat || "games";
+		const txt = String(text);
+		const last = eventFeed[eventFeed.length - 1];
+		if (last && last.cat === c && last.text === txt && (ts - (last.ts || 0)) < 30000) {
+			last.count = (last.count || 1) + 1;
+			last.time = time;
+			last.ts = ts;
+			if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
+			return;
+		}
+		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
 			eventsUnread = Math.min(999, eventsUnread + 1);
@@ -82482,6 +82755,11 @@ const spkmodProfileHub = (() => {
 	}
 
 	function syncOverheadTitles() {
+		if (window.spkmodSocialFxEnabled === false) {
+			for (const [, entry] of attachedSprites) disposeSprite(entry.sprite);
+			attachedSprites.clear();
+			return;
+		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs || !THREE) return;
@@ -82614,6 +82892,7 @@ const spkmodProfileHub = (() => {
 
 	function applyRemoteProps(pKey, propList) {
 		clearRemotePropsFor(pKey);
+		if (window.spkmodPropsSystemEnabled === false) return;
 		if (!showOthersProps || !Array.isArray(propList) || propList.length === 0) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
@@ -84558,6 +84837,7 @@ const spkmodProfileHub = (() => {
 	}
 
 	function spawnProp(kind, signText = "") {
+		if (window.spkmodPropsSystemEnabled === false) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
@@ -85054,6 +85334,28 @@ const spkmodProfileHub = (() => {
 		checkKillAchievements(getEnemyKillCount());
 		if (activeTab !== "card" && activeTab !== "outfits" && !modal.classList.contains("hidden")) renderActiveTab();
 	});
+
+	window.spkmodRefreshOverheadTitles = syncOverheadTitles;
+	window.spkmodSetPropsSystemEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodPropsSystemEnabled = on;
+		try { localStorage.setItem("spkmod-props-system-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined") {
+			if (lunPanelElements.propsSystemToggleInput) lunPanelElements.propsSystemToggleInput.checked = on;
+			if (lunPanelElements.propsBtn) lunPanelElements.propsBtn.classList.toggle("hidden", !on);
+		}
+		if (!on) {
+			if (propsModal) propsModal.classList.add("hidden");
+			while (activeProps.length > 0) disposePropGroup(activeProps.pop().group);
+			activePropZone = null;
+			clearAllRemoteProps();
+		}
+	};
+	setTimeout(() => {
+		if (window.spkmodPropsSystemEnabled === false && typeof lunPanelElements !== "undefined" && lunPanelElements.propsBtn) {
+			lunPanelElements.propsBtn.classList.toggle("hidden", true);
+		}
+	}, 400);
 
 	window.spkmodToggleProfileHubModal = toggleModal;
 	window.spkmodTogglePropsModal = togglePropsModal;
@@ -85576,6 +85878,7 @@ const spkmodSyncedSocialFx = (function () {
 
 	const chatStickerCooldowns = new Map();
 	window.spkmodSpawnChatSticker = function (senderName, isMine, val, playerId) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const s = String(val || "").trim();
 		if (!s || !resolveStickerImageUrl(s)) return;
 		const key = isMine ? "__local__" : String(playerId || senderName || "").trim().toLowerCase();
@@ -85683,7 +85986,7 @@ const spkmodSyncedSocialFx = (function () {
 			disposeObj3D(prev.group);
 			heldToyMeshes.delete(ownerKey);
 		}
-		if (!toyId || !HELD_TOY_SET.has(toyId)) return;
+		if (window.spkmodSocialFxEnabled === false || !toyId || !HELD_TOY_SET.has(toyId)) return;
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!container || !THREE) return;
@@ -85847,6 +86150,7 @@ const spkmodSyncedSocialFx = (function () {
 	};
 
 	function registerPairedOffer(pairId, emote, isLocal, ownerId, ownerName) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, ownerId, ownerName);
 		if (!container || !THREE) return;
@@ -85921,6 +86225,7 @@ const spkmodSyncedSocialFx = (function () {
 	// 6. Interactive Group Toys: Beach Ball, Bubbles/Snowball, Group Photo
 	// =========================================================================
 	function createBeachBall(THREE, x, y, z) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.scene) return;
 		removeBeachBall();
@@ -85964,6 +86269,7 @@ const spkmodSyncedSocialFx = (function () {
 	};
 
 	function spawnProjectile(kind, from, to) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const THREE = getThree();
 		const gs = getGS();
 		if (!THREE || !gs?.scene) return;
@@ -86423,10 +86729,12 @@ const spkmodSyncedSocialFx = (function () {
 		beacon.position.set(-g.position.x, 2.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
-		// Ground-level pulsing circle area aura marking where the jam session is happening
+		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot };
+	}
+
+	function buildJamAuraMesh(THREE) {
 		const jamAura = new THREE.Group();
 		jamAura.userData = { __spkmodFx: true };
-		jamAura.position.set(-g.position.x, 0.06 - g.position.y, -g.position.z);
 		const outerRing = new THREE.Mesh(
 			new THREE.RingGeometry(2.55, 2.85, 48),
 			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
@@ -86443,17 +86751,14 @@ const spkmodSyncedSocialFx = (function () {
 		);
 		floorDisc.rotation.x = -Math.PI / 2;
 		jamAura.add(floorDisc, innerRing, outerRing);
-		g.add(jamAura);
-
-		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot, jamAura };
+		return jamAura;
 	}
 
 	function hasNearbyJamAura(excludeKey, pos) {
 		if (!pos) return false;
 		for (const [k, ji] of activeJamInstruments.entries()) {
-			if (k === excludeKey || !ji.jamAura || !ji.jamAura.visible) continue;
-			const p = ji.group?.parent?.position;
-			if (p && Math.hypot(p.x - pos.x, p.z - pos.z) <= 3.6) return true;
+			if (k === excludeKey || !ji.jamAura || !ji.auraOrigin) continue;
+			if (Math.hypot(ji.auraOrigin.x - pos.x, ji.auraOrigin.z - pos.z) <= 3.6) return true;
 		}
 		return false;
 	}
@@ -86462,20 +86767,50 @@ const spkmodSyncedSocialFx = (function () {
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!THREE || !container) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const scene = gs?.scene;
 		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp"].includes(instId) ? instId : "piano";
-		const showAura = !isJoined && !hasNearbyJamAura(key, container.position);
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
 			existing.expiresAt = performance.now() + 3800;
-			if (existing.jamAura) existing.jamAura.visible = showAura;
+			if (existing.jamAura && existing.auraOrigin && container.position) {
+				if (Math.hypot(container.position.x - existing.auraOrigin.x, container.position.z - existing.auraOrigin.z) > 3.0) {
+					disposeObj3D(existing.jamAura);
+					existing.jamAura = null;
+					existing.auraOrigin = null;
+				}
+			}
 			return;
 		}
+		let prevAura = null;
+		let prevOrigin = null;
 		if (existing) {
+			prevAura = existing.jamAura || null;
+			prevOrigin = existing.auraOrigin || null;
 			disposeObj3D(existing.group);
 			activeJamInstruments.delete(key);
 		}
+		let jamAura = null;
+		let auraOrigin = null;
+		if (!isJoined) {
+			const stillInsidePrev = prevAura && prevOrigin && container.position
+				&& Math.hypot(container.position.x - prevOrigin.x, container.position.z - prevOrigin.z) <= 3.0;
+			if (stillInsidePrev) {
+				jamAura = prevAura;
+				auraOrigin = prevOrigin;
+			} else {
+				if (prevAura) disposeObj3D(prevAura);
+				if (scene && container.position && !hasNearbyJamAura(key, container.position)) {
+					jamAura = buildJamAuraMesh(THREE);
+					jamAura.position.set(container.position.x, container.position.y + 0.06, container.position.z);
+					scene.add(jamAura);
+					auraOrigin = { x: container.position.x, y: container.position.y, z: container.position.z };
+				}
+			}
+		} else if (prevAura) {
+			disposeObj3D(prevAura);
+		}
 		const built = buildJamInstrumentMesh(THREE, inst);
-		if (built.jamAura) built.jamAura.visible = showAura;
 		container.add(built.group);
 		activeJamInstruments.set(key, {
 			group: built.group,
@@ -86486,12 +86821,14 @@ const spkmodSyncedSocialFx = (function () {
 			bellPivot: built.bellPivot,
 			bowPivot: built.bowPivot,
 			swayPivot: built.swayPivot,
-			jamAura: built.jamAura
+			jamAura,
+			auraOrigin
 		});
 		ensureAnimLoop();
 	}
 
 	window.addEventListener("spkmod-jam-activity", (e) => {
+		if (window.spkmodMusicJamEnabled === false) return;
 		const d = e.detail;
 		if (!d || !d.worldPos) return;
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
@@ -86505,6 +86842,7 @@ const spkmodSyncedSocialFx = (function () {
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
 		const existing = activeJamInstruments.get(key);
 		if (existing) {
+			if (existing.jamAura) disposeObj3D(existing.jamAura);
 			disposeObj3D(existing.group);
 			activeJamInstruments.delete(key);
 		}
@@ -86810,6 +87148,7 @@ const spkmodSyncedSocialFx = (function () {
 		// 12. 3D Jam Instruments
 		for (const [k, ji] of [...activeJamInstruments.entries()]) {
 			if (now >= ji.expiresAt || !ji.group.parent) {
+				if (ji.jamAura) disposeObj3D(ji.jamAura);
 				disposeObj3D(ji.group);
 				activeJamInstruments.delete(k);
 				continue;
@@ -86821,9 +87160,16 @@ const spkmodSyncedSocialFx = (function () {
 			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9) * 0.14;
 			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7) * 0.08;
 			if (ji.jamAura) {
-				const pulse = 1 + Math.sin(t * 3.5) * 0.04;
-				ji.jamAura.scale.set(pulse, 1, pulse);
-				ji.jamAura.rotation.y = t * 0.35;
+				const p = ji.group.parent.position;
+				if (ji.auraOrigin && p && Math.hypot(p.x - ji.auraOrigin.x, p.z - ji.auraOrigin.z) > 3.0) {
+					disposeObj3D(ji.jamAura);
+					ji.jamAura = null;
+					ji.auraOrigin = null;
+				} else {
+					const pulse = 1 + Math.sin(t * 3.5) * 0.04;
+					ji.jamAura.scale.set(pulse, 1, pulse);
+					ji.jamAura.rotation.y = t * 0.35;
+				}
 			}
 		}
 
@@ -86990,7 +87336,7 @@ const spkmodSyncedSocialFx = (function () {
 
 	// Periodically re-attach saved local held toy after load / skin rebuild / bone readiness
 	setInterval(() => {
-		if (!heldToyId) return;
+		if (!heldToyId || window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.playerContainer) return;
 		const cur = heldToyMeshes.get("local");
@@ -87002,6 +87348,31 @@ const spkmodSyncedSocialFx = (function () {
 			applyHeldToy("local", true, "", "", heldToyId);
 		}
 	}, 4000);
+
+	window.spkmodSetSocialFxEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodSocialFxEnabled = on;
+		try { localStorage.setItem("spkmod-social-fx-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialFxToggleInput) {
+			lunPanelElements.socialFxToggleInput.checked = on;
+		}
+		if (!on) {
+			for (const [, ht] of heldToyMeshes.entries()) disposeObj3D(ht.group);
+			heldToyMeshes.clear();
+			while (activeStickers.length > 0) disposeObj3D(activeStickers.pop().sprite);
+			while (activeProjectiles.length > 0) disposeObj3D(activeProjectiles.pop().mesh);
+			for (const [, off] of pairedOffers.entries()) {
+				if (off.ring) disposeObj3D(off.ring);
+				if (off.label) disposeObj3D(off.label);
+			}
+			pairedOffers.clear();
+			if (pairAcceptBtn) pairAcceptBtn.style.display = "none";
+			removeBeachBall();
+		} else if (heldToyId) {
+			applyHeldToy("local", true, "", "", heldToyId);
+		}
+		window.spkmodRefreshOverheadTitles?.();
+	};
 
 	return {
 		EMOTES,

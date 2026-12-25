@@ -756,6 +756,11 @@ const spkmodProfileHub = (() => {
 	}
 
 	function syncOverheadTitles() {
+		if (window.spkmodSocialFxEnabled === false) {
+			for (const [, entry] of attachedSprites) disposeSprite(entry.sprite);
+			attachedSprites.clear();
+			return;
+		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs || !THREE) return;
@@ -888,6 +893,7 @@ const spkmodProfileHub = (() => {
 
 	function applyRemoteProps(pKey, propList) {
 		clearRemotePropsFor(pKey);
+		if (window.spkmodPropsSystemEnabled === false) return;
 		if (!showOthersProps || !Array.isArray(propList) || propList.length === 0) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
@@ -2832,6 +2838,7 @@ const spkmodProfileHub = (() => {
 	}
 
 	function spawnProp(kind, signText = "") {
+		if (window.spkmodPropsSystemEnabled === false) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
@@ -3328,6 +3335,28 @@ const spkmodProfileHub = (() => {
 		checkKillAchievements(getEnemyKillCount());
 		if (activeTab !== "card" && activeTab !== "outfits" && !modal.classList.contains("hidden")) renderActiveTab();
 	});
+
+	window.spkmodRefreshOverheadTitles = syncOverheadTitles;
+	window.spkmodSetPropsSystemEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodPropsSystemEnabled = on;
+		try { localStorage.setItem("spkmod-props-system-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined") {
+			if (lunPanelElements.propsSystemToggleInput) lunPanelElements.propsSystemToggleInput.checked = on;
+			if (lunPanelElements.propsBtn) lunPanelElements.propsBtn.classList.toggle("hidden", !on);
+		}
+		if (!on) {
+			if (propsModal) propsModal.classList.add("hidden");
+			while (activeProps.length > 0) disposePropGroup(activeProps.pop().group);
+			activePropZone = null;
+			clearAllRemoteProps();
+		}
+	};
+	setTimeout(() => {
+		if (window.spkmodPropsSystemEnabled === false && typeof lunPanelElements !== "undefined" && lunPanelElements.propsBtn) {
+			lunPanelElements.propsBtn.classList.toggle("hidden", true);
+		}
+	}, 400);
 
 	window.spkmodToggleProfileHubModal = toggleModal;
 	window.spkmodTogglePropsModal = togglePropsModal;

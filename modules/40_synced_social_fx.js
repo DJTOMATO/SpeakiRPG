@@ -527,6 +527,7 @@ const spkmodSyncedSocialFx = (function () {
 
 	const chatStickerCooldowns = new Map();
 	window.spkmodSpawnChatSticker = function (senderName, isMine, val, playerId) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const s = String(val || "").trim();
 		if (!s || !resolveStickerImageUrl(s)) return;
 		const key = isMine ? "__local__" : String(playerId || senderName || "").trim().toLowerCase();
@@ -634,7 +635,7 @@ const spkmodSyncedSocialFx = (function () {
 			disposeObj3D(prev.group);
 			heldToyMeshes.delete(ownerKey);
 		}
-		if (!toyId || !HELD_TOY_SET.has(toyId)) return;
+		if (window.spkmodSocialFxEnabled === false || !toyId || !HELD_TOY_SET.has(toyId)) return;
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!container || !THREE) return;
@@ -798,6 +799,7 @@ const spkmodSyncedSocialFx = (function () {
 	};
 
 	function registerPairedOffer(pairId, emote, isLocal, ownerId, ownerName) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, ownerId, ownerName);
 		if (!container || !THREE) return;
@@ -872,6 +874,7 @@ const spkmodSyncedSocialFx = (function () {
 	// 6. Interactive Group Toys: Beach Ball, Bubbles/Snowball, Group Photo
 	// =========================================================================
 	function createBeachBall(THREE, x, y, z) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.scene) return;
 		removeBeachBall();
@@ -915,6 +918,7 @@ const spkmodSyncedSocialFx = (function () {
 	};
 
 	function spawnProjectile(kind, from, to) {
+		if (window.spkmodSocialFxEnabled === false) return;
 		const THREE = getThree();
 		const gs = getGS();
 		if (!THREE || !gs?.scene) return;
@@ -1374,10 +1378,12 @@ const spkmodSyncedSocialFx = (function () {
 		beacon.position.set(-g.position.x, 2.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
-		// Ground-level pulsing circle area aura marking where the jam session is happening
+		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot };
+	}
+
+	function buildJamAuraMesh(THREE) {
 		const jamAura = new THREE.Group();
 		jamAura.userData = { __spkmodFx: true };
-		jamAura.position.set(-g.position.x, 0.06 - g.position.y, -g.position.z);
 		const outerRing = new THREE.Mesh(
 			new THREE.RingGeometry(2.55, 2.85, 48),
 			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
@@ -1394,17 +1400,14 @@ const spkmodSyncedSocialFx = (function () {
 		);
 		floorDisc.rotation.x = -Math.PI / 2;
 		jamAura.add(floorDisc, innerRing, outerRing);
-		g.add(jamAura);
-
-		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot, jamAura };
+		return jamAura;
 	}
 
 	function hasNearbyJamAura(excludeKey, pos) {
 		if (!pos) return false;
 		for (const [k, ji] of activeJamInstruments.entries()) {
-			if (k === excludeKey || !ji.jamAura || !ji.jamAura.visible) continue;
-			const p = ji.group?.parent?.position;
-			if (p && Math.hypot(p.x - pos.x, p.z - pos.z) <= 3.6) return true;
+			if (k === excludeKey || !ji.jamAura || !ji.auraOrigin) continue;
+			if (Math.hypot(ji.auraOrigin.x - pos.x, ji.auraOrigin.z - pos.z) <= 3.6) return true;
 		}
 		return false;
 	}
@@ -1413,20 +1416,50 @@ const spkmodSyncedSocialFx = (function () {
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!THREE || !container) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const scene = gs?.scene;
 		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp"].includes(instId) ? instId : "piano";
-		const showAura = !isJoined && !hasNearbyJamAura(key, container.position);
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
 			existing.expiresAt = performance.now() + 3800;
-			if (existing.jamAura) existing.jamAura.visible = showAura;
+			if (existing.jamAura && existing.auraOrigin && container.position) {
+				if (Math.hypot(container.position.x - existing.auraOrigin.x, container.position.z - existing.auraOrigin.z) > 3.0) {
+					disposeObj3D(existing.jamAura);
+					existing.jamAura = null;
+					existing.auraOrigin = null;
+				}
+			}
 			return;
 		}
+		let prevAura = null;
+		let prevOrigin = null;
 		if (existing) {
+			prevAura = existing.jamAura || null;
+			prevOrigin = existing.auraOrigin || null;
 			disposeObj3D(existing.group);
 			activeJamInstruments.delete(key);
 		}
+		let jamAura = null;
+		let auraOrigin = null;
+		if (!isJoined) {
+			const stillInsidePrev = prevAura && prevOrigin && container.position
+				&& Math.hypot(container.position.x - prevOrigin.x, container.position.z - prevOrigin.z) <= 3.0;
+			if (stillInsidePrev) {
+				jamAura = prevAura;
+				auraOrigin = prevOrigin;
+			} else {
+				if (prevAura) disposeObj3D(prevAura);
+				if (scene && container.position && !hasNearbyJamAura(key, container.position)) {
+					jamAura = buildJamAuraMesh(THREE);
+					jamAura.position.set(container.position.x, container.position.y + 0.06, container.position.z);
+					scene.add(jamAura);
+					auraOrigin = { x: container.position.x, y: container.position.y, z: container.position.z };
+				}
+			}
+		} else if (prevAura) {
+			disposeObj3D(prevAura);
+		}
 		const built = buildJamInstrumentMesh(THREE, inst);
-		if (built.jamAura) built.jamAura.visible = showAura;
 		container.add(built.group);
 		activeJamInstruments.set(key, {
 			group: built.group,
@@ -1437,12 +1470,14 @@ const spkmodSyncedSocialFx = (function () {
 			bellPivot: built.bellPivot,
 			bowPivot: built.bowPivot,
 			swayPivot: built.swayPivot,
-			jamAura: built.jamAura
+			jamAura,
+			auraOrigin
 		});
 		ensureAnimLoop();
 	}
 
 	window.addEventListener("spkmod-jam-activity", (e) => {
+		if (window.spkmodMusicJamEnabled === false) return;
 		const d = e.detail;
 		if (!d || !d.worldPos) return;
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
@@ -1456,6 +1491,7 @@ const spkmodSyncedSocialFx = (function () {
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
 		const existing = activeJamInstruments.get(key);
 		if (existing) {
+			if (existing.jamAura) disposeObj3D(existing.jamAura);
 			disposeObj3D(existing.group);
 			activeJamInstruments.delete(key);
 		}
@@ -1761,6 +1797,7 @@ const spkmodSyncedSocialFx = (function () {
 		// 12. 3D Jam Instruments
 		for (const [k, ji] of [...activeJamInstruments.entries()]) {
 			if (now >= ji.expiresAt || !ji.group.parent) {
+				if (ji.jamAura) disposeObj3D(ji.jamAura);
 				disposeObj3D(ji.group);
 				activeJamInstruments.delete(k);
 				continue;
@@ -1772,9 +1809,16 @@ const spkmodSyncedSocialFx = (function () {
 			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9) * 0.14;
 			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7) * 0.08;
 			if (ji.jamAura) {
-				const pulse = 1 + Math.sin(t * 3.5) * 0.04;
-				ji.jamAura.scale.set(pulse, 1, pulse);
-				ji.jamAura.rotation.y = t * 0.35;
+				const p = ji.group.parent.position;
+				if (ji.auraOrigin && p && Math.hypot(p.x - ji.auraOrigin.x, p.z - ji.auraOrigin.z) > 3.0) {
+					disposeObj3D(ji.jamAura);
+					ji.jamAura = null;
+					ji.auraOrigin = null;
+				} else {
+					const pulse = 1 + Math.sin(t * 3.5) * 0.04;
+					ji.jamAura.scale.set(pulse, 1, pulse);
+					ji.jamAura.rotation.y = t * 0.35;
+				}
 			}
 		}
 
@@ -1941,7 +1985,7 @@ const spkmodSyncedSocialFx = (function () {
 
 	// Periodically re-attach saved local held toy after load / skin rebuild / bone readiness
 	setInterval(() => {
-		if (!heldToyId) return;
+		if (!heldToyId || window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.playerContainer) return;
 		const cur = heldToyMeshes.get("local");
@@ -1953,6 +1997,31 @@ const spkmodSyncedSocialFx = (function () {
 			applyHeldToy("local", true, "", "", heldToyId);
 		}
 	}, 4000);
+
+	window.spkmodSetSocialFxEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodSocialFxEnabled = on;
+		try { localStorage.setItem("spkmod-social-fx-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialFxToggleInput) {
+			lunPanelElements.socialFxToggleInput.checked = on;
+		}
+		if (!on) {
+			for (const [, ht] of heldToyMeshes.entries()) disposeObj3D(ht.group);
+			heldToyMeshes.clear();
+			while (activeStickers.length > 0) disposeObj3D(activeStickers.pop().sprite);
+			while (activeProjectiles.length > 0) disposeObj3D(activeProjectiles.pop().mesh);
+			for (const [, off] of pairedOffers.entries()) {
+				if (off.ring) disposeObj3D(off.ring);
+				if (off.label) disposeObj3D(off.label);
+			}
+			pairedOffers.clear();
+			if (pairAcceptBtn) pairAcceptBtn.style.display = "none";
+			removeBeachBall();
+		} else if (heldToyId) {
+			applyHeldToy("local", true, "", "", heldToyId);
+		}
+		window.spkmodRefreshOverheadTitles?.();
+	};
 
 	return {
 		EMOTES,

@@ -628,6 +628,7 @@ const spkmodSocialHub = (() => {
 	};
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
+		if (window.spkmodSocialFxEnabled === false) return;
 		if (activeFwBursts >= 6 || !worldPos) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
@@ -1345,7 +1346,6 @@ const spkmodSocialHub = (() => {
 		if (kind === "firework") {
 			const pos = findWorldPos(evt.playerId, name);
 			if (pos) spawnFireworkBurst(pos, value);
-			pushEvent("games", "🎆", `${name} launched ${value}!`);
 			return;
 		}
 		if (kind === "duel") {
@@ -1994,7 +1994,7 @@ const spkmodSocialHub = (() => {
 			tSpan.style.cssText = "color:#94a3b8;font-size:10px;flex-shrink:0;";
 			tSpan.textContent = ev.time;
 			const msgSpan = document.createElement("span");
-			msgSpan.textContent = `${ev.icon} ${ev.text}`;
+			msgSpan.textContent = `${ev.icon} ${ev.text}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
 			row.append(tSpan, msgSpan);
 			evList.appendChild(row);
 		}
@@ -2008,9 +2008,20 @@ const spkmodSocialHub = (() => {
 
 	function pushEvent(cat, icon, text) {
 		if (!text) return;
-		const now = new Date();
+		const ts = Date.now();
+		const now = new Date(ts);
 		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-		eventFeed.push({ cat: cat || "games", icon: icon || "📢", text: String(text), time });
+		const c = cat || "games";
+		const txt = String(text);
+		const last = eventFeed[eventFeed.length - 1];
+		if (last && last.cat === c && last.text === txt && (ts - (last.ts || 0)) < 30000) {
+			last.count = (last.count || 1) + 1;
+			last.time = time;
+			last.ts = ts;
+			if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
+			return;
+		}
+		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
 			eventsUnread = Math.min(999, eventsUnread + 1);

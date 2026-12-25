@@ -849,6 +849,7 @@ window.addEventListener("keydown", e => {
 		}
 	}
 	if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+		if (typeof window.spkmodIsPianoCapturingKeys === "function" && window.spkmodIsPianoCapturingKeys()) return;
 		const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
 		if (tag !== "input" && tag !== "textarea" && !document.activeElement.isContentEditable) {
 			e.preventDefault();

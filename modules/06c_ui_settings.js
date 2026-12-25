@@ -791,6 +791,75 @@ document.body.appendChild(
 					})
 				]),
 
+				// Placeable 3D Props Master Toggle (Low-end PCs)
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.propsSystemToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "⛺ " + tCustom("propsSystemToggleLabel", "Enable Placeable 3D Props"),
+						title: tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs")
+					}),
+					lunPanelElements.propsSystemToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodPropsSystemEnabled !== false),
+						title: tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs"),
+						onchange: e => {
+							if (typeof window.spkmodSetPropsSystemEnabled === "function") {
+								window.spkmodSetPropsSystemEnabled(e.target.checked);
+							} else {
+								window.spkmodPropsSystemEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-props-system-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.propsBtn) lunPanelElements.propsBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
+				// Music Jam & 3D Instruments Master Toggle (Low-end PCs)
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.musicJamToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎹 " + tCustom("musicJamToggleLabel", "Enable Music Jam & 3D Instruments"),
+						title: tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons")
+					}),
+					lunPanelElements.musicJamToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodMusicJamEnabled !== false),
+						title: tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons"),
+						onchange: e => {
+							if (typeof window.spkmodSetMusicJamEnabled === "function") {
+								window.spkmodSetMusicJamEnabled(e.target.checked);
+							} else {
+								window.spkmodMusicJamEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-music-jam-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", !e.target.checked);
+								if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
+				// Social 3D FX Master Toggle (Low-end PCs)
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.socialFxToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎆 " + tCustom("socialFxToggleLabel", "Enable Social 3D FX"),
+						title: tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles")
+					}),
+					lunPanelElements.socialFxToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodSocialFxEnabled !== false),
+						title: tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles"),
+						onchange: e => {
+							if (typeof window.spkmodSetSocialFxEnabled === "function") {
+								window.spkmodSetSocialFxEnabled(e.target.checked);
+							} else {
+								window.spkmodSocialFxEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-social-fx-enabled", e.target.checked ? "true" : "false");
+							}
+						}
+					})
+				]),
+
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
 					lunPanelElements.reviveHotkeyLabel = buildElement("span", {
@@ -1320,7 +1389,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];

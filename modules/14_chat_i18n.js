@@ -1173,6 +1173,27 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.snowTrailToggleInput) {
 		lunPanelElements.snowTrailToggleInput.title = tCustom("snowTrailToggleDesc", "Enable or disable interactive 3D snow trails left by players, carts, and snowballs");
 	}
+	if (lunPanelElements.propsSystemToggleLabel) {
+		setText(lunPanelElements.propsSystemToggleLabel, "⛺ " + tCustom("propsSystemToggleLabel", "Enable Placeable 3D Props"));
+		lunPanelElements.propsSystemToggleLabel.title = tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs");
+	}
+	if (lunPanelElements.propsSystemToggleInput) {
+		lunPanelElements.propsSystemToggleInput.title = tCustom("propsSystemToggleDesc", "Enable or disable synced 3D placeable props (furniture, stages, ramps) to save FPS on low-end PCs");
+	}
+	if (lunPanelElements.musicJamToggleLabel) {
+		setText(lunPanelElements.musicJamToggleLabel, "🎹 " + tCustom("musicJamToggleLabel", "Enable Music Jam & 3D Instruments"));
+		lunPanelElements.musicJamToggleLabel.title = tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons");
+	}
+	if (lunPanelElements.musicJamToggleInput) {
+		lunPanelElements.musicJamToggleInput.title = tCustom("musicJamToggleDesc", "Enable or disable live synced Piano/Music Box audio, 3D instruments, jam circles, and HUD buttons");
+	}
+	if (lunPanelElements.socialFxToggleLabel) {
+		setText(lunPanelElements.socialFxToggleLabel, "🎆 " + tCustom("socialFxToggleLabel", "Enable Social 3D FX"));
+		lunPanelElements.socialFxToggleLabel.title = tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles");
+	}
+	if (lunPanelElements.socialFxToggleInput) {
+		lunPanelElements.socialFxToggleInput.title = tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles");
+	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
 	if (lunPanelElements.resetPositionsBtn) setText(lunPanelElements.resetPositionsBtn, "🔄 " + (t("resetPositionsBtn") || "Reset Window Positions (F3)"));

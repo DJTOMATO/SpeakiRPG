@@ -703,6 +703,12 @@ var lunPanelElements = {
 	burgerFatCustomersToggleInput: null,
 	snowTrailToggleLabel: null,
 	snowTrailToggleInput: null,
+	propsSystemToggleLabel: null,
+	propsSystemToggleInput: null,
+	musicJamToggleLabel: null,
+	musicJamToggleInput: null,
+	socialFxToggleLabel: null,
+	socialFxToggleInput: null,
 	separatePanelLabel: null,
 	separatePanelToggleInput: null,
 	hidePlayerLevelsLabel: null,
@@ -747,6 +753,12 @@ var lunExpTrackerDisplayL2 = null;
 
 var lunChannelTrackerWindow = 60 * lunTPS; // [SpeakiMod+] Reduced from 25s to 60s
 var lunChannelTrackerNextTicks = 0;
+
+try {
+	if (typeof window.spkmodPropsSystemEnabled === "undefined") window.spkmodPropsSystemEnabled = localStorage.getItem("spkmod-props-system-enabled") !== "false";
+	if (typeof window.spkmodMusicJamEnabled === "undefined") window.spkmodMusicJamEnabled = localStorage.getItem("spkmod-music-jam-enabled") !== "false";
+	if (typeof window.spkmodSocialFxEnabled === "undefined") window.spkmodSocialFxEnabled = localStorage.getItem("spkmod-social-fx-enabled") !== "false";
+} catch (_) {}
 
 
 var lunCurrencyTrackerWindow = 60 * lunTPS; // [SpeakiMod+] Reduced from 25s to 60s
