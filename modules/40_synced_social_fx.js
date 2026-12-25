@@ -200,8 +200,12 @@ const spkmodSyncedSocialFx = (function () {
 	const STAGE_RADIUS = 1.12;
 	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
 	const stageLiftedVisuals = new Map(); // visual -> container
+	const liftedSpriteBaseY = new WeakMap();
+	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet"]);
+	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotZ, baseY }
+	const jamRockedVisuals = new Set();
 
-	function getStageLiftForPos(pos) {
+	function getStageLiftForPos(pos, isLocal = false) {
 		if (!pos) return 0;
 		let best = 0;
 		if (typeof window.spkmodGetStagePositions === "function") {
@@ -236,11 +240,12 @@ const spkmodSyncedSocialFx = (function () {
 			}
 		}
 		if (typeof window.spkmodConcertStage?.getConcertStageLift === "function") {
-			const ch = window.spkmodConcertStage.getConcertStageLift(pos);
+			const ch = window.spkmodConcertStage.getConcertStageLift(pos, isLocal);
 			if (ch > best) best = ch;
 		}
 		return best;
 	}
+	window.spkmodGetStageLiftForPos = getStageLiftForPos;
 
 	function hasAnyStages() {
 		const hasStages = typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
@@ -2021,6 +2026,7 @@ const spkmodSyncedSocialFx = (function () {
 		}
 
 		// 12. 3D Jam Instruments
+		const jammingContainers = new Map();
 		for (const [k, ji] of [...activeJamInstruments.entries()]) {
 			if (now >= ji.expiresAt || !ji.group.parent) {
 				if (ji.jamAura) disposeObj3D(ji.jamAura);
@@ -2028,7 +2034,8 @@ const spkmodSyncedSocialFx = (function () {
 				activeJamInstruments.delete(k);
 				continue;
 			}
-			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position) : 0;
+			jammingContainers.set(ji.group.parent, ji.inst || "piano");
+			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position, k === "local") : 0;
 			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
@@ -2048,7 +2055,7 @@ const spkmodSyncedSocialFx = (function () {
 			}
 		}
 
-		// 13. Mini Stage Character Height Lift (local + remote players)
+		// 13. Mini Stage Character Height Lift + Jam Body Rock (local + remote players)
 		const applyVehicleLift = (container, lift) => {
 			if (!container || !Array.isArray(container.children)) return;
 			for (const ch of container.children) {
@@ -2056,6 +2063,37 @@ const spkmodSyncedSocialFx = (function () {
 					ch.position.y = lift;
 				}
 			}
+		};
+		const applySpriteLift = (container, lift) => {
+			if (!container || !Array.isArray(container.children)) return;
+			for (const ch of container.children) {
+				if (!ch || !ch.isSprite) continue;
+				if (ch.userData && ch.userData.__spkmodFx && ch.userData.__spkmodTitleBaseY == null) continue;
+				if (ch.userData && ch.userData.__spkmodTitleBaseY != null) {
+					ch.position.y = ch.userData.__spkmodTitleBaseY + lift;
+				} else {
+					if (!liftedSpriteBaseY.has(ch)) liftedSpriteBaseY.set(ch, ch.position.y);
+					const base = liftedSpriteBaseY.get(ch);
+					if (lift === 0) {
+						ch.position.y = base;
+						liftedSpriteBaseY.delete(ch);
+					} else {
+						ch.position.y = base + lift;
+					}
+				}
+			}
+		};
+		const restoreJamRock = (vis) => {
+			const rSt = jamRockState.get(vis);
+			if (rSt && vis.parent) {
+				try {
+					vis.rotation.x = rSt.baseRotX;
+					vis.rotation.z = rSt.baseRotZ;
+					if (!stageLiftState.has(vis)) vis.position.y = rSt.baseY;
+				} catch (_) {}
+			}
+			jamRockState.delete(vis);
+			jamRockedVisuals.delete(vis);
 		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
@@ -2065,34 +2103,62 @@ const spkmodSyncedSocialFx = (function () {
 			const visual = getPlayerVisual(container, avatar);
 			if (!visual) return;
 			seenVisuals.add(visual);
-			const targetLift = getStageLiftForPos(container.position);
+			const isLocal = container === gs?.playerContainer;
+			const targetLift = getStageLiftForPos(container.position, isLocal);
 			if (emoteVisuals.has(visual)) {
+				if (jamRockedVisuals.has(visual)) restoreJamRock(visual);
 				applyVehicleLift(container, targetLift);
+				applySpriteLift(container, targetLift);
 				return;
+			}
+			const jamInst = jammingContainers.get(container);
+			let rockBounce = 0;
+			if (jamInst) {
+				let rSt = jamRockState.get(visual);
+				if (!rSt) {
+					rSt = { baseRotX: visual.rotation.x, baseRotZ: visual.rotation.z, baseY: visual.position.y };
+					jamRockState.set(visual, rSt);
+					jamRockedVisuals.add(visual);
+				}
+				if (ROCK_INSTRUMENTS.has(jamInst)) {
+					visual.rotation.x = rSt.baseRotX + Math.sin(t * 7.5) * 0.16;
+					visual.rotation.z = rSt.baseRotZ + Math.sin(t * 3.75) * 0.14;
+					rockBounce = Math.abs(Math.sin(t * 7.5)) * 0.08;
+				} else {
+					visual.rotation.x = rSt.baseRotX + Math.sin(t * 8.0) * 0.06;
+					visual.rotation.z = rSt.baseRotZ + Math.sin(t * 4.2) * 0.11;
+					rockBounce = Math.abs(Math.sin(t * 4.2)) * 0.045;
+				}
+			} else if (jamRockedVisuals.has(visual)) {
+				restoreJamRock(visual);
 			}
 			let st = stageLiftState.get(visual);
 			if (!st && targetLift === 0) {
+				if (jamInst) visual.position.y = (jamRockState.get(visual)?.baseY ?? visual.position.y) + rockBounce;
 				applyVehicleLift(container, 0);
+				applySpriteLift(container, 0);
 				return;
 			}
 			if (!st) {
-				st = { baseY: visual.position.y, curLift: 0 };
+				st = { baseY: jamInst && jamRockState.has(visual) ? jamRockState.get(visual).baseY : visual.position.y, curLift: 0 };
 				stageLiftState.set(visual, st);
 			}
 			const alpha = Math.min(1, dt * 12);
 			st.curLift += (targetLift - st.curLift) * alpha;
 			if (targetLift === 0 && st.curLift < 0.002) {
-				visual.position.y = st.baseY;
+				visual.position.y = st.baseY + rockBounce;
 				applyVehicleLift(container, 0);
+				applySpriteLift(container, 0);
 				stageLiftState.delete(visual);
 				stageLiftedVisuals.delete(visual);
 				return;
 			}
-			visual.position.y = st.baseY + st.curLift;
+			visual.position.y = st.baseY + st.curLift + rockBounce;
 			applyVehicleLift(container, st.curLift);
+			applySpriteLift(container, st.curLift);
 			stageLiftedVisuals.set(visual, container);
 		};
-		if (hasAnyStages() || stageLiftedVisuals.size > 0) {
+		if (hasAnyStages() || stageLiftedVisuals.size > 0 || jammingContainers.size > 0 || jamRockedVisuals.size > 0) {
 			if (gs?.playerContainer) updatePlayerLift(gs.playerContainer, gs.localAvatar);
 			const rpMap = gs?.remotePlayers?.remotePlayers;
 			if (rpMap && typeof rpMap.forEach === "function") {
@@ -2107,9 +2173,13 @@ const spkmodSyncedSocialFx = (function () {
 						try { vis.position.y = st.baseY; } catch (_) {}
 					}
 					applyVehicleLift(cont, 0);
+					applySpriteLift(cont, 0);
 					stageLiftState.delete(vis);
 					stageLiftedVisuals.delete(vis);
 				}
+			}
+			for (const vis of [...jamRockedVisuals]) {
+				if (!seenVisuals.has(vis) || !vis.parent) restoreJamRock(vis);
 			}
 		}
 

@@ -45,7 +45,13 @@ const spkmodConcertStage = (() => {
 	let eqBars = [];
 	let balloons = [];
 	let activeNotes = [];
+	let skyBeams = [];
+	let activeSparks = [];
+	let vipRopes = [];
+	let mascotScreenMat = null;
 	let lastNoteSpawn = 0;
+	let lastSparkSpawn = 0;
+	let lastPartyToastAt = 0;
 	let stageNoteMatCache = new Map();
 
 	function getGS() {
@@ -62,6 +68,28 @@ const spkmodConcertStage = (() => {
 		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID);
 	}
 
+	function isLocalInParty() {
+		if (typeof document === "undefined") return false;
+		const partyEls = document.querySelectorAll(".sr-party__name");
+		return !!(partyEls && partyEls.length > 0);
+	}
+
+	function showPartyOnlyToast() {
+		const now = Date.now();
+		if (now - lastPartyToastAt < 4000) return;
+		lastPartyToastAt = now;
+		const old = document.getElementById("spkmod-concert-party-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-concert-party-toast";
+		el.textContent = typeof tCustom === "function"
+			? tCustom("concertPartyOnlyMsg", "🎸 Concert Stage is Party-Only! Join a party to climb up!")
+			: "🎸 Concert Stage is Party-Only! Join a party to climb up!";
+		el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:2147483645;padding:8px 16px;border-radius:999px;background:rgba(36,12,24,0.95);border:2px solid #f472b6;color:#fbcfe8;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.7);pointer-events:none;max-width:90vw;text-align:center;";
+		document.body.appendChild(el);
+		setTimeout(() => { if (el.isConnected) el.remove(); }, 3200);
+	}
+
 	function isOnConcertStage(pos) {
 		if (!pos || !isInConcertZone()) return false;
 		const x = Number(pos.x);
@@ -70,12 +98,18 @@ const spkmodConcertStage = (() => {
 		return x >= 721.2 && x <= 734.8 && z >= 268.6 && z <= 273.8;
 	}
 
-	function getConcertStageLift(pos) {
+	function getConcertStageLift(pos, isLocal = false) {
 		if (!pos || !isInConcertZone()) return 0;
+		if (isLocal && !isLocalInParty()) return 0;
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
 		if (x >= DECK_MIN_X && x <= DECK_MAX_X && z >= DECK_MIN_Z && z <= DECK_MAX_Z) {
+			// Climbable performer standing riser boxes at local (-2.35, -1.15) and (+2.35, -1.15)
+			if ((Math.abs(x - (STAGE_X - 2.35)) <= 0.62 || Math.abs(x - (STAGE_X + 2.35)) <= 0.62) &&
+				Math.abs(z - (STAGE_Z - 1.15)) <= 0.50) {
+				return STAGE_H + 0.34;
+			}
 			return STAGE_H;
 		}
 		if (z >= STAIR_MIN_Z && z <= STAIR_MAX_Z) {
@@ -103,28 +137,32 @@ const spkmodConcertStage = (() => {
 		return performance.now() < bandActiveUntil;
 	}
 
-	function makeBannerTexture(THREE) {
+	function makeTextBannerTexture(THREE, text, w = 512, h = 128, font = "900 44px sans-serif", c1 = "#f472b6", c2 = "#fde047", c3 = "#38bdf8") {
 		const c = document.createElement("canvas");
-		c.width = 512;
-		c.height = 128;
+		c.width = w;
+		c.height = h;
 		const ctx = c.getContext("2d");
 		ctx.fillStyle = "#090b18";
-		ctx.fillRect(0, 0, 512, 128);
-		const grad = ctx.createLinearGradient(0, 0, 512, 0);
-		grad.addColorStop(0, "#f472b6");
-		grad.addColorStop(0.5, "#fde047");
-		grad.addColorStop(1, "#38bdf8");
+		ctx.fillRect(0, 0, w, h);
+		const grad = ctx.createLinearGradient(0, 0, w, 0);
+		grad.addColorStop(0, c1);
+		grad.addColorStop(0.5, c2);
+		grad.addColorStop(1, c3);
 		ctx.strokeStyle = grad;
 		ctx.lineWidth = 8;
-		ctx.strokeRect(8, 8, 496, 112);
+		ctx.strokeRect(8, 8, w - 16, h - 16);
 		ctx.fillStyle = grad;
-		ctx.font = "900 44px sans-serif";
+		ctx.font = font;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText("★ MONATIUM LIVE ★", 256, 66);
+		ctx.fillText(text, w * 0.5, h * 0.52);
 		const tex = new THREE.CanvasTexture(c);
 		if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
 		return tex;
+	}
+
+	function makeBannerTexture(THREE) {
+		return makeTextBannerTexture(THREE, "★ MONATIUM LIVE ★");
 	}
 
 	function makeNoteSpriteMat(THREE, glyph, color) {
@@ -154,6 +192,10 @@ const spkmodConcertStage = (() => {
 		eqBars = [];
 		balloons = [];
 		activeNotes = [];
+		skyBeams = [];
+		activeSparks = [];
+		vipRopes = [];
+		mascotScreenMat = null;
 
 		// Shared materials
 		const deckMat = new THREE.MeshStandardMaterial({ color: 0x161822, roughness: 0.72, metalness: 0.15 });
@@ -219,6 +261,30 @@ const spkmodConcertStage = (() => {
 		};
 		buildStairs(-1);
 		buildStairs(1);
+
+		// VIP rope barriers at stair entrances (visible only when not in a party)
+		const ropeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+		const buildVipRope = (side) => {
+			const rGrp = new THREE.Group();
+			const rx = side < 0 ? (-STAGE_W * 0.5 - STAIR_LEN) : (STAGE_W * 0.5 + STAIR_LEN);
+			const stairCenterZ = (STAIR_MIN_Z + STAIR_MAX_Z) * 0.5 - STAGE_Z;
+			const halfD = (STAIR_MAX_Z - STAIR_MIN_Z) * 0.5;
+			for (const oz of [-halfD, halfD]) {
+				const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.9, 8), trimGoldMat);
+				post.position.set(rx, 0.45, stairCenterZ + oz);
+				const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), trimGoldMat);
+				cap.position.set(rx, 0.94, stairCenterZ + oz);
+				rGrp.add(post, cap);
+			}
+			const rope = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, halfD * 2), ropeMat);
+			rope.position.set(rx, 0.72, stairCenterZ);
+			rGrp.add(rope);
+			rGrp.visible = !isLocalInParty();
+			vipRopes.push(rGrp);
+			g.add(rGrp);
+		};
+		buildVipRope(-1);
+		buildVipRope(1);
 
 		// --- 3. Truss Rig, Towers & Roof Canopy ---
 		const makeTrussTower = (tx, tz, height = 5.8) => {
@@ -307,9 +373,57 @@ const spkmodConcertStage = (() => {
 			new THREE.PlaneGeometry(5.6, 1.2),
 			new THREE.MeshBasicMaterial({ map: bannerTex })
 		);
-		banner.position.set(0, STAGE_H + 2.95, 1.74);
+		banner.position.set(0, STAGE_H + 2.62, 1.74);
 		banner.rotation.y = Math.PI;
 		g.add(banner);
+
+		// Digital LED Mascot Screen on viewer's left side behind the banner
+		const mc = document.createElement("canvas");
+		mc.width = 512;
+		mc.height = 512;
+		const mCtx = mc.getContext("2d");
+		const drawLedBackdrop = (img) => {
+			mCtx.clearRect(0, 0, 512, 512);
+			const bg = mCtx.createRadialGradient(256, 260, 30, 256, 260, 260);
+			bg.addColorStop(0, "rgba(244,114,182,0.42)");
+			bg.addColorStop(0.55, "rgba(56,189,248,0.22)");
+			bg.addColorStop(1, "rgba(9,11,24,0.0)");
+			mCtx.fillStyle = bg;
+			mCtx.fillRect(0, 0, 512, 512);
+			if (img && img.width > 0 && img.height > 0) {
+				const scale = Math.min(500 / img.width, 500 / img.height);
+				const dw = img.width * scale;
+				const dh = img.height * scale;
+				const dx = (512 - dw) * 0.5;
+				const dy = Math.max(0, 512 - dh + 36);
+				mCtx.drawImage(img, dx, dy, dw, dh);
+			}
+			// Subtle digital LED scanlines
+			mCtx.fillStyle = "rgba(0,0,0,0.16)";
+			for (let y = 0; y < 512; y += 6) {
+				mCtx.fillRect(0, y, 512, 2);
+			}
+		};
+		drawLedBackdrop(null);
+		const mTex = new THREE.CanvasTexture(mc);
+		if (THREE.SRGBColorSpace) mTex.colorSpace = THREE.SRGBColorSpace;
+		mascotScreenMat = new THREE.MeshBasicMaterial({ map: mTex, transparent: true, opacity: 0.78 });
+		const mascotScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 3.15), mascotScreenMat);
+		mascotScreen.position.set(2.85, STAGE_H + 1.80, 1.755);
+		mascotScreen.rotation.y = Math.PI;
+		g.add(mascotScreen);
+
+		const repoBase = (typeof SPKMOD_REPO_ASSETS === "string" && SPKMOD_REPO_ASSETS)
+			? SPKMOD_REPO_ASSETS
+			: "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+		const mascotImg = new Image();
+		mascotImg.crossOrigin = "anonymous";
+		mascotImg.onload = () => {
+			if (!mascotScreenMat) return;
+			drawLedBackdrop(mascotImg);
+			mTex.needsUpdate = true;
+		};
+		mascotImg.src = `${repoBase}assets/concert_backdrop_mascot.png`;
 
 		const eqColors = [0xf472b6, 0xfbbf24, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb7185];
 		for (let i = 0; i < 12; i++) {
@@ -355,6 +469,63 @@ const spkmodConcertStage = (() => {
 			g.add(ampFace);
 		}
 
+		// Climbable performer standing riser boxes (front-left & front-right)
+		const cyanTrimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+		for (const side of [-1, 1]) {
+			const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.90), spkMat);
+			box.position.set(side * 2.35, STAGE_H + 0.17, -1.15);
+			const boxTrim = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.05, 0.94), side < 0 ? cyanTrimMat : trimGoldMat);
+			boxTrim.position.set(side * 2.35, STAGE_H + 0.33, -1.15);
+			g.add(box, boxTrim);
+		}
+
+		// Side-fill speaker towers on stage deck (angled inward)
+		for (const side of [-1, 1]) {
+			const sGrp = new THREE.Group();
+			const cab = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.32, 0.62), spkMat);
+			cab.position.y = 0.66;
+			sGrp.add(cab);
+			for (const gy of [0.36, 0.96]) {
+				const gr = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.42, 0.04), grilleMat);
+				gr.position.set(0, gy, -0.32);
+				sGrp.add(gr);
+			}
+			sGrp.position.set(side * 3.85, STAGE_H, -0.35);
+			sGrp.rotation.y = side * -0.45;
+			g.add(sGrp);
+		}
+
+		// Stage-right keyboard stand with mini synth
+		const kbStand = new THREE.Group();
+		const kbBody = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.1, 0.36), darkMat);
+		kbBody.position.y = 0.72;
+		const kbKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+		kbKeys.position.set(0, 0.78, -0.06);
+		kbStand.add(kbBody, kbKeys);
+		for (const kx of [-0.36, 0.36]) {
+			const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.05), trussMat);
+			leg.position.set(kx, 0.36, 0);
+			kbStand.add(leg);
+		}
+		kbStand.position.set(2.65, STAGE_H, 0.45);
+		kbStand.rotation.y = -0.32;
+		g.add(kbStand);
+
+		// 4 stage-front floor uplights & 2 rear drum monitors
+		for (const ux of [-3.6, -1.6, 1.6, 3.6]) {
+			const up = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.22), darkMat);
+			up.position.set(ux, STAGE_H + 0.06, -1.86);
+			const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 8), ux < 0 ? cyanTrimMat : trimPinkMat);
+			lens.position.set(ux, STAGE_H + 0.13, -1.86);
+			g.add(up, lens);
+		}
+		for (const dx of [-1.25, 1.25]) {
+			const dm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.34), spkMat);
+			dm.position.set(dx, STAGE_H + 0.11, 0.88);
+			dm.rotation.x = 0.35;
+			g.add(dm);
+		}
+
 		// --- 7. Two-State Lighting (Simple Idle Bulbs + Active Spotlights) ---
 		for (let i = 0; i < 10; i++) {
 			const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78 });
@@ -385,13 +556,76 @@ const spkmodConcertStage = (() => {
 			g.add(pivot);
 		}
 
-		// --- 8. Lively Festival & Audience Area (facing -Z: Z = -2.6 to -8.0 local) ---
-		// 2 rows of wooden benches with center aisle
-		for (const rz of [-4.4, -6.5]) {
-			for (const rx of [-3.3, -1.7, 1.7, 3.3]) {
-				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.42), woodMat);
+		// Sky-piercing floor searchlights (active when band plays)
+		const skyMounts = [
+			[-3.6, STAGE_H + 0.14, -1.86, 0x38bdf8],
+			[-1.6, STAGE_H + 0.14, -1.86, 0xf472b6],
+			[1.6, STAGE_H + 0.14, -1.86, 0xfde047],
+			[3.6, STAGE_H + 0.14, -1.86, 0xc084fc],
+			[-6.1, 0.2, -2.0, 0x38bdf8],
+			[6.1, 0.2, -2.0, 0xf472b6]
+		];
+		for (let i = 0; i < skyMounts.length; i++) {
+			const [bx, by, bz, col] = skyMounts[i];
+			const pivot = new THREE.Group();
+			pivot.position.set(bx, by, bz);
+			const beamMat = new THREE.MeshBasicMaterial({
+				color: col,
+				transparent: true,
+				opacity: 0.12,
+				side: THREE.DoubleSide,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending
+			});
+			const beam = new THREE.Mesh(new THREE.ConeGeometry(1.25, 15.0, 16, 1, true), beamMat);
+			beam.rotation.x = Math.PI;
+			beam.position.y = 7.5;
+			pivot.add(beam);
+			pivot.visible = false;
+			skyBeams.push({ pivot, mat: beamMat, phase: i * 0.95 });
+			g.add(pivot);
+		}
+
+		// 2 vertical neon wing banners on outer stage towers
+		for (const side of [-1, 1]) {
+			const wbTex = makeTextBannerTexture(
+				THREE,
+				side < 0 ? "LIVE" : "ROCK",
+				128, 320, "900 42px sans-serif",
+				side < 0 ? "#38bdf8" : "#f472b6",
+				"#fde047",
+				side < 0 ? "#f472b6" : "#38bdf8"
+			);
+			const wb = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.4), new THREE.MeshBasicMaterial({ map: wbTex, side: THREE.DoubleSide }));
+			wb.position.set(side * 6.2, 2.9, -1.85);
+			wb.rotation.y = Math.PI;
+			g.add(wb);
+		}
+
+		// VIP crimson carpet runner down the center aisle
+		const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.03, 12.6), new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.92 }));
+		carpet.position.set(0, 0.015, -8.4);
+		g.add(carpet);
+		for (const side of [-1, 1]) {
+			const cBorder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 12.6), trimGoldMat);
+			cBorder.position.set(side * 1.0, 0.018, -8.4);
+			g.add(cBorder);
+		}
+
+		// Entrance festival arch banner spanning front poles
+		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 512, 96, "900 38px sans-serif", "#38bdf8", "#fde047", "#f472b6");
+		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.05), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
+		archBoard.position.set(0, 3.85, -14.2);
+		archBoard.rotation.y = Math.PI;
+		g.add(archBoard);
+
+		// --- 8. Lively Festival & Audience Area (facing -Z: Z = -2.6 to -14.6 local) ---
+		// 5 rows of wooden benches with center aisle
+		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0]) {
+			for (const rx of [-3.6, -1.8, 1.8, 3.6]) {
+				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
-				const back = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.38, 0.07), woodMat);
+				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
 				back.position.set(rx, 0.58, rz - 0.18);
 				g.add(seat, back);
 				for (const lx of [-0.52, 0.52]) {
@@ -401,8 +635,16 @@ const spkmodConcertStage = (() => {
 				}
 			}
 		}
+		// 2 VIP front-row lounge stools flanking the center aisle
+		for (const sx of [-1.2, 1.2]) {
+			const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 12), trimPinkMat);
+			stool.position.set(sx, 0.38, -3.1);
+			const sLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.36, 8), darkMat);
+			sLeg.position.set(sx, 0.18, -3.1);
+			g.add(stool, sLeg);
+		}
 
-		// 2 Festival carts flanking the audience
+		// 4 Festival carts flanking the audience plaza
 		const makeCart = (cx, cz, awningColor) => {
 			const cart = new THREE.Group();
 			const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.85), woodMat);
@@ -432,9 +674,14 @@ const spkmodConcertStage = (() => {
 		};
 		makeCart(-6.0, -5.2, 0xec4899);
 		makeCart(6.0, -5.2, 0x38bdf8);
+		makeCart(-6.0, -10.4, 0xa855f7);
+		makeCart(6.0, -10.4, 0xfbbf24);
 
 		// Cozy side tables with glowing lanterns
-		for (const [tx, tz] of [[-4.8, -3.5], [4.8, -3.5], [-4.8, -7.2], [4.8, -7.2]]) {
+		for (const [tx, tz] of [
+			[-4.9, -3.5], [4.9, -3.5], [-4.9, -7.2], [4.9, -7.2],
+			[-4.9, -9.6], [4.9, -9.6], [-4.9, -12.6], [4.9, -12.6]
+		]) {
 			const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 12), woodMat);
 			tbl.position.set(tx, 0.62, tz);
 			const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.18, 0.62, 8), darkMat);
@@ -444,34 +691,50 @@ const spkmodConcertStage = (() => {
 			g.add(tbl, tLeg, lant);
 		}
 
-		// Front festival light poles & string-light garlands
-		const bColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
-		for (const side of [-1, 1]) {
-			const px = side * 5.5;
-			const pz = -7.6;
-			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 8), darkMat);
-			pole.position.set(px, 1.8, pz);
-			g.add(pole);
-			const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), trimGoldMat);
-			lamp.position.set(px, 3.65, pz);
-			g.add(lamp);
+		// 4 festive flower planters / potted mini-trees
+		const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
+		for (const [px, pz] of [[-5.4, -4.0], [5.4, -4.0], [-5.4, -13.8], [5.4, -13.8]]) {
+			const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.38, 10), woodMat);
+			pot.position.set(px, 0.19, pz);
+			const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), leafMat);
+			bush.position.set(px, 0.64, pz);
+			g.add(pot, bush);
+		}
 
-			// Garland lights from stage corner tower to pole
-			const steps = 6;
+		// Festival light poles & string-light garlands (mid + rear entrance)
+		const bColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
+		const addGarland = (x1, y1, z1, x2, y2, z2, steps = 6, sagAmt = 0.65) => {
 			for (let i = 1; i < steps; i++) {
 				const f = i / steps;
-				const gx = side * (4.4 + (5.5 - 4.4) * f);
-				const gz = -1.9 + (pz - (-1.9)) * f;
-				const sag = Math.sin(f * Math.PI) * 0.65;
-				const gy = 4.6 + (3.65 - 4.6) * f - sag;
+				const gx = x1 + (x2 - x1) * f;
+				const gz = z1 + (z2 - z1) * f;
+				const gy = y1 + (y2 - y1) * f - Math.sin(f * Math.PI) * sagAmt;
 				const lb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: bColors[i % bColors.length] }));
 				lb.position.set(gx, gy, gz);
 				g.add(lb);
 			}
+		};
+		for (const side of [-1, 1]) {
+			const px = side * 5.5;
+			for (const pz of [-7.6, -14.2]) {
+				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 8), darkMat);
+				pole.position.set(px, 1.8, pz);
+				g.add(pole);
+				const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), trimGoldMat);
+				lamp.position.set(px, 3.65, pz);
+				g.add(lamp);
+			}
+			addGarland(side * 4.4, 4.6, -1.9, px, 3.65, -7.6, 6, 0.65);
+			addGarland(px, 3.65, -7.6, px, 3.65, -14.2, 6, 0.60);
 		}
+		// Overhead entrance garland across front of audience plaza
+		addGarland(-5.5, 3.65, -14.2, 5.5, 3.65, -14.2, 12, 0.55);
 
-		// 4 colorful floating balloon clusters
-		for (const [bx, bz] of [[-6.2, -2.5], [6.2, -2.5], [-6.2, -6.2], [6.2, -6.2]]) {
+		// 8 colorful floating balloon clusters
+		for (const [bx, bz] of [
+			[-6.2, -2.5], [6.2, -2.5], [-6.2, -6.2], [6.2, -6.2],
+			[-6.2, -10.2], [6.2, -10.2], [-5.5, -14.2], [5.5, -14.2]
+		]) {
 			const cluster = new THREE.Group();
 			for (let i = 0; i < 3; i++) {
 				const ox = (i - 1) * 0.28;
@@ -522,6 +785,10 @@ const spkmodConcertStage = (() => {
 		eqBars = [];
 		balloons = [];
 		activeNotes = [];
+		skyBeams = [];
+		activeSparks = [];
+		vipRopes = [];
+		mascotScreenMat = null;
 	}
 
 	function tickConcertStage() {
@@ -532,6 +799,25 @@ const spkmodConcertStage = (() => {
 		const now = performance.now();
 		const t = now * 0.001;
 		const active = now < bandActiveUntil;
+		const inParty = isLocalInParty();
+
+		// Show VIP rope barriers when local player is not in a party
+		for (const vr of vipRopes) vr.visible = !inParty;
+		if (!inParty) {
+			const myPos = getGS()?.playerContainer?.position;
+			if (myPos && myPos.x >= 721.5 && myPos.x <= 734.5 && myPos.z >= 268.8 && myPos.z <= 273.6) {
+				const dFront = Math.abs(myPos.z - 268.8);
+				const dBack = Math.abs(273.6 - myPos.z);
+				const dLeft = Math.abs(myPos.x - 721.5);
+				const dRight = Math.abs(734.5 - myPos.x);
+				const m = Math.min(dFront, dBack, dLeft, dRight);
+				if (m === dFront) myPos.z = 268.6;
+				else if (m === dLeft) myPos.x = 721.3;
+				else if (m === dRight) myPos.x = 734.7;
+				else myPos.z = 273.8;
+				showPartyOnlyToast();
+			}
+		}
 
 		// Bob floating balloons gently at all times
 		for (const b of balloons) {
@@ -544,6 +830,9 @@ const spkmodConcertStage = (() => {
 			const m = idleBulbs[i].material;
 			m.opacity = active ? (0.75 + Math.sin(t * 8 + i * 0.7) * 0.25) : (0.62 + Math.sin(t * 1.5 + i * 0.4) * 0.12);
 		}
+		if (mascotScreenMat) {
+			mascotScreenMat.opacity = active ? (0.94 + Math.sin(t * 4) * 0.06) : 0.78;
+		}
 
 		// Active spotlights & sweeping motion
 		for (const sc of spotCones) {
@@ -553,6 +842,47 @@ const spkmodConcertStage = (() => {
 				sc.pivot.rotation.x = Math.cos(t * 1.6 + sc.phase) * 0.22;
 				sc.mat.opacity = 0.13 + Math.sin(t * 5 + sc.phase) * 0.06;
 			}
+		}
+
+		// Sky-piercing floor searchlights
+		for (const sb of skyBeams) {
+			sb.pivot.visible = active;
+			if (active) {
+				sb.pivot.rotation.z = Math.sin(t * 0.9 + sb.phase) * 0.42;
+				sb.pivot.rotation.x = Math.cos(t * 0.7 + sb.phase) * 0.28;
+				sb.mat.opacity = 0.11 + Math.sin(t * 3.8 + sb.phase) * 0.04;
+			}
+		}
+
+		// Pyrotechnic spark jets from front stage edge while active
+		if (active && now - lastSparkSpawn > 160) {
+			lastSparkSpawn = now;
+			const THREE = getThree();
+			if (THREE && stageGroup) {
+				const nozzles = [-3.8, -1.8, 1.8, 3.8];
+				const nx = nozzles[Math.floor(Math.random() * nozzles.length)];
+				const spCol = Math.random() < 0.5 ? "#fde047" : "#f472b6";
+				const sp = new THREE.Sprite(makeNoteSpriteMat(THREE, "•", spCol));
+				sp.scale.set(0.28, 0.28, 1);
+				sp.position.set(nx + (Math.random() - 0.5) * 0.2, STAGE_H + 0.12, -1.9);
+				stageGroup.add(sp);
+				activeSparks.push({ sprite: sp, born: now, life: 950, vx: (Math.random() - 0.5) * 0.8, vy: 3.2 + Math.random() * 1.4 });
+			}
+		}
+		for (let i = activeSparks.length - 1; i >= 0; i--) {
+			const sk = activeSparks[i];
+			const age = now - sk.born;
+			if (age >= sk.life) {
+				if (sk.sprite.parent) sk.sprite.parent.remove(sk.sprite);
+				activeSparks.splice(i, 1);
+				continue;
+			}
+			const dt = 0.016;
+			sk.vy -= 4.2 * dt;
+			sk.sprite.position.x += sk.vx * dt;
+			sk.sprite.position.y += sk.vy * dt;
+			const s = 0.28 * (1 - age / sk.life);
+			sk.sprite.scale.set(s, s, 1);
 		}
 
 		// Equalizer bars bounce strongly when active, rest low when idle
@@ -625,6 +955,7 @@ const spkmodConcertStage = (() => {
 	return {
 		isInConcertZone,
 		isOnConcertStage,
+		isLocalInParty,
 		getConcertStageLift,
 		notifyBandActivity,
 		isConcertActive,

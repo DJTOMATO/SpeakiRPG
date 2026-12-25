@@ -631,15 +631,22 @@ const spkmodProfileHub = (() => {
 			}
 			return;
 		}
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const isLocal = container === gs?.playerContainer;
+		const lift = typeof window.spkmodGetStageLiftForPos === "function" ? window.spkmodGetStageLiftForPos(container.position, isLocal) : 0;
 		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
 		const sig = `${lang}:${colorKey}:${cleanStatus}:${clean}`;
 		if (existing && existing.sig === sig && existing.sprite.parent === container) {
-			existing.sprite.position.y = yOffset;
+			existing.sprite.userData = existing.sprite.userData || {};
+			existing.sprite.userData.__spkmodTitleBaseY = yOffset;
+			existing.sprite.position.y = yOffset + lift;
 			existing.sprite.visible = true;
 			return;
 		}
 		if (existing) disposeSprite(existing.sprite);
-		const sprite = createTitleSprite(THREE, clean, colorKey, cleanStatus, yOffset);
+		const sprite = createTitleSprite(THREE, clean, colorKey, cleanStatus, yOffset + lift);
+		sprite.userData = sprite.userData || {};
+		sprite.userData.__spkmodTitleBaseY = yOffset;
 		container.add(sprite);
 		attachedSprites.set(container, { sprite, sig });
 	}

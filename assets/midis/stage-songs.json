@@ -1,5 +1,35 @@
 [
   {
+    "id": "s_black_parade",
+    "label": "🖤 Welcome to the Black Parade",
+    "file": "My Chemical Romance - Welcome To The Black Parade.mid"
+  },
+  {
+    "id": "s_bohemian",
+    "label": "👑 Bohemian Rhapsody",
+    "file": "Queen - Bohemian Rhapsody.mid"
+  },
+  {
+    "id": "s_ttfatf",
+    "label": "🔥 Through the Fire & Flames",
+    "file": "Dragonforce - Through the Fire and Flames.mid"
+  },
+  {
+    "id": "s_emerald_sword",
+    "label": "⚔️ Emerald Sword",
+    "file": "Rhapsody of Fire - Emerald Sword.mid"
+  },
+  {
+    "id": "s_boulevard",
+    "label": "🌃 Boulevard of Broken Dreams",
+    "file": "Boulevard of Broken Dreams - Green Day ¦ Ippantekina.mid"
+  },
+  {
+    "id": "s_basket_case",
+    "label": "🎸 Basket Case",
+    "file": "Green Day - Basket Case.mid"
+  },
+  {
     "id": "s_canon_rock",
     "label": "🎸 Canon Rock",
     "file": "s_canon_rock.mid"

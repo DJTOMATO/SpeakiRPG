@@ -151,6 +151,12 @@ const spkmodMusicJam = (() => {
 		trickcal_goldthief: { label: "💰 Gold Thief", file: "Gold Thief Attack - [Trickcal _ Warak].mid" }
 	};
 	const STAGE_SPECIAL_SONGS = {
+		s_black_parade: { label: "🖤 Welcome to the Black Parade", file: "My Chemical Romance - Welcome To The Black Parade.mid" },
+		s_bohemian: { label: "👑 Bohemian Rhapsody", file: "Queen - Bohemian Rhapsody.mid" },
+		s_ttfatf: { label: "🔥 Through the Fire & Flames", file: "Dragonforce - Through the Fire and Flames.mid" },
+		s_emerald_sword: { label: "⚔️ Emerald Sword", file: "Rhapsody of Fire - Emerald Sword.mid" },
+		s_boulevard: { label: "🌃 Boulevard of Broken Dreams", file: "Boulevard of Broken Dreams - Green Day ¦ Ippantekina.mid" },
+		s_basket_case: { label: "🎸 Basket Case", file: "Green Day - Basket Case.mid" },
 		s_canon_rock: { label: "🎸 Canon Rock", file: "s_canon_rock.mid" },
 		s_beethoven5_rock: { label: "⚡ Beethoven 5th", file: "s_beethoven5_rock.mid" },
 		s_mountain_king: { label: "🏔️ Mountain King", file: "s_mountain_king.mid" },
@@ -469,7 +475,20 @@ const spkmodMusicJam = (() => {
 				const delay = Math.max(0, offsetMs - elapsed);
 				const curInst = isRemote ? inst : state.instrument;
 				if (allowAudio) {
-					playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
+					const notePos = isRemote ? curWorldPos : (typeof gameState !== "undefined" ? gameState : window.gameState)?.playerContainer?.position;
+					const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(notePos);
+					if (onConcertStage && !opts.isJoinedMember) {
+						if (shifted < 52) {
+							playSynthNote(shifted, durMs, "bass", curGain * 0.95, curPan, delay);
+						} else if (shifted < 64) {
+							const midInst = (curInst === "piano" || curInst === "synth") ? curInst : "eguitar";
+							playSynthNote(shifted, durMs, midInst, curGain * 0.72, curPan, delay);
+						} else {
+							playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
+						}
+					} else {
+						playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
+					}
 				}
 				if (!isRemote) {
 					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
@@ -1435,6 +1454,11 @@ const spkmodMusicJam = (() => {
 				gap: 8px;
 				user-select: none;
 				font-family: inherit;
+				resize: both;
+				overflow: auto;
+				min-width: 420px;
+				min-height: 300px;
+				max-height: 90vh;
 			}
 			#spkmod-jam-modal.hidden { display: none !important; }
 			#spkmod-jam-rhythm.hidden { display: none !important; }
@@ -1446,6 +1470,7 @@ const spkmodMusicJam = (() => {
 				max-width: 98vw !important;
 				border-radius: 0 !important;
 				padding: 6px !important;
+				resize: none !important;
 				display: grid !important;
 				grid-template-columns: 204px 1fr !important;
 				grid-template-rows: auto auto 1fr !important;
@@ -2470,7 +2495,7 @@ const spkmodMusicJam = (() => {
 
 	const stageSpecialsBar = document.createElement("div");
 	stageSpecialsBar.className = "spkmod-jam-songs";
-	stageSpecialsBar.style.cssText = "max-height:76px;overflow-y:auto;";
+	stageSpecialsBar.style.cssText = "flex:1 1 auto;min-height:86px;overflow-y:auto;align-content:flex-start;";
 	const stageSpecialsLabel = document.createElement("span");
 	stageSpecialsLabel.style.cssText = "color:#fde047;font-weight:700;margin-right:2px;";
 	function rebuildStageSpecialButtons() {
