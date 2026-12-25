@@ -67,17 +67,34 @@ const spkmodConcertStage = (() => {
 	let otherChannelSignGroup = null;
 	let otherChannelSignScene = null;
 	let otherChannelSignLang = "";
+	let cachedChannel = 1;
+	let cachedChannelAt = 0;
+	let cachedInParty = false;
+	let cachedInPartyAt = 0;
+	let cachedOtherPartyOnStage = false;
+	let cachedOtherPartyAt = 0;
+	let stageBuiltAt = 0;
 
 	function getCurrentChannel() {
+		const now = performance.now();
+		if (cachedChannelAt && now - cachedChannelAt < 400) return cachedChannel;
+		cachedChannelAt = now;
 		const gs = getGS();
-		if (typeof window.spkmodGetCurrentChannel === "function") return window.spkmodGetCurrentChannel(gs);
+		if (typeof window.spkmodGetCurrentChannel === "function") {
+			cachedChannel = window.spkmodGetCurrentChannel(gs);
+			return cachedChannel;
+		}
 		try {
 			if (gs && typeof gs.getCurrentChannel === "function") {
 				const c = parseInt(gs.getCurrentChannel(), 10);
-				if (Number.isFinite(c) && c > 0) return c;
+				if (Number.isFinite(c) && c > 0) {
+					cachedChannel = c;
+					return c;
+				}
 			}
 		} catch (_) {}
-		return Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1);
+		cachedChannel = Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1);
+		return cachedChannel;
 	}
 
 	function getCurrentLang() {
@@ -113,8 +130,12 @@ const spkmodConcertStage = (() => {
 
 	function isLocalInParty() {
 		if (typeof document === "undefined") return false;
+		const now = performance.now();
+		if (cachedInPartyAt && now - cachedInPartyAt < 300) return cachedInParty;
+		cachedInPartyAt = now;
 		const partyEls = document.querySelectorAll(".sr-party__name");
-		return !!(partyEls && partyEls.length > 0);
+		cachedInParty = !!(partyEls && partyEls.length > 0);
+		return cachedInParty;
 	}
 
 	function getLocalPartyMemberNames() {
@@ -176,6 +197,52 @@ const spkmodConcertStage = (() => {
 		window.spkmodMusicJam?.setStageLock?.(stageLeaderLocked);
 	}
 
+	function isOnStageDeckPos(pos) {
+		return !!(pos && pos.x >= DECK_MIN_X - 0.15 && pos.x <= DECK_MAX_X + 0.15 && pos.z >= DECK_MIN_Z - 0.1 && pos.z <= 272.75);
+	}
+
+	function isStageOccupiedByOtherParty() {
+		const now = performance.now();
+		if (cachedOtherPartyAt && now - cachedOtherPartyAt < 250) return cachedOtherPartyOnStage;
+		cachedOtherPartyAt = now;
+		const gs = getGS();
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (!rpMap || typeof rpMap.values !== "function") {
+			cachedOtherPartyOnStage = false;
+			return false;
+		}
+		const myPartySet = new Set(getLocalPartyMemberNames().map(n => n.toLowerCase()));
+		const myName = String(gs?.myPlayerName || "").trim().toLowerCase();
+		if (myName) myPartySet.add(myName);
+		for (const rp of rpMap.values()) {
+			const pos = rp?.container?.position;
+			if (!isOnStageDeckPos(pos)) continue;
+			const name = String(rp?.info?.__spkmodOrigName || rp?.info?.name || rp?.name || "").trim().toLowerCase();
+			if (name && !myPartySet.has(name)) {
+				cachedOtherPartyOnStage = true;
+				return true;
+			}
+		}
+		cachedOtherPartyOnStage = false;
+		return false;
+	}
+
+	function showStageOccupiedToast() {
+		const now = Date.now();
+		if (now - lastPartyToastAt < 4000) return;
+		lastPartyToastAt = now;
+		const old = document.getElementById("spkmod-concert-party-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-concert-party-toast";
+		el.textContent = typeof tCustom === "function"
+			? tCustom("concertStageOccupiedMsg", "🎸 Another band is currently on stage! Wait for your turn!")
+			: "🎸 Another band is currently on stage! Wait for your turn!";
+		el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:2147483645;padding:8px 16px;border-radius:999px;background:rgba(36,12,24,0.95);border:2px solid #f472b6;color:#fbcfe8;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.7);pointer-events:none;max-width:90vw;text-align:center;";
+		document.body.appendChild(el);
+		setTimeout(() => { if (el.isConnected) el.remove(); }, 3200);
+	}
+
 	function showPartyOnlyToast() {
 		const now = Date.now();
 		if (now - lastPartyToastAt < 4000) return;
@@ -202,7 +269,7 @@ const spkmodConcertStage = (() => {
 
 	function getConcertStageLift(pos, isLocal = false) {
 		if (!pos || !isInConcertZone()) return 0;
-		if (isLocal && !isLocalInParty()) return 0;
+		if (isLocal && (!isLocalInParty() || (!wasOnStageDeck && isStageOccupiedByOtherParty()))) return 0;
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
@@ -228,6 +295,20 @@ const spkmodConcertStage = (() => {
 			}
 		}
 		return 0;
+	}
+
+	function isInConcertHallArea(pos) {
+		if (!pos || !isInConcertZone()) return false;
+		const x = Number(pos.x);
+		const z = Number(pos.z);
+		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+		return x >= 716 && x <= 740 && z >= 253 && z <= 275;
+	}
+
+	function canLocalStartConcertJam() {
+		const pos = getGS()?.playerContainer?.position;
+		if (!isInConcertHallArea(pos)) return true;
+		return isOnConcertStage(pos) && isLocalPartyLeader();
 	}
 
 	function notifyBandActivity(pos) {
@@ -300,16 +381,17 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		mascotScreenMat = null;
 
-		// Shared materials
-		const deckMat = new THREE.MeshStandardMaterial({ color: 0x161822, roughness: 0.72, metalness: 0.15 });
-		const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f1118, roughness: 0.8 });
-		const trussMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 });
-		const spkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.25 });
+		// Shared lightweight materials (avoid heavy PBR shaders across ~300 stage/plaza meshes)
+		const StdOrLambert = THREE.MeshLambertMaterial || THREE.MeshStandardMaterial;
+		const deckMat = new StdOrLambert({ color: 0x161822 });
+		const darkMat = new StdOrLambert({ color: 0x0f1118 });
+		const trussMat = new StdOrLambert({ color: 0x94a3b8 });
+		const spkMat = new StdOrLambert({ color: 0x111827 });
 		const grilleMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
 		const trimPinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
 		const trimGoldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-		const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.82 });
-		const stairMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.5 });
+		const woodMat = new StdOrLambert({ color: 0x78350f });
+		const stairMat = new StdOrLambert({ color: 0x334155 });
 
 		// --- 1. Elevated Solid Stage Deck ---
 		const deck = new THREE.Mesh(new THREE.BoxGeometry(STAGE_W, STAGE_H, STAGE_D), deckMat);
@@ -548,7 +630,7 @@ const spkmodConcertStage = (() => {
 		g.add(micHead);
 
 		// Rear drum kit silhouette
-		const drumMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.4, metalness: 0.35 });
+		const drumMat = new StdOrLambert({ color: 0xbe123c });
 		const kick = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.46, 14), drumMat);
 		kick.rotation.x = Math.PI / 2;
 		kick.position.set(0, STAGE_H + 0.42, 1.25);
@@ -912,23 +994,27 @@ const spkmodConcertStage = (() => {
 		const inParty = isLocalInParty();
 
 		const prevOnStageDeck = wasOnStageDeck;
-		// Show VIP rope barriers when local player is not in a party
-		for (const vr of vipRopes) vr.visible = !inParty;
-		if (!inParty) {
-			const myPos = getGS()?.playerContainer?.position;
-			if (myPos && myPos.x >= 721.5 && myPos.x <= 734.5 && myPos.z >= 268.8 && myPos.z <= 273.6) {
-				const dFront = Math.abs(myPos.z - 268.8);
-				const dBack = Math.abs(273.6 - myPos.z);
-				const dLeft = Math.abs(myPos.x - 721.5);
-				const dRight = Math.abs(734.5 - myPos.x);
-				const m = Math.min(dFront, dBack, dLeft, dRight);
-				if (m === dFront) myPos.z = 268.6;
-				else if (m === dLeft) myPos.x = 721.3;
-				else if (m === dRight) myPos.x = 734.7;
-				else myPos.z = 273.8;
-				showPartyOnlyToast();
+		const otherPartyOnStage = inParty && !wasOnStageDeck && isStageOccupiedByOtherParty();
+		// Show VIP rope barriers when local player is not in a party or another party is on stage
+		for (const vr of vipRopes) vr.visible = (!inParty || otherPartyOnStage);
+		if (!inParty || otherPartyOnStage) {
+			if (now - stageBuiltAt >= 3500) {
+				const myPos = getGS()?.playerContainer?.position;
+				if (myPos && myPos.x >= 721.5 && myPos.x <= 734.5 && myPos.z >= 268.8 && myPos.z <= 273.6) {
+					const dFront = Math.abs(myPos.z - 268.8);
+					const dBack = Math.abs(273.6 - myPos.z);
+					const dLeft = Math.abs(myPos.x - 721.5);
+					const dRight = Math.abs(734.5 - myPos.x);
+					const m = Math.min(dFront, dBack, dLeft, dRight);
+					if (m === dFront) myPos.z = 268.6;
+					else if (m === dLeft) myPos.x = 721.3;
+					else if (m === dRight) myPos.x = 734.7;
+					else myPos.z = 273.8;
+					if (otherPartyOnStage) showStageOccupiedToast();
+					else showPartyOnlyToast();
+				}
+				wasOnStageDeck = false;
 			}
-			wasOnStageDeck = false;
 			lastLeaderCheckAt = 0;
 			cachedIsLeader = false;
 			syncStageLeaderLock(false);
@@ -1166,6 +1252,9 @@ const spkmodConcertStage = (() => {
 			disposeConcertStage();
 			stageGroup = buildConcertStage(THREE);
 			stageScene = gs.scene;
+			stageBuiltAt = performance.now();
+			const initPos = gs?.playerContainer?.position;
+			wasOnStageDeck = !!(initPos && initPos.x >= DECK_MIN_X - 0.15 && initPos.x <= DECK_MAX_X + 0.15 && initPos.z >= DECK_MIN_Z - 0.1 && initPos.z <= 272.75);
 			gs.scene.add(stageGroup);
 			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
@@ -1207,7 +1296,10 @@ const spkmodConcertStage = (() => {
 	return {
 		isInConcertZone,
 		isOnConcertStage,
+		isInConcertHallArea,
+		canLocalStartConcertJam,
 		isLocalInParty,
+		isStageOccupiedByOtherParty,
 		getLocalPartyMemberNames,
 		isLocalPartyLeader,
 		getConcertStageLift,

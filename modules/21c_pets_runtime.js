@@ -577,6 +577,8 @@ function spkmodShowPetSpeechBubble(instance, customText) {
 	if (!instance || instance.disposed || !instance.root) return;
 	if (!customText && !window.spkmodPetSettings.speechBubbles) return;
 	if (typeof gameState === "undefined" || !gameState?.chatBubbles) return;
+	const ownerPos = instance.resolveContainer?.()?.position;
+	if (ownerPos && window.spkmodConcertStage?.isOnConcertStage?.(ownerPos)) return;
 
 	const text = customText || spkmodGeneratePetSpeech(instance.pet);
 	if (!text) return;
@@ -978,6 +980,19 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 		inst.root.visible = false;
 		return;
 	}
+
+	// Hide pets & silence speech bubbles for performers on the Monatium Concert Stage
+	if (window.spkmodConcertStage?.isOnConcertStage?.(ownerContainer.position)) {
+		inst.root.visible = false;
+		if (!inst._hiddenOnStage) {
+			inst._hiddenOnStage = true;
+			if (gameState?.chatBubbles?.remove) {
+				try { gameState.chatBubbles.remove(["spkmod_pet_bubble_" + inst.ownerKey]); } catch (_) {}
+			}
+		}
+		return;
+	}
+	inst._hiddenOnStage = false;
 
 	// Hide remote pets if setting is off, owner is hidden, or owner is > 28m away (distance culling)
 	let remoteAnimThrottleSec = 0;

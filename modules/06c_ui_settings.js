@@ -905,6 +905,27 @@ document.body.appendChild(
 						}
 					})
 				]),
+				// Right-Click Profile Card Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.rightClickCardToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🏆 " + tCustom("rightClickCardToggleLabel", "Enable Right-Click Profile Card"),
+						title: tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki")
+					}),
+					lunPanelElements.rightClickCardToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodRightClickCardEnabled !== false),
+						title: tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki"),
+						onchange: e => {
+							if (typeof window.spkmodSetRightClickCardEnabled === "function") {
+								window.spkmodSetRightClickCardEnabled(e.target.checked);
+							} else {
+								window.spkmodRightClickCardEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-right-click-card-enabled", e.target.checked ? "true" : "false");
+							}
+						}
+					})
+				]),
 
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
@@ -1435,7 +1456,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];

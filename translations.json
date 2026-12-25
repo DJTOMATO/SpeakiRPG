@@ -2639,6 +2639,10 @@
     "syncBlockedCopied": "Copied!",
     "concertCh1SignLine1": "🎸 Go to Channel 1",
     "concertCh1SignLine2": "for a surprise! ✨",
+    "jamConcertLeaderOnlyMsg": "Only the party leader on stage can start a jam in the Concert Hall!",
+    "concertStageOccupiedMsg": "🎸 Another band is currently on stage! Wait for your turn!",
+    "rightClickCardToggleLabel": "Enable Right-Click Profile Card",
+    "rightClickCardToggleDesc": "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki",
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!"
   },
   "ja": {
@@ -5311,6 +5315,10 @@
     "syncBlockedCopied": "コピーしました！",
     "concertCh1SignLine1": "🎸 チャンネル1へ行こう",
     "concertCh1SignLine2": "サプライズがあるよ！✨",
+    "jamConcertLeaderOnlyMsg": "コンサートホールではステージ上のパーティーリーダーのみ演奏を開始できます！",
+    "concertStageOccupiedMsg": "🎸 別のバンドがステージにいます！順番を待ってください！",
+    "rightClickCardToggleLabel": "右クリックプロフィールカードを有効化",
+    "rightClickCardToggleDesc": "他のスピーキーを右クリック（またはAlt+クリック）した時のプロフィールカード表示をオン/オフします",
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！"
   },
   "ko": {
@@ -7953,6 +7961,10 @@
     "syncBlockedCopied": "복사됨!",
     "concertCh1SignLine1": "🎸 1채널로 가보세요",
     "concertCh1SignLine2": "깜짝 선물이 있어요! ✨",
+    "jamConcertLeaderOnlyMsg": "콘서트홀에서는 무대 위의 파티 리더만 연주를 시작할 수 있어요!",
+    "concertStageOccupiedMsg": "🎸 다른 밴드가 무대에 있어요! 차례를 기다려 주세요!",
+    "rightClickCardToggleLabel": "우클릭 프로필 카드 활성화",
+    "rightClickCardToggleDesc": "다른 스피키를 우클릭(또는 Alt+클릭)할 때 나오는 프로필 카드 팝업을 켜거나 끕니다",
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!"
   },
   "zh-TW": {
@@ -10540,6 +10552,10 @@
     "syncBlockedCopied": "已複製！",
     "concertCh1SignLine1": "🎸 前往第 1 頻道",
     "concertCh1SignLine2": "有驚喜等著你！✨",
+    "jamConcertLeaderOnlyMsg": "在演唱會場地中，只有舞台上的隊長才能開始演奏！",
+    "concertStageOccupiedMsg": "🎸 目前有其他樂團在舞台上！請稍候輪流上台！",
+    "rightClickCardToggleLabel": "啟用右鍵個人檔案卡",
+    "rightClickCardToggleDesc": "開啟或關閉右鍵（或 Alt+左鍵）點擊其他玩家時彈出的個人檔案卡",
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！"
   },
   "zh-CN": {
@@ -13135,6 +13151,10 @@
     "syncBlockedCopied": "已复制！",
     "concertCh1SignLine1": "🎸 前往第 1 频道",
     "concertCh1SignLine2": "有惊喜等着你！✨",
+    "jamConcertLeaderOnlyMsg": "在演唱会场地中，只有舞台上的队长才能开始演奏！",
+    "concertStageOccupiedMsg": "🎸 目前有其他乐团在舞台上！请稍候轮流上台！",
+    "rightClickCardToggleLabel": "启用右键个人档案卡",
+    "rightClickCardToggleDesc": "开启或关闭右键（或 Alt+左键）点击其他玩家时弹出的个人档案卡",
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！"
   },
   "es-419": {
@@ -15775,6 +15795,10 @@
     "syncBlockedCopied": "¡Copiado!",
     "concertCh1SignLine1": "🎸 Ve al Canal 1",
     "concertCh1SignLine2": "¡para una sorpresa! ✨",
+    "jamConcertLeaderOnlyMsg": "¡Solo el líder del grupo en el escenario puede iniciar un jam en la sala de conciertos!",
+    "concertStageOccupiedMsg": "🎸 ¡Otra banda está en el escenario! ¡Espera tu turno!",
+    "rightClickCardToggleLabel": "Activar tarjeta de perfil con clic derecho",
+    "rightClickCardToggleDesc": "Muestra u oculta la tarjeta de perfil al hacer clic derecho (o Alt+clic) en otro Speaki",
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!"
   }
 }

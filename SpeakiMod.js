@@ -2685,6 +2685,8 @@ var lunPanelElements = {
 	socialHubToggleInput: null,
 	liveEventsToggleLabel: null,
 	liveEventsToggleInput: null,
+	rightClickCardToggleLabel: null,
+	rightClickCardToggleInput: null,
 	separatePanelLabel: null,
 	separatePanelToggleInput: null,
 	hidePlayerLevelsLabel: null,
@@ -2736,6 +2738,7 @@ try {
 	if (typeof window.spkmodSocialFxEnabled === "undefined") window.spkmodSocialFxEnabled = localStorage.getItem("spkmod-social-fx-enabled") !== "false";
 	if (typeof window.spkmodSocialHubEnabled === "undefined") window.spkmodSocialHubEnabled = localStorage.getItem("spkmod-social-hub-enabled") !== "false";
 	if (typeof window.spkmodLiveEventsEnabled === "undefined") window.spkmodLiveEventsEnabled = localStorage.getItem("spkmod-live-events-enabled") !== "false";
+	if (typeof window.spkmodRightClickCardEnabled === "undefined") window.spkmodRightClickCardEnabled = localStorage.getItem("spkmod-right-click-card-enabled") !== "false";
 } catch (_) {}
 
 
@@ -13154,6 +13157,27 @@ document.body.appendChild(
 						}
 					})
 				]),
+				// Right-Click Profile Card Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.rightClickCardToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🏆 " + tCustom("rightClickCardToggleLabel", "Enable Right-Click Profile Card"),
+						title: tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki")
+					}),
+					lunPanelElements.rightClickCardToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodRightClickCardEnabled !== false),
+						title: tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki"),
+						onchange: e => {
+							if (typeof window.spkmodSetRightClickCardEnabled === "function") {
+								window.spkmodSetRightClickCardEnabled(e.target.checked);
+							} else {
+								window.spkmodRightClickCardEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-right-click-card-enabled", e.target.checked ? "true" : "false");
+							}
+						}
+					})
+				]),
 
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
@@ -13684,7 +13708,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];
@@ -30914,6 +30938,13 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.liveEventsToggleInput) {
 		lunPanelElements.liveEventsToggleInput.title = tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge");
 	}
+	if (lunPanelElements.rightClickCardToggleLabel) {
+		setText(lunPanelElements.rightClickCardToggleLabel, "🏆 " + tCustom("rightClickCardToggleLabel", "Enable Right-Click Profile Card"));
+		lunPanelElements.rightClickCardToggleLabel.title = tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki");
+	}
+	if (lunPanelElements.rightClickCardToggleInput) {
+		lunPanelElements.rightClickCardToggleInput.title = tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki");
+	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
 	if (lunPanelElements.resetPositionsBtn) setText(lunPanelElements.resetPositionsBtn, "🔄 " + (t("resetPositionsBtn") || "Reset Window Positions (F3)"));
@@ -47363,6 +47394,8 @@ function spkmodShowPetSpeechBubble(instance, customText) {
 	if (!instance || instance.disposed || !instance.root) return;
 	if (!customText && !window.spkmodPetSettings.speechBubbles) return;
 	if (typeof gameState === "undefined" || !gameState?.chatBubbles) return;
+	const ownerPos = instance.resolveContainer?.()?.position;
+	if (ownerPos && window.spkmodConcertStage?.isOnConcertStage?.(ownerPos)) return;
 
 	const text = customText || spkmodGeneratePetSpeech(instance.pet);
 	if (!text) return;
@@ -47764,6 +47797,19 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 		inst.root.visible = false;
 		return;
 	}
+
+	// Hide pets & silence speech bubbles for performers on the Monatium Concert Stage
+	if (window.spkmodConcertStage?.isOnConcertStage?.(ownerContainer.position)) {
+		inst.root.visible = false;
+		if (!inst._hiddenOnStage) {
+			inst._hiddenOnStage = true;
+			if (gameState?.chatBubbles?.remove) {
+				try { gameState.chatBubbles.remove(["spkmod_pet_bubble_" + inst.ownerKey]); } catch (_) {}
+			}
+		}
+		return;
+	}
+	inst._hiddenOnStage = false;
 
 	// Hide remote pets if setting is off, owner is hidden, or owner is > 28m away (distance culling)
 	let remoteAnimThrottleSec = 0;
@@ -76968,6 +77014,7 @@ const spkmodMusicJam = (() => {
 		s_korobeiniki: { label: "🕹️ Korobeiniki", file: "s_korobeiniki.mid" }
 	};
 	const midiSongCache = new Map();
+	const midiInFlight = new Map();
 
 	function getMidiBaseUrl() {
 		const base = (typeof SPKMOD_REPO_ASSETS === "string" && SPKMOD_REPO_ASSETS)
@@ -76978,6 +77025,7 @@ const spkmodMusicJam = (() => {
 
 	async function loadTrickcalSong(songId) {
 		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
+		if (midiInFlight.has(songId)) return midiInFlight.get(songId);
 		const entry = TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId];
 		if (!entry) return [];
 		const fileEnc = encodeURIComponent(entry.file);
@@ -76986,18 +77034,22 @@ const spkmodMusicJam = (() => {
 			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/${fileEnc}`
 		];
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		for (const url of urls) {
-			try {
-				const res = await safeFetch(url, {}, 12000);
-				if (!res || !res.ok) continue;
-				const notes = parseMidiFile(await res.arrayBuffer());
-				if (notes.length > 0) {
-					midiSongCache.set(songId, notes);
-					return notes;
-				}
-			} catch (_) {}
-		}
-		return [];
+		const p = (async () => {
+			for (const url of urls) {
+				try {
+					const res = await safeFetch(url, {}, 12000);
+					if (!res || !res.ok) continue;
+					const notes = parseMidiFile(await res.arrayBuffer());
+					if (notes.length > 0) {
+						midiSongCache.set(songId, notes);
+						return notes;
+					}
+				} catch (_) {}
+			}
+			return [];
+		})();
+		midiInFlight.set(songId, p);
+		try { return await p; } finally { midiInFlight.delete(songId); }
 	}
 
 	async function loadStageSongManifest() {
@@ -77288,8 +77340,17 @@ const spkmodMusicJam = (() => {
 					const sec = Math.max(0, Math.floor(elapsed / 1000));
 					if (sec < 600) broadcastSong(`sync_${sec}_${opts.songId}`);
 				}
+			} else if (!isRemote && state.joinedLeaderKey && opts.songId && isLocalOnConcertStage()) {
+				const nowMs = performance.now();
+				if (nowMs - lastSyncHeartbeatAt >= 12000) {
+					lastSyncHeartbeatAt = nowMs;
+					broadcastSong("join_" + opts.songId);
+				}
 			}
-			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
+			while (idx < notes.length && notes[idx][1] < elapsed - 120) idx++;
+			let processed = 0;
+			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS && processed < 16) {
+				processed++;
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
 				const delay = Math.max(0, offsetMs - elapsed);
@@ -77835,18 +77896,25 @@ const spkmodMusicJam = (() => {
 		}).then((res) => {
 			if (!res || res.status !== 429 || isRetry) return;
 			const sid = String(songId || "");
+			const ra = parseInt(res.headers?.get?.("Retry-After") || "", 10);
+			const baseMs = Number.isFinite(ra) && ra > 0 ? Math.min(10000, ra * 1000) : 2500;
+			const retryMs = baseMs + 250 + Math.floor(Math.random() * 900);
 			if (songRetryTimer) clearTimeout(songRetryTimer);
 			songRetryTimer = setTimeout(() => {
 				songRetryTimer = null;
 				if (sid === "__stop__") {
 					if (state.songIntervals.size === 0) broadcastSong("__stop__", true);
-				} else if (!sid.startsWith("sync_") && !sid.startsWith("join_")) {
+				} else if (sid.startsWith("join_")) {
+					if (state.joinedLeaderKey && state.joinedSongId === sid.slice(5)) {
+						broadcastSong(sid, true);
+					}
+				} else if (!sid.startsWith("sync_")) {
 					if (state.localSongId === sid && state.localSongBroadcasting) {
 						const sec = Math.max(0, Math.floor((performance.now() - state.localSongStartTime) / 1000));
 						broadcastSong(sec > 0 ? `sync_${sec}_${sid}` : sid, true);
 					}
 				}
-			}, 4200);
+			}, retryMs);
 		}).catch(() => {});
 	}
 
@@ -77898,6 +77966,22 @@ const spkmodMusicJam = (() => {
 		return !!window.spkmodConcertStage?.isOnConcertStage?.(gs?.playerContainer?.position);
 	}
 
+	function isBlockedByConcertHall() {
+		return typeof window.spkmodConcertStage?.canLocalStartConcertJam === "function"
+			&& !window.spkmodConcertStage.canLocalStartConcertJam();
+	}
+
+	function showConcertHallBlockedWarning() {
+		if (statusEl) {
+			statusEl.style.color = "#fde047";
+			statusEl.textContent = "🎸 " + (typeof tCustom === "function"
+				? tCustom("jamConcertLeaderOnlyMsg", "Only the party leader on stage can start a jam in the Concert Hall!")
+				: "Only the party leader on stage can start a jam in the Concert Hall!");
+			statusEl.style.display = "block";
+			setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+		}
+	}
+
 	function updateStageSpecialsVisibility() {
 		const onStage = isLocalOnConcertStage();
 		if (typeof stageSpecialsBar !== "undefined") {
@@ -77915,6 +77999,10 @@ const spkmodMusicJam = (() => {
 	}
 
 	function playSong(songId, broadcast = true) {
+		if (broadcast && isBlockedByConcertHall()) {
+			showConcertHallBlockedWarning();
+			return;
+		}
 		if (STAGE_SPECIAL_SONGS[songId] && !isLocalOnConcertStage()) {
 			if (statusEl) {
 				statusEl.style.color = "#fde047";
@@ -77984,6 +78072,10 @@ const spkmodMusicJam = (() => {
 	}
 
 	function triggerLocalNote(midi, durMs = 380) {
+		if (isBlockedByConcertHall()) {
+			showConcertHallBlockedWarning();
+			return;
+		}
 		playSynthNote(midi, durMs, state.instrument, 1, 0, 0);
 		flashKey(midi, 180);
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -78086,7 +78178,7 @@ const spkmodMusicJam = (() => {
 
 	function autoJoinConcertStageJam() {
 		if (window.spkmodMusicJamEnabled === false) return false;
-		if (!isLocalOnConcertStage() || !window.spkmodConcertStage?.isLocalInParty?.()) return false;
+		if (!isLocalOnConcertStage()) return false;
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
@@ -78261,6 +78353,13 @@ const spkmodMusicJam = (() => {
 					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 				}
 				autoJoinConcertStageJam();
+				return;
+			}
+		}
+		if (isSong && isJoinSync) {
+			const existingRemote = state.activeRemoteSongs.get(key);
+			if (existingRemote && existingRemote.songId === realSongId && existingRemote.isJoinedMember) {
+				state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst: INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano", lastSeen: performance.now() });
 				return;
 			}
 		}
@@ -79507,6 +79606,10 @@ const spkmodMusicJam = (() => {
 		const file = midiInput.files && midiInput.files[0];
 		midiInput.value = "";
 		if (!file) return;
+		if (isBlockedByConcertHall()) {
+			showConcertHallBlockedWarning();
+			return;
+		}
 		const blocker = findBlockingJamHost();
 		if (blocker) {
 			if (statusEl) {
@@ -84381,7 +84484,18 @@ const spkmodProfileHub = (() => {
 		return false;
 	}
 
+	window.spkmodSetRightClickCardEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodRightClickCardEnabled = on;
+		lsSet("spkmod-right-click-card-enabled", on ? "true" : "false");
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.rightClickCardToggleInput) {
+			lunPanelElements.rightClickCardToggleInput.checked = on;
+		}
+		if (!on && inspectModal) inspectModal.style.display = "none";
+	};
+
 	function tryInspectAt(clientX, clientY) {
+		if (window.spkmodRightClickCardEnabled === false) return false;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		if (!rpMap || !gs.camera) return false;
@@ -89254,17 +89368,34 @@ const spkmodConcertStage = (() => {
 	let otherChannelSignGroup = null;
 	let otherChannelSignScene = null;
 	let otherChannelSignLang = "";
+	let cachedChannel = 1;
+	let cachedChannelAt = 0;
+	let cachedInParty = false;
+	let cachedInPartyAt = 0;
+	let cachedOtherPartyOnStage = false;
+	let cachedOtherPartyAt = 0;
+	let stageBuiltAt = 0;
 
 	function getCurrentChannel() {
+		const now = performance.now();
+		if (cachedChannelAt && now - cachedChannelAt < 400) return cachedChannel;
+		cachedChannelAt = now;
 		const gs = getGS();
-		if (typeof window.spkmodGetCurrentChannel === "function") return window.spkmodGetCurrentChannel(gs);
+		if (typeof window.spkmodGetCurrentChannel === "function") {
+			cachedChannel = window.spkmodGetCurrentChannel(gs);
+			return cachedChannel;
+		}
 		try {
 			if (gs && typeof gs.getCurrentChannel === "function") {
 				const c = parseInt(gs.getCurrentChannel(), 10);
-				if (Number.isFinite(c) && c > 0) return c;
+				if (Number.isFinite(c) && c > 0) {
+					cachedChannel = c;
+					return c;
+				}
 			}
 		} catch (_) {}
-		return Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1);
+		cachedChannel = Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1);
+		return cachedChannel;
 	}
 
 	function getCurrentLang() {
@@ -89300,8 +89431,12 @@ const spkmodConcertStage = (() => {
 
 	function isLocalInParty() {
 		if (typeof document === "undefined") return false;
+		const now = performance.now();
+		if (cachedInPartyAt && now - cachedInPartyAt < 300) return cachedInParty;
+		cachedInPartyAt = now;
 		const partyEls = document.querySelectorAll(".sr-party__name");
-		return !!(partyEls && partyEls.length > 0);
+		cachedInParty = !!(partyEls && partyEls.length > 0);
+		return cachedInParty;
 	}
 
 	function getLocalPartyMemberNames() {
@@ -89363,6 +89498,52 @@ const spkmodConcertStage = (() => {
 		window.spkmodMusicJam?.setStageLock?.(stageLeaderLocked);
 	}
 
+	function isOnStageDeckPos(pos) {
+		return !!(pos && pos.x >= DECK_MIN_X - 0.15 && pos.x <= DECK_MAX_X + 0.15 && pos.z >= DECK_MIN_Z - 0.1 && pos.z <= 272.75);
+	}
+
+	function isStageOccupiedByOtherParty() {
+		const now = performance.now();
+		if (cachedOtherPartyAt && now - cachedOtherPartyAt < 250) return cachedOtherPartyOnStage;
+		cachedOtherPartyAt = now;
+		const gs = getGS();
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (!rpMap || typeof rpMap.values !== "function") {
+			cachedOtherPartyOnStage = false;
+			return false;
+		}
+		const myPartySet = new Set(getLocalPartyMemberNames().map(n => n.toLowerCase()));
+		const myName = String(gs?.myPlayerName || "").trim().toLowerCase();
+		if (myName) myPartySet.add(myName);
+		for (const rp of rpMap.values()) {
+			const pos = rp?.container?.position;
+			if (!isOnStageDeckPos(pos)) continue;
+			const name = String(rp?.info?.__spkmodOrigName || rp?.info?.name || rp?.name || "").trim().toLowerCase();
+			if (name && !myPartySet.has(name)) {
+				cachedOtherPartyOnStage = true;
+				return true;
+			}
+		}
+		cachedOtherPartyOnStage = false;
+		return false;
+	}
+
+	function showStageOccupiedToast() {
+		const now = Date.now();
+		if (now - lastPartyToastAt < 4000) return;
+		lastPartyToastAt = now;
+		const old = document.getElementById("spkmod-concert-party-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-concert-party-toast";
+		el.textContent = typeof tCustom === "function"
+			? tCustom("concertStageOccupiedMsg", "🎸 Another band is currently on stage! Wait for your turn!")
+			: "🎸 Another band is currently on stage! Wait for your turn!";
+		el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:2147483645;padding:8px 16px;border-radius:999px;background:rgba(36,12,24,0.95);border:2px solid #f472b6;color:#fbcfe8;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.7);pointer-events:none;max-width:90vw;text-align:center;";
+		document.body.appendChild(el);
+		setTimeout(() => { if (el.isConnected) el.remove(); }, 3200);
+	}
+
 	function showPartyOnlyToast() {
 		const now = Date.now();
 		if (now - lastPartyToastAt < 4000) return;
@@ -89389,7 +89570,7 @@ const spkmodConcertStage = (() => {
 
 	function getConcertStageLift(pos, isLocal = false) {
 		if (!pos || !isInConcertZone()) return 0;
-		if (isLocal && !isLocalInParty()) return 0;
+		if (isLocal && (!isLocalInParty() || (!wasOnStageDeck && isStageOccupiedByOtherParty()))) return 0;
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
@@ -89415,6 +89596,20 @@ const spkmodConcertStage = (() => {
 			}
 		}
 		return 0;
+	}
+
+	function isInConcertHallArea(pos) {
+		if (!pos || !isInConcertZone()) return false;
+		const x = Number(pos.x);
+		const z = Number(pos.z);
+		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+		return x >= 716 && x <= 740 && z >= 253 && z <= 275;
+	}
+
+	function canLocalStartConcertJam() {
+		const pos = getGS()?.playerContainer?.position;
+		if (!isInConcertHallArea(pos)) return true;
+		return isOnConcertStage(pos) && isLocalPartyLeader();
 	}
 
 	function notifyBandActivity(pos) {
@@ -89487,16 +89682,17 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		mascotScreenMat = null;
 
-		// Shared materials
-		const deckMat = new THREE.MeshStandardMaterial({ color: 0x161822, roughness: 0.72, metalness: 0.15 });
-		const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f1118, roughness: 0.8 });
-		const trussMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 });
-		const spkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.25 });
+		// Shared lightweight materials (avoid heavy PBR shaders across ~300 stage/plaza meshes)
+		const StdOrLambert = THREE.MeshLambertMaterial || THREE.MeshStandardMaterial;
+		const deckMat = new StdOrLambert({ color: 0x161822 });
+		const darkMat = new StdOrLambert({ color: 0x0f1118 });
+		const trussMat = new StdOrLambert({ color: 0x94a3b8 });
+		const spkMat = new StdOrLambert({ color: 0x111827 });
 		const grilleMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
 		const trimPinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
 		const trimGoldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-		const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.82 });
-		const stairMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.5 });
+		const woodMat = new StdOrLambert({ color: 0x78350f });
+		const stairMat = new StdOrLambert({ color: 0x334155 });
 
 		// --- 1. Elevated Solid Stage Deck ---
 		const deck = new THREE.Mesh(new THREE.BoxGeometry(STAGE_W, STAGE_H, STAGE_D), deckMat);
@@ -89735,7 +89931,7 @@ const spkmodConcertStage = (() => {
 		g.add(micHead);
 
 		// Rear drum kit silhouette
-		const drumMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.4, metalness: 0.35 });
+		const drumMat = new StdOrLambert({ color: 0xbe123c });
 		const kick = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.46, 14), drumMat);
 		kick.rotation.x = Math.PI / 2;
 		kick.position.set(0, STAGE_H + 0.42, 1.25);
@@ -90099,23 +90295,27 @@ const spkmodConcertStage = (() => {
 		const inParty = isLocalInParty();
 
 		const prevOnStageDeck = wasOnStageDeck;
-		// Show VIP rope barriers when local player is not in a party
-		for (const vr of vipRopes) vr.visible = !inParty;
-		if (!inParty) {
-			const myPos = getGS()?.playerContainer?.position;
-			if (myPos && myPos.x >= 721.5 && myPos.x <= 734.5 && myPos.z >= 268.8 && myPos.z <= 273.6) {
-				const dFront = Math.abs(myPos.z - 268.8);
-				const dBack = Math.abs(273.6 - myPos.z);
-				const dLeft = Math.abs(myPos.x - 721.5);
-				const dRight = Math.abs(734.5 - myPos.x);
-				const m = Math.min(dFront, dBack, dLeft, dRight);
-				if (m === dFront) myPos.z = 268.6;
-				else if (m === dLeft) myPos.x = 721.3;
-				else if (m === dRight) myPos.x = 734.7;
-				else myPos.z = 273.8;
-				showPartyOnlyToast();
+		const otherPartyOnStage = inParty && !wasOnStageDeck && isStageOccupiedByOtherParty();
+		// Show VIP rope barriers when local player is not in a party or another party is on stage
+		for (const vr of vipRopes) vr.visible = (!inParty || otherPartyOnStage);
+		if (!inParty || otherPartyOnStage) {
+			if (now - stageBuiltAt >= 3500) {
+				const myPos = getGS()?.playerContainer?.position;
+				if (myPos && myPos.x >= 721.5 && myPos.x <= 734.5 && myPos.z >= 268.8 && myPos.z <= 273.6) {
+					const dFront = Math.abs(myPos.z - 268.8);
+					const dBack = Math.abs(273.6 - myPos.z);
+					const dLeft = Math.abs(myPos.x - 721.5);
+					const dRight = Math.abs(734.5 - myPos.x);
+					const m = Math.min(dFront, dBack, dLeft, dRight);
+					if (m === dFront) myPos.z = 268.6;
+					else if (m === dLeft) myPos.x = 721.3;
+					else if (m === dRight) myPos.x = 734.7;
+					else myPos.z = 273.8;
+					if (otherPartyOnStage) showStageOccupiedToast();
+					else showPartyOnlyToast();
+				}
+				wasOnStageDeck = false;
 			}
-			wasOnStageDeck = false;
 			lastLeaderCheckAt = 0;
 			cachedIsLeader = false;
 			syncStageLeaderLock(false);
@@ -90353,6 +90553,9 @@ const spkmodConcertStage = (() => {
 			disposeConcertStage();
 			stageGroup = buildConcertStage(THREE);
 			stageScene = gs.scene;
+			stageBuiltAt = performance.now();
+			const initPos = gs?.playerContainer?.position;
+			wasOnStageDeck = !!(initPos && initPos.x >= DECK_MIN_X - 0.15 && initPos.x <= DECK_MAX_X + 0.15 && initPos.z >= DECK_MIN_Z - 0.1 && initPos.z <= 272.75);
 			gs.scene.add(stageGroup);
 			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
@@ -90394,7 +90597,10 @@ const spkmodConcertStage = (() => {
 	return {
 		isInConcertZone,
 		isOnConcertStage,
+		isInConcertHallArea,
+		canLocalStartConcertJam,
 		isLocalInParty,
+		isStageOccupiedByOtherParty,
 		getLocalPartyMemberNames,
 		isLocalPartyLeader,
 		getConcertStageLift,

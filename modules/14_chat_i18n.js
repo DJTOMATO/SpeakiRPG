@@ -1208,6 +1208,13 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.liveEventsToggleInput) {
 		lunPanelElements.liveEventsToggleInput.title = tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge");
 	}
+	if (lunPanelElements.rightClickCardToggleLabel) {
+		setText(lunPanelElements.rightClickCardToggleLabel, "🏆 " + tCustom("rightClickCardToggleLabel", "Enable Right-Click Profile Card"));
+		lunPanelElements.rightClickCardToggleLabel.title = tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki");
+	}
+	if (lunPanelElements.rightClickCardToggleInput) {
+		lunPanelElements.rightClickCardToggleInput.title = tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki");
+	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
 	if (lunPanelElements.resetPositionsBtn) setText(lunPanelElements.resetPositionsBtn, "🔄 " + (t("resetPositionsBtn") || "Reset Window Positions (F3)"));

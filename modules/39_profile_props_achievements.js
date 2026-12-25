@@ -1124,7 +1124,18 @@ const spkmodProfileHub = (() => {
 		return false;
 	}
 
+	window.spkmodSetRightClickCardEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodRightClickCardEnabled = on;
+		lsSet("spkmod-right-click-card-enabled", on ? "true" : "false");
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.rightClickCardToggleInput) {
+			lunPanelElements.rightClickCardToggleInput.checked = on;
+		}
+		if (!on && inspectModal) inspectModal.style.display = "none";
+	};
+
 	function tryInspectAt(clientX, clientY) {
+		if (window.spkmodRightClickCardEnabled === false) return false;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		if (!rpMap || !gs.camera) return false;

@@ -183,6 +183,7 @@ const spkmodMusicJam = (() => {
 		s_korobeiniki: { label: "🕹️ Korobeiniki", file: "s_korobeiniki.mid" }
 	};
 	const midiSongCache = new Map();
+	const midiInFlight = new Map();
 
 	function getMidiBaseUrl() {
 		const base = (typeof SPKMOD_REPO_ASSETS === "string" && SPKMOD_REPO_ASSETS)
@@ -193,6 +194,7 @@ const spkmodMusicJam = (() => {
 
 	async function loadTrickcalSong(songId) {
 		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
+		if (midiInFlight.has(songId)) return midiInFlight.get(songId);
 		const entry = TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId];
 		if (!entry) return [];
 		const fileEnc = encodeURIComponent(entry.file);
@@ -201,18 +203,22 @@ const spkmodMusicJam = (() => {
 			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/${fileEnc}`
 		];
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		for (const url of urls) {
-			try {
-				const res = await safeFetch(url, {}, 12000);
-				if (!res || !res.ok) continue;
-				const notes = parseMidiFile(await res.arrayBuffer());
-				if (notes.length > 0) {
-					midiSongCache.set(songId, notes);
-					return notes;
-				}
-			} catch (_) {}
-		}
-		return [];
+		const p = (async () => {
+			for (const url of urls) {
+				try {
+					const res = await safeFetch(url, {}, 12000);
+					if (!res || !res.ok) continue;
+					const notes = parseMidiFile(await res.arrayBuffer());
+					if (notes.length > 0) {
+						midiSongCache.set(songId, notes);
+						return notes;
+					}
+				} catch (_) {}
+			}
+			return [];
+		})();
+		midiInFlight.set(songId, p);
+		try { return await p; } finally { midiInFlight.delete(songId); }
 	}
 
 	async function loadStageSongManifest() {
@@ -503,8 +509,17 @@ const spkmodMusicJam = (() => {
 					const sec = Math.max(0, Math.floor(elapsed / 1000));
 					if (sec < 600) broadcastSong(`sync_${sec}_${opts.songId}`);
 				}
+			} else if (!isRemote && state.joinedLeaderKey && opts.songId && isLocalOnConcertStage()) {
+				const nowMs = performance.now();
+				if (nowMs - lastSyncHeartbeatAt >= 12000) {
+					lastSyncHeartbeatAt = nowMs;
+					broadcastSong("join_" + opts.songId);
+				}
 			}
-			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
+			while (idx < notes.length && notes[idx][1] < elapsed - 120) idx++;
+			let processed = 0;
+			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS && processed < 16) {
+				processed++;
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
 				const delay = Math.max(0, offsetMs - elapsed);
@@ -1050,18 +1065,25 @@ const spkmodMusicJam = (() => {
 		}).then((res) => {
 			if (!res || res.status !== 429 || isRetry) return;
 			const sid = String(songId || "");
+			const ra = parseInt(res.headers?.get?.("Retry-After") || "", 10);
+			const baseMs = Number.isFinite(ra) && ra > 0 ? Math.min(10000, ra * 1000) : 2500;
+			const retryMs = baseMs + 250 + Math.floor(Math.random() * 900);
 			if (songRetryTimer) clearTimeout(songRetryTimer);
 			songRetryTimer = setTimeout(() => {
 				songRetryTimer = null;
 				if (sid === "__stop__") {
 					if (state.songIntervals.size === 0) broadcastSong("__stop__", true);
-				} else if (!sid.startsWith("sync_") && !sid.startsWith("join_")) {
+				} else if (sid.startsWith("join_")) {
+					if (state.joinedLeaderKey && state.joinedSongId === sid.slice(5)) {
+						broadcastSong(sid, true);
+					}
+				} else if (!sid.startsWith("sync_")) {
 					if (state.localSongId === sid && state.localSongBroadcasting) {
 						const sec = Math.max(0, Math.floor((performance.now() - state.localSongStartTime) / 1000));
 						broadcastSong(sec > 0 ? `sync_${sec}_${sid}` : sid, true);
 					}
 				}
-			}, 4200);
+			}, retryMs);
 		}).catch(() => {});
 	}
 
@@ -1113,6 +1135,22 @@ const spkmodMusicJam = (() => {
 		return !!window.spkmodConcertStage?.isOnConcertStage?.(gs?.playerContainer?.position);
 	}
 
+	function isBlockedByConcertHall() {
+		return typeof window.spkmodConcertStage?.canLocalStartConcertJam === "function"
+			&& !window.spkmodConcertStage.canLocalStartConcertJam();
+	}
+
+	function showConcertHallBlockedWarning() {
+		if (statusEl) {
+			statusEl.style.color = "#fde047";
+			statusEl.textContent = "🎸 " + (typeof tCustom === "function"
+				? tCustom("jamConcertLeaderOnlyMsg", "Only the party leader on stage can start a jam in the Concert Hall!")
+				: "Only the party leader on stage can start a jam in the Concert Hall!");
+			statusEl.style.display = "block";
+			setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+		}
+	}
+
 	function updateStageSpecialsVisibility() {
 		const onStage = isLocalOnConcertStage();
 		if (typeof stageSpecialsBar !== "undefined") {
@@ -1130,6 +1168,10 @@ const spkmodMusicJam = (() => {
 	}
 
 	function playSong(songId, broadcast = true) {
+		if (broadcast && isBlockedByConcertHall()) {
+			showConcertHallBlockedWarning();
+			return;
+		}
 		if (STAGE_SPECIAL_SONGS[songId] && !isLocalOnConcertStage()) {
 			if (statusEl) {
 				statusEl.style.color = "#fde047";
@@ -1199,6 +1241,10 @@ const spkmodMusicJam = (() => {
 	}
 
 	function triggerLocalNote(midi, durMs = 380) {
+		if (isBlockedByConcertHall()) {
+			showConcertHallBlockedWarning();
+			return;
+		}
 		playSynthNote(midi, durMs, state.instrument, 1, 0, 0);
 		flashKey(midi, 180);
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -1301,7 +1347,7 @@ const spkmodMusicJam = (() => {
 
 	function autoJoinConcertStageJam() {
 		if (window.spkmodMusicJamEnabled === false) return false;
-		if (!isLocalOnConcertStage() || !window.spkmodConcertStage?.isLocalInParty?.()) return false;
+		if (!isLocalOnConcertStage()) return false;
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
@@ -1476,6 +1522,13 @@ const spkmodMusicJam = (() => {
 					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 				}
 				autoJoinConcertStageJam();
+				return;
+			}
+		}
+		if (isSong && isJoinSync) {
+			const existingRemote = state.activeRemoteSongs.get(key);
+			if (existingRemote && existingRemote.songId === realSongId && existingRemote.isJoinedMember) {
+				state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst: INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano", lastSeen: performance.now() });
 				return;
 			}
 		}
@@ -2722,6 +2775,10 @@ const spkmodMusicJam = (() => {
 		const file = midiInput.files && midiInput.files[0];
 		midiInput.value = "";
 		if (!file) return;
+		if (isBlockedByConcertHall()) {
+			showConcertHallBlockedWarning();
+			return;
+		}
 		const blocker = findBlockingJamHost();
 		if (blocker) {
 			if (statusEl) {
