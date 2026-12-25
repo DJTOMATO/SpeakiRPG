@@ -76901,16 +76901,17 @@ const spkmodMusicJam = (() => {
 			state.remoteSongByPlayer.delete(remoteKey);
 			state.activeRemoteSongs.delete(remoteKey);
 		}
-		const LOOKAHEAD_MS = 220;
+		const LOOKAHEAD_MS = 140;
 		const initGs = !isRemote ? (typeof gameState !== "undefined" ? gameState : window.gameState) : null;
 		const startPos = (!isRemote && initGs?.playerContainer?.position)
 			? { x: initGs.playerContainer.position.x, z: initGs.playerContainer.position.z }
 			: null;
 		const startZone = !isRemote ? (initGs?.zoneId ?? null) : null;
 		const startOffsetMs = Math.max(0, Number(opts.startOffsetMs) || 0);
-		const startTime = performance.now() - startOffsetMs;
+		const startTime = typeof opts.exactStartTime === "number" ? opts.exactStartTime : (performance.now() - startOffsetMs);
+		const effectiveOffset = Math.max(0, performance.now() - startTime);
 		let idx = 0;
-		while (idx < notes.length && notes[idx][1] < startOffsetMs) idx++;
+		while (idx < notes.length && notes[idx][1] < effectiveOffset) idx++;
 		let lastFloatAt = 0;
 		let intervalId = null;
 		if (isRemote && remoteKey && opts.songId) {
@@ -76952,10 +76953,10 @@ const spkmodMusicJam = (() => {
 					playSynthNote(shifted, durMs, inst, curGain, curPan, delay);
 				}
 				if (!isRemote) {
+					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
 					const tid = setTimeout(() => {
 						state.songTimers.delete(tid);
 						flashKey(shifted, Math.min(260, durMs));
-						if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
 						const now = performance.now();
 						if (now - lastFloatAt >= 350) {
 							lastFloatAt = now;
@@ -76994,7 +76995,7 @@ const spkmodMusicJam = (() => {
 			}
 		};
 
-		intervalId = setInterval(tick, 90);
+		intervalId = setInterval(tick, 40);
 		targetSet.add(intervalId);
 		if (isRemote && remoteKey) state.remoteSongByPlayer.set(remoteKey, intervalId);
 		tick();
@@ -77270,7 +77271,7 @@ const spkmodMusicJam = (() => {
 		const offsetMs = Math.max(0, Math.min(4000, Math.round(now - (state.batchStartMs || now))));
 		state.pendingBatch.push([midi, offsetMs, durMs]);
 		if (!state.batchTimer) {
-			state.batchTimer = setTimeout(flushBatch, 80);
+			state.batchTimer = setTimeout(flushBatch, 60);
 		}
 	}
 
@@ -77405,8 +77406,7 @@ const spkmodMusicJam = (() => {
 				}
 				const activeSong = state.activeRemoteSongs.get(nearbyPillKey);
 				if (activeSong && Array.isArray(activeSong.notes) && activeSong.notes.length > 0) {
-					const offsetMs = Math.max(0, performance.now() - activeSong.startedAt);
-					playNoteSequence(activeSong.notes, { isRemote: false, startOffsetMs: offsetMs, broadcastNotes: true, gain: 1.0, joinedLeaderKey: nearbyPillKey });
+					playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: true, gain: 1.0, joinedLeaderKey: nearbyPillKey });
 				}
 			};
 			nearbyPillMuteBtn = document.createElement("button");
@@ -77472,10 +77472,12 @@ const spkmodMusicJam = (() => {
 		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 
 		if (evt.songId && SONGS[evt.songId]) {
+			const sharedStart = performance.now();
 			playNoteSequence(SONGS[evt.songId].notes, {
 				isRemote: true,
 				key,
 				songId: evt.songId,
+				exactStartTime: sharedStart,
 				inst,
 				gain: spatial.gain * 0.85,
 				pan: spatial.pan,
@@ -77483,15 +77485,26 @@ const spkmodMusicJam = (() => {
 				playerId: evt.playerId || "",
 				username: evt.username || ""
 			});
+			if (state.joinedLeaderKey && state.joinedLeaderKey === key) {
+				playNoteSequence(SONGS[evt.songId].notes, {
+					isRemote: false,
+					exactStartTime: sharedStart,
+					broadcastNotes: true,
+					gain: 1.0,
+					joinedLeaderKey: key
+				});
+			}
 			return;
 		}
 		if (evt.songId && TRICKCAL_MIDI_SONGS[evt.songId]) {
 			loadTrickcalSong(evt.songId).then((notes) => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
+				const sharedStart = performance.now();
 				playNoteSequence(notes, {
 					isRemote: true,
 					key,
 					songId: evt.songId,
+					exactStartTime: sharedStart,
 					inst,
 					gain: spatial.gain * 0.85,
 					pan: spatial.pan,
@@ -77499,6 +77512,15 @@ const spkmodMusicJam = (() => {
 					playerId: evt.playerId || "",
 					username: evt.username || ""
 				});
+				if (state.joinedLeaderKey && state.joinedLeaderKey === key) {
+					playNoteSequence(notes, {
+						isRemote: false,
+						exactStartTime: sharedStart,
+						broadcastNotes: true,
+						gain: 1.0,
+						joinedLeaderKey: key
+					});
+				}
 			});
 			return;
 		}
@@ -85789,7 +85811,30 @@ const spkmodSyncedSocialFx = (function () {
 		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
 		beacon.position.set(0, 2.65 - g.position.y, -g.position.z);
 		g.add(beacon);
-		return { group: g, baseY: g.position.y, crank, bellPivot };
+
+		// Ground-level pulsing circle area aura marking where the jam session is happening
+		const jamAura = new THREE.Group();
+		jamAura.userData = { __spkmodFx: true };
+		jamAura.position.set(0, 0.06 - g.position.y, -g.position.z);
+		const outerRing = new THREE.Mesh(
+			new THREE.RingGeometry(2.55, 2.85, 48),
+			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+		);
+		outerRing.rotation.x = -Math.PI / 2;
+		const innerRing = new THREE.Mesh(
+			new THREE.RingGeometry(1.75, 1.85, 40),
+			new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+		);
+		innerRing.rotation.x = -Math.PI / 2;
+		const floorDisc = new THREE.Mesh(
+			new THREE.CircleGeometry(2.55, 48),
+			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+		);
+		floorDisc.rotation.x = -Math.PI / 2;
+		jamAura.add(floorDisc, innerRing, outerRing);
+		g.add(jamAura);
+
+		return { group: g, baseY: g.position.y, crank, bellPivot, jamAura };
 	}
 
 	function showJamInstrument(key, isLocal, playerId, username, instId) {
@@ -85814,7 +85859,8 @@ const spkmodSyncedSocialFx = (function () {
 			expiresAt: performance.now() + 3800,
 			baseY: built.baseY,
 			crank: built.crank,
-			bellPivot: built.bellPivot
+			bellPivot: built.bellPivot,
+			jamAura: built.jamAura
 		});
 		ensureAnimLoop();
 	}
@@ -86136,6 +86182,11 @@ const spkmodSyncedSocialFx = (function () {
 			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
+			if (ji.jamAura) {
+				const pulse = 1 + Math.sin(t * 3.5) * 0.04;
+				ji.jamAura.scale.set(pulse, 1, pulse);
+				ji.jamAura.rotation.y = t * 0.35;
+			}
 		}
 
 		// 13. Mini Stage Character Height Lift (local + remote players)

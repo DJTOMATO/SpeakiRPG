@@ -1107,7 +1107,30 @@ const spkmodSyncedSocialFx = (function () {
 		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
 		beacon.position.set(0, 2.65 - g.position.y, -g.position.z);
 		g.add(beacon);
-		return { group: g, baseY: g.position.y, crank, bellPivot };
+
+		// Ground-level pulsing circle area aura marking where the jam session is happening
+		const jamAura = new THREE.Group();
+		jamAura.userData = { __spkmodFx: true };
+		jamAura.position.set(0, 0.06 - g.position.y, -g.position.z);
+		const outerRing = new THREE.Mesh(
+			new THREE.RingGeometry(2.55, 2.85, 48),
+			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+		);
+		outerRing.rotation.x = -Math.PI / 2;
+		const innerRing = new THREE.Mesh(
+			new THREE.RingGeometry(1.75, 1.85, 40),
+			new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+		);
+		innerRing.rotation.x = -Math.PI / 2;
+		const floorDisc = new THREE.Mesh(
+			new THREE.CircleGeometry(2.55, 48),
+			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+		);
+		floorDisc.rotation.x = -Math.PI / 2;
+		jamAura.add(floorDisc, innerRing, outerRing);
+		g.add(jamAura);
+
+		return { group: g, baseY: g.position.y, crank, bellPivot, jamAura };
 	}
 
 	function showJamInstrument(key, isLocal, playerId, username, instId) {
@@ -1132,7 +1155,8 @@ const spkmodSyncedSocialFx = (function () {
 			expiresAt: performance.now() + 3800,
 			baseY: built.baseY,
 			crank: built.crank,
-			bellPivot: built.bellPivot
+			bellPivot: built.bellPivot,
+			jamAura: built.jamAura
 		});
 		ensureAnimLoop();
 	}
@@ -1454,6 +1478,11 @@ const spkmodSyncedSocialFx = (function () {
 			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
+			if (ji.jamAura) {
+				const pulse = 1 + Math.sin(t * 3.5) * 0.04;
+				ji.jamAura.scale.set(pulse, 1, pulse);
+				ji.jamAura.rotation.y = t * 0.35;
+			}
 		}
 
 		// 13. Mini Stage Character Height Lift (local + remote players)

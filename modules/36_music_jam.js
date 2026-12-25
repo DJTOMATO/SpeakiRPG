@@ -442,16 +442,17 @@ const spkmodMusicJam = (() => {
 			state.remoteSongByPlayer.delete(remoteKey);
 			state.activeRemoteSongs.delete(remoteKey);
 		}
-		const LOOKAHEAD_MS = 220;
+		const LOOKAHEAD_MS = 140;
 		const initGs = !isRemote ? (typeof gameState !== "undefined" ? gameState : window.gameState) : null;
 		const startPos = (!isRemote && initGs?.playerContainer?.position)
 			? { x: initGs.playerContainer.position.x, z: initGs.playerContainer.position.z }
 			: null;
 		const startZone = !isRemote ? (initGs?.zoneId ?? null) : null;
 		const startOffsetMs = Math.max(0, Number(opts.startOffsetMs) || 0);
-		const startTime = performance.now() - startOffsetMs;
+		const startTime = typeof opts.exactStartTime === "number" ? opts.exactStartTime : (performance.now() - startOffsetMs);
+		const effectiveOffset = Math.max(0, performance.now() - startTime);
 		let idx = 0;
-		while (idx < notes.length && notes[idx][1] < startOffsetMs) idx++;
+		while (idx < notes.length && notes[idx][1] < effectiveOffset) idx++;
 		let lastFloatAt = 0;
 		let intervalId = null;
 		if (isRemote && remoteKey && opts.songId) {
@@ -493,10 +494,10 @@ const spkmodMusicJam = (() => {
 					playSynthNote(shifted, durMs, inst, curGain, curPan, delay);
 				}
 				if (!isRemote) {
+					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
 					const tid = setTimeout(() => {
 						state.songTimers.delete(tid);
 						flashKey(shifted, Math.min(260, durMs));
-						if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
 						const now = performance.now();
 						if (now - lastFloatAt >= 350) {
 							lastFloatAt = now;
@@ -535,7 +536,7 @@ const spkmodMusicJam = (() => {
 			}
 		};
 
-		intervalId = setInterval(tick, 90);
+		intervalId = setInterval(tick, 40);
 		targetSet.add(intervalId);
 		if (isRemote && remoteKey) state.remoteSongByPlayer.set(remoteKey, intervalId);
 		tick();
@@ -811,7 +812,7 @@ const spkmodMusicJam = (() => {
 		const offsetMs = Math.max(0, Math.min(4000, Math.round(now - (state.batchStartMs || now))));
 		state.pendingBatch.push([midi, offsetMs, durMs]);
 		if (!state.batchTimer) {
-			state.batchTimer = setTimeout(flushBatch, 80);
+			state.batchTimer = setTimeout(flushBatch, 60);
 		}
 	}
 
@@ -946,8 +947,7 @@ const spkmodMusicJam = (() => {
 				}
 				const activeSong = state.activeRemoteSongs.get(nearbyPillKey);
 				if (activeSong && Array.isArray(activeSong.notes) && activeSong.notes.length > 0) {
-					const offsetMs = Math.max(0, performance.now() - activeSong.startedAt);
-					playNoteSequence(activeSong.notes, { isRemote: false, startOffsetMs: offsetMs, broadcastNotes: true, gain: 1.0, joinedLeaderKey: nearbyPillKey });
+					playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: true, gain: 1.0, joinedLeaderKey: nearbyPillKey });
 				}
 			};
 			nearbyPillMuteBtn = document.createElement("button");
@@ -1013,10 +1013,12 @@ const spkmodMusicJam = (() => {
 		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 
 		if (evt.songId && SONGS[evt.songId]) {
+			const sharedStart = performance.now();
 			playNoteSequence(SONGS[evt.songId].notes, {
 				isRemote: true,
 				key,
 				songId: evt.songId,
+				exactStartTime: sharedStart,
 				inst,
 				gain: spatial.gain * 0.85,
 				pan: spatial.pan,
@@ -1024,15 +1026,26 @@ const spkmodMusicJam = (() => {
 				playerId: evt.playerId || "",
 				username: evt.username || ""
 			});
+			if (state.joinedLeaderKey && state.joinedLeaderKey === key) {
+				playNoteSequence(SONGS[evt.songId].notes, {
+					isRemote: false,
+					exactStartTime: sharedStart,
+					broadcastNotes: true,
+					gain: 1.0,
+					joinedLeaderKey: key
+				});
+			}
 			return;
 		}
 		if (evt.songId && TRICKCAL_MIDI_SONGS[evt.songId]) {
 			loadTrickcalSong(evt.songId).then((notes) => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
+				const sharedStart = performance.now();
 				playNoteSequence(notes, {
 					isRemote: true,
 					key,
 					songId: evt.songId,
+					exactStartTime: sharedStart,
 					inst,
 					gain: spatial.gain * 0.85,
 					pan: spatial.pan,
@@ -1040,6 +1053,15 @@ const spkmodMusicJam = (() => {
 					playerId: evt.playerId || "",
 					username: evt.username || ""
 				});
+				if (state.joinedLeaderKey && state.joinedLeaderKey === key) {
+					playNoteSequence(notes, {
+						isRemote: false,
+						exactStartTime: sharedStart,
+						broadcastNotes: true,
+						gain: 1.0,
+						joinedLeaderKey: key
+					});
+				}
 			});
 			return;
 		}
