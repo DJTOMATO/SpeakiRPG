@@ -2230,7 +2230,7 @@
     "bbsSortMine": "Mine",
     "socialBtnTooltip": "Social Hub & Emote Wheel (Alt+E)",
     "photoBtnTooltip": "Photo Mode & Local Weather",
-    "profileBtnTooltip": "Speaki Card, Props & Achievements",
+    "profileBtnTooltip": "Speaki Card & Achievements",
     "auraNameDarknet": "DarkNet Glitch"
   },
   "ja": {
@@ -4494,7 +4494,7 @@
     "bbsSortMine": "自分",
     "socialBtnTooltip": "ソーシャル＆エモートホイール (Alt+E)",
     "photoBtnTooltip": "フォトモード＆天候変更",
-    "profileBtnTooltip": "プロフィール・小道具・実績",
+    "profileBtnTooltip": "プロフィール・実績",
     "auraNameDarknet": "ダークネット・グリッチ"
   },
   "ko": {
@@ -6728,7 +6728,7 @@
     "bbsSortMine": "내 글",
     "socialBtnTooltip": "소셜 & 이모트 휠 (Alt+E)",
     "photoBtnTooltip": "포토 모드 & 로컬 날씨",
-    "profileBtnTooltip": "프로필 · 소품 · 업적",
+    "profileBtnTooltip": "프로필 · 업적",
     "auraNameDarknet": "다크넷 글리치"
   },
   "zh-TW": {
@@ -8962,7 +8962,7 @@
     "bbsSortMine": "我的",
     "socialBtnTooltip": "社交與動作轉盤 (Alt+E)",
     "photoBtnTooltip": "拍照模式與本地天氣",
-    "profileBtnTooltip": "名片 · 擺飾 · 成就",
+    "profileBtnTooltip": "名片 · 成就",
     "auraNameDarknet": "暗網故障"
   },
   "zh-CN": {
@@ -11196,7 +11196,7 @@
     "bbsSortMine": "我的",
     "socialBtnTooltip": "社交与动作转盘 (Alt+E)",
     "photoBtnTooltip": "拍照模式与本地天气",
-    "profileBtnTooltip": "名片 · 摆饰 · 成就",
+    "profileBtnTooltip": "名片 · 成就",
     "auraNameDarknet": "暗网故障"
   },
   "es-419": {
@@ -13428,7 +13428,7 @@
     "bbsSortMine": "Míos",
     "socialBtnTooltip": "Social y Rueda de Emotes (Alt+E)",
     "photoBtnTooltip": "Modo Foto y Clima Local",
-    "profileBtnTooltip": "Tarjeta, Props y Logros",
+    "profileBtnTooltip": "Tarjeta y Logros",
     "auraNameDarknet": "Glitch DarkNet"
   }
 }

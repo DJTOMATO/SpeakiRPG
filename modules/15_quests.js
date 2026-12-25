@@ -406,6 +406,7 @@ async function fetchAllQuests() {
 		if (typeof renderQuestChecklist === "function") {
 			renderQuestChecklist();
 		}
+		window.dispatchEvent(new CustomEvent("spkmod-quests-updated"));
 	}
 }
 

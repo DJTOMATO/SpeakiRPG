@@ -31055,6 +31055,7 @@ async function fetchAllQuests() {
 		if (typeof renderQuestChecklist === "function") {
 			renderQuestChecklist();
 		}
+		window.dispatchEvent(new CustomEvent("spkmod-quests-updated"));
 	}
 }
 
@@ -81698,7 +81699,17 @@ const spkmodProfileHub = (() => {
 		setTimeout(() => t.remove(), 4100);
 	}
 
-	let didTriggerQuestFetch = false;
+	let lastQuestFetchAt = 0;
+	function ensureStandingQuestsLoaded() {
+		const qCache = window.__spkmodCachedQuests;
+		const hasStanding = qCache && Object.values(qCache).some(q => q && (q.period === "permanent" || q.period === "standing"));
+		if (hasStanding) return;
+		const now = Date.now();
+		if (now - lastQuestFetchAt < 12000) return;
+		if (typeof fetchAllQuests !== "function") return;
+		lastQuestFetchAt = now;
+		try { void fetchAllQuests(); } catch (_) {}
+	}
 
 	function getEnemyKillCount() {
 		let stored = 0;
@@ -81730,21 +81741,36 @@ const spkmodProfileHub = (() => {
 		try {
 			const qCache = window.__spkmodCachedQuests;
 			if (qCache && typeof qCache === "object") {
-				const killRe = /kill|slay|defeat|hunt|monster|enemy|처치|몬스터|토벌|討伐|倒す|擊殺|击杀|derrota|enemigo/i;
-				const nonKillRe = /gold|coin|exp|level|chat|dance|emote|craft|gather|mine|fish|cook|minigame|claim|login|playtime|골드|레벨|채팅|미니게임/i;
+				const killRe = /kill|slay|defeat|hunt|monster|mob|enemy|boss|exterminat|subjugat|처치|몬스터|토벌|사냥|잡기|討伐|倒す|擊殺|击杀|derrota|enemigo|cazar/i;
+				const nonKillTypeRe = /^(?:gold|coin|exp|level|chat|dance|emote|craft|gather|mine|fish|cook|minigame|login|playtime|claim)/i;
+				const nonKillTextRe = /gold|coin|exp|level|chat|dance|emote|craft|gather|mine|fish|cook|minigame|claim|login|playtime|골드|레벨|채팅|미니게임/i;
+				let maxSingle = 0;
+				const standingChains = new Map();
 				for (const q of Object.values(qCache)) {
 					if (!q || typeof q !== "object") continue;
-					const hay = [
-						q.code, q.type, q.objectiveType, q.title, q.description,
-						typeof getQuestTitle === "function" ? getQuestTitle(q) : "",
-						typeof getQuestDescription === "function" ? getQuestDescription(q) : ""
-					].filter(Boolean).join(" ");
-					if (!hay || !killRe.test(hay) || nonKillRe.test(hay)) continue;
+					const typeStr = [q.type, q.objectiveType, q.conditionType, q.code].filter(Boolean).join(" ").trim();
+					if (typeStr && nonKillTypeRe.test(typeStr)) continue;
+					const titleStr = typeof getQuestTitle === "function" ? getQuestTitle(q) : (q.title || "");
+					const descStr = typeof getQuestDescription === "function" ? getQuestDescription(q) : (q.description || "");
+					const textHay = [titleStr, descStr].filter(Boolean).join(" ");
+					const fullHay = [typeStr, textHay].filter(Boolean).join(" ");
+					if (!fullHay || !killRe.test(fullHay)) continue;
+					if (!killRe.test(typeStr) && !killRe.test(textHay)) continue;
+					if (!killRe.test(titleStr) && !killRe.test(typeStr) && nonKillTextRe.test(textHay)) continue;
 					const cur = Number(q.currentAmount) || 0;
 					const tgt = (q.isCompleted || q.isClaimed) ? (Number(q.targetAmount) || 0) : 0;
 					const qCount = Math.max(cur, tgt);
-					if (qCount > questKills) questKills = qCount;
+					if (qCount <= 0) continue;
+					if (qCount > maxSingle) maxSingle = qCount;
+					if (q.period === "permanent" || q.period === "standing") {
+						const rawKey = String(q.code || titleStr || q.questId || "").toLowerCase();
+						const chainKey = rawKey.replace(/[\s_-]*(?:tier|stage|lv)?\s*(?:\d+|[ivx]+)\s*$/i, "").trim() || rawKey;
+						if (qCount > (standingChains.get(chainKey) || 0)) standingChains.set(chainKey, qCount);
+					}
 				}
+				let standingSum = 0;
+				for (const v of standingChains.values()) standingSum += v;
+				questKills = Math.max(maxSingle, standingSum);
 			}
 		} catch (_) {}
 		const best = Math.max(stored, native, questKills);
@@ -81771,10 +81797,7 @@ const spkmodProfileHub = (() => {
 	};
 
 	function checkPassiveAchievements() {
-		if ((!window.__spkmodCachedQuests || Object.keys(window.__spkmodCachedQuests).length === 0) && !didTriggerQuestFetch && typeof fetchAllQuests === "function") {
-			didTriggerQuestFetch = true;
-			try { void fetchAllQuests(); } catch (_) {}
-		}
+		ensureStandingQuestsLoaded();
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const lv = (gs && gs.myStat && Number(gs.myStat.level)) || 0;
 		if (lv >= 5) unlockAchievement("lv5");
@@ -83466,6 +83489,7 @@ const spkmodProfileHub = (() => {
 				body.appendChild(row);
 			}
 		} else {
+			ensureStandingQuestsLoaded();
 			const pct = Math.round((unlocked.size / ACHIEVEMENTS.length) * 100);
 			const prog = document.createElement("div");
 			prog.style.cssText = "display:flex;flex-direction:column;gap:3px;padding:2px 2px 4px;";
@@ -83626,6 +83650,11 @@ const spkmodProfileHub = (() => {
 		if (!propsModal.classList.contains("hidden")) renderPropsModal();
 	}
 	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.addEventListener("spkmod-quests-updated", () => {
+		checkKillAchievements(getEnemyKillCount());
+		if (activeTab !== "card" && activeTab !== "outfits" && !modal.classList.contains("hidden")) renderActiveTab();
+	});
 
 	window.spkmodToggleProfileHubModal = toggleModal;
 	window.spkmodTogglePropsModal = togglePropsModal;
