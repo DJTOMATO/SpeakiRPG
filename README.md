@@ -22,6 +22,17 @@ A movie about Speaki RPG was recorded by **PeiYu** and the amazing Speaki MMO co
 
 > **🔒 Anti-Scam Disclaimer:** This client and mod do **not** accept monetization or donations. The game itself does not accept donations or generate revenue. Anyone asking you for money is an impersonator!
 
+## What's new in SpeakiMod+ 3.5.2
+
+- **DarkNet BBS default theme** — Rotating banners, multiline posts, optional thread titles, unified avatar picker, reply upgrades & `Mine` / `@mention` filters.
+- **Live synced Piano & Music Box** — Play together with spatial audio & directional distance pill, 5 Trickcal OST tracks, 1-click **Band Sync Join**, and floating 3D instruments.
+- **Full-height 4K/5K Rhythm Game** — 4 difficulties, speed setting, weighted accuracy (`PERFECT` / `GREAT` / `GOOD` / `MISS`), full backing track & global rankings.
+- **Social Hub & Live Events Hub** — 8 quick minigames, 1v1 duels with rankings, overhead status bubbles, synced fireworks/confetti, kickable Beach Ball, Bubble Blower, Snowball Throw & Group Photo PNG save.
+- **Synced Emotes & Toys** — 2-page T-key Emote Wheel (+9 procedural emotes), 3D solo chat stickers, hand-bone held toys, paired emotes with overhead badges, synced pet tricks & stage spotlight.
+- **Speaki Cards, Props & Achievements** — Right-Click / Alt+Click player cards with unified avatars, 5 outfit presets, 70 trophies + Standing-quest kill tracking, special titles & **60 synced 3D placeable props** (resizable modal, 5-min lifetime).
+- **Photo Mode 3D & Weather** — Adjustable FOV, tilt, filters, native Save As PNG capture & local weather/time presets.
+- **In-chat Search & Fixes** — Search (`🔍` button inside game chat / `Alt+H`), DarkNet Hacker & Clerk skins, Cyber Hoverboard, Glitch aura, real-time Raid Meter & Speakov 1st-person improvements.
+
 ## What's new in 1.2.1
 
 > **Mandatory desktop update**

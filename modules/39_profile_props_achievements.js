@@ -49,7 +49,11 @@ const spkmodProfileHub = (() => {
 			prop_sakura: "🌸 Sakura Tree", prop_lantern: "🏮 Paper Lantern", prop_bench: "🛋️ Park Bench", prop_arcade: "🕹️ DarkNet Arcade", prop_stage: "🎤 Mini Stage",
 			prop_snowman: "⛄ Mini Snowman", prop_cake: "🎂 Party Cake", prop_fountain: "⛲ Fountain", prop_torii: "⛩️ Torii Gate", prop_vending: "🥤 Vending Machine",
 			prop_parasol: "⛱️ Beach Parasol", prop_crystal: "💎 Giant Crystal", prop_mailbox: "📮 Cute Mailbox", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Balloons",
-			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Neon Heart", prop_telescope: "🔭 Telescope", prop_plush_pile: "🧸 Plush Stack", prop_ramen_stand: "🍜 Ramen Stall", prop_swing: "🎠 Swing Set"
+			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Neon Heart", prop_telescope: "🔭 Telescope", prop_plush_pile: "🧸 Plush Stack", prop_ramen_stand: "🍜 Ramen Stall", prop_swing: "🎠 Swing Set",
+			prop_xmas_tree: "🎄 Christmas Tree", prop_gift_pile: "🎁 Gift Pile", prop_dj_booth: "🎧 DJ Booth", prop_bookshelf: "📚 Bookshelf", prop_hammock: "🌴 Hammock", prop_street_lamp: "💡 Street Lamp",
+			prop_hot_spring: "♨️ Hot Spring", prop_gacha_machine: "🎰 Gacha Machine", prop_coffee_cart: "☕ Coffee Cart", prop_photo_booth: "📷 Photo Booth", prop_cherry_arch: "🌸 Flower Arch", prop_cat_tree: "🐱 Cat Tower", prop_fireworks_crate: "🎇 Fireworks Box", prop_moon_chair: "🌙 Moon Seat",
+			prop_ice_cream_cart: "🍦 Ice Cream Cart", prop_shrine_bell: "🔔 Shrine Bell", prop_gaming_desk: "🖥️ Gaming Setup", prop_campfire_pot: "🍲 Soup Cauldron", prop_jukebox: "📻 Retro Jukebox", prop_bamboo_grove: "🎋 Bamboo Grove", prop_ferris_mini: "🎡 Mini Ferris", prop_treasure_chest: "👑 Treasure Chest", prop_picnic_blanket: "🍓 Picnic Mat", prop_neon_arch: "🌈 Rainbow Arch",
+			prop_mini_castle: "🏰 Mini Castle", prop_flower_bed: "🌷 Flower Bed", prop_sushi_bar: "🍣 Sushi Bar", prop_neon_sign: "⚡ Neon Sign", prop_giant_donut: "🍩 Giant Donut", prop_harp_stand: "🎻 Golden Harp", prop_drink_cooler: "🥤 Drink Cooler", prop_wizard_table: "🔮 Alchemy Desk", prop_skate_ramp: "🛹 Mini Ramp", prop_toy_rocket: "🚀 Toy Rocket"
 		},
 		ja: {
 			profileBtnTooltip: "プロフィール・実績",
@@ -85,7 +89,11 @@ const spkmodProfileHub = (() => {
 			prop_sakura: "🌸 桜の木", prop_lantern: "🏮 提灯", prop_bench: "🛋️ ベンチ", prop_arcade: "🕹️ アーケード", prop_stage: "🎤 ミニステージ",
 			prop_snowman: "⛄ 雪だるま", prop_cake: "🎂 ケーキ", prop_fountain: "⛲ 噴水", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 自販機",
 			prop_parasol: "⛱️ パラソル", prop_crystal: "💎 巨大結晶", prop_mailbox: "📮 ポスト", prop_piano: "🎹 ミニピアノ", prop_balloon: "🎈 風船",
-			prop_kotatsu: "🍵 こたつ", prop_neon_heart: "💖 ネオンハート", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 ぬいぐるみ山", prop_ramen_stand: "🍜 ラーメン屋台", prop_swing: "🎠 ブランコ"
+			prop_kotatsu: "🍵 こたつ", prop_neon_heart: "💖 ネオンハート", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 ぬいぐるみ山", prop_ramen_stand: "🍜 ラーメン屋台", prop_swing: "🎠 ブランコ",
+			prop_xmas_tree: "🎄 クリスマスツリー", prop_gift_pile: "🎁 プレゼントの山", prop_dj_booth: "🎧 DJブース", prop_bookshelf: "📚 本棚", prop_hammock: "🌴 ハンモック", prop_street_lamp: "💡 街灯",
+			prop_hot_spring: "♨️ 露天風呂", prop_gacha_machine: "🎰 ガチャマシーン", prop_coffee_cart: "☕ コーヒー屋台", prop_photo_booth: "📷 プリクラ", prop_cherry_arch: "🌸 花のアーチ", prop_cat_tree: "🐱 キャットタワー", prop_fireworks_crate: "🎇 花火箱", prop_moon_chair: "🌙 三日月チェア",
+			prop_ice_cream_cart: "🍦 アイス屋台", prop_shrine_bell: "🔔 賽銭箱・鈴", prop_gaming_desk: "🖥️ ゲーミング机", prop_campfire_pot: "🍲 焚き火鍋", prop_jukebox: "📻 ジュークボックス", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 ミニ観覧車", prop_treasure_chest: "👑 宝箱", prop_picnic_blanket: "🍓 ピクニックシート", prop_neon_arch: "🌈 虹のアーチ",
+			prop_mini_castle: "🏰 ミニお城", prop_flower_bed: "🌷 花壇", prop_sushi_bar: "🍣 寿司カウンター", prop_neon_sign: "⚡ ネオン看板", prop_giant_donut: "🍩 巨大ドーナツ", prop_harp_stand: "🎻 黄金ハープ", prop_drink_cooler: "🥤 クーラーボックス", prop_wizard_table: "🔮 錬金術デスク", prop_skate_ramp: "🛹 ミニランプ", prop_toy_rocket: "🚀 ミニロケット"
 		},
 		ko: {
 			profileBtnTooltip: "프로필 · 업적",
@@ -121,7 +129,11 @@ const spkmodProfileHub = (() => {
 			prop_sakura: "🌸 벚꽃나무", prop_lantern: "🏮 종이 등불", prop_bench: "🛋️ 벤치", prop_arcade: "🕹️ 오락기", prop_stage: "🎤 미니 무대",
 			prop_snowman: "⛄ 미니 눈사람", prop_cake: "🎂 파티 케이크", prop_fountain: "⛲ 분수대", prop_torii: "⛩️ 도리이", prop_vending: "🥤 자판기",
 			prop_parasol: "⛱️ 파라솔", prop_crystal: "💎 거대 수정", prop_mailbox: "📮 우체통", prop_piano: "🎹 미니 피아노", prop_balloon: "🎈 풍선",
-			prop_kotatsu: "🍵 코타츠", prop_neon_heart: "💖 네온 하트", prop_telescope: "🔭 망원경", prop_plush_pile: "🧸 인형 더미", prop_ramen_stand: "🍜 라멘 포장마차", prop_swing: "🎠 그네"
+			prop_kotatsu: "🍵 코타츠", prop_neon_heart: "💖 네온 하트", prop_telescope: "🔭 망원경", prop_plush_pile: "🧸 인형 더미", prop_ramen_stand: "🍜 라멘 포장마차", prop_swing: "🎠 그네",
+			prop_xmas_tree: "🎄 크리스마스 트리", prop_gift_pile: "🎁 선물 더미", prop_dj_booth: "🎧 DJ 부스", prop_bookshelf: "📚 책장", prop_hammock: "🌴 해먹", prop_street_lamp: "💡 가로등",
+			prop_hot_spring: "♨️ 노천 온천", prop_gacha_machine: "🎰 가챠 머신", prop_coffee_cart: "☕ 커피 카트", prop_photo_booth: "📷 포토부스", prop_cherry_arch: "🌸 꽃 아치", prop_cat_tree: "🐱 캣타워", prop_fireworks_crate: "🎇 폭죽 상자", prop_moon_chair: "🌙 초승달 의자",
+			prop_ice_cream_cart: "🍦 아이스크림 카트", prop_shrine_bell: "🔔 신사 종", prop_gaming_desk: "🖥️ 게이밍 책상", prop_campfire_pot: "🍲 캠핑 가마솥", prop_jukebox: "📻 주크박스", prop_bamboo_grove: "🎋 대나무 숲", prop_ferris_mini: "🎡 미니 관람차", prop_treasure_chest: "👑 보물 상자", prop_picnic_blanket: "🍓 피크닉 매트", prop_neon_arch: "🌈 무지개 아치",
+			prop_mini_castle: "🏰 미니 성", prop_flower_bed: "🌷 화단", prop_sushi_bar: "🍣 초밥 바", prop_neon_sign: "⚡ 네온 사인", prop_giant_donut: "🍩 거대 도넛", prop_harp_stand: "🎻 황금 하프", prop_drink_cooler: "🥤 아이스박스", prop_wizard_table: "🔮 연금술 책상", prop_skate_ramp: "🛹 미니 램프", prop_toy_rocket: "🚀 미니 로켓"
 		},
 		"zh-TW": {
 			profileBtnTooltip: "名片 · 成就",
@@ -157,7 +169,11 @@ const spkmodProfileHub = (() => {
 			prop_sakura: "🌸 櫻花樹", prop_lantern: "🏮 燈籠", prop_bench: "🛋️ 長椅", prop_arcade: "🕹️ 街機", prop_stage: "🎤 迷你舞台",
 			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派對蛋糕", prop_fountain: "⛲ 噴水池", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 販賣機",
 			prop_parasol: "⛱️ 遮陽傘", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 郵筒", prop_piano: "🎹 迷你鋼琴", prop_balloon: "🎈 氣球",
-			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹愛心", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉麵攤", prop_swing: "🎠 鞦韆"
+			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹愛心", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉麵攤", prop_swing: "🎠 鞦韆",
+			prop_xmas_tree: "🎄 聖誕樹", prop_gift_pile: "🎁 禮物堆", prop_dj_booth: "🎧 DJ台", prop_bookshelf: "📚 書架", prop_hammock: "🌴 吊床", prop_street_lamp: "💡 路燈",
+			prop_hot_spring: "♨️ 露天溫泉", prop_gacha_machine: "🎰 扭蛋機", prop_coffee_cart: "☕ 咖啡餐車", prop_photo_booth: "📷 拍貼機", prop_cherry_arch: "🌸 花朵拱門", prop_cat_tree: "🐱 貓跳台", prop_fireworks_crate: "🎇 煙火箱", prop_moon_chair: "🌙 新月座椅",
+			prop_ice_cream_cart: "🍦 冰淇淋車", prop_shrine_bell: "🔔 神社搖鈴", prop_gaming_desk: "🖥️ 電競桌", prop_campfire_pot: "🍲 營火燉鍋", prop_jukebox: "📻 復古點唱機", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 迷你摩天輪", prop_treasure_chest: "👑 寶箱", prop_picnic_blanket: "🍓 野餐墊", prop_neon_arch: "🌈 彩虹拱門",
+			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 壽司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黃金豎琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 煉金術桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭"
 		},
 		"zh-CN": {
 			profileBtnTooltip: "名片 · 成就",
@@ -193,7 +209,11 @@ const spkmodProfileHub = (() => {
 			prop_sakura: "🌸 樱花树", prop_lantern: "🏮 灯笼", prop_bench: "🛋️ 长椅", prop_arcade: "🕹️ 街机", prop_stage: "🎤 迷你舞台",
 			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派对蛋糕", prop_fountain: "⛲ 喷水池", prop_torii: "⛩️ 鸟居", prop_vending: "🥤 贩卖机",
 			prop_parasol: "⛱️ 遮阳伞", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 邮筒", prop_piano: "🎹 迷你钢琴", prop_balloon: "🎈 气球",
-			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹爱心", prop_telescope: "🔭 望远镜", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉面摊", prop_swing: "🎠 秋千"
+			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹爱心", prop_telescope: "🔭 望远镜", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉面摊", prop_swing: "🎠 秋千",
+			prop_xmas_tree: "🎄 圣诞树", prop_gift_pile: "🎁 礼物堆", prop_dj_booth: "🎧 DJ台", prop_bookshelf: "📚 书架", prop_hammock: "🌴 吊床", prop_street_lamp: "💡 路灯",
+			prop_hot_spring: "♨️ 露天温泉", prop_gacha_machine: "🎰 扭蛋机", prop_coffee_cart: "☕ 咖啡餐车", prop_photo_booth: "📷 大头贴机", prop_cherry_arch: "🌸 花朵拱门", prop_cat_tree: "🐱 猫爬架", prop_fireworks_crate: "🎇 烟花箱", prop_moon_chair: "🌙 新月座椅",
+			prop_ice_cream_cart: "🍦 冰淇淋车", prop_shrine_bell: "🔔 神社摇铃", prop_gaming_desk: "🖥️ 电竞桌", prop_campfire_pot: "🍲 营火炖锅", prop_jukebox: "📻 复古点唱机", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 迷你摩天轮", prop_treasure_chest: "👑 宝箱", prop_picnic_blanket: "🍓 野餐垫", prop_neon_arch: "🌈 彩虹拱门",
+			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 寿司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黄金竖琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 炼金术桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭"
 		},
 		"es-419": {
 			profileBtnTooltip: "Tarjeta y Logros",
@@ -229,7 +249,11 @@ const spkmodProfileHub = (() => {
 			prop_sakura: "🌸 Árbol Sakura", prop_lantern: "🏮 Farol", prop_bench: "🛋️ Banca", prop_arcade: "🕹️ Arcade", prop_stage: "🎤 Mini Escenario",
 			prop_snowman: "⛄ Muñeco de Nieve", prop_cake: "🎂 Pastel", prop_fountain: "⛲ Fuente", prop_torii: "⛩️ Torii", prop_vending: "🥤 Expendedora",
 			prop_parasol: "⛱️ Parasol", prop_crystal: "💎 Cristal", prop_mailbox: "📮 Buzón", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Globos",
-			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Corazón Neón", prop_telescope: "🔭 Telescopio", prop_plush_pile: "🧸 Pila Peluches", prop_ramen_stand: "🍜 Puesto Ramen", prop_swing: "🎠 Columpio"
+			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Corazón Neón", prop_telescope: "🔭 Telescopio", prop_plush_pile: "🧸 Pila Peluches", prop_ramen_stand: "🍜 Puesto Ramen", prop_swing: "🎠 Columpio",
+			prop_xmas_tree: "🎄 Árbol Navideño", prop_gift_pile: "🎁 Regalos", prop_dj_booth: "🎧 Cabina DJ", prop_bookshelf: "📚 Librero", prop_hammock: "🌴 Hamaca", prop_street_lamp: "💡 Farola",
+			prop_hot_spring: "♨️ Aguas Termales", prop_gacha_machine: "🎰 Máquina Gacha", prop_coffee_cart: "☕ Carrito Café", prop_photo_booth: "📷 Cabina Foto", prop_cherry_arch: "🌸 Arco Floral", prop_cat_tree: "🐱 Torre Gato", prop_fireworks_crate: "🎇 Caja Fuegos", prop_moon_chair: "🌙 Silla Luna",
+			prop_ice_cream_cart: "🍦 Carrito Helados", prop_shrine_bell: "🔔 Campana Templo", prop_gaming_desk: "🖥️ Setup Gamer", prop_campfire_pot: "🍲 Caldero Fuego", prop_jukebox: "📻 Rockola Retro", prop_bamboo_grove: "🎋 Bosque Bambú", prop_ferris_mini: "🎡 Mini Rueda", prop_treasure_chest: "👑 Cofre Tesoro", prop_picnic_blanket: "🍓 Mantel Picnic", prop_neon_arch: "🌈 Arcoíris",
+			prop_mini_castle: "🏰 Mini Castillo", prop_flower_bed: "🌷 Macetero", prop_sushi_bar: "🍣 Barra Sushi", prop_neon_sign: "⚡ Letrero Neón", prop_giant_donut: "🍩 Dona Gigante", prop_harp_stand: "🎻 Arpa Dorada", prop_drink_cooler: "🥤 Hielera", prop_wizard_table: "🔮 Mesa Alquimia", prop_skate_ramp: "🛹 Rampa Skate", prop_toy_rocket: "🚀 Mini Cohete"
 		}
 	};
 
@@ -701,6 +725,7 @@ const spkmodProfileHub = (() => {
 		});
 		const sprite = new THREE.Sprite(mat);
 		sprite.name = "spkmod_overhead_title";
+		sprite.userData = { spkmodSkipNametagClear: true };
 		sprite.scale.set(2.55, 0.48, 1);
 		sprite.position.set(0, 2.55, 0);
 		sprite.renderOrder = 999;
@@ -720,7 +745,10 @@ const spkmodProfileHub = (() => {
 			return;
 		}
 		const sig = `${colorKey}:${cleanStatus}:${clean}`;
-		if (existing && existing.sig === sig && existing.sprite.parent === container) return;
+		if (existing && existing.sig === sig && existing.sprite.parent === container) {
+			existing.sprite.visible = true;
+			return;
+		}
 		if (existing) disposeSprite(existing.sprite);
 		const sprite = createTitleSprite(THREE, clean, colorKey, cleanStatus);
 		container.add(sprite);
@@ -1855,6 +1883,885 @@ const spkmodProfileHub = (() => {
 			const seat = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.07, 0.36), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 }));
 			seat.position.set(0, 0.50, 0);
 			group.add(seat);
+		} else if (kind === "xmas_tree") {
+			const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 }));
+			trunk.position.y = 0.15;
+			group.add(trunk);
+			const pine = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 });
+			for (const [r, h, y] of [[0.72, 0.7, 0.62], [0.56, 0.6, 1.02], [0.38, 0.5, 1.38]]) {
+				const tier = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), pine);
+				tier.position.y = y;
+				group.add(tier);
+			}
+			const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			star.position.y = 1.7;
+			group.add(star);
+			const ornCols = [0xef4444, 0x38bdf8, 0xfbbf24, 0xf472b6, 0xa78bfa];
+			for (let i = 0; i < 14; i++) {
+				const t = i / 14;
+				const y = 0.4 + t * 1.05;
+				const r = 0.62 - t * 0.42;
+				const a = i * 2.4;
+				const orn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: ornCols[i % ornCols.length] }));
+				orn.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+				group.add(orn);
+			}
+		} else if (kind === "gift_pile") {
+			const gifts = [
+				[0, 0.2, 0, 0.44, 0.4, 0xdc2626, 0xfde047],
+				[0.42, 0.14, 0.12, 0.3, 0.28, 0x2563eb, 0xf8fafc],
+				[-0.38, 0.16, 0.14, 0.34, 0.32, 0x16a34a, 0xef4444],
+				[0.06, 0.55, 0.02, 0.28, 0.3, 0xdb2777, 0xfde047],
+				[-0.12, 0.11, -0.4, 0.26, 0.22, 0xa855f7, 0xf8fafc]
+			];
+			for (const [gx, gy, gz, s, h, col, rib] of gifts) {
+				const box = new THREE.Mesh(new THREE.BoxGeometry(s, h, s), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 }));
+				box.position.set(gx, gy, gz);
+				box.rotation.y = gx * 1.3;
+				group.add(box);
+				const ribMat = new THREE.MeshBasicMaterial({ color: rib });
+				const r1 = new THREE.Mesh(new THREE.BoxGeometry(s + 0.01, h + 0.01, 0.05), ribMat);
+				const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, h + 0.01, s + 0.01), ribMat);
+				r1.position.copy(box.position); r1.rotation.y = box.rotation.y;
+				r2.position.copy(box.position); r2.rotation.y = box.rotation.y;
+				const bow = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 10), ribMat);
+				bow.position.set(gx, gy + h / 2 + 0.03, gz);
+				group.add(r1, r2, bow);
+			}
+		} else if (kind === "dj_booth") {
+			const dark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, metalness: 0.4 });
+			const desk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.82, 0.62), dark);
+			desk.position.y = 0.41;
+			group.add(desk);
+			const neon = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+			neon.position.set(0, 0.5, 0.32);
+			const neon2 = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+			neon2.position.set(0, 0.3, 0.32);
+			group.add(neon, neon2);
+			for (const tx of [-0.42, 0.42]) {
+				const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.3 }));
+				deck.position.set(tx, 0.85, 0.02);
+				const label = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.045, 12), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+				label.position.set(tx, 0.86, 0.02);
+				group.add(deck, label);
+			}
+			const mixer = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.36), new THREE.MeshStandardMaterial({ color: 0x374151 }));
+			mixer.position.set(0, 0.85, 0.02);
+			group.add(mixer);
+			for (const sx of [-0.95, 0.95]) {
+				const spk = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.9, 0.36), dark);
+				spk.position.set(sx, 0.45, -0.05);
+				const cone = new THREE.Mesh(new THREE.CircleGeometry(0.12, 14), new THREE.MeshBasicMaterial({ color: 0x6b7280 }));
+				cone.position.set(sx, 0.52, 0.135);
+				group.add(spk, cone);
+			}
+		} else if (kind === "bookshelf") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+			const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.06), wood);
+			back.position.set(0, 0.8, -0.17);
+			group.add(back);
+			for (const sx of [-0.53, 0.53]) {
+				const side = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.6, 0.38), wood);
+				side.position.set(sx, 0.8, 0);
+				group.add(side);
+			}
+			const bookCols = [0xdc2626, 0x2563eb, 0x16a34a, 0xfbbf24, 0x9333ea, 0xf472b6, 0x0d9488];
+			for (let s = 0; s < 4; s++) {
+				const shelfY = 0.04 + s * 0.4;
+				const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.05, 0.36), wood);
+				shelf.position.set(0, shelfY, 0);
+				group.add(shelf);
+				if (s === 3) continue;
+				let bx = -0.46;
+				let bi = s * 3;
+				while (bx < 0.44) {
+					const w = 0.07 + ((bi * 37) % 5) * 0.012;
+					const h = 0.24 + ((bi * 13) % 4) * 0.025;
+					const book = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.26), new THREE.MeshStandardMaterial({ color: bookCols[bi % bookCols.length], roughness: 0.7 }));
+					book.position.set(bx + w / 2, shelfY + 0.025 + h / 2, 0.02);
+					group.add(book);
+					bx += w + 0.012;
+					bi++;
+				}
+			}
+			const top = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.05, 0.4), wood);
+			top.position.set(0, 1.6, 0);
+			group.add(top);
+		} else if (kind === "hammock") {
+			const trunkMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+			const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7, side: THREE.DoubleSide });
+			for (const px of [-1.05, 1.05]) {
+				const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.9, 8), trunkMat);
+				trunk.position.set(px, 0.95, 0);
+				group.add(trunk);
+				for (let i = 0; i < 5; i++) {
+					const a = (i / 5) * Math.PI * 2;
+					const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.7, 4), leafMat);
+					leaf.position.set(px + Math.cos(a) * 0.3, 1.88, Math.sin(a) * 0.3);
+					leaf.rotation.z = -Math.cos(a) * 1.2;
+					leaf.rotation.x = Math.sin(a) * 1.2;
+					group.add(leaf);
+				}
+			}
+			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xe7e5e4 });
+			for (const sx of [-1, 1]) {
+				const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 5), ropeMat);
+				rope.position.set(sx * 0.86, 0.98, 0);
+				rope.rotation.z = sx * 0.9;
+				group.add(rope);
+			}
+			const cloth = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.34, 0.34, 1.36, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
+				new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85, side: THREE.DoubleSide })
+			);
+			cloth.rotation.z = Math.PI / 2;
+			cloth.rotation.y = Math.PI;
+			cloth.position.set(0, 1.0, 0);
+			group.add(cloth);
+		} else if (kind === "street_lamp") {
+			const iron = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.6 });
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.18, 10), iron);
+			base.position.y = 0.09;
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.0, 8), iron);
+			pole.position.y = 1.1;
+			const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 6), iron);
+			cap.position.y = 2.46;
+			const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.3, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+			glass.position.y = 2.24;
+			const glow = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.25, depthWrite: false }));
+			glow.position.y = 2.24;
+			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 12), iron);
+			ring.rotation.x = Math.PI / 2;
+			ring.position.y = 2.08;
+			group.add(base, pole, cap, glass, glow, ring);
+		} else if (kind === "hot_spring") {
+			const water = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.95, 0.95, 0.08, 20),
+				new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.85 })
+			);
+			water.position.y = 0.09;
+			group.add(water);
+			const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.95 });
+			for (let i = 0; i < 12; i++) {
+				const a = (i / 12) * Math.PI * 2;
+				const r = 0.92 + (i % 2) * 0.08;
+				const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + (i % 3) * 0.04, 0), rockMat);
+				rock.position.set(Math.cos(a) * r, 0.14, Math.sin(a) * r);
+				rock.scale.set(1.2, 0.8, 1.0);
+				rock.rotation.y = a;
+				group.add(rock);
+			}
+			const bucket = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.14, 0.12, 0.16, 10),
+				new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 })
+			);
+			bucket.position.set(0.65, 0.34, 0.58);
+			group.add(bucket);
+			// Little floating rubber ducky
+			const duckMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const dBody = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), duckMat);
+			dBody.scale.set(1.2, 0.8, 0.9);
+			dBody.position.set(-0.22, 0.16, 0.14);
+			const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), duckMat);
+			dHead.position.set(-0.14, 0.24, 0.14);
+			const beak = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.05, 6), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+			beak.rotation.z = -Math.PI / 2;
+			beak.position.set(-0.08, 0.23, 0.14);
+			group.add(dBody, dHead, beak);
+			const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
+			for (const [sx, sy, sz, sr] of [[0.1, 0.48, -0.1, 0.16], [-0.25, 0.65, -0.22, 0.13], [0.3, 0.78, 0.08, 0.14]]) {
+				const puff = new THREE.Mesh(new THREE.SphereGeometry(sr, 8, 8), steamMat);
+				puff.position.set(sx, sy, sz);
+				group.add(puff);
+			}
+		} else if (kind === "gacha_machine") {
+			const red = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 });
+			const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+			const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.82, 0.62), red);
+			base.position.y = 0.41;
+			group.add(base);
+			const panel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.05), white);
+			panel.position.set(0, 0.48, 0.30);
+			group.add(panel);
+			const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 }));
+			dial.rotation.x = Math.PI / 2;
+			dial.position.set(0, 0.50, 0.34);
+			const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.05), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+			bar.position.set(0, 0.50, 0.38);
+			const slot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.05), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+			slot.position.set(0, 0.22, 0.31);
+			group.add(dial, bar, slot);
+			const globe = new THREE.Mesh(
+				new THREE.BoxGeometry(0.64, 0.66, 0.58),
+				new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.34, depthWrite: false })
+			);
+			globe.position.y = 1.15;
+			group.add(globe);
+			const capCols = [0xfbbf24, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc, 0xfb923c];
+			for (let i = 0; i < 14; i++) {
+				const cx = ((i * 37) % 100) / 100 * 0.42 - 0.21;
+				const cy = 0.92 + Math.floor(i / 5) * 0.14;
+				const cz = ((i * 53) % 100) / 100 * 0.36 - 0.18;
+				const cap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), new THREE.MeshBasicMaterial({ color: capCols[i % capCols.length] }));
+				cap.position.set(cx, cy, cz);
+				group.add(cap);
+			}
+			const roof = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.66), red);
+			roof.position.y = 1.56;
+			group.add(roof);
+		} else if (kind === "coffee_cart") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 });
+			const cream = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.62, 0.72), wood);
+			body.position.y = 0.46;
+			const top = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 0.82), cream);
+			top.position.y = 0.80;
+			group.add(body, top);
+			const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+			for (const wx of [-0.54, 0.54]) {
+				const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 14), wheelMat);
+				w.rotation.x = Math.PI / 2;
+				w.position.set(wx, 0.2, 0.38);
+				group.add(w);
+			}
+			const mach = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.3), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 }));
+			mach.position.set(-0.36, 1.0, -0.08);
+			group.add(mach);
+			for (const cx of [0.16, 0.36]) {
+				const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.12, 8), cream);
+				cup.position.set(cx, 0.9, 0.14);
+				group.add(cup);
+			}
+			for (const px of [-0.66, 0.66]) {
+				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), wood);
+				pole.position.set(px, 1.3, 0);
+				group.add(pole);
+			}
+			const awCols = [0x92400e, 0xfef3c7];
+			for (let i = 0; i < 6; i++) {
+				const seg = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.06, 0.96), new THREE.MeshStandardMaterial({ color: awCols[i % 2], roughness: 0.7 }));
+				seg.position.set(-0.675 + i * 0.27, 1.82, 0);
+				seg.rotation.x = 0.12;
+				group.add(seg);
+			}
+		} else if (kind === "photo_booth") {
+			const shell = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.9, 0.92), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
+			shell.position.y = 0.95;
+			group.add(shell);
+			const trim = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.24, 0.96), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			trim.position.y = 1.98;
+			group.add(trim);
+			const pCanv = document.createElement("canvas");
+			pCanv.width = 192; pCanv.height = 64;
+			const pCtx = pCanv.getContext("2d");
+			pCtx.fillStyle = "#831843";
+			pCtx.fillRect(0, 0, 192, 64);
+			pCtx.strokeStyle = "#fbcfe8";
+			pCtx.lineWidth = 6;
+			pCtx.strokeRect(3, 3, 186, 58);
+			pCtx.fillStyle = "#ffffff";
+			pCtx.font = "bold 36px sans-serif";
+			pCtx.textAlign = "center";
+			pCtx.textBaseline = "middle";
+			pCtx.fillText("PHOTO", 96, 33);
+			const pTex = new THREE.CanvasTexture(pCanv);
+			if (THREE.SRGBColorSpace) pTex.colorSpace = THREE.SRGBColorSpace;
+			const sign = new THREE.Mesh(
+				new THREE.PlaneGeometry(0.85, 0.28),
+				new THREE.MeshBasicMaterial({ map: pTex, side: THREE.DoubleSide })
+			);
+			sign.position.set(0, 2.02, 0.50);
+			group.add(sign);
+			const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+			screen.position.set(-0.24, 1.24, 0.465);
+			group.add(screen);
+			for (let i = 0; i < 4; i++) {
+				const drape = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.45, 0.06), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xf9a8d4 : 0xffffff, roughness: 0.85 }));
+				drape.position.set(0.16 + i * 0.11, 0.88, 0.46);
+				group.add(drape);
+			}
+			const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 }));
+			stool.position.set(0.28, 0.21, 0.72);
+			group.add(stool);
+		} else if (kind === "cherry_arch") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+			const arch = new THREE.Mesh(
+				new THREE.TorusGeometry(1.15, 0.07, 8, 22, Math.PI),
+				wood
+			);
+			arch.position.y = 0.85;
+			group.add(arch);
+			for (const sx of [-1.15, 1.15]) {
+				const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.9, 8), wood);
+				post.position.set(sx, 0.45, 0);
+				group.add(post);
+			}
+			const flCols = [0xf9a8d4, 0xfbcfe8, 0xffffff, 0xf472b6];
+			for (let i = 0; i <= 14; i++) {
+				const a = (i / 14) * Math.PI;
+				const fx = Math.cos(a) * 1.15;
+				const fy = 0.85 + Math.sin(a) * 1.15;
+				const puff = new THREE.Mesh(new THREE.SphereGeometry(0.22 + (i % 2) * 0.06, 9, 8), new THREE.MeshStandardMaterial({ color: flCols[i % flCols.length], roughness: 0.75 }));
+				puff.position.set(fx, fy, (i % 3 - 1) * 0.08);
+				group.add(puff);
+				if (i % 2 === 1 && i < 14) {
+					const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+					bulb.position.set(fx * 0.92, fy - 0.14, 0.14);
+					group.add(bulb);
+				}
+			}
+		} else if (kind === "cat_tree") {
+			const carpet = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.95 });
+			const rope = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.95 });
+			const base = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.9), carpet);
+			base.position.y = 0.05;
+			group.add(base);
+			const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.92, 10), rope);
+			postL.position.set(-0.28, 0.52, 0);
+			const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.48, 10), rope);
+			postR.position.set(0.26, 0.80, 0);
+			group.add(postL, postR);
+			const cubby = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.52), new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85 }));
+			cubby.position.set(-0.24, 0.56, 0);
+			const hole = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), new THREE.MeshBasicMaterial({ color: 0x1e1b24 }));
+			hole.position.set(-0.24, 0.56, 0.265);
+			group.add(cubby, hole);
+			const perch = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.1, 14), carpet);
+			perch.position.set(0.26, 1.56, 0);
+			group.add(perch);
+			for (const ex of [-0.18, 0.18]) {
+				const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 4), new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.8 }));
+				ear.position.set(0.26 + ex, 1.68, -0.2);
+				group.add(ear);
+			}
+			const str = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.32, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+			str.position.set(0.46, 1.36, 0.18);
+			const pom = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			pom.position.set(0.46, 1.20, 0.18);
+			group.add(str, pom);
+		} else if (kind === "fireworks_crate") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+			const crate = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.52, 0.86), wood);
+			crate.position.y = 0.26;
+			group.add(crate);
+			const rim = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 }));
+			rim.position.y = 0.52;
+			group.add(rim);
+			const rCols = [0xef4444, 0x38bdf8, 0xfbbf24, 0xc084fc, 0x4ade80];
+			const rPos = [[-0.22, -0.2], [0.2, -0.18], [0, 0], [-0.18, 0.22], [0.22, 0.2]];
+			rPos.forEach(([rx, rz], i) => {
+				const h = 0.72 + (i % 3) * 0.18;
+				const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, h, 10), new THREE.MeshStandardMaterial({ color: rCols[i], roughness: 0.45 }));
+				tube.position.set(rx, 0.45 + h * 0.4, rz);
+				tube.rotation.z = (rx * 0.28);
+				const tip = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.24, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+				tip.position.set(rx - rx * 0.12, 0.45 + h * 0.92, rz);
+				tip.rotation.z = (rx * 0.28);
+				group.add(tube, tip);
+			});
+		} else if (kind === "moon_chair") {
+			const ped = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.58, 0.68, 0.16, 16),
+				new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.45, metalness: 0.3 })
+			);
+			ped.position.y = 0.08;
+			group.add(ped);
+			const moonMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const moon = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.16, 10, 26, Math.PI * 1.38), moonMat);
+			moon.position.set(0, 0.96, 0);
+			moon.rotation.z = Math.PI * 0.78;
+			group.add(moon);
+			const starMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+			for (const [sx, sy, sz] of [[-0.68, 1.55, 0.12], [0.72, 1.68, -0.08], [0.88, 1.02, 0.18], [-0.82, 0.76, -0.14]]) {
+				const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), starMat);
+				st.position.set(sx, sy, sz);
+				group.add(st);
+			}
+		} else if (kind === "ice_cream_cart") {
+			const pink = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.45 });
+			const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+			const cart = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.62, 0.72), pink);
+			cart.position.y = 0.48;
+			const top = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 0.8), white);
+			top.position.y = 0.82;
+			group.add(cart, top);
+			const wMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+			for (const wx of [-0.5, 0.5]) {
+				const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 14), wMat);
+				w.rotation.x = Math.PI / 2;
+				w.position.set(wx, 0.2, 0.38);
+				group.add(w);
+			}
+			// Giant decorative swirl cone on the cart
+			const cone = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 }));
+			cone.rotation.x = Math.PI;
+			cone.position.set(-0.36, 1.02, 0.05);
+			const scoop1 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 }));
+			scoop1.position.set(-0.36, 1.24, 0.05);
+			const scoop2 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.5 }));
+			scoop2.position.set(-0.36, 1.42, 0.05);
+			const cherry = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+			cherry.position.set(-0.36, 1.54, 0.05);
+			group.add(cone, scoop1, scoop2, cherry);
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.22, 6), white);
+			pole.position.set(0.32, 1.42, -0.05);
+			const umb = new THREE.Mesh(new THREE.ConeGeometry(0.86, 0.34, 12), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6, side: THREE.DoubleSide }));
+			umb.position.set(0.32, 2.02, -0.05);
+			group.add(pole, umb);
+		} else if (kind === "shrine_bell") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.78 });
+			const darkWood = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.85 });
+			const red = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+			const box = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.58, 0.64), wood);
+			box.position.set(0, 0.29, 0.14);
+			group.add(box);
+			for (let i = 0; i < 5; i++) {
+				const slat = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.04, 0.07), darkWood);
+				slat.position.set(0, 0.6, -0.06 + i * 0.1);
+				group.add(slat);
+			}
+			for (const sx of [-0.66, 0.66]) {
+				const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 2.05, 8), red);
+				post.position.set(sx, 1.02, -0.22);
+				group.add(post);
+			}
+			const beam = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 0.14), red);
+			beam.position.set(0, 2.0, -0.22);
+			group.add(beam);
+			const bell = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.25 }));
+			bell.position.set(0, 1.76, -0.02);
+			group.add(bell);
+			for (let i = 0; i < 5; i++) {
+				const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 8), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffffff : 0xef4444, roughness: 0.8 }));
+				seg.position.set(0, 1.54 - i * 0.17, 0.04);
+				group.add(seg);
+			}
+		} else if (kind === "gaming_desk") {
+			const dark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 });
+			const desk = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.08, 0.74), dark);
+			desk.position.y = 0.72;
+			group.add(desk);
+			const rgb = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+			rgb.position.set(0, 0.72, 0.37);
+			group.add(rgb);
+			for (const lx of [-0.76, 0.76]) {
+				const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.62), dark);
+				leg.position.set(lx, 0.36, 0);
+				group.add(leg);
+			}
+			// Dual glowing monitors
+			for (const [mx, rot, col] of [[-0.36, 0.18, 0x38bdf8], [0.22, -0.18, 0xc084fc]]) {
+				const stand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), dark);
+				stand.position.set(mx, 0.87, -0.14);
+				const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.04), dark);
+				bezel.position.set(mx, 1.08, -0.12);
+				bezel.rotation.y = rot;
+				const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ color: col }));
+				scr.position.set(mx + Math.sin(rot) * 0.024, 1.08, -0.12 + Math.cos(rot) * 0.024);
+				scr.rotation.y = rot;
+				group.add(stand, bezel, scr);
+			}
+			// PC tower & keyboard
+			const pc = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.44), dark);
+			pc.position.set(0.68, 1.0, -0.06);
+			const pcGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.36), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			pcGlow.position.set(0.68, 1.0, 0.165);
+			const kb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.16), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+			kb.position.set(-0.08, 0.775, 0.16);
+			group.add(pc, pcGlow, kb);
+			// Gaming chair
+			const chMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 });
+			const chSeat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.46), chMat);
+			chSeat.position.set(-0.08, 0.42, 0.62);
+			const chBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.08), chMat);
+			chBack.position.set(-0.08, 0.74, 0.84);
+			const chLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 0.4, 8), dark);
+			chLeg.position.set(-0.08, 0.2, 0.62);
+			group.add(chSeat, chBack, chLeg);
+		} else if (kind === "campfire_pot") {
+			const stoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.95 });
+			for (let i = 0; i < 8; i++) {
+				const a = (i / 8) * Math.PI * 2;
+				const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), stoneMat);
+				s.position.set(Math.cos(a) * 0.46, 0.09, Math.sin(a) * 0.46);
+				group.add(s);
+			}
+			const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.48, 7), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+			f1.position.y = 0.26;
+			const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			f2.position.y = 0.22;
+			group.add(f1, f2);
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+			for (let i = 0; i < 3; i++) {
+				const a = (i / 3) * Math.PI * 2;
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.58, 6), wood);
+				leg.position.set(Math.cos(a) * 0.42, 0.72, Math.sin(a) * 0.42);
+				leg.rotation.z = Math.cos(a) * 0.42;
+				leg.rotation.x = -Math.sin(a) * 0.42;
+				group.add(leg);
+			}
+			const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.56, 5), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }));
+			chain.position.y = 1.08;
+			const pot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 }));
+			pot.scale.set(1.1, 0.82, 1.1);
+			pot.position.y = 0.72;
+			const soup = new THREE.Mesh(new THREE.CircleGeometry(0.23, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+			soup.rotation.x = -Math.PI / 2;
+			soup.position.y = 0.88;
+			group.add(chain, pot, soup);
+		} else if (kind === "jukebox") {
+			const mahog = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.45 });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.15, 0.56), mahog);
+			body.position.y = 0.575;
+			const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.56, 16, 1, false, 0, Math.PI), mahog);
+			top.rotation.z = Math.PI / 2;
+			top.rotation.y = Math.PI / 2;
+			top.position.y = 1.15;
+			group.add(body, top);
+			const neonCols = [0xf472b6, 0xfde047, 0x22d3ee];
+			neonCols.forEach((col, i) => {
+				const arc = new THREE.Mesh(new THREE.TorusGeometry(0.46 - i * 0.055, 0.025, 6, 18, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
+				arc.position.set(0, 1.15, 0.285);
+				group.add(arc);
+			});
+			const grille = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.04), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.3 }));
+			grille.position.set(0, 0.44, 0.28);
+			const win = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.28), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+			win.position.set(0, 0.96, 0.285);
+			const vinyl = new THREE.Mesh(new THREE.CircleGeometry(0.11, 14), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+			vinyl.position.set(0, 0.96, 0.29);
+			group.add(grille, win, vinyl);
+		} else if (kind === "bamboo_grove") {
+			const stalkMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 });
+			const nodeMat = new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.7 });
+			const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7, side: THREE.DoubleSide });
+			const stalks = [[-0.42, -0.22, 1.85], [0.05, -0.35, 2.2], [0.46, -0.1, 1.7], [-0.24, 0.28, 1.55], [0.28, 0.3, 2.0], [0.02, 0.02, 2.4]];
+			for (const [bx, bz, bh] of stalks) {
+				const st = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, bh, 8), stalkMat);
+				st.position.set(bx, bh / 2, bz);
+				group.add(st);
+				for (let y = 0.4; y < bh - 0.1; y += 0.45) {
+					const ring = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.014, 5, 8), nodeMat);
+					ring.rotation.x = Math.PI / 2;
+					ring.position.set(bx, y, bz);
+					group.add(ring);
+				}
+				const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 6), leafMat);
+				tuft.position.set(bx, bh + 0.12, bz);
+				group.add(tuft);
+			}
+			const stone = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.26), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }));
+			stone.position.set(-0.56, 0.17, 0.28);
+			const glow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+			glow.position.set(-0.56, 0.4, 0.28);
+			const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 4), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 }));
+			cap.rotation.y = Math.PI / 4;
+			cap.position.set(-0.56, 0.54, 0.28);
+			group.add(stone, glow, cap);
+		} else if (kind === "ferris_mini") {
+			const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.35, roughness: 0.4 });
+			const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.72), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+			base.position.y = 0.06;
+			group.add(base);
+			for (const sz of [-0.2, 0.2]) {
+				const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.38, 6), white);
+				l1.position.set(-0.34, 0.68, sz); l1.rotation.z = -0.45;
+				const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.38, 6), white);
+				l2.position.set(0.34, 0.68, sz); l2.rotation.z = 0.45;
+				group.add(l1, l2);
+			}
+			const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.04, 8, 28), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			wheel.position.y = 1.24;
+			group.add(wheel);
+			const gCols = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c, 0xf9a8d4, 0x22d3ee];
+			for (let i = 0; i < 8; i++) {
+				const a = (i / 8) * Math.PI * 2;
+				const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.84, 5), white);
+				spoke.position.y = 1.24;
+				spoke.rotation.z = a;
+				const pod = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.22), new THREE.MeshStandardMaterial({ color: gCols[i], roughness: 0.45 }));
+				pod.position.set(Math.cos(a) * 0.92, 1.24 + Math.sin(a) * 0.92, 0);
+				group.add(spoke, pod);
+			}
+		} else if (kind === "treasure_chest") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+			const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.25 });
+			const base = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.46, 0.6), wood);
+			base.position.y = 0.23;
+			group.add(base);
+			for (const bx of [-0.36, 0.36]) {
+				const band = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.48, 0.62), gold);
+				band.position.set(bx, 0.23, 0);
+				group.add(band);
+			}
+			const lidGrp = new THREE.Group();
+			lidGrp.position.set(0, 0.46, -0.3);
+			lidGrp.rotation.x = -0.85;
+			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.24, 0.6), wood);
+			lid.position.set(0, 0.12, 0.3);
+			lidGrp.add(lid);
+			group.add(lidGrp);
+			const coinPile = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			coinPile.scale.set(1.25, 0.45, 0.78);
+			coinPile.position.set(0, 0.48, 0);
+			group.add(coinPile);
+			for (const [gx, gz, col] of [[-0.18, 0.06, 0x22d3ee], [0.16, -0.04, 0xf472b6], [0.0, 0.08, 0x4ade80]]) {
+				const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), new THREE.MeshBasicMaterial({ color: col }));
+				gem.position.set(gx, 0.62, gz);
+				group.add(gem);
+			}
+		} else if (kind === "picnic_blanket") {
+			const c1 = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.9 });
+			const c2 = new THREE.MeshStandardMaterial({ color: 0xfef2f2, roughness: 0.9 });
+			for (let ix = 0; ix < 4; ix++) {
+				for (let iz = 0; iz < 4; iz++) {
+					const tile = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.42), (ix + iz) % 2 === 0 ? c1 : c2);
+					tile.position.set(-0.63 + ix * 0.42, 0.015, -0.63 + iz * 0.42);
+					group.add(tile);
+				}
+			}
+			const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.3), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 }));
+			basket.position.set(-0.34, 0.15, -0.24);
+			const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 6, 12, Math.PI), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+			handle.position.set(-0.34, 0.28, -0.24);
+			const cake = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.6 }));
+			cake.position.set(0.24, 0.09, 0.12);
+			const berry = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+			berry.position.set(0.24, 0.18, 0.12);
+			group.add(basket, handle, cake, berry);
+			for (const [cx, cz] of [[0.46, -0.26], [-0.14, 0.36]]) {
+				const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.09, 8), c2);
+				cup.position.set(cx, 0.065, cz);
+				group.add(cup);
+			}
+		} else if (kind === "neon_arch") {
+			const rbCols = [0xef4444, 0xf97316, 0xfde047, 0x22c55e, 0x38bdf8, 0xa855f7];
+			rbCols.forEach((col, i) => {
+				const arc = new THREE.Mesh(new THREE.TorusGeometry(1.38 - i * 0.085, 0.048, 8, 28, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
+				arc.position.y = 0.28;
+				group.add(arc);
+			});
+			const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+			for (const side of [-1.18, 1.18]) {
+				for (const [ox, oy, oz, r] of [[0, 0.22, 0, 0.28], [-0.22, 0.16, 0.08, 0.2], [0.22, 0.18, -0.06, 0.22]]) {
+					const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudMat);
+					puff.position.set(side + ox, oy, oz);
+					group.add(puff);
+				}
+			}
+		} else if (kind === "mini_castle") {
+			const stone = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75 });
+			const roofMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5 });
+			const keep = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.92, 0.85), stone);
+			keep.position.y = 0.46;
+			const gate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.08), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+			gate.position.set(0, 0.23, 0.43);
+			group.add(keep, gate);
+			for (const [tx, tz, h] of [[-0.56, 0.42, 1.25], [0.56, 0.42, 1.25], [-0.56, -0.42, 1.4], [0.56, -0.42, 1.4]]) {
+				const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, h, 10), stone);
+				tower.position.set(tx, h / 2, tz);
+				const roof = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.48, 10), roofMat);
+				roof.position.set(tx, h + 0.22, tz);
+				group.add(tower, roof);
+			}
+			const flag = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.03), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+			flag.position.set(0.11, 1.48, 0);
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.65, 5), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+			pole.position.set(0, 1.24, 0);
+			group.add(pole, flag);
+		} else if (kind === "flower_bed") {
+			const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 0.72), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 }));
+			box.position.y = 0.14;
+			const soil = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 }));
+			soil.position.y = 0.27;
+			group.add(box, soil);
+			const stemMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+			const cols = [0xf43f5e, 0xfbbf24, 0xf472b6, 0xa855f7, 0x38bdf8, 0xfb923c];
+			for (let i = 0; i < 8; i++) {
+				const fx = -0.56 + (i % 4) * 0.37;
+				const fz = i < 4 ? -0.14 : 0.14;
+				const h = 0.22 + (i % 3) * 0.08;
+				const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, h, 5), stemMat);
+				stem.position.set(fx, 0.3 + h / 2, fz);
+				const petal = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
+				petal.scale.set(1.1, 0.75, 1.1);
+				petal.position.set(fx, 0.3 + h + 0.04, fz);
+				group.add(stem, petal);
+			}
+		} else if (kind === "sushi_bar") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 });
+			const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+			const counter = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.68, 0.72), wood);
+			counter.position.y = 0.34;
+			const slab = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.08, 0.82), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 }));
+			slab.position.y = 0.72;
+			group.add(counter, slab);
+			const glass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.28, 0.38), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.32, depthWrite: false }));
+			glass.position.set(0, 0.9, -0.06);
+			group.add(glass);
+			// Nigiri & maki pieces
+			const riceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+			const fishCols = [0xf97316, 0xef4444, 0xfbbf24, 0xf472b6];
+			for (let i = 0; i < 4; i++) {
+				const sx = -0.4 + i * 0.26;
+				const rice = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.09), riceMat);
+				rice.position.set(sx, 0.8, 0.16);
+				const fish = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.1), new THREE.MeshBasicMaterial({ color: fishCols[i] }));
+				fish.position.set(sx, 0.85, 0.16);
+				group.add(rice, fish);
+			}
+			for (const sx of [-0.46, 0.46]) {
+				const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.46, 10), dark);
+				stool.position.set(sx, 0.23, 0.62);
+				group.add(stool);
+			}
+		} else if (kind === "neon_sign") {
+			const metal = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 });
+			const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.4), metal);
+			base.position.y = 0.06;
+			group.add(base);
+			for (const sx of [-0.34, 0.34]) {
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.38, 6), metal);
+				leg.position.set(sx, 0.72, 0);
+				group.add(leg);
+			}
+			const frame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.56, 0.1), metal);
+			frame.position.y = 1.24;
+			group.add(frame);
+			const nCanv = document.createElement("canvas");
+			nCanv.width = 256; nCanv.height = 112;
+			const nCtx = nCanv.getContext("2d");
+			nCtx.fillStyle = "#090d1a";
+			nCtx.fillRect(0, 0, 256, 112);
+			nCtx.strokeStyle = "#22d3ee";
+			nCtx.lineWidth = 8;
+			nCtx.strokeRect(6, 6, 244, 100);
+			nCtx.fillStyle = "#f472b6";
+			nCtx.font = "bold 40px sans-serif";
+			nCtx.textAlign = "center";
+			nCtx.textBaseline = "middle";
+			nCtx.fillText((signText || "OPEN").slice(0, 10).toUpperCase(), 128, 58);
+			const nTex = new THREE.CanvasTexture(nCanv);
+			if (THREE.SRGBColorSpace) nTex.colorSpace = THREE.SRGBColorSpace;
+			const face = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.48), new THREE.MeshBasicMaterial({ map: nTex, side: THREE.DoubleSide }));
+			face.position.set(0, 1.24, 0.055);
+			group.add(face);
+		} else if (kind === "giant_donut") {
+			const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+			stand.position.y = 0.08;
+			group.add(stand);
+			const dough = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.26, 12, 24), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 }));
+			dough.position.y = 0.92;
+			const glaze = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.265, 10, 24, Math.PI * 1.15), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.35 }));
+			glaze.position.set(0, 0.93, 0.01);
+			glaze.rotation.z = -0.25;
+			group.add(dough, glaze);
+			const spCols = [0xfde047, 0x38bdf8, 0x4ade80, 0xffffff, 0xc084fc];
+			for (let i = 0; i < 12; i++) {
+				const a = 0.1 + (i / 12) * Math.PI * 1.05;
+				const sp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), new THREE.MeshBasicMaterial({ color: spCols[i % spCols.length] }));
+				sp.position.set(Math.cos(a) * 0.56, 0.93 + Math.sin(a) * 0.56, 0.26);
+				sp.rotation.z = a + 0.6;
+				group.add(sp);
+			}
+		} else if (kind === "harp_stand") {
+			const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.75, roughness: 0.22 });
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.16, 12), gold);
+			base.position.y = 0.08;
+			const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 1.56, 8), gold);
+			pillar.position.set(-0.42, 0.86, 0);
+			const box = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.12, 1.32, 8), gold);
+			box.position.set(0.18, 0.64, 0);
+			box.rotation.z = 0.42;
+			const curve = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 16, Math.PI * 0.85), gold);
+			curve.position.set(-0.08, 1.24, 0);
+			curve.rotation.z = 0.35;
+			group.add(base, pillar, box, curve);
+			const strMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+			for (let i = 0; i < 6; i++) {
+				const sx = -0.3 + i * 0.1;
+				const sh = 1.25 - i * 0.14;
+				const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, sh, 4), strMat);
+				str.position.set(sx, 0.92 - i * 0.06, 0);
+				group.add(str);
+			}
+		} else if (kind === "drink_cooler") {
+			const blue = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+			const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.48, 0.56), blue);
+			body.position.y = 0.24;
+			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.1, 0.6), white);
+			lid.position.set(0, 0.62, -0.22);
+			lid.rotation.x = -0.9;
+			const ice = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.1, 0.46), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+			ice.position.y = 0.48;
+			group.add(body, lid, ice);
+			const canCols = [0xef4444, 0x22c55e, 0xfbbf24, 0xf472b6, 0xa855f7];
+			for (let i = 0; i < 5; i++) {
+				const can = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 10), new THREE.MeshBasicMaterial({ color: canCols[i] }));
+				can.position.set(-0.28 + i * 0.14, 0.58, (i % 2 ? 0.08 : -0.06));
+				group.add(can);
+			}
+		} else if (kind === "wizard_table") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.7 });
+			const top = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.72), wood);
+			top.position.y = 0.7;
+			group.add(top);
+			for (const [lx, lz] of [[-0.58, -0.26], [0.58, -0.26], [-0.58, 0.26], [0.58, 0.26]]) {
+				const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), wood);
+				leg.position.set(lx, 0.35, lz);
+				group.add(leg);
+			}
+			const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
+			orb.position.set(0, 0.96, 0);
+			const orbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.1, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7 }));
+			orbBase.position.set(0, 0.78, 0);
+			group.add(orb, orbBase);
+			for (const [px, col] of [[-0.42, 0xf472b6], [-0.26, 0x4ade80], [0.36, 0xc084fc]]) {
+				const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.085, 0.2, 8), new THREE.MeshBasicMaterial({ color: col }));
+				flask.position.set(px, 0.84, 0.12);
+				group.add(flask);
+			}
+			const book = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.22), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 }));
+			book.position.set(0.38, 0.775, -0.14);
+			group.add(book);
+		} else if (kind === "skate_ramp") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.75 });
+			const deck = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 0.38), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+			deck.position.set(0, 0.28, -0.52);
+			group.add(deck);
+			const slope = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.38), wood);
+			slope.position.set(0, 0.28, 0.26);
+			slope.rotation.x = 0.42;
+			const coping = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.52, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75 }));
+			coping.rotation.z = Math.PI / 2;
+			coping.position.set(0, 0.56, -0.33);
+			const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			stripe.position.set(0, 0.28, 0.26);
+			stripe.rotation.x = 0.42;
+			group.add(slope, coping, stripe);
+		} else if (kind === "toy_rocket") {
+			const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+			const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+			const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.35, 14), white);
+			body.position.y = 0.92;
+			const nose = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.56, 14), red);
+			nose.position.y = 1.88;
+			const win = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+			win.rotation.x = Math.PI / 2;
+			win.position.set(0, 1.15, 0.29);
+			group.add(body, nose, win);
+			for (let i = 0; i < 3; i++) {
+				const a = (i / 3) * Math.PI * 2;
+				const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.36), red);
+				fin.position.set(Math.cos(a) * 0.34, 0.34, Math.sin(a) * 0.34);
+				fin.rotation.y = -a + Math.PI / 2;
+				group.add(fin);
+			}
+			const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.38, 10), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+			flame.rotation.x = Math.PI;
+			flame.position.y = 0.14;
+			group.add(flame);
 		}
 		return group;
 	}
@@ -2281,7 +3188,7 @@ const spkmodProfileHub = (() => {
 		signInput.oninput = () => { lastSignText = signInput.value; };
 		const grid = document.createElement("div");
 		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));align-content:start;gap:6px;padding-right:2px;";
-		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing"];
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket"];
 		for (const id of PROP_IDS) {
 			const b = document.createElement("button");
 			b.id = "spkmod-prop-" + id;

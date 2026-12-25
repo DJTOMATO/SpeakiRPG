@@ -214,7 +214,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
 		const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
 		const sp = new THREE.Sprite(mat);
-		sp.userData = { __spkmodFx: true };
+		sp.userData = { __spkmodFx: true, spkmodSkipNametagClear: true };
 		sp.renderOrder = 25;
 		const scaleX = opts.scaleX || opts.scale || 0.75;
 		const scaleY = opts.scaleY || opts.scale || 0.75;
@@ -788,7 +788,7 @@ const spkmodSyncedSocialFx = (function () {
 			color: "#fff", font: "bold 30px sans-serif", scaleX: 1.35, scaleY: 0.38
 		});
 		label.position.set(0, 2.45, 0);
-		label.userData = { __spkmodFx: true };
+		label.userData = { __spkmodFx: true, spkmodSkipNametagClear: true };
 		container.add(label);
 		pairedOffers.set(pairId, { pairId, emote, isLocal, ownerId, ownerName, container, ring, label, born: performance.now() });
 		ensureAnimLoop();
@@ -1147,12 +1147,12 @@ const spkmodSyncedSocialFx = (function () {
 
 	window.addEventListener("spkmod-jam-stop", (e) => {
 		const d = e.detail;
-		if (d && d.isLocal) {
-			const existing = activeJamInstruments.get("local");
-			if (existing) {
-				disposeObj3D(existing.group);
-				activeJamInstruments.delete("local");
-			}
+		if (!d) return;
+		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
+		const existing = activeJamInstruments.get(key);
+		if (existing) {
+			disposeObj3D(existing.group);
+			activeJamInstruments.delete(key);
 		}
 	});
 
