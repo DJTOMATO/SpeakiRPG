@@ -1,5 +1,15 @@
 [
   {
+    "id": "s_mid",
+    "label": "🎵 ナイト・オブ・ナイツ",
+    "file": "ナイト・オブ・ナイツ.mid.mid"
+  },
+  {
+    "id": "s_libertango",
+    "label": "🎵 LiberTango",
+    "file": "LiberTango.mid"
+  },
+  {
     "id": "s_midifind_com",
     "label": "🎵 Кукла колдуна",
     "file": "Король и Шут - Кукла колдуна [MIDIfind.com].mid"
