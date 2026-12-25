@@ -76576,191 +76576,8 @@ spkDepartureLight.start();
 
 
 const spkmodMusicJam = (() => {
-	const JAM_I18N = {
-		en: {
-			jamBtnTooltip: "Piano & Music Box (Jam Session)",
-			jamTitle: "Piano & Music Box",
-			jamInstrument: "Instrument",
-			jamOctave: "Octave",
-			jamVolume: "Volume",
-			jamKeysOn: "PC Keys ON",
-			jamKeysOff: "PC Keys OFF",
-			jamLiveSync: "Live Sync",
-			jamJoin: "Join",
-			jamJoinedWith: "Jamming with",
-			jamLeave: "Leave Jam",
-			jamTooClose: "Another jam is too close (<10m) — move away or click Join!",
-			jamSongsLabel: "Music Box",
-			jamStop: "Stop",
-			jamMuted: "Muted",
-			jamUnmute: "Unmute",
-			jamLevelRequired: "Level 3+ required to broadcast notes (local play works).",
-			jamEmptyPlayers: "Nearby players who jam will appear here.",
-			jamRhythm: "Rhythm",
-			jamRhythmPlay: "Play",
-			jamRhythmStop: "Stop",
-			jamRhythmScore: "Score",
-			jamRhythmCombo: "Combo",
-			jamRhythmRanks: "Ranks",
-			jamDiffEasy: "Easy", jamDiffNormal: "Normal", jamDiffHard: "Hard", jamDiffExtreme: "Extreme",
-			jamNoScores: "No scores yet.", jamLoading: "⏳ Loading...",
-			jamMidiReminder: "💡 Want to submit a song in MIDI format? Please send it in our support Discord server!"
-		},
-		ja: {
-			jamBtnTooltip: "ピアノ＆オルゴール (ジャムセッション)",
-			jamTitle: "ピアノ＆オルゴール",
-			jamInstrument: "楽器",
-			jamOctave: "オクターブ",
-			jamVolume: "音量",
-			jamKeysOn: "PCキー ON",
-			jamKeysOff: "PCキー OFF",
-			jamLiveSync: "ライブ同期",
-			jamJoin: "参加",
-			jamJoinedWith: "セッション参加中:",
-			jamLeave: "退出",
-			jamTooClose: "近くで別の演奏中(10m以内) — 離れるか「参加」を押してね！",
-			jamSongsLabel: "オルゴール",
-			jamStop: "停止",
-			jamMuted: "ミュート中",
-			jamUnmute: "解除",
-			jamLevelRequired: "同期送信にはLv.3以上が必要です（ローカル演奏は可能）。",
-			jamEmptyPlayers: "近くで演奏したプレイヤーが表示されます。",
-			jamRhythm: "リズム",
-			jamRhythmPlay: "開始",
-			jamRhythmStop: "停止",
-			jamRhythmScore: "スコア",
-			jamRhythmCombo: "コンボ",
-			jamRhythmRanks: "ランキング",
-			jamDiffEasy: "イージー", jamDiffNormal: "ノーマル", jamDiffHard: "ハード", jamDiffExtreme: "エクストリーム",
-			jamNoScores: "まだスコアがありません。", jamLoading: "⏳ 読み込み中...",
-			jamMidiReminder: "💡 MIDI形式で曲を投稿したい場合は、サポートDiscordサーバーまで送ってください！"
-		},
-		ko: {
-			jamBtnTooltip: "피아노 & 오르골 (잼 세션)",
-			jamTitle: "피아노 & 오르골",
-			jamInstrument: "악기",
-			jamOctave: "옥타브",
-			jamVolume: "볼륨",
-			jamKeysOn: "키보드 ON",
-			jamKeysOff: "키보드 OFF",
-			jamLiveSync: "실시간 동기화",
-			jamJoin: "참여",
-			jamJoinedWith: "합주 참여 중:",
-			jamLeave: "나가기",
-			jamTooClose: "가까이 다른 연주가 있어요(10m 이내) — 멀어지거나 참여하세요!",
-			jamSongsLabel: "오르골",
-			jamStop: "정지",
-			jamMuted: "음소거됨",
-			jamUnmute: "해제",
-			jamLevelRequired: "실시간 전송은 Lv.3 이상 필요합니다 (로컬 연주는 가능).",
-			jamEmptyPlayers: "근처에서 연주한 플레이어가 표시됩니다.",
-			jamRhythm: "리듬",
-			jamRhythmPlay: "시작",
-			jamRhythmStop: "정지",
-			jamRhythmScore: "점수",
-			jamRhythmCombo: "콤보",
-			jamRhythmRanks: "랭킹",
-			jamDiffEasy: "쉬움", jamDiffNormal: "보통", jamDiffHard: "어려움", jamDiffExtreme: "익스트림",
-			jamNoScores: "아직 점수가 없습니다.", jamLoading: "⏳ 불러오는 중...",
-			jamMidiReminder: "💡 MIDI 형식으로 곡을 제출하고 싶다면 지원 Discord 서버로 보내주세요!"
-		},
-		"zh-TW": {
-			jamBtnTooltip: "鋼琴＆音樂盒 (即興合奏)",
-			jamTitle: "鋼琴＆音樂盒",
-			jamInstrument: "樂器",
-			jamOctave: "八度",
-			jamVolume: "音量",
-			jamKeysOn: "鍵盤 ON",
-			jamKeysOff: "鍵盤 OFF",
-			jamLiveSync: "即時同步",
-			jamJoin: "加入",
-			jamJoinedWith: "正在合奏：",
-			jamLeave: "離開合奏",
-			jamTooClose: "附近已有演奏(10m內) — 請遠離或點擊加入！",
-			jamSongsLabel: "音樂盒",
-			jamStop: "停止",
-			jamMuted: "已靜音",
-			jamUnmute: "解除",
-			jamLevelRequired: "廣播演奏需達 Lv.3 以上（本機演奏正常）。",
-			jamEmptyPlayers: "附近參與演奏的玩家會顯示在這裡。",
-			jamRhythm: "節奏",
-			jamRhythmPlay: "開始",
-			jamRhythmStop: "停止",
-			jamRhythmScore: "分數",
-			jamRhythmCombo: "連擊",
-			jamRhythmRanks: "排行",
-			jamDiffEasy: "簡單", jamDiffNormal: "普通", jamDiffHard: "困難", jamDiffExtreme: "極限",
-			jamNoScores: "尚無分數。", jamLoading: "⏳ 載入中...",
-			jamMidiReminder: "💡 想投稿 MIDI 格式的歌曲嗎？請傳送到我們的支援 Discord 伺服器！"
-		},
-		"zh-CN": {
-			jamBtnTooltip: "钢琴＆音乐盒 (即兴合奏)",
-			jamTitle: "钢琴＆音乐盒",
-			jamInstrument: "乐器",
-			jamOctave: "八度",
-			jamVolume: "音量",
-			jamKeysOn: "键盘 ON",
-			jamKeysOff: "键盘 OFF",
-			jamLiveSync: "实时同步",
-			jamJoin: "加入",
-			jamJoinedWith: "正在合奏：",
-			jamLeave: "离开合奏",
-			jamTooClose: "附近已有演奏(10m内) — 请远离或点击加入！",
-			jamSongsLabel: "音乐盒",
-			jamStop: "停止",
-			jamMuted: "已静音",
-			jamUnmute: "取消",
-			jamLevelRequired: "广播演奏需达 Lv.3 以上（本地演奏正常）。",
-			jamEmptyPlayers: "附近参与演奏的玩家会显示在这里。",
-			jamRhythm: "节奏",
-			jamRhythmPlay: "开始",
-			jamRhythmStop: "停止",
-			jamRhythmScore: "分数",
-			jamRhythmCombo: "连击",
-			jamRhythmRanks: "排行",
-			jamDiffEasy: "简单", jamDiffNormal: "普通", jamDiffHard: "困难", jamDiffExtreme: "极限",
-			jamNoScores: "暂无分数。", jamLoading: "⏳ 加载中...",
-			jamMidiReminder: "💡 想投稿 MIDI 格式的歌曲吗？请发送到我们的支持 Discord 服务器！"
-		},
-		"es-419": {
-			jamBtnTooltip: "Piano y Caja Musical (Jam en vivo)",
-			jamTitle: "Piano y Caja Musical",
-			jamInstrument: "Instrumento",
-			jamOctave: "Octava",
-			jamVolume: "Volumen",
-			jamKeysOn: "Teclas PC ON",
-			jamKeysOff: "Teclas PC OFF",
-			jamLiveSync: "Sync en vivo",
-			jamJoin: "Unirse",
-			jamJoinedWith: "Tocando con",
-			jamLeave: "Salir",
-			jamTooClose: "Hay otra sesión cerca (<10m) — aléjate o pulsa Unirse",
-			jamSongsLabel: "Caja Musical",
-			jamStop: "Detener",
-			jamMuted: "Silenciado",
-			jamUnmute: "Activar",
-			jamLevelRequired: "Nivel 3+ requerido para transmitir (puedes tocar local).",
-			jamEmptyPlayers: "Los jugadores cercanos que toquen aparecerán aquí.",
-			jamRhythm: "Ritmo",
-			jamRhythmPlay: "Jugar",
-			jamRhythmStop: "Parar",
-			jamRhythmScore: "Puntos",
-			jamRhythmCombo: "Combo",
-			jamRhythmRanks: "Ranking",
-			jamDiffEasy: "Fácil", jamDiffNormal: "Normal", jamDiffHard: "Difícil", jamDiffExtreme: "Extremo",
-			jamNoScores: "Sin puntuaciones aún.", jamLoading: "⏳ Cargando...",
-			jamMidiReminder: "💡 ¿Quieres enviar una canción en formato MIDI? ¡Compártela en nuestro servidor de Discord de soporte!"
-		}
-	};
-
-	function tJam(key) {
-		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
-		return (tr[lang] && tr[lang][key])
-			|| (JAM_I18N[lang] && JAM_I18N[lang][key])
-			|| (tr.en && tr.en[key])
-			|| (JAM_I18N.en && JAM_I18N.en[key])
-			|| key;
+	function tJam(key, ...args) {
+		return typeof t === "function" ? t(key, ...args) : key;
 	}
 
 	const INSTRUMENTS = [
@@ -79447,547 +79264,8 @@ window.spkmodMusicJam = spkmodMusicJam;
 
 
 const spkmodSocialHub = (() => {
-	const SOCIAL_I18N = {
-		en: {
-			socialBtnTooltip: "Social Hub & Emote Wheel (Alt+E)",
-			socialTitle: "Social Hub",
-			socialEmoteWheel: "Open Emote Wheel (Alt+E)",
-			socialSyncDance: "Start Sync Dance",
-			socialSyncJoin: "Join",
-			socialSyncStarted: "{0} started Sync Dance!",
-			socialGames: "Quick Minigames",
-			socialRps: "RPS",
-			socialDice: "Dice (1-6)",
-			socialCoin: "Coin Flip",
-			socialHeads: "Heads",
-			socialTails: "Tails",
-			socialRock: "Rock",
-			socialPaper: "Paper",
-			socialScissors: "Scissors",
-			socialSlots: "Slots",
-			socialBall8: "8-Ball",
-			socialCard: "High Card",
-			socialRoll100: "Roll 100",
-			socialFortune: "Fortune",
-			socialSpectate: "See nearby games",
-			social8_0: "Yes, definitely!",
-			social8_1: "Ask again later",
-			social8_2: "Not likely...",
-			social8_3: "Stars say YES",
-			social8_4: "No way!",
-			social8_5: "Most likely",
-			social8_6: "Hard to tell",
-			social8_7: "100%!",
-			socialFort_0: "Terrible Luck",
-			socialFort_1: "Bad Luck",
-			socialFort_2: "Normal Luck",
-			socialFort_3: "Good Luck",
-			socialFort_4: "Great Blessing!",
-			socialStatusLabel: "Status",
-			socialStatusNone: "None",
-			socialFwLabel: "FX Burst",
-			socialDuelLabel: "1v1 Duel",
-			socialDuelBtn: "Challenge",
-			socialDuelAccept: "Accept",
-			socialDuelChallenge: "{0} challenges to {1}!",
-			socialDuelWin: "You won vs {0}!",
-			socialDuelLose: "{0} won the duel!",
-			socialDuelDraw: "Draw vs {0}!",
-			socialDuelRanks: "Duel Rankings",
-			socialChatBtn: "Chat Search (Alt+H)",
-			socialChatTitle: "Chat History & Search",
-			socialChatSearch: "Search messages...",
-			socialChatAll: "All",
-			socialChatMentions: "@Mentions",
-			socialChatMine: "Mine",
-			socialEventsTitle: "Live Events Hub",
-			socialEventsAll: "All",
-			socialEventsRecords: "Records",
-			socialEventsAch: "Trophies",
-			socialEventsDuels: "Duels",
-			socialEventsGames: "Games",
-			socialStickersLabel: "3D Reaction Stickers",
-			socialHeldToyLabel: "Held Toy",
-			socialToyNone: "None",
-			socialToyGlowstick: "🔦 Glowstick",
-			socialToyLollipop: "🍭 Lollipop",
-			socialToyWand: "✨ Magic Wand",
-			socialToyUmbrella: "☂️ Umbrella",
-			socialToyMic: "🎤 Microphone",
-			socialToySignboard: "📌 Signboard",
-			socialPairedLabel: "Paired Emotes (Walk-up)",
-			socialPairHighfive: "🙌 High-5",
-			socialPairHug: "🤗 Hug",
-			socialPairHeadpat: "👋 Pat",
-			socialGroupToysLabel: "Group Toys & Pet Tricks",
-			socialBallBtn: "⚽ Ball",
-			socialBubbleBtn: "💧 Bubble",
-			socialSnowballBtn: "❄️ Throw",
-			socialGroupPhotoBtn: "📸 Photo",
-			socialPetTrickBtn: "🐾 Trick",
-			socialPetBackflip: "🐾 Backflip",
-			socialPetSpin: "🌀 Spin",
-			socialPetHearts: "💗 Hearts",
-			socialPetBark: "💬 Bark",
-			socialEventRecord: "NEW RECORD! {0} scored {1} ({2}%) on {3}",
-			socialEventUnlocked: "{0} unlocked {1} ({2}/{3})",
-			socialEventLookingDuel: "{0} is looking for a {1} duel!",
-			socialEventsClear: "Clear",
-			socialEventsEmpty: "No events yet.",
-			socialClose: "Close"
-		},
-		ja: {
-			socialBtnTooltip: "ソーシャル＆エモートホイール (Alt+E)",
-			socialTitle: "ソーシャルハブ",
-			socialEmoteWheel: "エモートホイール (Alt+E)",
-			socialSyncDance: "シンクロダンス開始",
-			socialSyncJoin: "参加",
-			socialSyncStarted: "{0} がシンクロダンスを開始！",
-			socialGames: "ミニゲーム",
-			socialRps: "じゃんけん",
-			socialDice: "サイコロ (1-6)",
-			socialCoin: "コイントス",
-			socialHeads: "表",
-			socialTails: "裏",
-			socialRock: "グー",
-			socialPaper: "パー",
-			socialScissors: "チョキ",
-			socialSlots: "スロット",
-			socialBall8: "マジック8",
-			socialCard: "カード",
-			socialRoll100: "100ダイス",
-			socialFortune: "おみくじ",
-			socialSpectate: "周囲のゲームを見る",
-			social8_0: "間違いなくYES!",
-			social8_1: "後でまた聞いて",
-			social8_2: "微妙かも…",
-			social8_3: "星はYESと言ってる",
-			social8_4: "絶対ムリ！",
-			social8_5: "たぶんYES",
-			social8_6: "今はわからない",
-			social8_7: "100%確定！",
-			socialFort_0: "大凶",
-			socialFort_1: "凶",
-			socialFort_2: "中吉",
-			socialFort_3: "吉",
-			socialFort_4: "大吉！",
-			socialStatusLabel: "ステータス",
-			socialStatusNone: "なし",
-			socialFwLabel: "エフェクト",
-			socialDuelLabel: "1v1デュエル",
-			socialDuelBtn: "挑戦",
-			socialDuelAccept: "承諾",
-			socialDuelChallenge: "{0} が {1} を挑んできた！",
-			socialDuelWin: "{0} に勝利！",
-			socialDuelLose: "{0} の勝利！",
-			socialDuelDraw: "{0} と引き分け！",
-			socialDuelRanks: "デュエル順位",
-			socialChatBtn: "チャット検索 (Alt+H)",
-			socialChatTitle: "チャット履歴・検索",
-			socialChatSearch: "メッセージを検索...",
-			socialChatAll: "すべて",
-			socialChatMentions: "@メンション",
-			socialChatMine: "自分",
-			socialEventsTitle: "ライブイベントハブ",
-			socialEventsAll: "すべて",
-			socialEventsRecords: "新記録",
-			socialEventsAch: "実績",
-			socialEventsDuels: "デュエル",
-			socialEventsGames: "ゲーム",
-			socialStickersLabel: "3Dリアクションスタンプ",
-			socialHeldToyLabel: "手持ちトイ",
-			socialToyNone: "なし",
-			socialToyGlowstick: "🔦 ペンライト",
-			socialToyLollipop: "🍭 ペロペロキャンディ",
-			socialToyWand: "✨ 魔法の杖",
-			socialToyUmbrella: "☂️ 傘",
-			socialToyMic: "🎤 マイク",
-			socialToySignboard: "📌 看板",
-			socialPairedLabel: "ペアエモート (近づいて参加)",
-			socialPairHighfive: "🙌 ハイタッチ",
-			socialPairHug: "🤗 ハグ",
-			socialPairHeadpat: "👋 なでなで",
-			socialGroupToysLabel: "みんなでトイ & ペット芸",
-			socialBallBtn: "⚽ ボール",
-			socialBubbleBtn: "💧 シャボン玉",
-			socialSnowballBtn: "❄️ 雪玉",
-			socialGroupPhotoBtn: "📸 集合写真",
-			socialPetTrickBtn: "🐾 芸",
-			socialPetBackflip: "🐾 バク宙",
-			socialPetSpin: "🌀 回転",
-			socialPetHearts: "💗 ハート",
-			socialPetBark: "💬 鳴く",
-			socialEventRecord: "新記録！ {0} が {3} で {1} ({2}%) を達成",
-			socialEventUnlocked: "{0} が {1} を解除 ({2}/{3})",
-			socialEventLookingDuel: "{0} が {1} の相手を募集中！",
-			socialEventsClear: "消去",
-			socialEventsEmpty: "イベントはまだありません。",
-			socialClose: "閉じる"
-		},
-		ko: {
-			socialBtnTooltip: "소셜 & 이모트 휠 (Alt+E)",
-			socialTitle: "소셜 허브",
-			socialEmoteWheel: "이모트 휠 열기 (Alt+E)",
-			socialSyncDance: "싱크 댄스 시작",
-			socialSyncJoin: "참여",
-			socialSyncStarted: "{0} 님이 싱크 댄스를 시작했어요!",
-			socialGames: "미니게임",
-			socialRps: "가위바위보",
-			socialDice: "주사위 (1-6)",
-			socialCoin: "동전 던지기",
-			socialHeads: "앞면",
-			socialTails: "뒷면",
-			socialRock: "바위",
-			socialPaper: "보",
-			socialScissors: "가위",
-			socialSlots: "슬롯",
-			socialBall8: "매직 8볼",
-			socialCard: "카드 뽑기",
-			socialRoll100: "주사위 100",
-			socialFortune: "운세",
-			socialSpectate: "주변 게임 보기",
-			social8_0: "확실히 YES!",
-			social8_1: "나중에 다시 물어봐",
-			social8_2: "글쎄...",
-			social8_3: "운명은 YES",
-			social8_4: "절대 아니야!",
-			social8_5: "아마도 YES",
-			social8_6: "알 수 없어",
-			social8_7: "100% 맞아!",
-			socialFort_0: "대흉",
-			socialFort_1: "흉",
-			socialFort_2: "보통",
-			socialFort_3: "길",
-			socialFort_4: "대길!",
-			socialStatusLabel: "상태",
-			socialStatusNone: "없음",
-			socialFwLabel: "이펙트",
-			socialDuelLabel: "1v1 듀얼",
-			socialDuelBtn: "도전",
-			socialDuelAccept: "수락",
-			socialDuelChallenge: "{0} 님의 {1} 도전!",
-			socialDuelWin: "{0} 님에게 승리!",
-			socialDuelLose: "{0} 님 승리!",
-			socialDuelDraw: "{0} 님과 무승부!",
-			socialDuelRanks: "듀얼 랭킹",
-			socialChatBtn: "채팅 검색 (Alt+H)",
-			socialChatTitle: "채팅 기록 & 검색",
-			socialChatSearch: "메시지 검색...",
-			socialChatAll: "전체",
-			socialChatMentions: "@멘션",
-			socialChatMine: "내 글",
-			socialEventsTitle: "실시간 이벤트 허브",
-			socialEventsAll: "전체",
-			socialEventsRecords: "신기록",
-			socialEventsAch: "업적",
-			socialEventsDuels: "듀얼",
-			socialEventsGames: "게임",
-			socialStickersLabel: "3D 리액션 스티커",
-			socialHeldToyLabel: "들고 있는 소품",
-			socialToyNone: "없음",
-			socialToyGlowstick: "🔦 응원봉",
-			socialToyLollipop: "🍭 막대사탕",
-			socialToyWand: "✨ 마법 지팡이",
-			socialToyUmbrella: "☂️ 우산",
-			socialToyMic: "🎤 마이크",
-			socialToySignboard: "📌 표지판",
-			socialPairedLabel: "페어 감정표현 (다가가서 참여)",
-			socialPairHighfive: "🙌 하이파이브",
-			socialPairHug: "🤗 포옹",
-			socialPairHeadpat: "👋 쓰담쓰담",
-			socialGroupToysLabel: "단체 장난감 & 펫 개인기",
-			socialBallBtn: "⚽ 공",
-			socialBubbleBtn: "💧 비눗방울",
-			socialSnowballBtn: "❄️ 눈던지기",
-			socialGroupPhotoBtn: "📸 단체사진",
-			socialPetTrickBtn: "🐾 개인기",
-			socialPetBackflip: "🐾 백플립",
-			socialPetSpin: "🌀 회전",
-			socialPetHearts: "💗 하트",
-			socialPetBark: "💬 짖기",
-			socialEventRecord: "신기록! {0}님이 {3}에서 {1} ({2}%) 달성",
-			socialEventUnlocked: "{0}님이 {1} 달성 ({2}/{3})",
-			socialEventLookingDuel: "{0}님이 {1} 듀얼 상대를 찾고 있습니다!",
-			socialEventsClear: "지우기",
-			socialEventsEmpty: "아직 이벤트가 없습니다.",
-			socialClose: "닫기"
-		},
-		"zh-TW": {
-			socialBtnTooltip: "社交與動作轉盤 (Alt+E)",
-			socialTitle: "社交中心",
-			socialEmoteWheel: "開啟動作轉盤 (Alt+E)",
-			socialSyncDance: "發起同步熱舞",
-			socialSyncJoin: "加入",
-			socialSyncStarted: "{0} 發起了同步熱舞！",
-			socialGames: "小遊戲",
-			socialRps: "猜拳",
-			socialDice: "骰子 (1-6)",
-			socialCoin: "擲硬幣",
-			socialHeads: "正面",
-			socialTails: "反面",
-			socialRock: "石頭",
-			socialPaper: "布",
-			socialScissors: "剪刀",
-			socialSlots: "拉霸機",
-			socialBall8: "神奇8號球",
-			socialCard: "抽撲克牌",
-			socialRoll100: "百面骰",
-			socialFortune: "抽籤運勢",
-			socialSpectate: "顯示附近小遊戲",
-			social8_0: "絕對是！",
-			social8_1: "晚點再問一次",
-			social8_2: "不太可能…",
-			social8_3: "星象說是！",
-			social8_4: "想都別想！",
-			social8_5: "很有可能",
-			social8_6: "很難說",
-			social8_7: "100%確定！",
-			socialFort_0: "大凶",
-			socialFort_1: "凶",
-			socialFort_2: "平吉",
-			socialFort_3: "吉",
-			socialFort_4: "大吉！",
-			socialStatusLabel: "狀態",
-			socialStatusNone: "無",
-			socialFwLabel: "特效",
-			socialDuelLabel: "1v1 對決",
-			socialDuelBtn: "發起挑戰",
-			socialDuelAccept: "接受",
-			socialDuelChallenge: "{0} 發起了 {1} 挑戰！",
-			socialDuelWin: "你擊敗了 {0}！",
-			socialDuelLose: "{0} 贏得了對決！",
-			socialDuelDraw: "與 {0} 平手！",
-			socialDuelRanks: "對決排行",
-			socialChatBtn: "聊天搜尋 (Alt+H)",
-			socialChatTitle: "聊天紀錄與搜尋",
-			socialChatSearch: "搜尋訊息...",
-			socialChatAll: "全部",
-			socialChatMentions: "@提及",
-			socialChatMine: "我",
-			socialEventsTitle: "即時動態中心",
-			socialEventsAll: "全部",
-			socialEventsRecords: "新紀錄",
-			socialEventsAch: "成就",
-			socialEventsDuels: "對決",
-			socialEventsGames: "遊戲",
-			socialStickersLabel: "3D 反應貼圖",
-			socialHeldToyLabel: "手持玩具",
-			socialToyNone: "無",
-			socialToyGlowstick: "🔦 螢光棒",
-			socialToyLollipop: "🍭 棒棒糖",
-			socialToyWand: "✨ 魔法棒",
-			socialToyUmbrella: "☂️ 雨傘",
-			socialToyMic: "🎤 麥克風",
-			socialToySignboard: "📌 看板",
-			socialPairedLabel: "雙人動作 (靠近參加)",
-			socialPairHighfive: "🙌 擊掌",
-			socialPairHug: "🤗 擁抱",
-			socialPairHeadpat: "👋 摸頭",
-			socialGroupToysLabel: "團體玩具與寵物特技",
-			socialBallBtn: "⚽ 球",
-			socialBubbleBtn: "💧 泡泡",
-			socialSnowballBtn: "❄️ 雪球",
-			socialGroupPhotoBtn: "📸 合照",
-			socialPetTrickBtn: "🐾 特技",
-			socialPetBackflip: "🐾 後空翻",
-			socialPetSpin: "🌀 旋轉",
-			socialPetHearts: "💗 愛心",
-			socialPetBark: "💬 叫聲",
-			socialEventRecord: "新紀錄！{0} 在 {3} 獲得 {1} ({2}%)",
-			socialEventUnlocked: "{0} 解鎖了 {1} ({2}/{3})",
-			socialEventLookingDuel: "{0} 正在尋找 {1} 對決！",
-			socialEventsClear: "清除",
-			socialEventsEmpty: "尚無動態。",
-			socialClose: "關閉"
-		},
-		"zh-CN": {
-			socialBtnTooltip: "社交与动作转盘 (Alt+E)",
-			socialTitle: "社交中心",
-			socialEmoteWheel: "打开动作转盘 (Alt+E)",
-			socialSyncDance: "发起同步热舞",
-			socialSyncJoin: "加入",
-			socialSyncStarted: "{0} 发起了同步热舞！",
-			socialGames: "小游戏",
-			socialRps: "猜拳",
-			socialDice: "骰子 (1-6)",
-			socialCoin: "抛硬币",
-			socialHeads: "正面",
-			socialTails: "反面",
-			socialRock: "石头",
-			socialPaper: "布",
-			socialScissors: "剪刀",
-			socialSlots: "老虎机",
-			socialBall8: "神奇8号球",
-			socialCard: "抽扑克牌",
-			socialRoll100: "百面骰",
-			socialFortune: "抽签运势",
-			socialSpectate: "显示附近小游戏",
-			social8_0: "绝对是！",
-			social8_1: "晚点再问一次",
-			social8_2: "不太可能…",
-			social8_3: "星象说是！",
-			social8_4: "想都别想！",
-			social8_5: "很有可能",
-			social8_6: "很难说",
-			social8_7: "100%确定！",
-			socialFort_0: "大凶",
-			socialFort_1: "凶",
-			socialFort_2: "平吉",
-			socialFort_3: "吉",
-			socialFort_4: "大吉！",
-			socialStatusLabel: "状态",
-			socialStatusNone: "无",
-			socialFwLabel: "特效",
-			socialDuelLabel: "1v1 对决",
-			socialDuelBtn: "发起挑战",
-			socialDuelAccept: "接受",
-			socialDuelChallenge: "{0} 发起了 {1} 挑战！",
-			socialDuelWin: "你击败了 {0}！",
-			socialDuelLose: "{0} 赢得了对决！",
-			socialDuelDraw: "与 {0} 平局！",
-			socialDuelRanks: "对决排行",
-			socialChatBtn: "聊天搜索 (Alt+H)",
-			socialChatTitle: "聊天记录与搜索",
-			socialChatSearch: "搜索消息...",
-			socialChatAll: "全部",
-			socialChatMentions: "@提及",
-			socialChatMine: "我",
-			socialEventsTitle: "实时动态中心",
-			socialEventsAll: "全部",
-			socialEventsRecords: "新纪录",
-			socialEventsAch: "成就",
-			socialEventsDuels: "对决",
-			socialEventsGames: "游戏",
-			socialStickersLabel: "3D 反应贴图",
-			socialHeldToyLabel: "手持玩具",
-			socialToyNone: "无",
-			socialToyGlowstick: "🔦 荧光棒",
-			socialToyLollipop: "🍭 棒棒糖",
-			socialToyWand: "✨ 魔法棒",
-			socialToyUmbrella: "☂️ 雨伞",
-			socialToyMic: "🎤 麦克风",
-			socialToySignboard: "📌 看板",
-			socialPairedLabel: "双人动作 (靠近参加)",
-			socialPairHighfive: "🙌 击掌",
-			socialPairHug: "🤗 拥抱",
-			socialPairHeadpat: "👋 摸头",
-			socialGroupToysLabel: "团体玩具与宠物特技",
-			socialBallBtn: "⚽ 球",
-			socialBubbleBtn: "💧 泡泡",
-			socialSnowballBtn: "❄️ 雪球",
-			socialGroupPhotoBtn: "📸 合照",
-			socialPetTrickBtn: "🐾 特技",
-			socialPetBackflip: "🐾 后空翻",
-			socialPetSpin: "🌀 旋转",
-			socialPetHearts: "💗 爱心",
-			socialPetBark: "💬 叫声",
-			socialEventRecord: "新纪录！{0} 在 {3} 获得 {1} ({2}%)",
-			socialEventUnlocked: "{0} 解锁了 {1} ({2}/{3})",
-			socialEventLookingDuel: "{0} 正在寻找 {1} 对决！",
-			socialEventsClear: "清除",
-			socialEventsEmpty: "暂无动态。",
-			socialClose: "关闭"
-		},
-		"es-419": {
-			socialBtnTooltip: "Social y Rueda de Emotes (Alt+E)",
-			socialTitle: "Centro Social",
-			socialEmoteWheel: "Rueda de Emotes (Alt+E)",
-			socialSyncDance: "Iniciar Sync Dance",
-			socialSyncJoin: "Unirse",
-			socialSyncStarted: "¡{0} inició Sync Dance!",
-			socialGames: "Minijuegos rápidos",
-			socialRps: "PPT",
-			socialDice: "Dado (1-6)",
-			socialCoin: "Moneda",
-			socialHeads: "Cara",
-			socialTails: "Cruz",
-			socialRock: "Piedra",
-			socialPaper: "Papel",
-			socialScissors: "Tijera",
-			socialSlots: "Tragamonedas",
-			socialBall8: "Bola 8",
-			socialCard: "Carta Alta",
-			socialRoll100: "Dado 100",
-			socialFortune: "Fortuna",
-			socialSpectate: "Ver juegos cercanos",
-			social8_0: "¡Sí, seguro!",
-			social8_1: "Pregunta luego",
-			social8_2: "Poco probable...",
-			social8_3: "Las estrellas dicen SÍ",
-			social8_4: "¡Ni de broma!",
-			social8_5: "Muy probable",
-			social8_6: "Difícil saberlo",
-			social8_7: "¡100%!",
-			socialFort_0: "Mala suerte total",
-			socialFort_1: "Mala suerte",
-			socialFort_2: "Suerte normal",
-			socialFort_3: "Buena suerte",
-			socialFort_4: "¡Gran bendición!",
-			socialStatusLabel: "Estado",
-			socialStatusNone: "Ninguno",
-			socialFwLabel: "Efectos",
-			socialDuelLabel: "Duelo 1v1",
-			socialDuelBtn: "Retar",
-			socialDuelAccept: "Aceptar",
-			socialDuelChallenge: "¡{0} reta a {1}!",
-			socialDuelWin: "¡Ganaste vs {0}!",
-			socialDuelLose: "¡{0} ganó el duelo!",
-			socialDuelDraw: "¡Empate vs {0}!",
-			socialDuelRanks: "Ranking de Duelos",
-			socialChatBtn: "Buscar Chat (Alt+H)",
-			socialChatTitle: "Historial y Búsqueda",
-			socialChatSearch: "Buscar mensajes...",
-			socialChatAll: "Todo",
-			socialChatMentions: "@Menciones",
-			socialChatMine: "Míos",
-			socialEventsTitle: "Centro de Eventos en Vivo",
-			socialEventsAll: "Todo",
-			socialEventsRecords: "Récords",
-			socialEventsAch: "Logros",
-			socialEventsDuels: "Duelos",
-			socialEventsGames: "Juegos",
-			socialStickersLabel: "Stickers 3D",
-			socialHeldToyLabel: "Juguete",
-			socialToyNone: "Ninguno",
-			socialToyGlowstick: "🔦 Varita luz",
-			socialToyLollipop: "🍭 Paleta",
-			socialToyWand: "✨ Varita mágica",
-			socialToyUmbrella: "☂️ Paraguas",
-			socialToyMic: "🎤 Micrófono",
-			socialToySignboard: "📌 Cartel",
-			socialPairedLabel: "Emotes en pareja",
-			socialPairHighfive: "🙌 Chocar 5",
-			socialPairHug: "🤗 Abrazo",
-			socialPairHeadpat: "👋 Caricia",
-			socialGroupToysLabel: "Juguetes y trucos mascota",
-			socialBallBtn: "⚽ Pelota",
-			socialBubbleBtn: "💧 Burbuja",
-			socialSnowballBtn: "❄️ Nieve",
-			socialGroupPhotoBtn: "📸 Foto",
-			socialPetTrickBtn: "🐾 Truco",
-			socialPetBackflip: "🐾 Voltereta",
-			socialPetSpin: "🌀 Giro",
-			socialPetHearts: "💗 Corazones",
-			socialPetBark: "💬 Ladrar",
-			socialEventRecord: "¡RÉCORD! {0} logró {1} ({2}%) en {3}",
-			socialEventUnlocked: "{0} desbloqueó {1} ({2}/{3})",
-			socialEventLookingDuel: "¡{0} busca duelo de {1}!",
-			socialEventsClear: "Limpiar",
-			socialEventsEmpty: "Aún no hay eventos.",
-			socialClose: "Cerrar"
-		}
-	};
-
 	function tSoc(key, ...args) {
-		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
-		let str = (tr[lang] && tr[lang][key])
-			|| (SOCIAL_I18N[lang] && SOCIAL_I18N[lang][key])
-			|| (tr.en && tr.en[key])
-			|| (SOCIAL_I18N.en && SOCIAL_I18N.en[key])
-			|| key;
-		args.forEach((a, i) => { str = str.split(`{${i}}`).join(a); });
-		return str;
+		return typeof t === "function" ? t(key, ...args) : key;
 	}
 
 	const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)
@@ -80997,6 +80275,84 @@ const spkmodSocialHub = (() => {
 		return `${rank}${SUIT_MAP[suit] || ""}`;
 	}
 
+	const activeOverheadBubbles = [];
+	let overheadBubbleRaf = 0;
+	const OVERHEAD_BUBBLE_VGAP = 10;
+
+	function stepOverheadBubbles() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const now = performance.now();
+		for (let i = activeOverheadBubbles.length - 1; i >= 0; i--) {
+			const item = activeOverheadBubbles[i];
+			const elapsed = now - item.start;
+			if (!item.el.isConnected || elapsed >= item.totalMs) {
+				if (item.el.isConnected) item.el.remove();
+				activeOverheadBubbles.splice(i, 1);
+				continue;
+			}
+			if (!item.faded && elapsed >= item.fadeMs) {
+				item.faded = true;
+				item.el.style.opacity = "0";
+			}
+			const lift = Math.min(28, (elapsed / item.totalMs) * 28);
+			const wp = item.resolvePos();
+			if (wp && gs?.camera && typeof wp.clone === "function") {
+				try {
+					const v = wp.clone();
+					v.y += 2.75;
+					v.project(gs.camera);
+					if (v.z >= -1 && v.z <= 1) {
+						item.x = (v.x * 0.5 + 0.5) * window.innerWidth;
+						item.y = (-v.y * 0.5 + 0.5) * window.innerHeight - lift;
+						item.vis = true;
+					} else {
+						item.vis = false;
+					}
+				} catch (_) {
+					item.vis = false;
+				}
+			} else {
+				item.x = window.innerWidth / 2;
+				item.y = window.innerHeight * 0.35 - lift;
+				item.vis = true;
+			}
+		}
+
+		const placed = [];
+		for (const item of activeOverheadBubbles) {
+			if (!item.vis) {
+				item.el.style.visibility = "hidden";
+				continue;
+			}
+			for (let iter = 0; iter < 10; iter++) {
+				let moved = false;
+				for (const p of placed) {
+					if (
+						Math.abs(item.x - p.x) < (item.w + p.w) * 0.5 + 8 &&
+						item.y > p.y - p.h - OVERHEAD_BUBBLE_VGAP &&
+						item.y - item.h < p.y + OVERHEAD_BUBBLE_VGAP
+					) {
+						item.y = p.y - p.h - OVERHEAD_BUBBLE_VGAP;
+						moved = true;
+						break;
+					}
+				}
+				if (!moved) break;
+			}
+			item.y = Math.max(item.h + 8, item.y);
+			item.el.style.left = `${item.x}px`;
+			item.el.style.top = `${item.y}px`;
+			item.el.style.visibility = "visible";
+			placed.push(item);
+		}
+
+		if (activeOverheadBubbles.length > 0) {
+			overheadBubbleRaf = requestAnimationFrame(stepOverheadBubbles);
+		} else {
+			overheadBubbleRaf = 0;
+		}
+	}
+
 	function showOverheadBubble(target, text, accent = "#f494d4") {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const resolvePos = () => {
@@ -81007,42 +80363,25 @@ const spkmodSocialHub = (() => {
 		};
 		const b = document.createElement("div");
 		b.textContent = text;
-		b.style.cssText = `position:fixed;left:${window.innerWidth / 2}px;top:${window.innerHeight * 0.35}px;transform:translate(-50%,-100%);background:rgba(24,18,28,0.94);color:#fff;border:2px solid ${accent};border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:2147483640;box-shadow:0 4px 14px rgba(0,0,0,0.55);transition:opacity 0.5s ease;`;
+		b.style.cssText = `position:fixed;left:${window.innerWidth / 2}px;top:${window.innerHeight * 0.35}px;transform:translate(-50%,-100%);visibility:hidden;background:rgba(24,18,28,0.94);color:#fff;border:2px solid ${accent};border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:2147483640;box-shadow:0 4px 14px rgba(0,0,0,0.55);transition:opacity 0.5s ease;`;
 		document.body.appendChild(b);
 
-		const start = performance.now();
-		const TOTAL_MS = 3200;
-		const FADE_MS = 2600;
-		let faded = false;
-		const step = () => {
-			if (!b.isConnected) return;
-			const elapsed = performance.now() - start;
-			const wp = resolvePos();
-			const lift = Math.min(28, (elapsed / TOTAL_MS) * 28);
-			if (wp && gs?.camera && typeof wp.clone === "function") {
-				try {
-					const v = wp.clone();
-					v.y += 2.75;
-					v.project(gs.camera);
-					if (v.z >= -1 && v.z <= 1) {
-						b.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
-						b.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight - lift}px`;
-						b.style.visibility = "visible";
-					} else {
-						b.style.visibility = "hidden";
-					}
-				} catch (_) {}
-			} else {
-				b.style.top = `${window.innerHeight * 0.35 - lift}px`;
-			}
-			if (!faded && elapsed >= FADE_MS) {
-				faded = true;
-				b.style.opacity = "0";
-			}
-			if (elapsed < TOTAL_MS) requestAnimationFrame(step);
-			else b.remove();
-		};
-		requestAnimationFrame(step);
+		const w = b.offsetWidth || 120;
+		const h = b.offsetHeight || 30;
+		activeOverheadBubbles.push({
+			el: b,
+			resolvePos,
+			start: performance.now(),
+			totalMs: 3200,
+			fadeMs: 2600,
+			faded: false,
+			w,
+			h,
+			x: 0,
+			y: 0,
+			vis: false
+		});
+		if (!overheadBubbleRaf) overheadBubbleRaf = requestAnimationFrame(stepOverheadBubbles);
 	}
 
 	function triggerDance() {
@@ -81214,7 +80553,13 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 		if (kind === "syncDance") {
-			showSyncDanceToast(name);
+			const SYNC_DANCE_NEARBY_DIST = 14;
+			const pos = findWorldPos(evt.playerId, name);
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const myPos = gs?.playerContainer?.position;
+			if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= SYNC_DANCE_NEARBY_DIST) {
+				showSyncDanceToast(name);
+			}
 			pushEvent("games", "💃", tSoc("socialSyncStarted", name));
 			return;
 		}
@@ -81226,8 +80571,14 @@ const spkmodSocialHub = (() => {
 		if (kind === "duel") {
 			const { duelId, game, move } = evt.social;
 			if (value === "challenge") {
-				registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
-				pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
+				const DUEL_NEARBY_DIST = 14;
+				const pos = findWorldPos(evt.playerId, name);
+				const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+				const myPos = gs?.playerContainer?.position;
+				if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
+					registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
+					pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
+				}
 			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
 				removePendingChallenge(duelId);
 				activeDuel.oppName = name;
@@ -81984,8 +81335,10 @@ const spkmodSocialHub = (() => {
 		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
-			eventsUnread = Math.min(999, eventsUnread + 1);
-			updateEventsBadge();
+			if (c !== "games" && c !== "duel") {
+				eventsUnread = Math.min(999, eventsUnread + 1);
+				updateEventsBadge();
+			}
 		} else {
 			renderEventsFeed();
 		}
@@ -82075,131 +81428,8 @@ window.spkmodSocialHub = spkmodSocialHub;
 
 
 const spkmodPhotoWeather = (() => {
-	const PHOTO_I18N = {
-		en: {
-			photoBtnTooltip: "Photo Mode & Local Weather",
-			photoTitle: "Photo & Weather",
-			photoEnter: "Enter Photo Mode",
-			photoExit: "Exit Photo Mode",
-			photoCapture: "Capture PNG",
-			photoFilter: "Filter",
-			photoFov: "FOV",
-			photoRoll: "Tilt",
-			photoWeather: "Local Weather & Time",
-			photoSaved: "Photo saved!",
-			wDefault: "Default",
-			wSunny: "☀️ Sunny",
-			wSunset: "🌅 Sunset",
-			wNight: "🌙 Night",
-			wRain: "🌧️ Rain",
-			wSakura: "🌸 Sakura",
-			wSnow: "❄️ Snow"
-		},
-		ja: {
-			photoBtnTooltip: "フォトモード＆天候変更",
-			photoTitle: "フォト＆天候",
-			photoEnter: "フォトモード開始",
-			photoExit: "終了",
-			photoCapture: "PNG保存",
-			photoFilter: "フィルター",
-			photoFov: "FOV",
-			photoRoll: "傾き",
-			photoWeather: "ローカル天候・時間",
-			photoSaved: "写真を保存しました！",
-			wDefault: "デフォルト",
-			wSunny: "☀️ 晴れ",
-			wSunset: "🌅 夕暮れ",
-			wNight: "🌙 夜",
-			wRain: "🌧️ 雨",
-			wSakura: "🌸 桜",
-			wSnow: "❄️ 雪"
-		},
-		ko: {
-			photoBtnTooltip: "포토 모드 & 로컬 날씨",
-			photoTitle: "포토 & 날씨",
-			photoEnter: "포토 모드 시작",
-			photoExit: "종료",
-			photoCapture: "PNG 저장",
-			photoFilter: "필터",
-			photoFov: "FOV",
-			photoRoll: "기울기",
-			photoWeather: "로컬 날씨 & 시간",
-			photoSaved: "사진 저장 완료!",
-			wDefault: "기본",
-			wSunny: "☀️ 맑음",
-			wSunset: "🌅 노을",
-			wNight: "🌙 밤",
-			wRain: "🌧️ 비",
-			wSakura: "🌸 벚꽃",
-			wSnow: "❄️ 눈"
-		},
-		"zh-TW": {
-			photoBtnTooltip: "拍照模式與本地天氣",
-			photoTitle: "拍照與天氣",
-			photoEnter: "進入拍照模式",
-			photoExit: "結束",
-			photoCapture: "儲存 PNG",
-			photoFilter: "濾鏡",
-			photoFov: "FOV",
-			photoRoll: "傾斜",
-			photoWeather: "本地天氣與時間",
-			photoSaved: "已儲存照片！",
-			wDefault: "預設",
-			wSunny: "☀️ 晴天",
-			wSunset: "🌅 黃昏",
-			wNight: "🌙 夜晚",
-			wRain: "🌧️ 下雨",
-			wSakura: "🌸 櫻花",
-			wSnow: "❄️ 下雪"
-		},
-		"zh-CN": {
-			photoBtnTooltip: "拍照模式与本地天气",
-			photoTitle: "拍照与天气",
-			photoEnter: "进入拍照模式",
-			photoExit: "退出",
-			photoCapture: "保存 PNG",
-			photoFilter: "滤镜",
-			photoFov: "FOV",
-			photoRoll: "倾斜",
-			photoWeather: "本地天气与时间",
-			photoSaved: "已保存照片！",
-			wDefault: "默认",
-			wSunny: "☀️ 晴天",
-			wSunset: "🌅 黄昏",
-			wNight: "🌙 夜晚",
-			wRain: "🌧️ 下雨",
-			wSakura: "🌸 樱花",
-			wSnow: "❄️ 下雪"
-		},
-		"es-419": {
-			photoBtnTooltip: "Modo Foto y Clima Local",
-			photoTitle: "Foto y Clima",
-			photoEnter: "Entrar Modo Foto",
-			photoExit: "Salir",
-			photoCapture: "Capturar PNG",
-			photoFilter: "Filtro",
-			photoFov: "FOV",
-			photoRoll: "Inclinación",
-			photoWeather: "Clima y Hora Local",
-			photoSaved: "¡Foto guardada!",
-			wDefault: "Normal",
-			wSunny: "☀️ Soleado",
-			wSunset: "🌅 Atardecer",
-			wNight: "🌙 Noche",
-			wRain: "🌧️ Lluvia",
-			wSakura: "🌸 Sakura",
-			wSnow: "❄️ Nieve"
-		}
-	};
-
-	function tPw(key) {
-		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
-		return (tr[lang] && tr[lang][key])
-			|| (PHOTO_I18N[lang] && PHOTO_I18N[lang][key])
-			|| (tr.en && tr.en[key])
-			|| (PHOTO_I18N.en && PHOTO_I18N.en[key])
-			|| key;
+	function tPw(key, ...args) {
+		return typeof t === "function" ? t(key, ...args) : key;
 	}
 
 	const FILTERS = {
@@ -82723,263 +81953,8 @@ window.spkmodPhotoWeather = spkmodPhotoWeather;
 
 
 const spkmodProfileHub = (() => {
-	const PROF_I18N = {
-		en: {
-			profileBtnTooltip: "Speaki Card & Achievements",
-			profTitle: "Profile · Trophies",
-			profTabCard: "👤 Card",
-			profTabProps: "🏕️ Props",
-			profTabAch: "🏆 Trophies",
-			profBioPlaceholder: "Write a short bio...",
-			profTitleLabel: "Title",
-			profClearProp: "Clear Prop",
-			profSignPlaceholder: "Sign text (max 16)",
-			profAchUnlocked: "Achievement Unlocked!",
-			profThemeLabel: "Card Theme",
-			profTitleColorLabel: "Title Style",
-			profAvatarLabel: "Avatar",
-			profShowOverhead: "Show title above head",
-			profUndoProp: "Undo",
-			profTabOutfits: "👗 Outfits",
-			profPropsSync: "Show others' props",
-			profSave: "Save",
-			profApply: "Apply",
-			profNearbyCards: "Nearby Mod Cards (Right-Click player)",
-			profPropsTitle: "Placeable 3D Props",
-			profPropTooClose: "Too close to another prop!",
-			profSlot: "Slot",
-			profEmpty: "Empty",
-			profAchAll: "All",
-			profAchDone: "Unlocked",
-			profAchLocked: "Locked",
-			theme_darknet: "DarkNet", theme_gold: "Royal Gold", theme_cyber: "Cyber", theme_sakura: "Sakura", theme_midnight: "Midnight", theme_emerald: "Emerald",
-			tcol_pink: "Pink", tcol_gold: "Gold", tcol_cyan: "Cyan", tcol_emerald: "Emerald", tcol_purple: "Purple", tcol_crimson: "Crimson", tcol_rainbow: "Rainbow", tcol_glitch: "Glitch",
-			prop_campfire: "🔥 Campfire", prop_chair: "🪑 Chair", prop_picnic: "🧺 Picnic Table", prop_sign: "📌 Signpost", prop_tent: "⛺ Cozy Tent",
-			prop_sakura: "🌸 Sakura Tree", prop_lantern: "🏮 Paper Lantern", prop_bench: "🛋️ Park Bench", prop_arcade: "🕹️ DarkNet Arcade", prop_stage: "🎤 Mini Stage",
-			prop_snowman: "⛄ Mini Snowman", prop_cake: "🎂 Party Cake", prop_fountain: "⛲ Fountain", prop_torii: "⛩️ Torii Gate", prop_vending: "🥤 Vending Machine",
-			prop_parasol: "⛱️ Beach Parasol", prop_crystal: "💎 Giant Crystal", prop_mailbox: "📮 Cute Mailbox", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Balloons",
-			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Neon Heart", prop_telescope: "🔭 Telescope", prop_plush_pile: "🧸 Plush Stack", prop_ramen_stand: "🍜 Ramen Stall", prop_swing: "🎠 Swing Set",
-			prop_xmas_tree: "🎄 Christmas Tree", prop_gift_pile: "🎁 Gift Pile", prop_dj_booth: "🎧 DJ Booth", prop_bookshelf: "📚 Bookshelf", prop_hammock: "🌴 Hammock", prop_street_lamp: "💡 Street Lamp",
-			prop_hot_spring: "♨️ Hot Spring", prop_gacha_machine: "🎰 Gacha Machine", prop_coffee_cart: "☕ Coffee Cart", prop_photo_booth: "📷 Photo Booth", prop_cherry_arch: "🌸 Flower Arch", prop_cat_tree: "🐱 Cat Tower", prop_fireworks_crate: "🎇 Fireworks Box", prop_moon_chair: "🌙 Moon Seat",
-			prop_ice_cream_cart: "🍦 Ice Cream Cart", prop_shrine_bell: "🔔 Shrine Bell", prop_gaming_desk: "🖥️ Gaming Setup", prop_campfire_pot: "🍲 Soup Cauldron", prop_jukebox: "📻 Retro Jukebox", prop_bamboo_grove: "🎋 Bamboo Grove", prop_ferris_mini: "🎡 Mini Ferris", prop_treasure_chest: "👑 Treasure Chest", prop_picnic_blanket: "🍓 Picnic Mat", prop_neon_arch: "🌈 Rainbow Arch",
-			prop_mini_castle: "🏰 Mini Castle", prop_flower_bed: "🌷 Flower Bed", prop_sushi_bar: "🍣 Sushi Bar", prop_neon_sign: "⚡ Neon Sign", prop_giant_donut: "🍩 Giant Donut", prop_harp_stand: "🎻 Golden Harp", prop_drink_cooler: "🥤 Drink Cooler", prop_wizard_table: "🔮 Alchemy Desk", prop_skate_ramp: "🛹 Mini Ramp", prop_toy_rocket: "🚀 Toy Rocket",
-			profPropsSearch: "🔍 Search props...", profPropsNoMatch: "No matching props."
-		},
-		ja: {
-			profileBtnTooltip: "プロフィール・実績",
-			profTitle: "カード・実績",
-			profTabCard: "👤 カード",
-			profTabProps: "🏕️ 小道具",
-			profTabAch: "🏆 実績",
-			profBioPlaceholder: "自己紹介を書こう...",
-			profTitleLabel: "称号",
-			profClearProp: "小道具を全消去",
-			profSignPlaceholder: "看板テキスト(16文字)",
-			profAchUnlocked: "実績解除！",
-			profThemeLabel: "テーマ",
-			profTitleColorLabel: "称号スタイル",
-			profAvatarLabel: "アイコン",
-			profShowOverhead: "頭上に称号を表示",
-			profUndoProp: "戻す",
-			profTabOutfits: "👗 衣装",
-			profPropsSync: "他人の小道具を表示",
-			profSave: "保存",
-			profApply: "適用",
-			profNearbyCards: "近くのカード (右クリック)",
-			profPropsTitle: "配置できる3D小道具",
-			profPropTooClose: "他の小道具と近すぎます！",
-			profSlot: "スロット",
-			profEmpty: "空き",
-			profAchAll: "すべて",
-			profAchDone: "達成済",
-			profAchLocked: "未達成",
-			theme_darknet: "DarkNet", theme_gold: "ロイヤルゴールド", theme_cyber: "サイバー", theme_sakura: "桜", theme_midnight: "ミッドナイト", theme_emerald: "エメラルド",
-			tcol_pink: "ピンク", tcol_gold: "ゴールド", tcol_cyan: "シアン", tcol_emerald: "エメラルド", tcol_purple: "パープル", tcol_crimson: "クリムゾン", tcol_rainbow: "レインボー", tcol_glitch: "グリッチ",
-			prop_campfire: "🔥 焚き火", prop_chair: "🪑 椅子", prop_picnic: "🧺 ピクニック机", prop_sign: "📌 看板", prop_tent: "⛺ テント",
-			prop_sakura: "🌸 桜の木", prop_lantern: "🏮 提灯", prop_bench: "🛋️ ベンチ", prop_arcade: "🕹️ アーケード", prop_stage: "🎤 ミニステージ",
-			prop_snowman: "⛄ 雪だるま", prop_cake: "🎂 ケーキ", prop_fountain: "⛲ 噴水", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 自販機",
-			prop_parasol: "⛱️ パラソル", prop_crystal: "💎 巨大結晶", prop_mailbox: "📮 ポスト", prop_piano: "🎹 ミニピアノ", prop_balloon: "🎈 風船",
-			prop_kotatsu: "🍵 こたつ", prop_neon_heart: "💖 ネオンハート", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 ぬいぐるみ山", prop_ramen_stand: "🍜 ラーメン屋台", prop_swing: "🎠 ブランコ",
-			prop_xmas_tree: "🎄 クリスマスツリー", prop_gift_pile: "🎁 プレゼントの山", prop_dj_booth: "🎧 DJブース", prop_bookshelf: "📚 本棚", prop_hammock: "🌴 ハンモック", prop_street_lamp: "💡 街灯",
-			prop_hot_spring: "♨️ 露天風呂", prop_gacha_machine: "🎰 ガチャマシーン", prop_coffee_cart: "☕ コーヒー屋台", prop_photo_booth: "📷 プリクラ", prop_cherry_arch: "🌸 花のアーチ", prop_cat_tree: "🐱 キャットタワー", prop_fireworks_crate: "🎇 花火箱", prop_moon_chair: "🌙 三日月チェア",
-			prop_ice_cream_cart: "🍦 アイス屋台", prop_shrine_bell: "🔔 賽銭箱・鈴", prop_gaming_desk: "🖥️ ゲーミング机", prop_campfire_pot: "🍲 焚き火鍋", prop_jukebox: "📻 ジュークボックス", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 ミニ観覧車", prop_treasure_chest: "👑 宝箱", prop_picnic_blanket: "🍓 ピクニックシート", prop_neon_arch: "🌈 虹のアーチ",
-			prop_mini_castle: "🏰 ミニお城", prop_flower_bed: "🌷 花壇", prop_sushi_bar: "🍣 寿司カウンター", prop_neon_sign: "⚡ ネオン看板", prop_giant_donut: "🍩 巨大ドーナツ", prop_harp_stand: "🎻 黄金ハープ", prop_drink_cooler: "🥤 クーラーボックス", prop_wizard_table: "🔮 錬金術デスク", prop_skate_ramp: "🛹 ミニランプ", prop_toy_rocket: "🚀 ミニロケット",
-			profPropsSearch: "🔍 小道具を検索...", profPropsNoMatch: "一致する小道具がありません。"
-		},
-		ko: {
-			profileBtnTooltip: "프로필 · 업적",
-			profTitle: "카드 · 업적",
-			profTabCard: "👤 카드",
-			profTabProps: "🏕️ 소품",
-			profTabAch: "🏆 업적",
-			profBioPlaceholder: "짧은 소개를 입력하세요...",
-			profTitleLabel: "칭호",
-			profClearProp: "모두 제거",
-			profSignPlaceholder: "표지판 텍스트(16자)",
-			profAchUnlocked: "업적 달성!",
-			profThemeLabel: "카드 테마",
-			profTitleColorLabel: "칭호 스타일",
-			profAvatarLabel: "아바타",
-			profShowOverhead: "머리 위에 칭호 표시",
-			profUndoProp: "실행 취소",
-			profTabOutfits: "👗 코디",
-			profPropsSync: "다른 유저 소품 보기",
-			profSave: "저장",
-			profApply: "적용",
-			profNearbyCards: "주변 카드 (우클릭)",
-			profPropsTitle: "배치형 3D 소품",
-			profPropTooClose: "다른 소품과 너무 가깝습니다!",
-			profSlot: "슬롯",
-			profEmpty: "비어있음",
-			profAchAll: "전체",
-			profAchDone: "달성",
-			profAchLocked: "미달성",
-			theme_darknet: "DarkNet", theme_gold: "로얄 골드", theme_cyber: "사이버", theme_sakura: "벚꽃", theme_midnight: "미드나잇", theme_emerald: "에메랄드",
-			tcol_pink: "핑크", tcol_gold: "골드", tcol_cyan: "시안", tcol_emerald: "에메랄드", tcol_purple: "퍼플", tcol_crimson: "크림슨", tcol_rainbow: "레인보우", tcol_glitch: "글리치",
-			prop_campfire: "🔥 모닥불", prop_chair: "🪑 의자", prop_picnic: "🧺 피크닉 테이블", prop_sign: "📌 표지판", prop_tent: "⛺ 텐트",
-			prop_sakura: "🌸 벚꽃나무", prop_lantern: "🏮 종이 등불", prop_bench: "🛋️ 벤치", prop_arcade: "🕹️ 오락기", prop_stage: "🎤 미니 무대",
-			prop_snowman: "⛄ 미니 눈사람", prop_cake: "🎂 파티 케이크", prop_fountain: "⛲ 분수대", prop_torii: "⛩️ 도리이", prop_vending: "🥤 자판기",
-			prop_parasol: "⛱️ 파라솔", prop_crystal: "💎 거대 수정", prop_mailbox: "📮 우체통", prop_piano: "🎹 미니 피아노", prop_balloon: "🎈 풍선",
-			prop_kotatsu: "🍵 코타츠", prop_neon_heart: "💖 네온 하트", prop_telescope: "🔭 망원경", prop_plush_pile: "🧸 인형 더미", prop_ramen_stand: "🍜 라멘 포장마차", prop_swing: "🎠 그네",
-			prop_xmas_tree: "🎄 크리스마스 트리", prop_gift_pile: "🎁 선물 더미", prop_dj_booth: "🎧 DJ 부스", prop_bookshelf: "📚 책장", prop_hammock: "🌴 해먹", prop_street_lamp: "💡 가로등",
-			prop_hot_spring: "♨️ 노천 온천", prop_gacha_machine: "🎰 가챠 머신", prop_coffee_cart: "☕ 커피 카트", prop_photo_booth: "📷 포토부스", prop_cherry_arch: "🌸 꽃 아치", prop_cat_tree: "🐱 캣타워", prop_fireworks_crate: "🎇 폭죽 상자", prop_moon_chair: "🌙 초승달 의자",
-			prop_ice_cream_cart: "🍦 아이스크림 카트", prop_shrine_bell: "🔔 신사 종", prop_gaming_desk: "🖥️ 게이밍 책상", prop_campfire_pot: "🍲 캠핑 가마솥", prop_jukebox: "📻 주크박스", prop_bamboo_grove: "🎋 대나무 숲", prop_ferris_mini: "🎡 미니 관람차", prop_treasure_chest: "👑 보물 상자", prop_picnic_blanket: "🍓 피크닉 매트", prop_neon_arch: "🌈 무지개 아치",
-			prop_mini_castle: "🏰 미니 성", prop_flower_bed: "🌷 화단", prop_sushi_bar: "🍣 초밥 바", prop_neon_sign: "⚡ 네온 사인", prop_giant_donut: "🍩 거대 도넛", prop_harp_stand: "🎻 황금 하프", prop_drink_cooler: "🥤 아이스박스", prop_wizard_table: "🔮 연금술 책상", prop_skate_ramp: "🛹 미니 램프", prop_toy_rocket: "🚀 미니 로켓",
-			profPropsSearch: "🔍 소품 검색...", profPropsNoMatch: "일치하는 소품이 없습니다."
-		},
-		"zh-TW": {
-			profileBtnTooltip: "名片 · 成就",
-			profTitle: "名片 · 成就",
-			profTabCard: "👤 名片",
-			profTabProps: "🏕️ 擺飾",
-			profTabAch: "🏆 成就",
-			profBioPlaceholder: "輸入簡短自我介紹...",
-			profTitleLabel: "稱號",
-			profClearProp: "全部移除",
-			profSignPlaceholder: "告示牌文字(16字)",
-			profAchUnlocked: "成就解鎖！",
-			profThemeLabel: "名片主題",
-			profTitleColorLabel: "稱號樣式",
-			profAvatarLabel: "頭像",
-			profShowOverhead: "頭頂顯示稱號",
-			profUndoProp: "復原",
-			profTabOutfits: "👗 穿搭",
-			profPropsSync: "顯示其他玩家擺飾",
-			profSave: "儲存",
-			profApply: "套用",
-			profNearbyCards: "附近名片 (右鍵點擊玩家)",
-			profPropsTitle: "可放置 3D 擺飾",
-			profPropTooClose: "離其他擺飾太近了！",
-			profSlot: "欄位",
-			profEmpty: "空白",
-			profAchAll: "全部",
-			profAchDone: "已解鎖",
-			profAchLocked: "未解鎖",
-			theme_darknet: "DarkNet", theme_gold: "皇家金", theme_cyber: "賽博", theme_sakura: "櫻花", theme_midnight: "午夜", theme_emerald: "翡翠",
-			tcol_pink: "粉紅", tcol_gold: "金色", tcol_cyan: "青色", tcol_emerald: "翡翠", tcol_purple: "紫色", tcol_crimson: "緋紅", tcol_rainbow: "彩虹", tcol_glitch: "故障風",
-			prop_campfire: "🔥 營火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帳篷",
-			prop_sakura: "🌸 櫻花樹", prop_lantern: "🏮 燈籠", prop_bench: "🛋️ 長椅", prop_arcade: "🕹️ 街機", prop_stage: "🎤 迷你舞台",
-			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派對蛋糕", prop_fountain: "⛲ 噴水池", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 販賣機",
-			prop_parasol: "⛱️ 遮陽傘", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 郵筒", prop_piano: "🎹 迷你鋼琴", prop_balloon: "🎈 氣球",
-			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹愛心", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉麵攤", prop_swing: "🎠 鞦韆",
-			prop_xmas_tree: "🎄 聖誕樹", prop_gift_pile: "🎁 禮物堆", prop_dj_booth: "🎧 DJ台", prop_bookshelf: "📚 書架", prop_hammock: "🌴 吊床", prop_street_lamp: "💡 路燈",
-			prop_hot_spring: "♨️ 露天溫泉", prop_gacha_machine: "🎰 扭蛋機", prop_coffee_cart: "☕ 咖啡餐車", prop_photo_booth: "📷 拍貼機", prop_cherry_arch: "🌸 花朵拱門", prop_cat_tree: "🐱 貓跳台", prop_fireworks_crate: "🎇 煙火箱", prop_moon_chair: "🌙 新月座椅",
-			prop_ice_cream_cart: "🍦 冰淇淋車", prop_shrine_bell: "🔔 神社搖鈴", prop_gaming_desk: "🖥️ 電競桌", prop_campfire_pot: "🍲 營火燉鍋", prop_jukebox: "📻 復古點唱機", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 迷你摩天輪", prop_treasure_chest: "👑 寶箱", prop_picnic_blanket: "🍓 野餐墊", prop_neon_arch: "🌈 彩虹拱門",
-			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 壽司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黃金豎琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 煉金術桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭",
-			profPropsSearch: "🔍 搜尋道具...", profPropsNoMatch: "沒有符合的道具。"
-		},
-		"zh-CN": {
-			profileBtnTooltip: "名片 · 成就",
-			profTitle: "名片 · 成就",
-			profTabCard: "👤 名片",
-			profTabProps: "🏕️ 摆饰",
-			profTabAch: "🏆 成就",
-			profBioPlaceholder: "输入简短自我介绍...",
-			profTitleLabel: "称号",
-			profClearProp: "全部移除",
-			profSignPlaceholder: "告示牌文字(16字)",
-			profAchUnlocked: "成就解锁！",
-			profThemeLabel: "名片主题",
-			profTitleColorLabel: "称号样式",
-			profAvatarLabel: "头像",
-			profShowOverhead: "头顶显示称号",
-			profUndoProp: "撤销",
-			profTabOutfits: "👗 穿搭",
-			profPropsSync: "显示其他玩家摆饰",
-			profSave: "保存",
-			profApply: "应用",
-			profNearbyCards: "附近名片 (右键点击玩家)",
-			profPropsTitle: "可放置 3D 摆饰",
-			profPropTooClose: "离其他摆饰太近了！",
-			profSlot: "栏位",
-			profEmpty: "空白",
-			profAchAll: "全部",
-			profAchDone: "已解锁",
-			profAchLocked: "未解锁",
-			theme_darknet: "DarkNet", theme_gold: "皇家金", theme_cyber: "赛博", theme_sakura: "樱花", theme_midnight: "午夜", theme_emerald: "翡翠",
-			tcol_pink: "粉红", tcol_gold: "金色", tcol_cyan: "青色", tcol_emerald: "翡翠", tcol_purple: "紫色", tcol_crimson: "绯红", tcol_rainbow: "彩虹", tcol_glitch: "故障风",
-			prop_campfire: "🔥 营火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帐篷",
-			prop_sakura: "🌸 樱花树", prop_lantern: "🏮 灯笼", prop_bench: "🛋️ 长椅", prop_arcade: "🕹️ 街机", prop_stage: "🎤 迷你舞台",
-			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派对蛋糕", prop_fountain: "⛲ 喷水池", prop_torii: "⛩️ 鸟居", prop_vending: "🥤 贩卖机",
-			prop_parasol: "⛱️ 遮阳伞", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 邮筒", prop_piano: "🎹 迷你钢琴", prop_balloon: "🎈 气球",
-			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹爱心", prop_telescope: "🔭 望远镜", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉面摊", prop_swing: "🎠 秋千",
-			prop_xmas_tree: "🎄 圣诞树", prop_gift_pile: "🎁 礼物堆", prop_dj_booth: "🎧 DJ台", prop_bookshelf: "📚 书架", prop_hammock: "🌴 吊床", prop_street_lamp: "💡 路灯",
-			prop_hot_spring: "♨️ 露天温泉", prop_gacha_machine: "🎰 扭蛋机", prop_coffee_cart: "☕ 咖啡餐车", prop_photo_booth: "📷 大头贴机", prop_cherry_arch: "🌸 花朵拱门", prop_cat_tree: "🐱 猫爬架", prop_fireworks_crate: "🎇 烟花箱", prop_moon_chair: "🌙 新月座椅",
-			prop_ice_cream_cart: "🍦 冰淇淋车", prop_shrine_bell: "🔔 神社摇铃", prop_gaming_desk: "🖥️ 电竞桌", prop_campfire_pot: "🍲 营火炖锅", prop_jukebox: "📻 复古点唱机", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 迷你摩天轮", prop_treasure_chest: "👑 宝箱", prop_picnic_blanket: "🍓 野餐垫", prop_neon_arch: "🌈 彩虹拱门",
-			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 寿司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黄金竖琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 炼金术桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭",
-			profPropsSearch: "🔍 搜索道具...", profPropsNoMatch: "没有匹配的道具。"
-		},
-		"es-419": {
-			profileBtnTooltip: "Tarjeta y Logros",
-			profTitle: "Tarjeta · Logros",
-			profTabCard: "👤 Tarjeta",
-			profTabProps: "🏕️ Props",
-			profTabAch: "🏆 Logros",
-			profBioPlaceholder: "Escribe una bio corta...",
-			profTitleLabel: "Título",
-			profClearProp: "Quitar todo",
-			profSignPlaceholder: "Texto cartel (máx 16)",
-			profAchUnlocked: "¡Logro desbloqueado!",
-			profThemeLabel: "Tema",
-			profTitleColorLabel: "Estilo título",
-			profAvatarLabel: "Avatar",
-			profShowOverhead: "Mostrar título sobre cabeza",
-			profUndoProp: "Deshacer",
-			profTabOutfits: "👗 Outfits",
-			profPropsSync: "Ver props de otros",
-			profSave: "Guardar",
-			profApply: "Aplicar",
-			profNearbyCards: "Tarjetas cercanas (Clic derecho)",
-			profPropsTitle: "Props 3D Colocables",
-			profPropTooClose: "¡Demasiado cerca de otro prop!",
-			profSlot: "Espacio",
-			profEmpty: "Vacío",
-			profAchAll: "Todos",
-			profAchDone: "Logrados",
-			profAchLocked: "Bloqueados",
-			theme_darknet: "DarkNet", theme_gold: "Oro Real", theme_cyber: "Cyber", theme_sakura: "Sakura", theme_midnight: "Medianoche", theme_emerald: "Esmeralda",
-			tcol_pink: "Rosa", tcol_gold: "Oro", tcol_cyan: "Cian", tcol_emerald: "Esmeralda", tcol_purple: "Púrpura", tcol_crimson: "Carmesí", tcol_rainbow: "Arcoíris", tcol_glitch: "Glitch",
-			prop_campfire: "🔥 Fogata", prop_chair: "🪑 Silla", prop_picnic: "🧺 Mesa Picnic", prop_sign: "📌 Cartel", prop_tent: "⛺ Carpa",
-			prop_sakura: "🌸 Árbol Sakura", prop_lantern: "🏮 Farol", prop_bench: "🛋️ Banca", prop_arcade: "🕹️ Arcade", prop_stage: "🎤 Mini Escenario",
-			prop_snowman: "⛄ Muñeco de Nieve", prop_cake: "🎂 Pastel", prop_fountain: "⛲ Fuente", prop_torii: "⛩️ Torii", prop_vending: "🥤 Expendedora",
-			prop_parasol: "⛱️ Parasol", prop_crystal: "💎 Cristal", prop_mailbox: "📮 Buzón", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Globos",
-			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Corazón Neón", prop_telescope: "🔭 Telescopio", prop_plush_pile: "🧸 Pila Peluches", prop_ramen_stand: "🍜 Puesto Ramen", prop_swing: "🎠 Columpio",
-			prop_xmas_tree: "🎄 Árbol Navideño", prop_gift_pile: "🎁 Regalos", prop_dj_booth: "🎧 Cabina DJ", prop_bookshelf: "📚 Librero", prop_hammock: "🌴 Hamaca", prop_street_lamp: "💡 Farola",
-			prop_hot_spring: "♨️ Aguas Termales", prop_gacha_machine: "🎰 Máquina Gacha", prop_coffee_cart: "☕ Carrito Café", prop_photo_booth: "📷 Cabina Foto", prop_cherry_arch: "🌸 Arco Floral", prop_cat_tree: "🐱 Torre Gato", prop_fireworks_crate: "🎇 Caja Fuegos", prop_moon_chair: "🌙 Silla Luna",
-			prop_ice_cream_cart: "🍦 Carrito Helados", prop_shrine_bell: "🔔 Campana Templo", prop_gaming_desk: "🖥️ Setup Gamer", prop_campfire_pot: "🍲 Caldero Fuego", prop_jukebox: "📻 Rockola Retro", prop_bamboo_grove: "🎋 Bosque Bambú", prop_ferris_mini: "🎡 Mini Rueda", prop_treasure_chest: "👑 Cofre Tesoro", prop_picnic_blanket: "🍓 Mantel Picnic", prop_neon_arch: "🌈 Arcoíris",
-			prop_mini_castle: "🏰 Mini Castillo", prop_flower_bed: "🌷 Macetero", prop_sushi_bar: "🍣 Barra Sushi", prop_neon_sign: "⚡ Letrero Neón", prop_giant_donut: "🍩 Dona Gigante", prop_harp_stand: "🎻 Arpa Dorada", prop_drink_cooler: "🥤 Hielera", prop_wizard_table: "🔮 Mesa Alquimia", prop_skate_ramp: "🛹 Rampa Skate", prop_toy_rocket: "🚀 Mini Cohete",
-			profPropsSearch: "🔍 Buscar props...", profPropsNoMatch: "No hay props coincidentes."
-		}
-	};
-
-	function tPr(key) {
-		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
-		return (tr[lang] && tr[lang][key])
-			|| (PROF_I18N[lang] && PROF_I18N[lang][key])
-			|| (tr.en && tr.en[key])
-			|| (PROF_I18N.en && PROF_I18N.en[key])
-			|| key;
+	function tPr(key, ...args) {
+		return typeof t === "function" ? t(key, ...args) : key;
 	}
 
 	const ACHIEVEMENTS = [
@@ -83099,123 +82074,19 @@ const spkmodProfileHub = (() => {
 		busy: "🔴 Busy"
 	};
 
-	const STATUS_I18N = {
-		en: { afk: "☕ AFK", sleeping: "💤 Sleeping", lfp: "⚔️ LFP", photo: "📸 Photo", music: "🎧 Music", chill: "✨ Chill", busy: "🔴 Busy" },
-		ja: { afk: "☕ 離席中", sleeping: "💤 睡眠中", lfp: "⚔️ PT募集", photo: "📸 撮影中", music: "🎧 音楽中", chill: "✨ まったり", busy: "🔴 取り込み中" },
-		ko: { afk: "☕ 자리비움", sleeping: "💤 수면 중", lfp: "⚔️ 파티구함", photo: "📸 촬영 중", music: "🎧 음악 감상", chill: "✨ 휴식 중", busy: "🔴 바쁨" },
-		"zh-TW": { afk: "☕ 暫離", sleeping: "💤 睡覺中", lfp: "⚔️ 徵隊友", photo: "📸 拍照中", music: "🎧 聽音樂", chill: "✨ 放鬆中", busy: "🔴 忙碌中" },
-		"zh-CN": { afk: "☕ 暂离", sleeping: "💤 睡觉中", lfp: "⚔️ 找队友", photo: "📸 拍照中", music: "🎧 听音乐", chill: "✨ 放松中", busy: "🔴 忙碌中" },
-		"es-419": { afk: "☕ AFK", sleeping: "💤 Durmiendo", lfp: "⚔️ Buscando PT", photo: "📸 Foto", music: "🎧 Música", chill: "✨ Relax", busy: "🔴 Ocupado" }
-	};
-
-	const TITLE_I18N = {
-		"Mod Developer": { ja: "Mod開発者", ko: "모드 개발자", "zh-TW": "模組開發者", "zh-CN": "模组开发者", "es-419": "Desarrollador" },
-		"VIP": { ja: "VIP", ko: "VIP", "zh-TW": "VIP", "zh-CN": "VIP", "es-419": "VIP" },
-		"DarkNet Regular": { ja: "ダークネット常連", ko: "다크넷 단골", "zh-TW": "暗網常客", "zh-CN": "暗网常客", "es-419": "Habitual DarkNet" },
-		"Street Musician": { ja: "路上ミュージシャン", ko: "거리의 악사", "zh-TW": "街頭樂手", "zh-CN": "街头乐手", "es-419": "Músico Callejero" },
-		"Maestro": { ja: "マエストロ", ko: "마에스트로", "zh-TW": "音樂大師", "zh-CN": "音乐大师", "es-419": "Maestro" },
-		"Trickcal Fan": { ja: "トリッカルファン", ko: "트릭컬 팬", "zh-TW": "嘟嘟臉粉", "zh-CN": "嘟嘟脸粉", "es-419": "Fan de Trickcal" },
-		"Photographer": { ja: "カメラマン", ko: "사진가", "zh-TW": "攝影師", "zh-CN": "摄影师", "es-419": "Fotógrafo" },
-		"Sky Weaver": { ja: "天候の魔導士", ko: "날씨 술사", "zh-TW": "司天法師", "zh-CN": "司天法师", "es-419": "Tejecielos" },
-		"Lucky Roller": { ja: "幸運のダイサー", ko: "행운의 주사위", "zh-TW": "幸運骰手", "zh-CN": "幸运骰手", "es-419": "Suerte Suprema" },
-		"High Roller": { ja: "ハイローラー", ko: "하이 롤러", "zh-TW": "賭神", "zh-CN": "赌神", "es-419": "Gran Apostador" },
-		"Oracle": { ja: "預言者", ko: "신탁자", "zh-TW": "先知", "zh-CN": "先知", "es-419": "Oráculo" },
-		"Card Shark": { ja: "カードシャーク", ko: "카드 타짜", "zh-TW": "撲克高手", "zh-CN": "扑克高手", "es-419": "As de Cartas" },
-		"Life of the Party": { ja: "盛り上げ役", ko: "분위기 메이커", "zh-TW": "派對焦點", "zh-CN": "派对焦点", "es-419": "Alma de la Fiesta" },
-		"Camp Builder": { ja: "キャンプビルダー", ko: "캠프 건축가", "zh-TW": "營地建造者", "zh-CN": "营地建造者", "es-419": "Constructor" },
-		"Raid Fighter": { ja: "レイドファイター", ko: "레이드 전사", "zh-TW": "團隊戰士", "zh-CN": "团队战士", "es-419": "Guerrero de Raid" },
-		"Social Butterfly": { ja: "社交家", ko: "사교왕", "zh-TW": "社交達人", "zh-CN": "社交达人", "es-419": "Alma Social" },
-		"Stylist": { ja: "スタイリスト", ko: "스타일리스트", "zh-TW": "造型師", "zh-CN": "造型师", "es-419": "Estilista" },
-		"Trendsetter": { ja: "流行の先駆け", ko: "트렌드세터", "zh-TW": "時尚指標", "zh-CN": "时尚指标", "es-419": "Icono de Moda" },
-		"Speedster": { ja: "スピードスター", ko: "스피드스터", "zh-TW": "極速狂飆", "zh-CN": "极速狂飙", "es-419": "Velocista" },
-		"Pet Tamer": { ja: "ペットテイマー", ko: "펫 조련사", "zh-TW": "馴寵師", "zh-CN": "驯宠师", "es-419": "Domador" },
-		"Radiant": { ja: "輝きし者", ko: "찬란한 자", "zh-TW": "耀眼光芒", "zh-CN": "耀眼光芒", "es-419": "Radiante" },
-		"DarkNet Agent": { ja: "ダークネット工作員", ko: "다크넷 요원", "zh-TW": "暗網特務", "zh-CN": "暗网特工", "es-419": "Agente DarkNet" },
-		"Night Owl": { ja: "夜ふかし", ko: "올빼미", "zh-TW": "夜貓子", "zh-CN": "夜猫子", "es-419": "Búho Nocturno" },
-		"Hatchling": { ja: "ひよっこ", ko: "병아리", "zh-TW": "小雛鳥", "zh-CN": "小雏鸟", "es-419": "Novato" },
-		"Rookie": { ja: "ルーキー", ko: "루키", "zh-TW": "菜鳥", "zh-CN": "菜鸟", "es-419": "Principiante" },
-		"Pathfinder": { ja: "開拓者", ko: "개척자", "zh-TW": "開拓者", "zh-CN": "开拓者", "es-419": "Explorador" },
-		"Adventurer": { ja: "冒険者", ko: "모험가", "zh-TW": "冒險家", "zh-CN": "冒险家", "es-419": "Aventurero" },
-		"Vanguard": { ja: "先鋒", ko: "선봉대", "zh-TW": "先鋒", "zh-CN": "先锋", "es-419": "Vanguardia" },
-		"Monatium Hero": { ja: "モナティアムの英雄", ko: "모나티엄의 영웅", "zh-TW": "莫納提亞姆英雄", "zh-CN": "莫纳提亚姆英雄", "es-419": "Héroe de Monatium" },
-		"Arcane Master": { ja: "秘術師", ko: "비전 대가", "zh-TW": "秘法大師", "zh-CN": "秘法大师", "es-419": "Maestro Arcano" },
-		"Elite": { ja: "エリート", ko: "엘리트", "zh-TW": "菁英", "zh-CN": "精英", "es-419": "Élite" },
-		"Astral Knight": { ja: "星界騎士", ko: "성계 기사", "zh-TW": "星界騎士", "zh-CN": "星界骑士", "es-419": "Caballero Astral" },
-		"Sovereign": { ja: "覇者", ko: "지배자", "zh-TW": "君王", "zh-CN": "君王", "es-419": "Soberano" },
-		"Collector": { ja: "コレクター", ko: "수집가", "zh-TW": "收藏家", "zh-CN": "收藏家", "es-419": "Coleccionista" },
-		"Grand Collector": { ja: "大コレクター", ko: "대수집가", "zh-TW": "大收藏家", "zh-CN": "大收藏家", "es-419": "Gran Coleccionista" },
-		"Completionist": { ja: "コンプリート", ko: "완벽 수집가", "zh-TW": "完美主義", "zh-CN": "完美主义", "es-419": "Completista" },
-		"Legend": { ja: "レジェンド", ko: "전설", "zh-TW": "傳說", "zh-CN": "传说", "es-419": "Leyenda" },
-		"Grandmaster": { ja: "グランドマスター", ko: "그랜드마스터", "zh-TW": "宗師", "zh-CN": "宗师", "es-419": "Gran Maestro" },
-		"Novice Hunter": { ja: "新米ハンター", ko: "초보 사냥꾼", "zh-TW": "新手獵人", "zh-CN": "新手猎人", "es-419": "Cazador Novato" },
-		"Skirmisher": { ja: "遊撃兵", ko: "척후병", "zh-TW": "游擊兵", "zh-CN": "游击兵", "es-419": "Escaramuzador" },
-		"Tracker": { ja: "追跡者", ko: "추적자", "zh-TW": "追蹤者", "zh-CN": "追踪者", "es-419": "Rastreador" },
-		"Monster Hunter": { ja: "モンスターハンター", ko: "몬스터 헌터", "zh-TW": "魔物獵人", "zh-CN": "魔物猎人", "es-419": "Cazamonstruos" },
-		"Centurion": { ja: "百人隊長", ko: "백인대장", "zh-TW": "百夫長", "zh-CN": "百夫长", "es-419": "Centurión" },
-		"Slayer": { ja: "スレイヤー", ko: "슬레이어", "zh-TW": "斬殺者", "zh-CN": "斩杀者", "es-419": "Exterminador" },
-		"Vanquisher": { ja: "征服者", ko: "정복자", "zh-TW": "征服者", "zh-CN": "征服者", "es-419": "Vencedor" },
-		"Monster Bane": { ja: "魔の天敵", ko: "마물의 천적", "zh-TW": "魔物剋星", "zh-CN": "魔物克星", "es-419": "Azote de Monstruos" },
-		"Apex Predator": { ja: "頂点捕食者", ko: "최상위 포식자", "zh-TW": "頂級掠食者", "zh-CN": "顶级掠食者", "es-419": "Depredador Alfa" },
-		"Living Calamity": { ja: "生ける災厄", ko: "살아있는 재앙", "zh-TW": "行走天災", "zh-CN": "行走天灾", "es-419": "Calamidad Viva" },
-		"Heavy Hitter": { ja: "剛腕", ko: "강타자", "zh-TW": "重擊手", "zh-CN": "重击手", "es-419": "Golpe Fuerte" },
-		"Destroyer": { ja: "破壊神", ko: "파괴자", "zh-TW": "破壞者", "zh-CN": "破坏者", "es-419": "Destructor" },
-		"World Breaker": { ja: "世界を砕く者", ko: "세계 파괴자", "zh-TW": "碎界者", "zh-CN": "碎界者", "es-419": "Rompemundos" },
-		"Guardian": { ja: "守護者", ko: "수호자", "zh-TW": "守護者", "zh-CN": "守护者", "es-419": "Guardián" },
-		"Merchant": { ja: "商人", ko: "상인", "zh-TW": "商人", "zh-CN": "商人", "es-419": "Mercader" },
-		"Tycoon": { ja: "大富豪", ko: "재벌", "zh-TW": "大亨", "zh-CN": "大亨", "es-419": "Magnate" },
-		"Millionaire": { ja: "億万長者", ko: "백만장자", "zh-TW": "百萬富翁", "zh-CN": "百万富翁", "es-419": "Millonario" },
-		"Wanderer": { ja: "放浪者", ko: "방랑자", "zh-TW": "流浪者", "zh-CN": "流浪者", "es-419": "Errante" },
-		"World Explorer": { ja: "世界探索者", ko: "세계 탐험가", "zh-TW": "世界探險家", "zh-CN": "世界探险家", "es-419": "Explorador Mundial" },
-		"Duelist": { ja: "決闘者", ko: "결투가", "zh-TW": "決鬥者", "zh-CN": "决斗者", "es-419": "Duelista" },
-		"Champion": { ja: "チャンピオン", ko: "챔피언", "zh-TW": "冠軍", "zh-CN": "冠军", "es-419": "Campeón" },
-		"Duel Overlord": { ja: "決闘覇王", ko: "결투 패왕", "zh-TW": "決鬥霸主", "zh-CN": "决斗霸主", "es-419": "Señor del Duelo" },
-		"Rhythm Star": { ja: "リズムスター", ko: "리듬 스타", "zh-TW": "節奏之星", "zh-CN": "节奏之星", "es-419": "Estrella del Ritmo" },
-		"Five-Key Pro": { ja: "5鍵プロ", ko: "5키 프로", "zh-TW": "五鍵高手", "zh-CN": "五键高手", "es-419": "Pro de 5 Teclas" },
-		"Virtuoso": { ja: "超絶技巧", ko: "비르투오소", "zh-TW": "演奏大師", "zh-CN": "演奏大师", "es-419": "Virtuoso" },
-		"Perfectionist": { ja: "完璧主義者", ko: "완벽주의자", "zh-TW": "零失誤大師", "zh-CN": "零失误大师", "es-419": "Perfeccionista" },
-		"Architect": { ja: "建築家", ko: "건축가", "zh-TW": "建築師", "zh-CN": "建筑师", "es-419": "Arquitecto" },
-		"Fashionista": { ja: "ファッショニスタ", ko: "패셔니스타", "zh-TW": "時尚達人", "zh-CN": "时尚达人", "es-419": "Fashionista" },
-		"Early Bird": { ja: "早起き鳥", ko: "아침형 인간", "zh-TW": "早起鳥", "zh-CN": "早起鸟", "es-419": "Madrugador" },
-		"Storyteller": { ja: "語り部", ko: "이야기꾼", "zh-TW": "說書人", "zh-CN": "说书人", "es-419": "Narrador" },
-		"Trendy": { ja: "トレンド", ko: "트렌디", "zh-TW": "潮流先鋒", "zh-CN": "潮流先锋", "es-419": "A la Moda" },
-		"Inspector": { ja: "観察者", ko: "감시자", "zh-TW": "觀察家", "zh-CN": "观察家", "es-419": "Inspector" },
-		"Party Starter": { ja: "パーティーメーカー", ko: "파티 스타터", "zh-TW": "派對啟動者", "zh-CN": "派对启动者", "es-419": "Rey de la Fiesta" },
-		"Veteran": { ja: "ベテラン", ko: "베테랑", "zh-TW": "資深玩家", "zh-CN": "资深玩家", "es-419": "Veterano" },
-		"Movie Goer": { ja: "映画ファン", ko: "영화 관객", "zh-TW": "影迷", "zh-CN": "影迷", "es-419": "Cinéfilo Novato" },
-		"Popcorn Fan": { ja: "ポップコーン党", ko: "팝콘 매니아", "zh-TW": "爆米花達人", "zh-CN": "爆米花达人", "es-419": "Fan de Palomitas" },
-		"Cinephile": { ja: "シネフィル", ko: "시네필", "zh-TW": "電影狂", "zh-CN": "电影狂", "es-419": "Cinéfilo" },
-		"Film Critic": { ja: "映画評論家", ko: "영화 평론가", "zh-TW": "影評人", "zh-CN": "影评人", "es-419": "Crítico de Cine" },
-		"Binge Watcher": { ja: "イッキ見マスター", ko: "정주행 마스터", "zh-TW": "追劇狂魔", "zh-CN": "追剧狂魔", "es-419": "Maratonero de Cine" },
-		"Projectionist": { ja: "映写技師", ko: "영사 기사", "zh-TW": "放映師", "zh-CN": "放映师", "es-419": "Proyeccionista" },
-		"Director": { ja: "映画監督", ko: "영화 감독", "zh-TW": "導演", "zh-CN": "导演", "es-419": "Director" },
-		"Cinema Monarch": { ja: "映画界の覇王", ko: "시네마 군주", "zh-TW": "影城之王", "zh-CN": "影城之王", "es-419": "Monarca del Cine" },
-		"Radio Fan": { ja: "ラジオリスナー", ko: "라디오 애청자", "zh-TW": "廣播迷", "zh-CN": "广播迷", "es-419": "Oyente de Radio" },
-		"Audiophile": { ja: "オーディオ愛好家", ko: "오디오파일", "zh-TW": "發燒友", "zh-CN": "发烧友", "es-419": "Audiófilo" },
-		"DJ Regular": { ja: "常連DJ", ko: "단골 DJ", "zh-TW": "DJ 常客", "zh-CN": "DJ 常客", "es-419": "DJ Habitual" },
-		"Sound Master": { ja: "サウンドマスター", ko: "사운드 마스터", "zh-TW": "音律大師", "zh-CN": "音律大师", "es-419": "Maestro del Sonido" },
-		"Radio Regular": { ja: "ラジオ常連", ko: "라디오 단골", "zh-TW": "電台常客", "zh-CN": "电台常客", "es-419": "Habitual de Radio" },
-		"Sound Engineer": { ja: "音響技師", ko: "음향 엔지니어", "zh-TW": "音效工程師", "zh-CN": "音效工程师", "es-419": "Ingeniero de Audio" },
-		"Broadcast Host": { ja: "パーソナリティ", ko: "라디오 DJ", "zh-TW": "廣播主持", "zh-CN": "广播主持", "es-419": "Locutor" },
-		"Music Deity": { ja: "音楽神", ko: "음악의 신", "zh-TW": "音樂之神", "zh-CN": "音乐之神", "es-419": "Deidad Musical" },
-		"Jam Veteran": { ja: "ジャム常連", ko: "잼 베테랑", "zh-TW": "合奏老手", "zh-CN": "合奏老手", "es-419": "Veterano del Jam" },
-		"Band Legend": { ja: "伝説のバンド", ko: "전설의 밴드", "zh-TW": "傳奇樂手", "zh-CN": "传奇乐手", "es-419": "Leyenda de Banda" },
-		"Dedicated": { ja: "熱心なプレイヤー", ko: "열정 플레이어", "zh-TW": "忠實玩家", "zh-CN": "忠实玩家", "es-419": "Dedicado" },
-		"Marathoner": { ja: "マラソン勢", ko: "마라토너", "zh-TW": "馬拉松玩家", "zh-CN": "马拉松玩家", "es-419": "Maratonista" },
-		"Mythic": { ja: "神話級", ko: "신화급", "zh-TW": "神話", "zh-CN": "神话", "es-419": "Mítico" },
-		"Speaki Legend": { ja: "スピーキーの伝説", ko: "스피키 전설", "zh-TW": "史皮基傳說", "zh-CN": "史皮基传说", "es-419": "Leyenda Speaki" }
-	};
-
 	function localizeStatus(statusKey) {
 		if (!statusKey || !STATUS_BADGES[statusKey]) return "";
 		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		return (STATUS_I18N[lang] && STATUS_I18N[lang][statusKey]) || STATUS_BADGES[statusKey];
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		return (tr[lang] && tr[lang]["status_" + statusKey]) || (tr.en && tr.en["status_" + statusKey]) || STATUS_BADGES[statusKey];
 	}
 	function localizeTitle(rawTitle) {
 		const clean = rawTitle ? String(rawTitle).trim() : "";
 		if (!clean) return "";
 		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
 		if (lang === "en") return clean;
-		return (TITLE_I18N[clean] && TITLE_I18N[clean][lang]) || clean;
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		return (tr[lang] && tr[lang].playerTitles && tr[lang].playerTitles[clean]) || clean;
 	}
 	window.spkmodLocalizeStatus = localizeStatus;
 	window.spkmodLocalizeTitle = localizeTitle;
@@ -85654,9 +84525,14 @@ const spkmodProfileHub = (() => {
 			nCtx.fillText((signText || "OPEN").slice(0, 10).toUpperCase(), 128, 58);
 			const nTex = new THREE.CanvasTexture(nCanv);
 			if (THREE.SRGBColorSpace) nTex.colorSpace = THREE.SRGBColorSpace;
-			const face = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.48), new THREE.MeshBasicMaterial({ map: nTex, side: THREE.DoubleSide }));
-			face.position.set(0, 1.24, 0.055);
-			group.add(face);
+			const faceGeo = new THREE.PlaneGeometry(1.08, 0.48);
+			const faceMat = new THREE.MeshBasicMaterial({ map: nTex });
+			const faceFront = new THREE.Mesh(faceGeo, faceMat);
+			faceFront.position.set(0, 1.24, 0.055);
+			const faceBack = new THREE.Mesh(faceGeo, faceMat);
+			faceBack.position.set(0, 1.24, -0.055);
+			faceBack.rotation.y = Math.PI;
+			group.add(faceFront, faceBack);
 		} else if (kind === "giant_donut") {
 			const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
 			stand.position.y = 0.08;
@@ -86425,53 +85301,8 @@ window.spkmodProfileHub = spkmodProfileHub;
 const spkmodSyncedSocialFx = (function () {
 	"use strict";
 
-	const FX_I18N = {
-		en: {
-			emote_sleep: "Sleep", emote_spin: "Spin", emote_cheer: "Cheer", emote_panic: "Panic",
-			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit", emote_squash: "Squash",
-			fxEquipPetFirst: "Equip a custom pet first!",
-			fxGroupPhotoSaved: "Group Photo saved!",
-			fxJoinGroupPhoto: "Join Group Photo"
-		},
-		ja: {
-			emote_sleep: "睡眠", emote_spin: "回転", emote_cheer: "歓声", emote_panic: "パニック",
-			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る", emote_squash: "ぷにっ",
-			fxEquipPetFirst: "先にカスタムペットを装備してね！",
-			fxGroupPhotoSaved: "集合写真を保存しました！",
-			fxJoinGroupPhoto: "集合写真に参加"
-		},
-		ko: {
-			emote_sleep: "수면", emote_spin: "회전", emote_cheer: "환호", emote_panic: "당황",
-			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기", emote_squash: "납작",
-			fxEquipPetFirst: "먼저 커스텀 펫을 장착하세요!",
-			fxGroupPhotoSaved: "단체사진 저장 완료!",
-			fxJoinGroupPhoto: "단체사진 참여"
-		},
-		"zh-TW": {
-			emote_sleep: "睡覺", emote_spin: "旋轉", emote_cheer: "歡呼", emote_panic: "驚慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下", emote_squash: "壓扁",
-			fxEquipPetFirst: "請先裝備自訂寵物！",
-			fxGroupPhotoSaved: "合照已儲存！",
-			fxJoinGroupPhoto: "加入合照"
-		},
-		"zh-CN": {
-			emote_sleep: "睡觉", emote_spin: "旋转", emote_cheer: "欢呼", emote_panic: "惊慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下", emote_squash: "压扁",
-			fxEquipPetFirst: "请先装备自定义宠物！",
-			fxGroupPhotoSaved: "合照已保存！",
-			fxJoinGroupPhoto: "加入合照"
-		},
-		"es-419": {
-			emote_sleep: "Dormir", emote_spin: "Girar", emote_cheer: "Celebrar", emote_panic: "Pánico",
-			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse", emote_squash: "Aplastar",
-			fxEquipPetFirst: "¡Equipa una mascota primero!",
-			fxGroupPhotoSaved: "¡Foto grupal guardada!",
-			fxJoinGroupPhoto: "Unirse a foto"
-		}
-	};
-	function tFx(key) {
-		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		return (FX_I18N[lang] && FX_I18N[lang][key]) || FX_I18N.en[key] || key;
+	function tFx(key, ...args) {
+		return typeof t === "function" ? t(key, ...args) : key;
 	}
 	window.spkmodGetSyncedEmoteLabel = (id) => tFx("emote_" + id);
 
@@ -87470,13 +86301,67 @@ const spkmodSyncedSocialFx = (function () {
 		broadcastSocial("groupPhoto", "join", { photoId: activeGroupPhoto.photoId, x: p.x, y: p.y, z: p.z, yaw: activeGroupPhoto.yaw });
 	};
 
+	const GROUP_PHOTO_RADIUS = 5.5;
+	const GROUP_PHOTO_WARN_RADIUS = 12;
+	const GROUP_PHOTO_DURATION_MS = 5400;
+
+	function buildGroupPhotoRingMesh(THREE) {
+		const group = new THREE.Group();
+		group.userData = { __spkmodFx: true };
+		const outerRing = new THREE.Mesh(
+			new THREE.RingGeometry(GROUP_PHOTO_RADIUS - 0.22, GROUP_PHOTO_RADIUS, 56),
+			new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+		);
+		outerRing.rotation.x = -Math.PI / 2;
+		const innerRing = new THREE.Mesh(
+			new THREE.RingGeometry(GROUP_PHOTO_RADIUS - 0.55, GROUP_PHOTO_RADIUS - 0.45, 48),
+			new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+		);
+		innerRing.rotation.x = -Math.PI / 2;
+		const floorDisc = new THREE.Mesh(
+			new THREE.CircleGeometry(GROUP_PHOTO_RADIUS - 0.22, 56),
+			new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+		);
+		floorDisc.rotation.x = -Math.PI / 2;
+		group.add(floorDisc, innerRing, outerRing);
+		return group;
+	}
+
+	function spawnGroupPhotoRing(x, y, z) {
+		const THREE = getThree();
+		const gs = getGS();
+		if (!THREE || !gs?.scene) return null;
+		const ring = buildGroupPhotoRingMesh(THREE);
+		ring.position.set(x, y + 0.06, z);
+		gs.scene.add(ring);
+		return ring;
+	}
+
+	function clearGroupPhoto() {
+		if (activeGroupPhoto?.ring) disposeObj3D(activeGroupPhoto.ring);
+		photoBanner.style.display = "none";
+		photoJoinBtn.style.display = "none";
+		activeGroupPhoto = null;
+	}
+
 	window.spkmodStartGroupPhoto = function () {
 		const gs = getGS();
 		const p = gs?.playerContainer?.position;
 		if (!p) return;
+		clearGroupPhoto();
 		const yaw = gs?.camera?.rotation?.y || 0;
 		const photoId = Math.random().toString(36).slice(2, 10);
-		activeGroupPhoto = { photoId, x: p.x, y: p.y, z: p.z, yaw, endAt: performance.now() + 3400, joined: new Set(["local"]), isLocalOwner: true };
+		activeGroupPhoto = {
+			photoId,
+			x: p.x,
+			y: p.y,
+			z: p.z,
+			yaw,
+			endAt: performance.now() + GROUP_PHOTO_DURATION_MS,
+			joined: new Set(["local"]),
+			isLocalOwner: true,
+			ring: spawnGroupPhotoRing(p.x, p.y, p.z)
+		};
 		broadcastSocial("groupPhoto", "start", { photoId, x: p.x, y: p.y, z: p.z, yaw });
 		ensureAnimLoop();
 	};
@@ -88342,31 +87227,49 @@ const spkmodSyncedSocialFx = (function () {
 		// 10. Group Photo Countdown
 		if (activeGroupPhoto) {
 			const rem = activeGroupPhoto.endAt - now;
+			const joinedLocal = activeGroupPhoto.joined.has("local");
 			if (rem > 0) {
-				const sec = Math.ceil(rem / 1000);
-				photoBanner.style.display = "block";
-				photoBanner.textContent = sec > 0 ? `📸 Group Photo in ${sec}...` : "📸 SAY SPEAKI!";
-				if (!activeGroupPhoto.isLocalOwner && !activeGroupPhoto.joined.has("local") && myPos) {
-					const d = Math.hypot(myPos.x - activeGroupPhoto.x, myPos.z - activeGroupPhoto.z);
-					photoJoinBtn.style.display = d <= 10 ? "block" : "none";
+				if (activeGroupPhoto.ring) {
+					const pulse = 0.985 + Math.sin(t * 5) * 0.015;
+					activeGroupPhoto.ring.scale.set(pulse, 1, pulse);
+					activeGroupPhoto.ring.rotation.y = t * 0.4;
+				}
+				const dist = myPos ? Math.hypot(myPos.x - activeGroupPhoto.x, myPos.z - activeGroupPhoto.z) : Infinity;
+				const inRange = activeGroupPhoto.isLocalOwner || joinedLocal || dist <= GROUP_PHOTO_WARN_RADIUS;
+				if (inRange) {
+					const sec = Math.ceil(rem / 1000);
+					photoBanner.style.display = "block";
+					photoBanner.textContent = sec > 0
+						? `📸 ${tFx("fxGroupPhotoIn")} ${sec}...${joinedLocal && !activeGroupPhoto.isLocalOwner ? " ✓ " + tFx("fxGroupPhotoJoined") : ""}`
+						: "📸 SAY SPEAKI!";
+					if (!activeGroupPhoto.isLocalOwner && !joinedLocal) {
+						photoJoinBtn.textContent = "📸 " + tFx("fxJoinGroupPhoto");
+						photoJoinBtn.style.display = "block";
+					} else {
+						photoJoinBtn.style.display = "none";
+					}
 				} else {
+					photoBanner.style.display = "none";
 					photoJoinBtn.style.display = "none";
 				}
 			} else {
-				const joinedLocal = activeGroupPhoto.joined.has("local");
-				photoBanner.textContent = "📸 " + tFx("fxGroupPhotoSaved");
+				if (activeGroupPhoto.ring) disposeObj3D(activeGroupPhoto.ring);
 				photoJoinBtn.style.display = "none";
-				photoFlash.style.display = "block";
-				photoFlash.style.opacity = "0.85";
-				setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
-				setTimeout(() => { photoBanner.style.display = "none"; }, 1600);
 				if (joinedLocal) {
+					photoBanner.style.display = "block";
+					photoBanner.textContent = "📸 " + tFx("fxGroupPhotoSaved");
+					photoFlash.style.display = "block";
+					photoFlash.style.opacity = "0.85";
+					setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
+					setTimeout(() => { photoBanner.style.display = "none"; }, 1600);
 					playLocalEmote("cheer");
 					setTimeout(() => {
 						if (typeof window.spkmodPhotoWeather?.capturePng === "function") {
 							window.spkmodPhotoWeather.capturePng({ fromTimer: true, filenamePrefix: "speakimod-group-photo" });
 						}
 					}, 180);
+				} else {
+					photoBanner.style.display = "none";
 				}
 				activeGroupPhoto = null;
 			}
@@ -88560,13 +87463,16 @@ const spkmodSyncedSocialFx = (function () {
 			spawnProjectile(s.value, { x: Number(s.x) || 0, y: Number(s.y) || 0, z: Number(s.z) || 0 }, { x: Number(s.tx) || 0, y: Number(s.ty) || 0, z: Number(s.tz) || 0 });
 		} else if (s.kind === "groupPhoto") {
 			if (s.value === "start") {
+				clearGroupPhoto();
+				const gx = Number(s.x) || 0, gy = Number(s.y) || 0, gz = Number(s.z) || 0;
 				activeGroupPhoto = {
 					photoId: s.photoId,
-					x: Number(s.x) || 0, y: Number(s.y) || 0, z: Number(s.z) || 0,
+					x: gx, y: gy, z: gz,
 					yaw: Number(s.yaw) || 0,
-					endAt: performance.now() + 3400,
+					endAt: performance.now() + GROUP_PHOTO_DURATION_MS,
 					joined: new Set([k]),
-					isLocalOwner: false
+					isLocalOwner: false,
+					ring: spawnGroupPhotoRing(gx, gy, gz)
 				};
 				ensureAnimLoop();
 			} else if (s.value === "join" && activeGroupPhoto && activeGroupPhoto.photoId === s.photoId) {
@@ -88608,6 +87514,7 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			pairedOffers.clear();
 			if (pairAcceptBtn) pairAcceptBtn.style.display = "none";
+			clearGroupPhoto();
 			removeBeachBall();
 		} else if (heldToyId) {
 			applyHeldToy("local", true, "", "", heldToyId);

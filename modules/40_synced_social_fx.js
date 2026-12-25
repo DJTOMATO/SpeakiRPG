@@ -16,53 +16,8 @@
 const spkmodSyncedSocialFx = (function () {
 	"use strict";
 
-	const FX_I18N = {
-		en: {
-			emote_sleep: "Sleep", emote_spin: "Spin", emote_cheer: "Cheer", emote_panic: "Panic",
-			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit", emote_squash: "Squash",
-			fxEquipPetFirst: "Equip a custom pet first!",
-			fxGroupPhotoSaved: "Group Photo saved!",
-			fxJoinGroupPhoto: "Join Group Photo"
-		},
-		ja: {
-			emote_sleep: "睡眠", emote_spin: "回転", emote_cheer: "歓声", emote_panic: "パニック",
-			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る", emote_squash: "ぷにっ",
-			fxEquipPetFirst: "先にカスタムペットを装備してね！",
-			fxGroupPhotoSaved: "集合写真を保存しました！",
-			fxJoinGroupPhoto: "集合写真に参加"
-		},
-		ko: {
-			emote_sleep: "수면", emote_spin: "회전", emote_cheer: "환호", emote_panic: "당황",
-			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기", emote_squash: "납작",
-			fxEquipPetFirst: "먼저 커스텀 펫을 장착하세요!",
-			fxGroupPhotoSaved: "단체사진 저장 완료!",
-			fxJoinGroupPhoto: "단체사진 참여"
-		},
-		"zh-TW": {
-			emote_sleep: "睡覺", emote_spin: "旋轉", emote_cheer: "歡呼", emote_panic: "驚慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下", emote_squash: "壓扁",
-			fxEquipPetFirst: "請先裝備自訂寵物！",
-			fxGroupPhotoSaved: "合照已儲存！",
-			fxJoinGroupPhoto: "加入合照"
-		},
-		"zh-CN": {
-			emote_sleep: "睡觉", emote_spin: "旋转", emote_cheer: "欢呼", emote_panic: "惊慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下", emote_squash: "压扁",
-			fxEquipPetFirst: "请先装备自定义宠物！",
-			fxGroupPhotoSaved: "合照已保存！",
-			fxJoinGroupPhoto: "加入合照"
-		},
-		"es-419": {
-			emote_sleep: "Dormir", emote_spin: "Girar", emote_cheer: "Celebrar", emote_panic: "Pánico",
-			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse", emote_squash: "Aplastar",
-			fxEquipPetFirst: "¡Equipa una mascota primero!",
-			fxGroupPhotoSaved: "¡Foto grupal guardada!",
-			fxJoinGroupPhoto: "Unirse a foto"
-		}
-	};
-	function tFx(key) {
-		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
-		return (FX_I18N[lang] && FX_I18N[lang][key]) || FX_I18N.en[key] || key;
+	function tFx(key, ...args) {
+		return typeof t === "function" ? t(key, ...args) : key;
 	}
 	window.spkmodGetSyncedEmoteLabel = (id) => tFx("emote_" + id);
 
@@ -1061,13 +1016,67 @@ const spkmodSyncedSocialFx = (function () {
 		broadcastSocial("groupPhoto", "join", { photoId: activeGroupPhoto.photoId, x: p.x, y: p.y, z: p.z, yaw: activeGroupPhoto.yaw });
 	};
 
+	const GROUP_PHOTO_RADIUS = 5.5;
+	const GROUP_PHOTO_WARN_RADIUS = 12;
+	const GROUP_PHOTO_DURATION_MS = 5400;
+
+	function buildGroupPhotoRingMesh(THREE) {
+		const group = new THREE.Group();
+		group.userData = { __spkmodFx: true };
+		const outerRing = new THREE.Mesh(
+			new THREE.RingGeometry(GROUP_PHOTO_RADIUS - 0.22, GROUP_PHOTO_RADIUS, 56),
+			new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+		);
+		outerRing.rotation.x = -Math.PI / 2;
+		const innerRing = new THREE.Mesh(
+			new THREE.RingGeometry(GROUP_PHOTO_RADIUS - 0.55, GROUP_PHOTO_RADIUS - 0.45, 48),
+			new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+		);
+		innerRing.rotation.x = -Math.PI / 2;
+		const floorDisc = new THREE.Mesh(
+			new THREE.CircleGeometry(GROUP_PHOTO_RADIUS - 0.22, 56),
+			new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+		);
+		floorDisc.rotation.x = -Math.PI / 2;
+		group.add(floorDisc, innerRing, outerRing);
+		return group;
+	}
+
+	function spawnGroupPhotoRing(x, y, z) {
+		const THREE = getThree();
+		const gs = getGS();
+		if (!THREE || !gs?.scene) return null;
+		const ring = buildGroupPhotoRingMesh(THREE);
+		ring.position.set(x, y + 0.06, z);
+		gs.scene.add(ring);
+		return ring;
+	}
+
+	function clearGroupPhoto() {
+		if (activeGroupPhoto?.ring) disposeObj3D(activeGroupPhoto.ring);
+		photoBanner.style.display = "none";
+		photoJoinBtn.style.display = "none";
+		activeGroupPhoto = null;
+	}
+
 	window.spkmodStartGroupPhoto = function () {
 		const gs = getGS();
 		const p = gs?.playerContainer?.position;
 		if (!p) return;
+		clearGroupPhoto();
 		const yaw = gs?.camera?.rotation?.y || 0;
 		const photoId = Math.random().toString(36).slice(2, 10);
-		activeGroupPhoto = { photoId, x: p.x, y: p.y, z: p.z, yaw, endAt: performance.now() + 3400, joined: new Set(["local"]), isLocalOwner: true };
+		activeGroupPhoto = {
+			photoId,
+			x: p.x,
+			y: p.y,
+			z: p.z,
+			yaw,
+			endAt: performance.now() + GROUP_PHOTO_DURATION_MS,
+			joined: new Set(["local"]),
+			isLocalOwner: true,
+			ring: spawnGroupPhotoRing(p.x, p.y, p.z)
+		};
 		broadcastSocial("groupPhoto", "start", { photoId, x: p.x, y: p.y, z: p.z, yaw });
 		ensureAnimLoop();
 	};
@@ -1933,31 +1942,49 @@ const spkmodSyncedSocialFx = (function () {
 		// 10. Group Photo Countdown
 		if (activeGroupPhoto) {
 			const rem = activeGroupPhoto.endAt - now;
+			const joinedLocal = activeGroupPhoto.joined.has("local");
 			if (rem > 0) {
-				const sec = Math.ceil(rem / 1000);
-				photoBanner.style.display = "block";
-				photoBanner.textContent = sec > 0 ? `📸 Group Photo in ${sec}...` : "📸 SAY SPEAKI!";
-				if (!activeGroupPhoto.isLocalOwner && !activeGroupPhoto.joined.has("local") && myPos) {
-					const d = Math.hypot(myPos.x - activeGroupPhoto.x, myPos.z - activeGroupPhoto.z);
-					photoJoinBtn.style.display = d <= 10 ? "block" : "none";
+				if (activeGroupPhoto.ring) {
+					const pulse = 0.985 + Math.sin(t * 5) * 0.015;
+					activeGroupPhoto.ring.scale.set(pulse, 1, pulse);
+					activeGroupPhoto.ring.rotation.y = t * 0.4;
+				}
+				const dist = myPos ? Math.hypot(myPos.x - activeGroupPhoto.x, myPos.z - activeGroupPhoto.z) : Infinity;
+				const inRange = activeGroupPhoto.isLocalOwner || joinedLocal || dist <= GROUP_PHOTO_WARN_RADIUS;
+				if (inRange) {
+					const sec = Math.ceil(rem / 1000);
+					photoBanner.style.display = "block";
+					photoBanner.textContent = sec > 0
+						? `📸 ${tFx("fxGroupPhotoIn")} ${sec}...${joinedLocal && !activeGroupPhoto.isLocalOwner ? " ✓ " + tFx("fxGroupPhotoJoined") : ""}`
+						: "📸 SAY SPEAKI!";
+					if (!activeGroupPhoto.isLocalOwner && !joinedLocal) {
+						photoJoinBtn.textContent = "📸 " + tFx("fxJoinGroupPhoto");
+						photoJoinBtn.style.display = "block";
+					} else {
+						photoJoinBtn.style.display = "none";
+					}
 				} else {
+					photoBanner.style.display = "none";
 					photoJoinBtn.style.display = "none";
 				}
 			} else {
-				const joinedLocal = activeGroupPhoto.joined.has("local");
-				photoBanner.textContent = "📸 " + tFx("fxGroupPhotoSaved");
+				if (activeGroupPhoto.ring) disposeObj3D(activeGroupPhoto.ring);
 				photoJoinBtn.style.display = "none";
-				photoFlash.style.display = "block";
-				photoFlash.style.opacity = "0.85";
-				setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
-				setTimeout(() => { photoBanner.style.display = "none"; }, 1600);
 				if (joinedLocal) {
+					photoBanner.style.display = "block";
+					photoBanner.textContent = "📸 " + tFx("fxGroupPhotoSaved");
+					photoFlash.style.display = "block";
+					photoFlash.style.opacity = "0.85";
+					setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
+					setTimeout(() => { photoBanner.style.display = "none"; }, 1600);
 					playLocalEmote("cheer");
 					setTimeout(() => {
 						if (typeof window.spkmodPhotoWeather?.capturePng === "function") {
 							window.spkmodPhotoWeather.capturePng({ fromTimer: true, filenamePrefix: "speakimod-group-photo" });
 						}
 					}, 180);
+				} else {
+					photoBanner.style.display = "none";
 				}
 				activeGroupPhoto = null;
 			}
@@ -2151,13 +2178,16 @@ const spkmodSyncedSocialFx = (function () {
 			spawnProjectile(s.value, { x: Number(s.x) || 0, y: Number(s.y) || 0, z: Number(s.z) || 0 }, { x: Number(s.tx) || 0, y: Number(s.ty) || 0, z: Number(s.tz) || 0 });
 		} else if (s.kind === "groupPhoto") {
 			if (s.value === "start") {
+				clearGroupPhoto();
+				const gx = Number(s.x) || 0, gy = Number(s.y) || 0, gz = Number(s.z) || 0;
 				activeGroupPhoto = {
 					photoId: s.photoId,
-					x: Number(s.x) || 0, y: Number(s.y) || 0, z: Number(s.z) || 0,
+					x: gx, y: gy, z: gz,
 					yaw: Number(s.yaw) || 0,
-					endAt: performance.now() + 3400,
+					endAt: performance.now() + GROUP_PHOTO_DURATION_MS,
 					joined: new Set([k]),
-					isLocalOwner: false
+					isLocalOwner: false,
+					ring: spawnGroupPhotoRing(gx, gy, gz)
 				};
 				ensureAnimLoop();
 			} else if (s.value === "join" && activeGroupPhoto && activeGroupPhoto.photoId === s.photoId) {
@@ -2199,6 +2229,7 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			pairedOffers.clear();
 			if (pairAcceptBtn) pairAcceptBtn.style.display = "none";
+			clearGroupPhoto();
 			removeBeachBall();
 		} else if (heldToyId) {
 			applyHeldToy("local", true, "", "", heldToyId);

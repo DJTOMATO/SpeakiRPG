@@ -1564,6 +1564,84 @@ const spkmodSocialHub = (() => {
 		return `${rank}${SUIT_MAP[suit] || ""}`;
 	}
 
+	const activeOverheadBubbles = [];
+	let overheadBubbleRaf = 0;
+	const OVERHEAD_BUBBLE_VGAP = 10;
+
+	function stepOverheadBubbles() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const now = performance.now();
+		for (let i = activeOverheadBubbles.length - 1; i >= 0; i--) {
+			const item = activeOverheadBubbles[i];
+			const elapsed = now - item.start;
+			if (!item.el.isConnected || elapsed >= item.totalMs) {
+				if (item.el.isConnected) item.el.remove();
+				activeOverheadBubbles.splice(i, 1);
+				continue;
+			}
+			if (!item.faded && elapsed >= item.fadeMs) {
+				item.faded = true;
+				item.el.style.opacity = "0";
+			}
+			const lift = Math.min(28, (elapsed / item.totalMs) * 28);
+			const wp = item.resolvePos();
+			if (wp && gs?.camera && typeof wp.clone === "function") {
+				try {
+					const v = wp.clone();
+					v.y += 2.75;
+					v.project(gs.camera);
+					if (v.z >= -1 && v.z <= 1) {
+						item.x = (v.x * 0.5 + 0.5) * window.innerWidth;
+						item.y = (-v.y * 0.5 + 0.5) * window.innerHeight - lift;
+						item.vis = true;
+					} else {
+						item.vis = false;
+					}
+				} catch (_) {
+					item.vis = false;
+				}
+			} else {
+				item.x = window.innerWidth / 2;
+				item.y = window.innerHeight * 0.35 - lift;
+				item.vis = true;
+			}
+		}
+
+		const placed = [];
+		for (const item of activeOverheadBubbles) {
+			if (!item.vis) {
+				item.el.style.visibility = "hidden";
+				continue;
+			}
+			for (let iter = 0; iter < 10; iter++) {
+				let moved = false;
+				for (const p of placed) {
+					if (
+						Math.abs(item.x - p.x) < (item.w + p.w) * 0.5 + 8 &&
+						item.y > p.y - p.h - OVERHEAD_BUBBLE_VGAP &&
+						item.y - item.h < p.y + OVERHEAD_BUBBLE_VGAP
+					) {
+						item.y = p.y - p.h - OVERHEAD_BUBBLE_VGAP;
+						moved = true;
+						break;
+					}
+				}
+				if (!moved) break;
+			}
+			item.y = Math.max(item.h + 8, item.y);
+			item.el.style.left = `${item.x}px`;
+			item.el.style.top = `${item.y}px`;
+			item.el.style.visibility = "visible";
+			placed.push(item);
+		}
+
+		if (activeOverheadBubbles.length > 0) {
+			overheadBubbleRaf = requestAnimationFrame(stepOverheadBubbles);
+		} else {
+			overheadBubbleRaf = 0;
+		}
+	}
+
 	function showOverheadBubble(target, text, accent = "#f494d4") {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const resolvePos = () => {
@@ -1574,42 +1652,25 @@ const spkmodSocialHub = (() => {
 		};
 		const b = document.createElement("div");
 		b.textContent = text;
-		b.style.cssText = `position:fixed;left:${window.innerWidth / 2}px;top:${window.innerHeight * 0.35}px;transform:translate(-50%,-100%);background:rgba(24,18,28,0.94);color:#fff;border:2px solid ${accent};border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:2147483640;box-shadow:0 4px 14px rgba(0,0,0,0.55);transition:opacity 0.5s ease;`;
+		b.style.cssText = `position:fixed;left:${window.innerWidth / 2}px;top:${window.innerHeight * 0.35}px;transform:translate(-50%,-100%);visibility:hidden;background:rgba(24,18,28,0.94);color:#fff;border:2px solid ${accent};border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:2147483640;box-shadow:0 4px 14px rgba(0,0,0,0.55);transition:opacity 0.5s ease;`;
 		document.body.appendChild(b);
 
-		const start = performance.now();
-		const TOTAL_MS = 3200;
-		const FADE_MS = 2600;
-		let faded = false;
-		const step = () => {
-			if (!b.isConnected) return;
-			const elapsed = performance.now() - start;
-			const wp = resolvePos();
-			const lift = Math.min(28, (elapsed / TOTAL_MS) * 28);
-			if (wp && gs?.camera && typeof wp.clone === "function") {
-				try {
-					const v = wp.clone();
-					v.y += 2.75;
-					v.project(gs.camera);
-					if (v.z >= -1 && v.z <= 1) {
-						b.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
-						b.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight - lift}px`;
-						b.style.visibility = "visible";
-					} else {
-						b.style.visibility = "hidden";
-					}
-				} catch (_) {}
-			} else {
-				b.style.top = `${window.innerHeight * 0.35 - lift}px`;
-			}
-			if (!faded && elapsed >= FADE_MS) {
-				faded = true;
-				b.style.opacity = "0";
-			}
-			if (elapsed < TOTAL_MS) requestAnimationFrame(step);
-			else b.remove();
-		};
-		requestAnimationFrame(step);
+		const w = b.offsetWidth || 120;
+		const h = b.offsetHeight || 30;
+		activeOverheadBubbles.push({
+			el: b,
+			resolvePos,
+			start: performance.now(),
+			totalMs: 3200,
+			fadeMs: 2600,
+			faded: false,
+			w,
+			h,
+			x: 0,
+			y: 0,
+			vis: false
+		});
+		if (!overheadBubbleRaf) overheadBubbleRaf = requestAnimationFrame(stepOverheadBubbles);
 	}
 
 	function triggerDance() {
@@ -1781,7 +1842,13 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 		if (kind === "syncDance") {
-			showSyncDanceToast(name);
+			const SYNC_DANCE_NEARBY_DIST = 14;
+			const pos = findWorldPos(evt.playerId, name);
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const myPos = gs?.playerContainer?.position;
+			if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= SYNC_DANCE_NEARBY_DIST) {
+				showSyncDanceToast(name);
+			}
 			pushEvent("games", "💃", tSoc("socialSyncStarted", name));
 			return;
 		}
@@ -1793,8 +1860,14 @@ const spkmodSocialHub = (() => {
 		if (kind === "duel") {
 			const { duelId, game, move } = evt.social;
 			if (value === "challenge") {
-				registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
-				pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
+				const DUEL_NEARBY_DIST = 14;
+				const pos = findWorldPos(evt.playerId, name);
+				const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+				const myPos = gs?.playerContainer?.position;
+				if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
+					registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
+					pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
+				}
 			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
 				removePendingChallenge(duelId);
 				activeDuel.oppName = name;
@@ -2551,8 +2624,10 @@ const spkmodSocialHub = (() => {
 		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
-			eventsUnread = Math.min(999, eventsUnread + 1);
-			updateEventsBadge();
+			if (c !== "games" && c !== "duel") {
+				eventsUnread = Math.min(999, eventsUnread + 1);
+				updateEventsBadge();
+			}
 		} else {
 			renderEventsFeed();
 		}
