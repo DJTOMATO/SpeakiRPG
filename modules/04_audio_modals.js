@@ -2602,16 +2602,17 @@ var spkmodBgmSuppressSources = {
     jukebox: false,
     cinema: false,
     rhythm: false,
-    jam: false
+    jam: false,
+    concert: false
 };
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
-    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam);
+    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam || spkmodBgmSuppressSources.concert);
     suppressGameBgm(shouldMute);
 }
 function spkmodReapplyBgmSuppression() {
-    if (spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam) {
+    if (spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam || spkmodBgmSuppressSources.concert) {
         suppressGameBgm(true);
     }
 }

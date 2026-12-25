@@ -62,7 +62,15 @@ const spkmodConcertStage = (() => {
 	let stageLeaderLocked = false;
 	let lastLeaderCheckAt = 0;
 	let cachedIsLeader = false;
+	let concertBgmMuted = false;
 	let stageNoteMatCache = new Map();
+
+	function setConcertBgmMuted(mute) {
+		const next = !!mute;
+		if (concertBgmMuted === next) return;
+		concertBgmMuted = next;
+		window.spkmodSuppressGameBgm?.(next, "concert");
+	}
 
 	function getGS() {
 		return typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -864,6 +872,7 @@ const spkmodConcertStage = (() => {
 		lastLeaderCheckAt = 0;
 		cachedIsLeader = false;
 		syncStageLeaderLock(false);
+		setConcertBgmMuted(false);
 		window.spkmodMusicJam?.syncStageUi?.();
 	}
 
@@ -923,6 +932,9 @@ const spkmodConcertStage = (() => {
 		if (wasOnStageDeck !== prevOnStageDeck) {
 			window.spkmodMusicJam?.syncStageUi?.();
 		}
+		const myPosForBgm = getGS()?.playerContainer?.position;
+		const inConcertAudioZone = wasOnStageDeck || (active && !!myPosForBgm && Math.hypot(myPosForBgm.x - STAGE_X, myPosForBgm.z - STAGE_Z) <= 32);
+		setConcertBgmMuted(inConcertAudioZone);
 
 		// Bob floating balloons gently at all times
 		for (const b of balloons) {

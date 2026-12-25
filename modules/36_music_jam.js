@@ -195,39 +195,55 @@ const spkmodMusicJam = (() => {
 		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
 		const entry = TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId];
 		if (!entry) return [];
-		const url = `${getMidiBaseUrl()}${encodeURIComponent(entry.file)}`;
-		try {
-			const safeFetch = window.spkmodSafeFetch || window.fetch;
-			const res = await safeFetch(url, {}, 12000);
-			if (!res || !res.ok) return [];
-			const notes = parseMidiFile(await res.arrayBuffer());
-			if (notes.length > 0) midiSongCache.set(songId, notes);
-			return notes;
-		} catch (_) {
-			return [];
+		const fileEnc = encodeURIComponent(entry.file);
+		const urls = [
+			`${getMidiBaseUrl()}${fileEnc}`,
+			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/${fileEnc}`
+		];
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		for (const url of urls) {
+			try {
+				const res = await safeFetch(url, {}, 12000);
+				if (!res || !res.ok) continue;
+				const notes = parseMidiFile(await res.arrayBuffer());
+				if (notes.length > 0) {
+					midiSongCache.set(songId, notes);
+					return notes;
+				}
+			} catch (_) {}
 		}
+		return [];
 	}
 
-	(async function loadStageSongManifest() {
-		try {
-			const safeFetch = window.spkmodSafeFetch || window.fetch;
-			const res = await safeFetch(`${getMidiBaseUrl()}stage-songs.json?t=${Date.now()}`, {}, 8000);
-			if (!res || !res.ok) return;
-			const list = await res.json();
-			if (!Array.isArray(list)) return;
-			let added = false;
-			for (const item of list) {
-				if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
-				if (!STAGE_SPECIAL_SONGS[item.id]) {
-					STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
-					added = true;
-				} else if (item.label) {
-					STAGE_SPECIAL_SONGS[item.id].label = item.label;
+	async function loadStageSongManifest() {
+		const urls = [
+			`${getMidiBaseUrl()}stage-songs.json?t=${Date.now()}`,
+			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/stage-songs.json`
+		];
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		for (const url of urls) {
+			try {
+				const res = await safeFetch(url, {}, 8000);
+				if (!res || !res.ok) continue;
+				const list = await res.json();
+				if (!Array.isArray(list)) continue;
+				let added = false;
+				for (const item of list) {
+					if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
+					if (!STAGE_SPECIAL_SONGS[item.id]) {
+						STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
+						added = true;
+					} else if (item.label) {
+						STAGE_SPECIAL_SONGS[item.id].label = item.label;
+					}
 				}
-			}
-			if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
-		} catch (_) {}
-	})();
+				if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
+				return true;
+			} catch (_) {}
+		}
+		return false;
+	}
+	loadStageSongManifest();
 
 	function parseMidiFile(buf) {
 		const d = new DataView(buf);
@@ -366,7 +382,7 @@ const spkmodMusicJam = (() => {
 		let bestKey = "", bestDist = Infinity;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.gain > 0.005 && sp.dist < bestDist) {
 				bestDist = sp.dist;
 				bestKey = k;
@@ -459,7 +475,7 @@ const spkmodMusicJam = (() => {
 					}
 					for (const [k, s] of state.activeRemoteSongs.entries()) {
 						if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-						const sp = getSpatialGainAndPan(s.playerId, s.name);
+						const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 						if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
 							stopLocalSongs(true);
 							if (statusEl) {
@@ -473,7 +489,7 @@ const spkmodMusicJam = (() => {
 					}
 				}
 			}
-			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username) : null;
+			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username, !!STAGE_SPECIAL_SONGS[opts.songId]) : null;
 			const curGain = isRemote ? (liveSpatial.gain * 0.85) : gain;
 			const curPan = isRemote ? liveSpatial.pan : pan;
 			const curWorldPos = isRemote ? liveSpatial.worldPos : null;
@@ -577,7 +593,10 @@ const spkmodMusicJam = (() => {
 		sessionId: Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4),
 		instrument: lsGet("spkmod-jam-inst", "piano"),
 		octaveShift: Math.max(-1, Math.min(1, parseInt(lsGet("spkmod-jam-octave", "0"), 10) || 0)),
-		volume: Math.max(0, Math.min(1, parseFloat(lsGet("spkmod-jam-vol", "0.55")) || 0.55)),
+		volume: (() => {
+			const v = parseFloat(lsGet("spkmod-jam-vol", "0.55"));
+			return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.55;
+		})(),
 		hearOthers: lsGet("spkmod-jam-hear", "true") !== "false",
 		pcKeysEnabled: false,
 		listeners: 0,
@@ -640,7 +659,7 @@ const spkmodMusicJam = (() => {
 		return 440 * Math.pow(2, (midi - 69) / 12);
 	}
 
-	function getSpatialGainAndPan(playerId, username) {
+	function getSpatialGainAndPan(playerId, username, isStageSpecial = false) {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (!gs || !gs.playerContainer) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
@@ -660,12 +679,15 @@ const spkmodMusicJam = (() => {
 				}
 			}
 		}
+		if (!targetPos && isStageSpecial && Number(gs.zoneId) === 104) {
+			targetPos = { x: 728, y: 1.35, z: 271.2 };
+		}
 		if (!targetPos) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const myPos = gs.playerContainer.position;
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = window.spkmodConcertStage?.isOnConcertStage?.(targetPos) ? 30 : 20;
+		const maxDist = (isStageSpecial || window.spkmodConcertStage?.isOnConcertStage?.(targetPos)) ? 45 : 20;
 		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
 		const nearDist = 2.5;
 		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.0);
@@ -1036,7 +1058,7 @@ const spkmodMusicJam = (() => {
 		}
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.dist < 10) return s.name || "Player";
 		}
 		return null;
@@ -1152,8 +1174,22 @@ const spkmodMusicJam = (() => {
 	let nearbyPillInstSel = null;
 	let nearbyPillJoinBtn = null;
 	let nearbyPillMuteBtn = null;
+	let nearbyPillVolSlider = null;
+	let nearbyPillVolIcon = null;
+	let lastNonZeroVol = state.volume > 0.01 ? state.volume : 0.55;
 	let nearbyPillKey = "";
 	let nearbyPillTimer = null;
+
+	function setJamVolume(vol) {
+		const v = Math.max(0, Math.min(1, Number(vol) || 0));
+		state.volume = v;
+		if (v > 0.01) lastNonZeroVol = v;
+		lsSet("spkmod-jam-vol", String(v));
+		const pct = String(Math.round(v * 100));
+		if (typeof volSlider !== "undefined" && volSlider) volSlider.value = pct;
+		if (nearbyPillVolSlider) nearbyPillVolSlider.value = pct;
+		if (nearbyPillVolIcon) nearbyPillVolIcon.textContent = v <= 0.01 ? "🔇" : (v < 0.5 ? "🔉" : "🔊");
+	}
 
 	function getInstEmoji(instId) {
 		return (INSTRUMENTS.find(i => i.id === instId)?.label || "🎵").split(" ")[0];
@@ -1225,7 +1261,7 @@ const spkmodMusicJam = (() => {
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
 				return joinRemoteJam(k, false);
 			}
@@ -1290,7 +1326,33 @@ const spkmodMusicJam = (() => {
 				renderPlayersList();
 				nearbyPillEl.style.display = "none";
 			};
-			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillInstSel, nearbyPillJoinBtn, nearbyPillMuteBtn);
+			const volPillWrap = document.createElement("span");
+			volPillWrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;border-left:1px solid rgba(103,232,249,0.35);padding-left:8px;";
+			nearbyPillVolIcon = document.createElement("button");
+			nearbyPillVolIcon.type = "button";
+			nearbyPillVolIcon.textContent = state.volume <= 0.01 ? "🔇" : (state.volume < 0.5 ? "🔉" : "🔊");
+			nearbyPillVolIcon.title = "Mute / Unmute";
+			nearbyPillVolIcon.style.cssText = "background:none;border:0;color:#e0f2fe;font-size:12px;cursor:pointer;padding:0;line-height:1;";
+			nearbyPillVolIcon.onclick = (ev) => {
+				ev.stopPropagation();
+				setJamVolume(state.volume > 0.01 ? 0 : lastNonZeroVol);
+			};
+			nearbyPillVolSlider = document.createElement("input");
+			nearbyPillVolSlider.type = "range";
+			nearbyPillVolSlider.min = "0";
+			nearbyPillVolSlider.max = "100";
+			nearbyPillVolSlider.step = "5";
+			nearbyPillVolSlider.value = String(Math.round(state.volume * 100));
+			nearbyPillVolSlider.style.cssText = "width:62px;accent-color:#67e8f9;cursor:pointer;margin:0;";
+			nearbyPillVolSlider.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+			nearbyPillVolSlider.addEventListener("mousedown", (ev) => ev.stopPropagation());
+			nearbyPillVolSlider.addEventListener("click", (ev) => ev.stopPropagation());
+			nearbyPillVolSlider.oninput = (ev) => {
+				ev.stopPropagation();
+				setJamVolume(nearbyPillVolSlider.value / 100);
+			};
+			volPillWrap.append(nearbyPillVolIcon, nearbyPillVolSlider);
+			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillInstSel, volPillWrap, nearbyPillJoinBtn, nearbyPillMuteBtn);
 			document.body.appendChild(nearbyPillEl);
 		}
 		nearbyPillKey = key;
@@ -1298,6 +1360,8 @@ const spkmodMusicJam = (() => {
 		const pos = hostPos || (key === "local" ? gs?.playerContainer?.position : null);
 		nearbyPillMembers.textContent = getJamSessionMembers(key, name, pos);
 		if (nearbyPillInstSel && nearbyPillInstSel.value !== state.instrument) nearbyPillInstSel.value = state.instrument;
+		if (nearbyPillVolSlider) nearbyPillVolSlider.value = String(Math.round(state.volume * 100));
+		if (nearbyPillVolIcon) nearbyPillVolIcon.textContent = state.volume <= 0.01 ? "🔇" : (state.volume < 0.5 ? "🔉" : "🔊");
 		if (key === "local") {
 			nearbyPillTxt.textContent = `🎵 ${name}`;
 			if (nearbyPillInstSel) nearbyPillInstSel.style.display = "";
@@ -1349,8 +1413,14 @@ const spkmodMusicJam = (() => {
 		const isJoinSync = !syncMatch && typeof evt.songId === "string" && evt.songId.startsWith("join_");
 		const syncOffsetMs = syncMatch ? (parseInt(syncMatch[1], 10) || 0) * 1000 : 0;
 		const realSongId = syncMatch ? syncMatch[2] : (isJoinSync ? evt.songId.slice(5) : evt.songId);
+		if (realSongId && realSongId.startsWith("s_") && !STAGE_SPECIAL_SONGS[realSongId] && !evt._manifestRetried) {
+			loadStageSongManifest().then(() => {
+				if (STAGE_SPECIAL_SONGS[realSongId]) handleIncomingJam({ ...evt, _manifestRetried: true });
+			});
+			return;
+		}
 		const receivedAt = performance.now();
-		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
+		const spatial = getSpatialGainAndPan(evt.playerId, evt.username, !!STAGE_SPECIAL_SONGS[realSongId]);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
 		if (isSong && syncMatch) {
@@ -1361,6 +1431,7 @@ const spkmodMusicJam = (() => {
 				if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
 					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 				}
+				autoJoinConcertStageJam();
 				return;
 			}
 		}
@@ -1519,6 +1590,14 @@ const spkmodMusicJam = (() => {
 					state.listeners = Math.max(1, parseInt(d.listeners, 10) || 1);
 					if (listenerBadge) listenerBadge.textContent = `👥 ${state.listeners}`;
 					window.dispatchEvent(new CustomEvent("spkmod-jam-hello", { detail: d }));
+					if (Array.isArray(d.songs) && d.songs.length > 0) {
+						setTimeout(() => {
+							for (const s of d.songs) {
+								if (!s || !s.songId) continue;
+								handleIncomingJam({ ...s, songId: `sync_${Math.max(0, parseInt(s.offsetSec, 10) || 0)}_${s.songId}` });
+							}
+						}, 250);
+					}
 				} catch (_) {}
 			});
 			es.addEventListener("jam", (e) => {
@@ -1544,6 +1623,7 @@ const spkmodMusicJam = (() => {
 
 	setInterval(() => {
 		syncSse();
+		autoJoinConcertStageJam();
 		const now = Date.now();
 		let pruned = false;
 		for (const [k, v] of state.recentPlayers) {
@@ -1753,7 +1833,7 @@ const spkmodMusicJam = (() => {
 	volSlider.min = "0"; volSlider.max = "100"; volSlider.step = "5";
 	volSlider.value = String(Math.round(state.volume * 100));
 	volSlider.style.width = "64px";
-	volSlider.oninput = () => { state.volume = volSlider.value / 100; lsSet("spkmod-jam-vol", String(state.volume)); };
+	volSlider.oninput = () => { setJamVolume(volSlider.value / 100); };
 	volWrap.append(volIcon, volSlider);
 
 	const keysBtn = document.createElement("button");

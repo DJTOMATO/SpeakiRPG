@@ -7138,16 +7138,17 @@ var spkmodBgmSuppressSources = {
     jukebox: false,
     cinema: false,
     rhythm: false,
-    jam: false
+    jam: false,
+    concert: false
 };
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
-    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam);
+    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam || spkmodBgmSuppressSources.concert);
     suppressGameBgm(shouldMute);
 }
 function spkmodReapplyBgmSuppression() {
-    if (spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam) {
+    if (spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam || spkmodBgmSuppressSources.concert) {
         suppressGameBgm(true);
     }
 }
@@ -76875,39 +76876,55 @@ const spkmodMusicJam = (() => {
 		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
 		const entry = TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId];
 		if (!entry) return [];
-		const url = `${getMidiBaseUrl()}${encodeURIComponent(entry.file)}`;
-		try {
-			const safeFetch = window.spkmodSafeFetch || window.fetch;
-			const res = await safeFetch(url, {}, 12000);
-			if (!res || !res.ok) return [];
-			const notes = parseMidiFile(await res.arrayBuffer());
-			if (notes.length > 0) midiSongCache.set(songId, notes);
-			return notes;
-		} catch (_) {
-			return [];
+		const fileEnc = encodeURIComponent(entry.file);
+		const urls = [
+			`${getMidiBaseUrl()}${fileEnc}`,
+			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/${fileEnc}`
+		];
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		for (const url of urls) {
+			try {
+				const res = await safeFetch(url, {}, 12000);
+				if (!res || !res.ok) continue;
+				const notes = parseMidiFile(await res.arrayBuffer());
+				if (notes.length > 0) {
+					midiSongCache.set(songId, notes);
+					return notes;
+				}
+			} catch (_) {}
 		}
+		return [];
 	}
 
-	(async function loadStageSongManifest() {
-		try {
-			const safeFetch = window.spkmodSafeFetch || window.fetch;
-			const res = await safeFetch(`${getMidiBaseUrl()}stage-songs.json?t=${Date.now()}`, {}, 8000);
-			if (!res || !res.ok) return;
-			const list = await res.json();
-			if (!Array.isArray(list)) return;
-			let added = false;
-			for (const item of list) {
-				if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
-				if (!STAGE_SPECIAL_SONGS[item.id]) {
-					STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
-					added = true;
-				} else if (item.label) {
-					STAGE_SPECIAL_SONGS[item.id].label = item.label;
+	async function loadStageSongManifest() {
+		const urls = [
+			`${getMidiBaseUrl()}stage-songs.json?t=${Date.now()}`,
+			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/stage-songs.json`
+		];
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		for (const url of urls) {
+			try {
+				const res = await safeFetch(url, {}, 8000);
+				if (!res || !res.ok) continue;
+				const list = await res.json();
+				if (!Array.isArray(list)) continue;
+				let added = false;
+				for (const item of list) {
+					if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
+					if (!STAGE_SPECIAL_SONGS[item.id]) {
+						STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
+						added = true;
+					} else if (item.label) {
+						STAGE_SPECIAL_SONGS[item.id].label = item.label;
+					}
 				}
-			}
-			if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
-		} catch (_) {}
-	})();
+				if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
+				return true;
+			} catch (_) {}
+		}
+		return false;
+	}
+	loadStageSongManifest();
 
 	function parseMidiFile(buf) {
 		const d = new DataView(buf);
@@ -77046,7 +77063,7 @@ const spkmodMusicJam = (() => {
 		let bestKey = "", bestDist = Infinity;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.gain > 0.005 && sp.dist < bestDist) {
 				bestDist = sp.dist;
 				bestKey = k;
@@ -77139,7 +77156,7 @@ const spkmodMusicJam = (() => {
 					}
 					for (const [k, s] of state.activeRemoteSongs.entries()) {
 						if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-						const sp = getSpatialGainAndPan(s.playerId, s.name);
+						const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 						if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
 							stopLocalSongs(true);
 							if (statusEl) {
@@ -77153,7 +77170,7 @@ const spkmodMusicJam = (() => {
 					}
 				}
 			}
-			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username) : null;
+			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username, !!STAGE_SPECIAL_SONGS[opts.songId]) : null;
 			const curGain = isRemote ? (liveSpatial.gain * 0.85) : gain;
 			const curPan = isRemote ? liveSpatial.pan : pan;
 			const curWorldPos = isRemote ? liveSpatial.worldPos : null;
@@ -77257,7 +77274,10 @@ const spkmodMusicJam = (() => {
 		sessionId: Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4),
 		instrument: lsGet("spkmod-jam-inst", "piano"),
 		octaveShift: Math.max(-1, Math.min(1, parseInt(lsGet("spkmod-jam-octave", "0"), 10) || 0)),
-		volume: Math.max(0, Math.min(1, parseFloat(lsGet("spkmod-jam-vol", "0.55")) || 0.55)),
+		volume: (() => {
+			const v = parseFloat(lsGet("spkmod-jam-vol", "0.55"));
+			return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.55;
+		})(),
 		hearOthers: lsGet("spkmod-jam-hear", "true") !== "false",
 		pcKeysEnabled: false,
 		listeners: 0,
@@ -77320,7 +77340,7 @@ const spkmodMusicJam = (() => {
 		return 440 * Math.pow(2, (midi - 69) / 12);
 	}
 
-	function getSpatialGainAndPan(playerId, username) {
+	function getSpatialGainAndPan(playerId, username, isStageSpecial = false) {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (!gs || !gs.playerContainer) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
@@ -77340,12 +77360,15 @@ const spkmodMusicJam = (() => {
 				}
 			}
 		}
+		if (!targetPos && isStageSpecial && Number(gs.zoneId) === 104) {
+			targetPos = { x: 728, y: 1.35, z: 271.2 };
+		}
 		if (!targetPos) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const myPos = gs.playerContainer.position;
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = window.spkmodConcertStage?.isOnConcertStage?.(targetPos) ? 30 : 20;
+		const maxDist = (isStageSpecial || window.spkmodConcertStage?.isOnConcertStage?.(targetPos)) ? 45 : 20;
 		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
 		const nearDist = 2.5;
 		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.0);
@@ -77716,7 +77739,7 @@ const spkmodMusicJam = (() => {
 		}
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.dist < 10) return s.name || "Player";
 		}
 		return null;
@@ -77832,8 +77855,22 @@ const spkmodMusicJam = (() => {
 	let nearbyPillInstSel = null;
 	let nearbyPillJoinBtn = null;
 	let nearbyPillMuteBtn = null;
+	let nearbyPillVolSlider = null;
+	let nearbyPillVolIcon = null;
+	let lastNonZeroVol = state.volume > 0.01 ? state.volume : 0.55;
 	let nearbyPillKey = "";
 	let nearbyPillTimer = null;
+
+	function setJamVolume(vol) {
+		const v = Math.max(0, Math.min(1, Number(vol) || 0));
+		state.volume = v;
+		if (v > 0.01) lastNonZeroVol = v;
+		lsSet("spkmod-jam-vol", String(v));
+		const pct = String(Math.round(v * 100));
+		if (typeof volSlider !== "undefined" && volSlider) volSlider.value = pct;
+		if (nearbyPillVolSlider) nearbyPillVolSlider.value = pct;
+		if (nearbyPillVolIcon) nearbyPillVolIcon.textContent = v <= 0.01 ? "🔇" : (v < 0.5 ? "🔉" : "🔊");
+	}
 
 	function getInstEmoji(instId) {
 		return (INSTRUMENTS.find(i => i.id === instId)?.label || "🎵").split(" ")[0];
@@ -77905,7 +77942,7 @@ const spkmodMusicJam = (() => {
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
 				return joinRemoteJam(k, false);
 			}
@@ -77970,7 +78007,33 @@ const spkmodMusicJam = (() => {
 				renderPlayersList();
 				nearbyPillEl.style.display = "none";
 			};
-			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillInstSel, nearbyPillJoinBtn, nearbyPillMuteBtn);
+			const volPillWrap = document.createElement("span");
+			volPillWrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;border-left:1px solid rgba(103,232,249,0.35);padding-left:8px;";
+			nearbyPillVolIcon = document.createElement("button");
+			nearbyPillVolIcon.type = "button";
+			nearbyPillVolIcon.textContent = state.volume <= 0.01 ? "🔇" : (state.volume < 0.5 ? "🔉" : "🔊");
+			nearbyPillVolIcon.title = "Mute / Unmute";
+			nearbyPillVolIcon.style.cssText = "background:none;border:0;color:#e0f2fe;font-size:12px;cursor:pointer;padding:0;line-height:1;";
+			nearbyPillVolIcon.onclick = (ev) => {
+				ev.stopPropagation();
+				setJamVolume(state.volume > 0.01 ? 0 : lastNonZeroVol);
+			};
+			nearbyPillVolSlider = document.createElement("input");
+			nearbyPillVolSlider.type = "range";
+			nearbyPillVolSlider.min = "0";
+			nearbyPillVolSlider.max = "100";
+			nearbyPillVolSlider.step = "5";
+			nearbyPillVolSlider.value = String(Math.round(state.volume * 100));
+			nearbyPillVolSlider.style.cssText = "width:62px;accent-color:#67e8f9;cursor:pointer;margin:0;";
+			nearbyPillVolSlider.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+			nearbyPillVolSlider.addEventListener("mousedown", (ev) => ev.stopPropagation());
+			nearbyPillVolSlider.addEventListener("click", (ev) => ev.stopPropagation());
+			nearbyPillVolSlider.oninput = (ev) => {
+				ev.stopPropagation();
+				setJamVolume(nearbyPillVolSlider.value / 100);
+			};
+			volPillWrap.append(nearbyPillVolIcon, nearbyPillVolSlider);
+			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillInstSel, volPillWrap, nearbyPillJoinBtn, nearbyPillMuteBtn);
 			document.body.appendChild(nearbyPillEl);
 		}
 		nearbyPillKey = key;
@@ -77978,6 +78041,8 @@ const spkmodMusicJam = (() => {
 		const pos = hostPos || (key === "local" ? gs?.playerContainer?.position : null);
 		nearbyPillMembers.textContent = getJamSessionMembers(key, name, pos);
 		if (nearbyPillInstSel && nearbyPillInstSel.value !== state.instrument) nearbyPillInstSel.value = state.instrument;
+		if (nearbyPillVolSlider) nearbyPillVolSlider.value = String(Math.round(state.volume * 100));
+		if (nearbyPillVolIcon) nearbyPillVolIcon.textContent = state.volume <= 0.01 ? "🔇" : (state.volume < 0.5 ? "🔉" : "🔊");
 		if (key === "local") {
 			nearbyPillTxt.textContent = `🎵 ${name}`;
 			if (nearbyPillInstSel) nearbyPillInstSel.style.display = "";
@@ -78029,8 +78094,14 @@ const spkmodMusicJam = (() => {
 		const isJoinSync = !syncMatch && typeof evt.songId === "string" && evt.songId.startsWith("join_");
 		const syncOffsetMs = syncMatch ? (parseInt(syncMatch[1], 10) || 0) * 1000 : 0;
 		const realSongId = syncMatch ? syncMatch[2] : (isJoinSync ? evt.songId.slice(5) : evt.songId);
+		if (realSongId && realSongId.startsWith("s_") && !STAGE_SPECIAL_SONGS[realSongId] && !evt._manifestRetried) {
+			loadStageSongManifest().then(() => {
+				if (STAGE_SPECIAL_SONGS[realSongId]) handleIncomingJam({ ...evt, _manifestRetried: true });
+			});
+			return;
+		}
 		const receivedAt = performance.now();
-		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
+		const spatial = getSpatialGainAndPan(evt.playerId, evt.username, !!STAGE_SPECIAL_SONGS[realSongId]);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
 		if (isSong && syncMatch) {
@@ -78041,6 +78112,7 @@ const spkmodMusicJam = (() => {
 				if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
 					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 				}
+				autoJoinConcertStageJam();
 				return;
 			}
 		}
@@ -78199,6 +78271,14 @@ const spkmodMusicJam = (() => {
 					state.listeners = Math.max(1, parseInt(d.listeners, 10) || 1);
 					if (listenerBadge) listenerBadge.textContent = `👥 ${state.listeners}`;
 					window.dispatchEvent(new CustomEvent("spkmod-jam-hello", { detail: d }));
+					if (Array.isArray(d.songs) && d.songs.length > 0) {
+						setTimeout(() => {
+							for (const s of d.songs) {
+								if (!s || !s.songId) continue;
+								handleIncomingJam({ ...s, songId: `sync_${Math.max(0, parseInt(s.offsetSec, 10) || 0)}_${s.songId}` });
+							}
+						}, 250);
+					}
 				} catch (_) {}
 			});
 			es.addEventListener("jam", (e) => {
@@ -78224,6 +78304,7 @@ const spkmodMusicJam = (() => {
 
 	setInterval(() => {
 		syncSse();
+		autoJoinConcertStageJam();
 		const now = Date.now();
 		let pruned = false;
 		for (const [k, v] of state.recentPlayers) {
@@ -78433,7 +78514,7 @@ const spkmodMusicJam = (() => {
 	volSlider.min = "0"; volSlider.max = "100"; volSlider.step = "5";
 	volSlider.value = String(Math.round(state.volume * 100));
 	volSlider.style.width = "64px";
-	volSlider.oninput = () => { state.volume = volSlider.value / 100; lsSet("spkmod-jam-vol", String(state.volume)); };
+	volSlider.oninput = () => { setJamVolume(volSlider.value / 100); };
 	volWrap.append(volIcon, volSlider);
 
 	const keysBtn = document.createElement("button");
@@ -83267,6 +83348,167 @@ const spkmodProfileHub = (() => {
 		return [null, null, null, null, null];
 	})();
 
+	const moduleBootAt = Date.now();
+	let cloudProfileHydrated = false;
+	let cloudProfileFetchInFlight = false;
+	let cloudSaveTimer = null;
+	let pendingForceCardSave = false;
+	let forceSilentAch = false;
+	let recentAchBroadcasts = [];
+
+	function hasLocalLsKey(k) {
+		try { return localStorage.getItem(k) !== null; } catch (_) { return false; }
+	}
+
+	function buildLocalCloudPayload(forceCardSave = false) {
+		const ctx = getRoomCtx();
+		return {
+			username: ctx.username,
+			playerId: ctx.playerId,
+			achievements: [...unlocked],
+			counters: {
+				cinemaSec: Math.max(0, parseInt(lsGet("spkmod-cinema-watch-sec", "0"), 10) || 0),
+				radioSec: Math.max(0, parseInt(lsGet("spkmod-radio-listen-sec", "0"), 10) || 0),
+				jamSec: Math.max(0, parseInt(lsGet("spkmod-jam-play-sec", "0"), 10) || 0),
+				kills: Math.max(0, parseInt(lsGet("spkmod-enemy-kills", "0"), 10) || 0)
+			},
+			card: {
+				title: selectedTitle,
+				bio: bioText,
+				theme: selectedTheme,
+				titleColor,
+				avatar: selectedAvatar,
+				showOverheadTitle
+			},
+			outfitPresets,
+			propFavs: [...favProps],
+			forceCardSave: !!forceCardSave
+		};
+	}
+
+	function scheduleCloudProfileSave(forceCardSave = false) {
+		if (forceCardSave) pendingForceCardSave = true;
+		if (!cloudProfileHydrated && !pendingForceCardSave) return;
+		if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+		cloudSaveTimer = setTimeout(() => {
+			cloudSaveTimer = null;
+			const ctx = getRoomCtx();
+			if (!ctx.username || ctx.username === "Anonymous" || !ctx.baseUrl) return;
+			const forceFlag = pendingForceCardSave;
+			pendingForceCardSave = false;
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			safeFetch(`${ctx.baseUrl}/api/profile/sync`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(buildLocalCloudPayload(forceFlag))
+			}, 8000).catch(() => {});
+		}, 2500);
+	}
+
+	async function hydrateCloudProfile() {
+		if (cloudProfileHydrated || cloudProfileFetchInFlight) return;
+		const ctx = getRoomCtx();
+		if (!ctx.username || ctx.username === "Anonymous" || !ctx.baseUrl) return;
+		cloudProfileFetchInFlight = true;
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const qs = `username=${encodeURIComponent(ctx.username)}&playerId=${encodeURIComponent(ctx.playerId || "")}`;
+			const res = await safeFetch(`${ctx.baseUrl}/api/profile/sync?${qs}`, {}, 8000);
+			if (res && res.ok) {
+				const data = await res.json();
+				const prof = data && data.profile;
+				if (prof && typeof prof === "object") {
+					if (Array.isArray(prof.achievements)) {
+						for (const aid of prof.achievements) {
+							if (typeof aid === "string" && ACHIEVEMENTS.some(a => a.id === aid)) unlocked.add(aid);
+						}
+						saveAchievements();
+					}
+					if (prof.counters && typeof prof.counters === "object") {
+						const cMap = [
+							["spkmod-cinema-watch-sec", prof.counters.cinemaSec],
+							["spkmod-radio-listen-sec", prof.counters.radioSec],
+							["spkmod-jam-play-sec", prof.counters.jamSec],
+							["spkmod-enemy-kills", prof.counters.kills]
+						];
+						for (const [k, remoteVal] of cMap) {
+							const rv = Math.max(0, parseInt(remoteVal, 10) || 0);
+							const lv = Math.max(0, parseInt(lsGet(k, "0"), 10) || 0);
+							if (rv > lv) lsSet(k, String(rv));
+						}
+					}
+					let cardRestored = false;
+					if (prof.card && typeof prof.card === "object") {
+						if (!hasLocalLsKey("spkmod-profile-title") && typeof prof.card.title === "string") {
+							selectedTitle = prof.card.title;
+							lsSet("spkmod-profile-title", selectedTitle);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-bio") && typeof prof.card.bio === "string") {
+							bioText = prof.card.bio;
+							lsSet("spkmod-profile-bio", bioText);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-theme") && CARD_THEMES[prof.card.theme]) {
+							selectedTheme = prof.card.theme;
+							lsSet("spkmod-profile-theme", selectedTheme);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-tcolor") && TITLE_COLORS[prof.card.titleColor]) {
+							titleColor = prof.card.titleColor;
+							lsSet("spkmod-profile-tcolor", titleColor);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-avatar") && typeof prof.card.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.card.avatar)) {
+							selectedAvatar = prof.card.avatar;
+							lsSet("spkmod-profile-avatar", selectedAvatar);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-show-title") && typeof prof.card.showOverheadTitle === "boolean") {
+							showOverheadTitle = prof.card.showOverheadTitle;
+							lsSet("spkmod-profile-show-title", showOverheadTitle ? "true" : "false");
+							cardRestored = true;
+						}
+					}
+					if (Array.isArray(prof.outfitPresets) && prof.outfitPresets.some(Boolean) && !outfitPresets.some(Boolean)) {
+						outfitPresets = prof.outfitPresets.slice(0, 5);
+						while (outfitPresets.length < 5) outfitPresets.push(null);
+						lsSet("spkmod-outfit-presets", JSON.stringify(outfitPresets));
+						cardRestored = true;
+					}
+					if (Array.isArray(prof.propFavs) && prof.propFavs.length > 0 && favProps.size === 0) {
+						for (const f of prof.propFavs) if (typeof f === "string") favProps.add(f);
+						lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+					}
+					if (cardRestored) {
+						syncOverheadTitles();
+						broadcastMyProfile();
+					}
+				}
+			}
+		} catch (_) {
+		} finally {
+			cloudProfileFetchInFlight = false;
+			cloudProfileHydrated = true;
+			checkPassiveAchievements(true);
+			if (tabBtns?.ach) tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+			if (modal && !modal.classList.contains("hidden")) renderActiveTab();
+			scheduleCloudProfileSave(false);
+		}
+	}
+
+	const hydrateTimer = setInterval(() => {
+		if (cloudProfileHydrated || Date.now() - moduleBootAt > 12000) {
+			if (!cloudProfileHydrated) {
+				cloudProfileHydrated = true;
+				checkPassiveAchievements(true);
+			}
+			clearInterval(hydrateTimer);
+			return;
+		}
+		void hydrateCloudProfile();
+	}, 2000);
+
 	const remoteTitles = new Map(); // key -> { playerId, username, level, title, color, status, theme, avatar, bio, achCount }
 	const remoteProps = new Map(); // key -> Group[]
 	const attachedSprites = new Map(); // container -> { sprite, sig }
@@ -83383,7 +83625,11 @@ const spkmodProfileHub = (() => {
 
 	const sessionStartAt = Date.now();
 	let lastPassiveTickAt = Date.now();
-	function checkPassiveAchievements() {
+	function checkPassiveAchievements(silent = false) {
+		if (!cloudProfileHydrated && Date.now() - moduleBootAt < 12000) return;
+		const prevSilent = forceSilentAch;
+		if (silent) forceSilentAch = true;
+		try {
 		ensureStandingQuestsLoaded();
 		const nowMs = Date.now();
 		const deltaSec = Math.max(0, Math.min(30, Math.round((nowMs - lastPassiveTickAt) / 1000)));
@@ -83474,16 +83720,25 @@ const spkmodProfileHub = (() => {
 		if (unlocked.size >= 50) unlockAchievement("collector50");
 		if (unlocked.size >= 65) unlockAchievement("collector65");
 		if (unlocked.size >= 80) unlockAchievement("collector80");
+		} finally {
+			forceSilentAch = prevSilent;
+		}
 	}
 
-	function unlockAchievement(id) {
+	function unlockAchievement(id, opts = {}) {
 		if (!id || unlocked.has(id)) return false;
 		const ach = ACHIEVEMENTS.find(a => a.id === id);
 		if (!ach) return false;
+		const isSilent = !!(opts.silent || forceSilentAch || (!cloudProfileHydrated && Date.now() - moduleBootAt < 12000));
 		unlocked.add(id);
 		saveAchievements();
-		showAchToast(ach);
+		scheduleCloudProfileSave(false);
 		const broadcastAch = (aObj) => {
+			if (isSilent) return;
+			const nowB = Date.now();
+			recentAchBroadcasts = recentAchBroadcasts.filter(ts => nowB - ts < 15000);
+			if (recentAchBroadcasts.length >= 2) return;
+			recentAchBroadcasts.push(nowB);
 			try {
 				const ctx = getRoomCtx();
 				const countNow = unlocked.size;
@@ -83508,14 +83763,19 @@ const spkmodProfileHub = (() => {
 				}
 			} catch (_) {}
 		};
-		broadcastAch(ach);
+		if (!isSilent) {
+			showAchToast(ach);
+			broadcastAch(ach);
+		}
 		for (const [minCount, cid, delay] of [[5, "collector", 400], [10, "collector10", 650], [20, "collector20", 900], [35, "collector35", 1150], [50, "collector50", 1400], [65, "collector65", 1650], [80, "collector80", 1900]]) {
 			if (id !== cid && unlocked.size >= minCount && !unlocked.has(cid)) {
 				const cAch = ACHIEVEMENTS.find(a => a.id === cid);
 				if (cAch) {
 					unlocked.add(cid);
 					saveAchievements();
-					setTimeout(() => { showAchToast(cAch); broadcastAch(cAch); }, delay);
+					if (!isSilent) {
+						setTimeout(() => { showAchToast(cAch); broadcastAch(cAch); }, delay);
+					}
 				}
 			}
 		}
@@ -84044,6 +84304,7 @@ const spkmodProfileHub = (() => {
 		const code = e.detail && e.detail.code;
 		selectedAvatar = (typeof code === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(code)) ? code : CARD_AVATARS[0];
 		lsSet("spkmod-profile-avatar", selectedAvatar);
+		scheduleCloudProfileSave(true);
 		broadcastMyProfile();
 		if (!modal.classList.contains("hidden")) renderActiveTab();
 	});
@@ -85963,6 +86224,7 @@ const spkmodProfileHub = (() => {
 			tSel.onchange = () => {
 				selectedTitle = tSel.value;
 				lsSet("spkmod-profile-title", selectedTitle);
+				scheduleCloudProfileSave(true);
 				syncOverheadTitles();
 				broadcastMyTitle();
 				renderActiveTab();
@@ -85986,6 +86248,7 @@ const spkmodProfileHub = (() => {
 			themeSel.onchange = () => {
 				selectedTheme = themeSel.value;
 				lsSet("spkmod-profile-theme", selectedTheme);
+				scheduleCloudProfileSave(true);
 				unlockAchievement("stylist");
 				renderActiveTab();
 			};
@@ -86005,6 +86268,7 @@ const spkmodProfileHub = (() => {
 			tColorSel.onchange = () => {
 				titleColor = tColorSel.value;
 				lsSet("spkmod-profile-tcolor", titleColor);
+				scheduleCloudProfileSave(true);
 				unlockAchievement("stylist");
 				syncOverheadTitles();
 				broadcastMyTitle();
@@ -86021,6 +86285,7 @@ const spkmodProfileHub = (() => {
 			ohChk.onchange = () => {
 				showOverheadTitle = !!ohChk.checked;
 				lsSet("spkmod-profile-show-title", showOverheadTitle ? "true" : "false");
+				scheduleCloudProfileSave(true);
 				syncOverheadTitles();
 				broadcastMyTitle();
 			};
@@ -86037,6 +86302,7 @@ const spkmodProfileHub = (() => {
 			bioInput.oninput = () => {
 				bioText = bioInput.value;
 				lsSet("spkmod-profile-bio", bioText);
+				scheduleCloudProfileSave(true);
 				if (bioText.trim().length > 0) unlockAchievement("bio_writer");
 				if (bioBroadcastTimer) clearTimeout(bioBroadcastTimer);
 				bioBroadcastTimer = setTimeout(broadcastMyProfile, 1200);
@@ -86103,6 +86369,7 @@ const spkmodProfileHub = (() => {
 						titleColor
 					};
 					lsSet("spkmod-outfit-presets", JSON.stringify(outfitPresets));
+					scheduleCloudProfileSave(true);
 					unlockAchievement("wardrobe");
 					renderActiveTab();
 				};
@@ -86120,6 +86387,7 @@ const spkmodProfileHub = (() => {
 					titleColor = TITLE_COLORS[slot.titleColor] ? slot.titleColor : "pink";
 					lsSet("spkmod-profile-title", selectedTitle);
 					lsSet("spkmod-profile-tcolor", titleColor);
+					scheduleCloudProfileSave(true);
 					syncOverheadTitles();
 					broadcastMyProfile();
 				};
@@ -86188,7 +86456,10 @@ const spkmodProfileHub = (() => {
 			return Array.isArray(arr) ? arr : [];
 		} catch (_) { return []; }
 	})());
-	const saveFavProps = () => lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+	const saveFavProps = () => {
+		lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+		scheduleCloudProfileSave(true);
+	};
 	let propSearchQuery = "";
 	let propFavOnly = false;
 
@@ -88819,7 +89090,15 @@ const spkmodConcertStage = (() => {
 	let stageLeaderLocked = false;
 	let lastLeaderCheckAt = 0;
 	let cachedIsLeader = false;
+	let concertBgmMuted = false;
 	let stageNoteMatCache = new Map();
+
+	function setConcertBgmMuted(mute) {
+		const next = !!mute;
+		if (concertBgmMuted === next) return;
+		concertBgmMuted = next;
+		window.spkmodSuppressGameBgm?.(next, "concert");
+	}
 
 	function getGS() {
 		return typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -89621,6 +89900,7 @@ const spkmodConcertStage = (() => {
 		lastLeaderCheckAt = 0;
 		cachedIsLeader = false;
 		syncStageLeaderLock(false);
+		setConcertBgmMuted(false);
 		window.spkmodMusicJam?.syncStageUi?.();
 	}
 
@@ -89680,6 +89960,9 @@ const spkmodConcertStage = (() => {
 		if (wasOnStageDeck !== prevOnStageDeck) {
 			window.spkmodMusicJam?.syncStageUi?.();
 		}
+		const myPosForBgm = getGS()?.playerContainer?.position;
+		const inConcertAudioZone = wasOnStageDeck || (active && !!myPosForBgm && Math.hypot(myPosForBgm.x - STAGE_X, myPosForBgm.z - STAGE_Z) <= 32);
+		setConcertBgmMuted(inConcertAudioZone);
 
 		// Bob floating balloons gently at all times
 		for (const b of balloons) {

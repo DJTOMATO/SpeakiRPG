@@ -246,6 +246,167 @@ const spkmodProfileHub = (() => {
 		return [null, null, null, null, null];
 	})();
 
+	const moduleBootAt = Date.now();
+	let cloudProfileHydrated = false;
+	let cloudProfileFetchInFlight = false;
+	let cloudSaveTimer = null;
+	let pendingForceCardSave = false;
+	let forceSilentAch = false;
+	let recentAchBroadcasts = [];
+
+	function hasLocalLsKey(k) {
+		try { return localStorage.getItem(k) !== null; } catch (_) { return false; }
+	}
+
+	function buildLocalCloudPayload(forceCardSave = false) {
+		const ctx = getRoomCtx();
+		return {
+			username: ctx.username,
+			playerId: ctx.playerId,
+			achievements: [...unlocked],
+			counters: {
+				cinemaSec: Math.max(0, parseInt(lsGet("spkmod-cinema-watch-sec", "0"), 10) || 0),
+				radioSec: Math.max(0, parseInt(lsGet("spkmod-radio-listen-sec", "0"), 10) || 0),
+				jamSec: Math.max(0, parseInt(lsGet("spkmod-jam-play-sec", "0"), 10) || 0),
+				kills: Math.max(0, parseInt(lsGet("spkmod-enemy-kills", "0"), 10) || 0)
+			},
+			card: {
+				title: selectedTitle,
+				bio: bioText,
+				theme: selectedTheme,
+				titleColor,
+				avatar: selectedAvatar,
+				showOverheadTitle
+			},
+			outfitPresets,
+			propFavs: [...favProps],
+			forceCardSave: !!forceCardSave
+		};
+	}
+
+	function scheduleCloudProfileSave(forceCardSave = false) {
+		if (forceCardSave) pendingForceCardSave = true;
+		if (!cloudProfileHydrated && !pendingForceCardSave) return;
+		if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+		cloudSaveTimer = setTimeout(() => {
+			cloudSaveTimer = null;
+			const ctx = getRoomCtx();
+			if (!ctx.username || ctx.username === "Anonymous" || !ctx.baseUrl) return;
+			const forceFlag = pendingForceCardSave;
+			pendingForceCardSave = false;
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			safeFetch(`${ctx.baseUrl}/api/profile/sync`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(buildLocalCloudPayload(forceFlag))
+			}, 8000).catch(() => {});
+		}, 2500);
+	}
+
+	async function hydrateCloudProfile() {
+		if (cloudProfileHydrated || cloudProfileFetchInFlight) return;
+		const ctx = getRoomCtx();
+		if (!ctx.username || ctx.username === "Anonymous" || !ctx.baseUrl) return;
+		cloudProfileFetchInFlight = true;
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const qs = `username=${encodeURIComponent(ctx.username)}&playerId=${encodeURIComponent(ctx.playerId || "")}`;
+			const res = await safeFetch(`${ctx.baseUrl}/api/profile/sync?${qs}`, {}, 8000);
+			if (res && res.ok) {
+				const data = await res.json();
+				const prof = data && data.profile;
+				if (prof && typeof prof === "object") {
+					if (Array.isArray(prof.achievements)) {
+						for (const aid of prof.achievements) {
+							if (typeof aid === "string" && ACHIEVEMENTS.some(a => a.id === aid)) unlocked.add(aid);
+						}
+						saveAchievements();
+					}
+					if (prof.counters && typeof prof.counters === "object") {
+						const cMap = [
+							["spkmod-cinema-watch-sec", prof.counters.cinemaSec],
+							["spkmod-radio-listen-sec", prof.counters.radioSec],
+							["spkmod-jam-play-sec", prof.counters.jamSec],
+							["spkmod-enemy-kills", prof.counters.kills]
+						];
+						for (const [k, remoteVal] of cMap) {
+							const rv = Math.max(0, parseInt(remoteVal, 10) || 0);
+							const lv = Math.max(0, parseInt(lsGet(k, "0"), 10) || 0);
+							if (rv > lv) lsSet(k, String(rv));
+						}
+					}
+					let cardRestored = false;
+					if (prof.card && typeof prof.card === "object") {
+						if (!hasLocalLsKey("spkmod-profile-title") && typeof prof.card.title === "string") {
+							selectedTitle = prof.card.title;
+							lsSet("spkmod-profile-title", selectedTitle);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-bio") && typeof prof.card.bio === "string") {
+							bioText = prof.card.bio;
+							lsSet("spkmod-profile-bio", bioText);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-theme") && CARD_THEMES[prof.card.theme]) {
+							selectedTheme = prof.card.theme;
+							lsSet("spkmod-profile-theme", selectedTheme);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-tcolor") && TITLE_COLORS[prof.card.titleColor]) {
+							titleColor = prof.card.titleColor;
+							lsSet("spkmod-profile-tcolor", titleColor);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-avatar") && typeof prof.card.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.card.avatar)) {
+							selectedAvatar = prof.card.avatar;
+							lsSet("spkmod-profile-avatar", selectedAvatar);
+							cardRestored = true;
+						}
+						if (!hasLocalLsKey("spkmod-profile-show-title") && typeof prof.card.showOverheadTitle === "boolean") {
+							showOverheadTitle = prof.card.showOverheadTitle;
+							lsSet("spkmod-profile-show-title", showOverheadTitle ? "true" : "false");
+							cardRestored = true;
+						}
+					}
+					if (Array.isArray(prof.outfitPresets) && prof.outfitPresets.some(Boolean) && !outfitPresets.some(Boolean)) {
+						outfitPresets = prof.outfitPresets.slice(0, 5);
+						while (outfitPresets.length < 5) outfitPresets.push(null);
+						lsSet("spkmod-outfit-presets", JSON.stringify(outfitPresets));
+						cardRestored = true;
+					}
+					if (Array.isArray(prof.propFavs) && prof.propFavs.length > 0 && favProps.size === 0) {
+						for (const f of prof.propFavs) if (typeof f === "string") favProps.add(f);
+						lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+					}
+					if (cardRestored) {
+						syncOverheadTitles();
+						broadcastMyProfile();
+					}
+				}
+			}
+		} catch (_) {
+		} finally {
+			cloudProfileFetchInFlight = false;
+			cloudProfileHydrated = true;
+			checkPassiveAchievements(true);
+			if (tabBtns?.ach) tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+			if (modal && !modal.classList.contains("hidden")) renderActiveTab();
+			scheduleCloudProfileSave(false);
+		}
+	}
+
+	const hydrateTimer = setInterval(() => {
+		if (cloudProfileHydrated || Date.now() - moduleBootAt > 12000) {
+			if (!cloudProfileHydrated) {
+				cloudProfileHydrated = true;
+				checkPassiveAchievements(true);
+			}
+			clearInterval(hydrateTimer);
+			return;
+		}
+		void hydrateCloudProfile();
+	}, 2000);
+
 	const remoteTitles = new Map(); // key -> { playerId, username, level, title, color, status, theme, avatar, bio, achCount }
 	const remoteProps = new Map(); // key -> Group[]
 	const attachedSprites = new Map(); // container -> { sprite, sig }
@@ -362,7 +523,11 @@ const spkmodProfileHub = (() => {
 
 	const sessionStartAt = Date.now();
 	let lastPassiveTickAt = Date.now();
-	function checkPassiveAchievements() {
+	function checkPassiveAchievements(silent = false) {
+		if (!cloudProfileHydrated && Date.now() - moduleBootAt < 12000) return;
+		const prevSilent = forceSilentAch;
+		if (silent) forceSilentAch = true;
+		try {
 		ensureStandingQuestsLoaded();
 		const nowMs = Date.now();
 		const deltaSec = Math.max(0, Math.min(30, Math.round((nowMs - lastPassiveTickAt) / 1000)));
@@ -453,16 +618,25 @@ const spkmodProfileHub = (() => {
 		if (unlocked.size >= 50) unlockAchievement("collector50");
 		if (unlocked.size >= 65) unlockAchievement("collector65");
 		if (unlocked.size >= 80) unlockAchievement("collector80");
+		} finally {
+			forceSilentAch = prevSilent;
+		}
 	}
 
-	function unlockAchievement(id) {
+	function unlockAchievement(id, opts = {}) {
 		if (!id || unlocked.has(id)) return false;
 		const ach = ACHIEVEMENTS.find(a => a.id === id);
 		if (!ach) return false;
+		const isSilent = !!(opts.silent || forceSilentAch || (!cloudProfileHydrated && Date.now() - moduleBootAt < 12000));
 		unlocked.add(id);
 		saveAchievements();
-		showAchToast(ach);
+		scheduleCloudProfileSave(false);
 		const broadcastAch = (aObj) => {
+			if (isSilent) return;
+			const nowB = Date.now();
+			recentAchBroadcasts = recentAchBroadcasts.filter(ts => nowB - ts < 15000);
+			if (recentAchBroadcasts.length >= 2) return;
+			recentAchBroadcasts.push(nowB);
 			try {
 				const ctx = getRoomCtx();
 				const countNow = unlocked.size;
@@ -487,14 +661,19 @@ const spkmodProfileHub = (() => {
 				}
 			} catch (_) {}
 		};
-		broadcastAch(ach);
+		if (!isSilent) {
+			showAchToast(ach);
+			broadcastAch(ach);
+		}
 		for (const [minCount, cid, delay] of [[5, "collector", 400], [10, "collector10", 650], [20, "collector20", 900], [35, "collector35", 1150], [50, "collector50", 1400], [65, "collector65", 1650], [80, "collector80", 1900]]) {
 			if (id !== cid && unlocked.size >= minCount && !unlocked.has(cid)) {
 				const cAch = ACHIEVEMENTS.find(a => a.id === cid);
 				if (cAch) {
 					unlocked.add(cid);
 					saveAchievements();
-					setTimeout(() => { showAchToast(cAch); broadcastAch(cAch); }, delay);
+					if (!isSilent) {
+						setTimeout(() => { showAchToast(cAch); broadcastAch(cAch); }, delay);
+					}
 				}
 			}
 		}
@@ -1023,6 +1202,7 @@ const spkmodProfileHub = (() => {
 		const code = e.detail && e.detail.code;
 		selectedAvatar = (typeof code === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(code)) ? code : CARD_AVATARS[0];
 		lsSet("spkmod-profile-avatar", selectedAvatar);
+		scheduleCloudProfileSave(true);
 		broadcastMyProfile();
 		if (!modal.classList.contains("hidden")) renderActiveTab();
 	});
@@ -2942,6 +3122,7 @@ const spkmodProfileHub = (() => {
 			tSel.onchange = () => {
 				selectedTitle = tSel.value;
 				lsSet("spkmod-profile-title", selectedTitle);
+				scheduleCloudProfileSave(true);
 				syncOverheadTitles();
 				broadcastMyTitle();
 				renderActiveTab();
@@ -2965,6 +3146,7 @@ const spkmodProfileHub = (() => {
 			themeSel.onchange = () => {
 				selectedTheme = themeSel.value;
 				lsSet("spkmod-profile-theme", selectedTheme);
+				scheduleCloudProfileSave(true);
 				unlockAchievement("stylist");
 				renderActiveTab();
 			};
@@ -2984,6 +3166,7 @@ const spkmodProfileHub = (() => {
 			tColorSel.onchange = () => {
 				titleColor = tColorSel.value;
 				lsSet("spkmod-profile-tcolor", titleColor);
+				scheduleCloudProfileSave(true);
 				unlockAchievement("stylist");
 				syncOverheadTitles();
 				broadcastMyTitle();
@@ -3000,6 +3183,7 @@ const spkmodProfileHub = (() => {
 			ohChk.onchange = () => {
 				showOverheadTitle = !!ohChk.checked;
 				lsSet("spkmod-profile-show-title", showOverheadTitle ? "true" : "false");
+				scheduleCloudProfileSave(true);
 				syncOverheadTitles();
 				broadcastMyTitle();
 			};
@@ -3016,6 +3200,7 @@ const spkmodProfileHub = (() => {
 			bioInput.oninput = () => {
 				bioText = bioInput.value;
 				lsSet("spkmod-profile-bio", bioText);
+				scheduleCloudProfileSave(true);
 				if (bioText.trim().length > 0) unlockAchievement("bio_writer");
 				if (bioBroadcastTimer) clearTimeout(bioBroadcastTimer);
 				bioBroadcastTimer = setTimeout(broadcastMyProfile, 1200);
@@ -3082,6 +3267,7 @@ const spkmodProfileHub = (() => {
 						titleColor
 					};
 					lsSet("spkmod-outfit-presets", JSON.stringify(outfitPresets));
+					scheduleCloudProfileSave(true);
 					unlockAchievement("wardrobe");
 					renderActiveTab();
 				};
@@ -3099,6 +3285,7 @@ const spkmodProfileHub = (() => {
 					titleColor = TITLE_COLORS[slot.titleColor] ? slot.titleColor : "pink";
 					lsSet("spkmod-profile-title", selectedTitle);
 					lsSet("spkmod-profile-tcolor", titleColor);
+					scheduleCloudProfileSave(true);
 					syncOverheadTitles();
 					broadcastMyProfile();
 				};
@@ -3167,7 +3354,10 @@ const spkmodProfileHub = (() => {
 			return Array.isArray(arr) ? arr : [];
 		} catch (_) { return []; }
 	})());
-	const saveFavProps = () => lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+	const saveFavProps = () => {
+		lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+		scheduleCloudProfileSave(true);
+	};
 	let propSearchQuery = "";
 	let propFavOnly = false;
 
