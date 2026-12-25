@@ -4630,6 +4630,9 @@ function applyGameMuteState(muted, isTemporary = false) {
 				Howler.volume(window.__speakiOrigHowlerVol !== undefined ? window.__speakiOrigHowlerVol : 1.0);
 			}
 		}
+		if (!muted && typeof spkmodReapplyBgmSuppression === "function") {
+			spkmodReapplyBgmSuppression();
+		}
 	} catch (_) {}
 
 	updateMuteButtonUI();
@@ -4682,6 +4685,10 @@ function handleMinimizeState(isMinimized) {
 if (typeof document !== "undefined") {
 	document.addEventListener("visibilitychange", () => {
 		handleMinimizeState(document.hidden);
+		if (!document.hidden && typeof spkmodReapplyBgmSuppression === "function") {
+			spkmodReapplyBgmSuppression();
+			setTimeout(spkmodReapplyBgmSuppression, 180);
+		}
 	});
 }
 
@@ -4693,6 +4700,10 @@ if (typeof window !== "undefined") {
 	});
 	window.addEventListener("focus", () => {
 		handleMinimizeState(false);
+		if (typeof spkmodReapplyBgmSuppression === "function") {
+			spkmodReapplyBgmSuppression();
+			setTimeout(spkmodReapplyBgmSuppression, 180);
+		}
 	});
 }
 
@@ -7126,13 +7137,19 @@ function findNativeBgmSlider() {
 var spkmodBgmSuppressSources = {
     jukebox: false,
     cinema: false,
-    rhythm: false
+    rhythm: false,
+    jam: false
 };
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
     const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam);
     suppressGameBgm(shouldMute);
+}
+function spkmodReapplyBgmSuppression() {
+    if (spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam) {
+        suppressGameBgm(true);
+    }
 }
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;
 
@@ -76820,6 +76837,10 @@ const spkmodMusicJam = (() => {
 		s_emerald_sword: { label: "⚔️ Emerald Sword", file: "Rhapsody of Fire - Emerald Sword.mid" },
 		s_boulevard: { label: "🌃 Boulevard of Broken Dreams", file: "Boulevard of Broken Dreams - Green Day ¦ Ippantekina.mid" },
 		s_basket_case: { label: "🎸 Basket Case", file: "Green Day - Basket Case.mid" },
+		s_jesus_suburbia: { label: "⚡ Jesus of Suburbia", file: "Jesus of Suburbia - Green Day.mid" },
+		s_fiesta_pagana: { label: "🎻 Fiesta Pagana", file: "Mago de Oz - Fiesta Pagana.mid" },
+		s_hada_y_mago: { label: "🧙 La Leyenda del Hada y el Mago", file: "La Leyenda Del Hada Y El Mago - Rata Blanca.mid" },
+		s_mujer_amante: { label: "🔥 Mujer Amante", file: "Rata Blanca - Mujer Amante___WWW.MIDISFREE.COM.mid" },
 		s_canon_rock: { label: "🎸 Canon Rock", file: "s_canon_rock.mid" },
 		s_beethoven5_rock: { label: "⚡ Beethoven 5th", file: "s_beethoven5_rock.mid" },
 		s_mountain_king: { label: "🏔️ Mountain King", file: "s_mountain_king.mid" },
@@ -76910,6 +76931,8 @@ const spkmodMusicJam = (() => {
 			const end = Math.min(d.byteLength, pos + len);
 			if (id !== "MTrk") { pos = end; continue; }
 			let tick = 0, status = 0;
+			let hasExplicitNoteOff = false;
+			let hasPositiveVel = false;
 			const evs = [];
 			while (pos < end) {
 				tick += readVlq();
@@ -76934,14 +76957,16 @@ const spkmodMusicJam = (() => {
 				} else if (hi === 0x90) {
 					const midi = d.getUint8(pos++);
 					const vel = d.getUint8(pos++);
+					if (vel > 0) hasPositiveVel = true;
 					if (ch !== 9 && midi >= 24 && midi <= 108) {
-						evs.push({ tick, ch, midi, on: vel > 0 });
+						evs.push({ tick, ch, midi, is90: true, vel });
 					}
 				} else if (hi === 0x80) {
 					const midi = d.getUint8(pos++);
 					pos += 1; // release vel
+					hasExplicitNoteOff = true;
 					if (ch !== 9 && midi >= 24 && midi <= 108) {
-						evs.push({ tick, ch, midi, on: false });
+						evs.push({ tick, ch, midi, is90: false, vel: 0 });
 					}
 				} else if (hi === 0xa0 || hi === 0xb0 || hi === 0xe0) {
 					pos += 2;
@@ -76949,7 +76974,7 @@ const spkmodMusicJam = (() => {
 					break;
 				}
 			}
-			trackEvents.push(evs);
+			trackEvents.push({ evs, zeroVelIsOn: hasExplicitNoteOff && !hasPositiveVel });
 			pos = end;
 		}
 		tempoEvents.sort((a, b) => a.tick - b.tick);
@@ -76976,10 +77001,12 @@ const spkmodMusicJam = (() => {
 		const rawNotes = [];
 		for (let t = 0; t < trackEvents.length; t++) {
 			const open = new Map();
-			for (const ev of trackEvents[t]) {
+			const { evs, zeroVelIsOn } = trackEvents[t];
+			for (const ev of evs) {
 				const key = `${t}:${ev.ch}:${ev.midi}`;
 				const ms = tickToMs(ev.tick);
-				if (ev.on) {
+				const isOn = ev.is90 && (ev.vel > 0 || zeroVelIsOn);
+				if (isOn) {
 					let stack = open.get(key);
 					if (!stack) { stack = []; open.set(key, stack); }
 					stack.push({ startMs: ms, midi: ev.midi });
@@ -77006,7 +77033,7 @@ const spkmodMusicJam = (() => {
 		const out = [];
 		for (const ev of rawNotes) {
 			const off = Math.round(ev.startMs - firstMs);
-			if (off > 180000 || out.length >= 3500) break;
+			if (off > 600000 || out.length >= 100000) break;
 			out.push([Math.max(36, Math.min(96, ev.midi)), off, ev.durMs]);
 		}
 		return out;
@@ -77068,6 +77095,7 @@ const spkmodMusicJam = (() => {
 		let idx = 0;
 		while (idx < notes.length && notes[idx][1] < effectiveOffset) idx++;
 		let lastFloatAt = 0;
+		let lastSyncHeartbeatAt = performance.now();
 		let intervalId = null;
 		if (isRemote && remoteKey && opts.songId) {
 			state.activeRemoteSongs.set(remoteKey, { key: remoteKey, playerId: opts.playerId || "", name: opts.username || "Player", songId: opts.songId, startedAt: startTime, notes, isJoinedMember: !!opts.isJoinedMember });
@@ -77104,7 +77132,7 @@ const spkmodMusicJam = (() => {
 						return;
 					}
 				} else {
-					if (movedDist > 3.0) {
+					if (movedDist > 3.0 && !window.spkmodConcertStage?.isOnConcertStage?.(curPos)) {
 						stopLocalSongs(true);
 						if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
 						return;
@@ -77132,6 +77160,14 @@ const spkmodMusicJam = (() => {
 			const primaryKey = isRemote ? getPrimaryRemoteSongKey() : "";
 			const allowAudio = !isRemote || (curGain > 0.005 && (!primaryKey || primaryKey === remoteKey || !!opts.isJoinedMember));
 			const elapsed = performance.now() - startTime;
+			if (!isRemote && opts.isLeaderBroadcast && opts.songId && !state.joinedLeaderKey) {
+				const nowMs = performance.now();
+				if (nowMs - lastSyncHeartbeatAt >= 6000) {
+					lastSyncHeartbeatAt = nowMs;
+					const sec = Math.max(0, Math.floor(elapsed / 1000));
+					if (sec < 600) broadcastSong(`sync_${sec}_${opts.songId}`);
+				}
+			}
 			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
@@ -77240,6 +77276,7 @@ const spkmodMusicJam = (() => {
 		localSongId: "",
 		localSongStartTime: 0,
 		joinedSongId: "",
+		stageLocked: false,
 		loadingToken: 0,
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
@@ -77270,6 +77307,14 @@ const spkmodMusicJam = (() => {
 			return null;
 		}
 	}
+
+	const unlockAudio = () => {
+		if (state.audioCtx && state.audioCtx.state === "suspended") {
+			state.audioCtx.resume().catch(() => {});
+		}
+	};
+	window.addEventListener("pointerdown", unlockAudio, { passive: true, capture: true });
+	window.addEventListener("keydown", unlockAudio, { passive: true, capture: true });
 
 	function midiToFreq(midi) {
 		return 440 * Math.pow(2, (midi - 69) / 12);
@@ -77903,11 +77948,25 @@ const spkmodMusicJam = (() => {
 			}
 			return;
 		}
-		const isJoinSync = typeof evt.songId === "string" && evt.songId.startsWith("join_");
-		const realSongId = isJoinSync ? evt.songId.slice(5) : evt.songId;
+		const syncMatch = typeof evt.songId === "string" ? evt.songId.match(/^sync_(\d+)_(.+)$/) : null;
+		const isJoinSync = !syncMatch && typeof evt.songId === "string" && evt.songId.startsWith("join_");
+		const syncOffsetMs = syncMatch ? (parseInt(syncMatch[1], 10) || 0) * 1000 : 0;
+		const realSongId = syncMatch ? syncMatch[2] : (isJoinSync ? evt.songId.slice(5) : evt.songId);
+		const receivedAt = performance.now();
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
+		if (isSong && syncMatch) {
+			const existingRemote = state.activeRemoteSongs.get(key);
+			if (existingRemote && existingRemote.songId === realSongId) {
+				state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst: INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano", lastSeen: performance.now() });
+				const primaryKey = getPrimaryRemoteSongKey();
+				if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
+					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
+				}
+				return;
+			}
+		}
 		if (isSong) {
 			const isLocalHostingSong = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
 			const isLocalJoinedSong = !!state.joinedLeaderKey && !!state.joinedSongId;
@@ -77930,6 +77989,7 @@ const spkmodMusicJam = (() => {
 			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 		}
 		const resolveJoinStart = (sId) => {
+			if (syncMatch) return performance.now() - (syncOffsetMs + (performance.now() - receivedAt));
 			if (!isJoinSync) return performance.now();
 			if (!state.joinedLeaderKey && state.localSongId === sId && state.localSongStartTime > 0) {
 				return state.localSongStartTime;
@@ -79399,6 +79459,28 @@ const spkmodMusicJam = (() => {
 		return typeof tCustom === "function" ? tCustom("jamSong_" + songId, fallback) : fallback;
 	}
 
+	function setStageLock(locked) {
+		const next = !!locked;
+		if (state.stageLocked === next) return;
+		state.stageLocked = next;
+		if (next) {
+			closeBtn.disabled = true;
+			closeBtn.style.opacity = "0.35";
+			closeBtn.style.cursor = "not-allowed";
+			closeBtn.title = typeof tCustom === "function"
+				? tCustom("jamStageLockedTip", "Leave the concert stage to close")
+				: "Leave the concert stage to close";
+			if (window.spkmodMusicJamEnabled !== false && modal.classList.contains("hidden")) {
+				toggleModal(true);
+			}
+		} else {
+			closeBtn.disabled = false;
+			closeBtn.style.opacity = "";
+			closeBtn.style.cursor = "";
+			closeBtn.title = "";
+		}
+	}
+
 	function toggleModal(force) {
 		if (force === undefined && !modal.classList.contains("hidden") && rhythmState.open) {
 			setRhythmMode(false);
@@ -79409,6 +79491,7 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		if (!willShow && state.stageLocked) return;
 		if (willShow) setRhythmMode(false);
 		modal.classList.toggle("hidden", !willShow);
 		if (!willShow) {
@@ -79436,6 +79519,10 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		if (!willShow && state.stageLocked) {
+			setRhythmMode(false);
+			return;
+		}
 		modal.classList.toggle("hidden", !willShow);
 		if (willShow) {
 			setRhythmMode(true);
@@ -79475,6 +79562,11 @@ const spkmodMusicJam = (() => {
 		renderPlayersList();
 		updateJoinedUi();
 		midiReminderEl.textContent = tJam("jamMidiReminder");
+		if (state.stageLocked) {
+			closeBtn.title = typeof tCustom === "function"
+				? tCustom("jamStageLockedTip", "Leave the concert stage to close")
+				: "Leave the concert stage to close";
+		}
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.jamBtn) {
 			if (typeof setSpkmodRichTooltip === "function") {
 				setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tJam("jamBtnTooltip"));
@@ -79506,6 +79598,7 @@ const spkmodMusicJam = (() => {
 		}
 		if (!on) {
 			stopSongs(true);
+			setStageLock(false);
 			toggleModal(false);
 			if (nearbyPillEl) nearbyPillEl.style.display = "none";
 		}
@@ -79520,7 +79613,7 @@ const spkmodMusicJam = (() => {
 
 	window.spkmodToggleMusicJamModal = toggleModal;
 	window.spkmodToggleRhythmModal = toggleRhythmModal;
-	return { toggleModal, toggleRhythmModal, getSongLabel, playSong, stopSongs, state };
+	return { toggleModal, toggleRhythmModal, setStageLock, getSongLabel, playSong, stopSongs, state };
 })();
 window.spkmodMusicJam = spkmodMusicJam;
 
@@ -86391,11 +86484,16 @@ const spkmodSyncedSocialFx = (function () {
 
 	const STAGE_HEIGHT = 0.48;
 	const STAGE_RADIUS = 1.12;
+	const visualTrueBaseY = new WeakMap(); // visual -> authoritative unlifted base Y
+	function getTrueBaseY(visual) {
+		if (!visualTrueBaseY.has(visual)) visualTrueBaseY.set(visual, visual.position.y);
+		return visualTrueBaseY.get(visual);
+	}
 	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
 	const stageLiftedVisuals = new Map(); // visual -> container
 	const liftedSpriteBaseY = new WeakMap();
 	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet"]);
-	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotZ, baseY }
+	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotZ }
 	const jamRockedVisuals = new Set();
 
 	function getStageLiftForPos(pos, isLocal = false) {
@@ -88282,7 +88380,7 @@ const spkmodSyncedSocialFx = (function () {
 				try {
 					vis.rotation.x = rSt.baseRotX;
 					vis.rotation.z = rSt.baseRotZ;
-					if (!stageLiftState.has(vis)) vis.position.y = rSt.baseY;
+					if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
 				} catch (_) {}
 			}
 			jamRockState.delete(vis);
@@ -88290,6 +88388,7 @@ const spkmodSyncedSocialFx = (function () {
 		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
+		const concertActive = !!window.spkmodConcertStage?.isConcertActive?.();
 		const seenVisuals = new Set();
 		const updatePlayerLift = (container, avatar) => {
 			if (!container || !container.position) return;
@@ -88304,12 +88403,14 @@ const spkmodSyncedSocialFx = (function () {
 				applySpriteLift(container, targetLift);
 				return;
 			}
-			const jamInst = jammingContainers.get(container);
+			const baseY = getTrueBaseY(visual);
+			const onConcertStage = concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
+			const jamInst = jammingContainers.get(container) || (onConcertStage ? "guitar" : "");
 			let rockBounce = 0;
 			if (jamInst) {
 				let rSt = jamRockState.get(visual);
 				if (!rSt) {
-					rSt = { baseRotX: visual.rotation.x, baseRotZ: visual.rotation.z, baseY: visual.position.y };
+					rSt = { baseRotX: visual.rotation.x, baseRotZ: visual.rotation.z };
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
 				}
@@ -88327,26 +88428,26 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			let st = stageLiftState.get(visual);
 			if (!st && targetLift === 0) {
-				if (jamInst) visual.position.y = (jamRockState.get(visual)?.baseY ?? visual.position.y) + rockBounce;
+				if (jamInst) visual.position.y = baseY + rockBounce;
 				applyVehicleLift(container, 0);
 				applySpriteLift(container, 0);
 				return;
 			}
 			if (!st) {
-				st = { baseY: jamInst && jamRockState.has(visual) ? jamRockState.get(visual).baseY : visual.position.y, curLift: 0 };
+				st = { baseY, curLift: 0 };
 				stageLiftState.set(visual, st);
 			}
 			const alpha = Math.min(1, dt * 12);
 			st.curLift += (targetLift - st.curLift) * alpha;
 			if (targetLift === 0 && st.curLift < 0.002) {
-				visual.position.y = st.baseY + rockBounce;
+				visual.position.y = baseY + rockBounce;
 				applyVehicleLift(container, 0);
 				applySpriteLift(container, 0);
 				stageLiftState.delete(visual);
 				stageLiftedVisuals.delete(visual);
 				return;
 			}
-			visual.position.y = st.baseY + st.curLift + rockBounce;
+			visual.position.y = baseY + st.curLift + rockBounce;
 			applyVehicleLift(container, st.curLift);
 			applySpriteLift(container, st.curLift);
 			stageLiftedVisuals.set(visual, container);
@@ -88363,7 +88464,7 @@ const spkmodSyncedSocialFx = (function () {
 				if (!seenVisuals.has(vis) || !vis.parent) {
 					const st = stageLiftState.get(vis);
 					if (st && vis.parent) {
-						try { vis.position.y = st.baseY; } catch (_) {}
+						try { vis.position.y = getTrueBaseY(vis); } catch (_) {}
 					}
 					applyVehicleLift(cont, 0);
 					applySpriteLift(cont, 0);
@@ -88583,6 +88684,10 @@ const spkmodConcertStage = (() => {
 	let lastNoteSpawn = 0;
 	let lastSparkSpawn = 0;
 	let lastPartyToastAt = 0;
+	let wasOnStageDeck = false;
+	let stageLeaderLocked = false;
+	let lastLeaderCheckAt = 0;
+	let cachedIsLeader = false;
 	let stageNoteMatCache = new Map();
 
 	function getGS() {
@@ -88603,6 +88708,43 @@ const spkmodConcertStage = (() => {
 		if (typeof document === "undefined") return false;
 		const partyEls = document.querySelectorAll(".sr-party__name");
 		return !!(partyEls && partyEls.length > 0);
+	}
+
+	function isLocalPartyLeader() {
+		if (!isLocalInParty()) return false;
+		let rows = document.querySelectorAll(".sr-party .sr-party__member");
+		if (!rows || rows.length === 0) rows = document.querySelectorAll(".sr-party__member");
+		if (!rows || rows.length === 0) return false;
+		const myName = String(getGS()?.myPlayerName || "").trim().toLowerCase();
+		const leaderTextRe = /^(leader|リーダー|리더|방장|隊長|队长|líder)$/i;
+		for (const row of rows) {
+			if (myName) {
+				const nameEl = row.querySelector(".sr-party__name");
+				const rowName = String(nameEl?.textContent || "").trim().toLowerCase();
+				if (rowName && rowName === myName) {
+					const descendants = row.querySelectorAll("*");
+					for (const el of descendants) {
+						if (typeof el.className === "string" && /leader/i.test(el.className)) return true;
+						const txt = String(el.textContent || "").trim();
+						if (leaderTextRe.test(txt)) return true;
+					}
+				}
+			}
+			const btns = row.querySelectorAll("button");
+			for (const btn of btns) {
+				if (btn.offsetParent !== null || (btn.style && btn.style.display !== "none" && !btn.hidden)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	function syncStageLeaderLock(shouldLock) {
+		const next = window.spkmodMusicJamEnabled === false ? false : !!shouldLock;
+		if (stageLeaderLocked === next) return;
+		stageLeaderLocked = next;
+		window.spkmodMusicJam?.setStageLock?.(stageLeaderLocked);
 	}
 
 	function showPartyOnlyToast() {
@@ -89263,7 +89405,7 @@ const spkmodConcertStage = (() => {
 
 		// 8 colorful floating balloon clusters
 		for (const [bx, bz] of [
-			[-6.2, -2.5], [6.2, -2.5], [-6.2, -6.2], [6.2, -6.2],
+			[-6.95, -2.6], [6.95, -2.6], [-6.2, -6.2], [6.2, -6.2],
 			[-6.2, -10.2], [6.2, -10.2], [-5.5, -14.2], [5.5, -14.2]
 		]) {
 			const cluster = new THREE.Group();
@@ -89320,6 +89462,10 @@ const spkmodConcertStage = (() => {
 		activeSparks = [];
 		vipRopes = [];
 		mascotScreenMat = null;
+		wasOnStageDeck = false;
+		lastLeaderCheckAt = 0;
+		cachedIsLeader = false;
+		syncStageLeaderLock(false);
 	}
 
 	function tickConcertStage() {
@@ -89347,6 +89493,31 @@ const spkmodConcertStage = (() => {
 				else if (m === dRight) myPos.x = 734.7;
 				else myPos.z = 273.8;
 				showPartyOnlyToast();
+			}
+			wasOnStageDeck = false;
+			lastLeaderCheckAt = 0;
+			cachedIsLeader = false;
+			syncStageLeaderLock(false);
+		} else {
+			const myPos = getGS()?.playerContainer?.position;
+			if (myPos) {
+				if (wasOnStageDeck && myPos.x >= DECK_MIN_X - 0.2 && myPos.x <= DECK_MAX_X + 0.2 && myPos.z > 272.65 && myPos.z <= 274.2) {
+					myPos.z = 272.65;
+				} else if (!wasOnStageDeck && myPos.x >= DECK_MIN_X - 0.1 && myPos.x <= DECK_MAX_X + 0.1 && myPos.z > 272.65 && myPos.z < 273.75) {
+					myPos.z = 273.75;
+				}
+				wasOnStageDeck = (myPos.x >= DECK_MIN_X - 0.15 && myPos.x <= DECK_MAX_X + 0.15 && myPos.z >= DECK_MIN_Z - 0.1 && myPos.z <= 272.75);
+			}
+			if (wasOnStageDeck) {
+				if (now - lastLeaderCheckAt >= 250) {
+					lastLeaderCheckAt = now;
+					cachedIsLeader = isLocalPartyLeader();
+				}
+				syncStageLeaderLock(cachedIsLeader);
+			} else {
+				lastLeaderCheckAt = 0;
+				cachedIsLeader = false;
+				syncStageLeaderLock(false);
 			}
 		}
 
@@ -89487,6 +89658,7 @@ const spkmodConcertStage = (() => {
 		isInConcertZone,
 		isOnConcertStage,
 		isLocalInParty,
+		isLocalPartyLeader,
 		getConcertStageLift,
 		notifyBandActivity,
 		isConcertActive,

@@ -94,6 +94,9 @@ function applyGameMuteState(muted, isTemporary = false) {
 				Howler.volume(window.__speakiOrigHowlerVol !== undefined ? window.__speakiOrigHowlerVol : 1.0);
 			}
 		}
+		if (!muted && typeof spkmodReapplyBgmSuppression === "function") {
+			spkmodReapplyBgmSuppression();
+		}
 	} catch (_) {}
 
 	updateMuteButtonUI();
@@ -146,6 +149,10 @@ function handleMinimizeState(isMinimized) {
 if (typeof document !== "undefined") {
 	document.addEventListener("visibilitychange", () => {
 		handleMinimizeState(document.hidden);
+		if (!document.hidden && typeof spkmodReapplyBgmSuppression === "function") {
+			spkmodReapplyBgmSuppression();
+			setTimeout(spkmodReapplyBgmSuppression, 180);
+		}
 	});
 }
 
@@ -157,6 +164,10 @@ if (typeof window !== "undefined") {
 	});
 	window.addEventListener("focus", () => {
 		handleMinimizeState(false);
+		if (typeof spkmodReapplyBgmSuppression === "function") {
+			spkmodReapplyBgmSuppression();
+			setTimeout(spkmodReapplyBgmSuppression, 180);
+		}
 	});
 }
 
@@ -2590,13 +2601,19 @@ function findNativeBgmSlider() {
 var spkmodBgmSuppressSources = {
     jukebox: false,
     cinema: false,
-    rhythm: false
+    rhythm: false,
+    jam: false
 };
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
     const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam);
     suppressGameBgm(shouldMute);
+}
+function spkmodReapplyBgmSuppression() {
+    if (spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam) {
+        suppressGameBgm(true);
+    }
 }
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;
 

@@ -198,11 +198,16 @@ const spkmodSyncedSocialFx = (function () {
 
 	const STAGE_HEIGHT = 0.48;
 	const STAGE_RADIUS = 1.12;
+	const visualTrueBaseY = new WeakMap(); // visual -> authoritative unlifted base Y
+	function getTrueBaseY(visual) {
+		if (!visualTrueBaseY.has(visual)) visualTrueBaseY.set(visual, visual.position.y);
+		return visualTrueBaseY.get(visual);
+	}
 	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
 	const stageLiftedVisuals = new Map(); // visual -> container
 	const liftedSpriteBaseY = new WeakMap();
 	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet"]);
-	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotZ, baseY }
+	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotZ }
 	const jamRockedVisuals = new Set();
 
 	function getStageLiftForPos(pos, isLocal = false) {
@@ -2089,7 +2094,7 @@ const spkmodSyncedSocialFx = (function () {
 				try {
 					vis.rotation.x = rSt.baseRotX;
 					vis.rotation.z = rSt.baseRotZ;
-					if (!stageLiftState.has(vis)) vis.position.y = rSt.baseY;
+					if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
 				} catch (_) {}
 			}
 			jamRockState.delete(vis);
@@ -2097,6 +2102,7 @@ const spkmodSyncedSocialFx = (function () {
 		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
+		const concertActive = !!window.spkmodConcertStage?.isConcertActive?.();
 		const seenVisuals = new Set();
 		const updatePlayerLift = (container, avatar) => {
 			if (!container || !container.position) return;
@@ -2111,12 +2117,14 @@ const spkmodSyncedSocialFx = (function () {
 				applySpriteLift(container, targetLift);
 				return;
 			}
-			const jamInst = jammingContainers.get(container);
+			const baseY = getTrueBaseY(visual);
+			const onConcertStage = concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
+			const jamInst = jammingContainers.get(container) || (onConcertStage ? "guitar" : "");
 			let rockBounce = 0;
 			if (jamInst) {
 				let rSt = jamRockState.get(visual);
 				if (!rSt) {
-					rSt = { baseRotX: visual.rotation.x, baseRotZ: visual.rotation.z, baseY: visual.position.y };
+					rSt = { baseRotX: visual.rotation.x, baseRotZ: visual.rotation.z };
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
 				}
@@ -2134,26 +2142,26 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			let st = stageLiftState.get(visual);
 			if (!st && targetLift === 0) {
-				if (jamInst) visual.position.y = (jamRockState.get(visual)?.baseY ?? visual.position.y) + rockBounce;
+				if (jamInst) visual.position.y = baseY + rockBounce;
 				applyVehicleLift(container, 0);
 				applySpriteLift(container, 0);
 				return;
 			}
 			if (!st) {
-				st = { baseY: jamInst && jamRockState.has(visual) ? jamRockState.get(visual).baseY : visual.position.y, curLift: 0 };
+				st = { baseY, curLift: 0 };
 				stageLiftState.set(visual, st);
 			}
 			const alpha = Math.min(1, dt * 12);
 			st.curLift += (targetLift - st.curLift) * alpha;
 			if (targetLift === 0 && st.curLift < 0.002) {
-				visual.position.y = st.baseY + rockBounce;
+				visual.position.y = baseY + rockBounce;
 				applyVehicleLift(container, 0);
 				applySpriteLift(container, 0);
 				stageLiftState.delete(visual);
 				stageLiftedVisuals.delete(visual);
 				return;
 			}
-			visual.position.y = st.baseY + st.curLift + rockBounce;
+			visual.position.y = baseY + st.curLift + rockBounce;
 			applyVehicleLift(container, st.curLift);
 			applySpriteLift(container, st.curLift);
 			stageLiftedVisuals.set(visual, container);
@@ -2170,7 +2178,7 @@ const spkmodSyncedSocialFx = (function () {
 				if (!seenVisuals.has(vis) || !vis.parent) {
 					const st = stageLiftState.get(vis);
 					if (st && vis.parent) {
-						try { vis.position.y = st.baseY; } catch (_) {}
+						try { vis.position.y = getTrueBaseY(vis); } catch (_) {}
 					}
 					applyVehicleLift(cont, 0);
 					applySpriteLift(cont, 0);

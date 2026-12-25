@@ -157,6 +157,10 @@ const spkmodMusicJam = (() => {
 		s_emerald_sword: { label: "⚔️ Emerald Sword", file: "Rhapsody of Fire - Emerald Sword.mid" },
 		s_boulevard: { label: "🌃 Boulevard of Broken Dreams", file: "Boulevard of Broken Dreams - Green Day ¦ Ippantekina.mid" },
 		s_basket_case: { label: "🎸 Basket Case", file: "Green Day - Basket Case.mid" },
+		s_jesus_suburbia: { label: "⚡ Jesus of Suburbia", file: "Jesus of Suburbia - Green Day.mid" },
+		s_fiesta_pagana: { label: "🎻 Fiesta Pagana", file: "Mago de Oz - Fiesta Pagana.mid" },
+		s_hada_y_mago: { label: "🧙 La Leyenda del Hada y el Mago", file: "La Leyenda Del Hada Y El Mago - Rata Blanca.mid" },
+		s_mujer_amante: { label: "🔥 Mujer Amante", file: "Rata Blanca - Mujer Amante___WWW.MIDISFREE.COM.mid" },
 		s_canon_rock: { label: "🎸 Canon Rock", file: "s_canon_rock.mid" },
 		s_beethoven5_rock: { label: "⚡ Beethoven 5th", file: "s_beethoven5_rock.mid" },
 		s_mountain_king: { label: "🏔️ Mountain King", file: "s_mountain_king.mid" },
@@ -247,6 +251,8 @@ const spkmodMusicJam = (() => {
 			const end = Math.min(d.byteLength, pos + len);
 			if (id !== "MTrk") { pos = end; continue; }
 			let tick = 0, status = 0;
+			let hasExplicitNoteOff = false;
+			let hasPositiveVel = false;
 			const evs = [];
 			while (pos < end) {
 				tick += readVlq();
@@ -271,14 +277,16 @@ const spkmodMusicJam = (() => {
 				} else if (hi === 0x90) {
 					const midi = d.getUint8(pos++);
 					const vel = d.getUint8(pos++);
+					if (vel > 0) hasPositiveVel = true;
 					if (ch !== 9 && midi >= 24 && midi <= 108) {
-						evs.push({ tick, ch, midi, on: vel > 0 });
+						evs.push({ tick, ch, midi, is90: true, vel });
 					}
 				} else if (hi === 0x80) {
 					const midi = d.getUint8(pos++);
 					pos += 1; // release vel
+					hasExplicitNoteOff = true;
 					if (ch !== 9 && midi >= 24 && midi <= 108) {
-						evs.push({ tick, ch, midi, on: false });
+						evs.push({ tick, ch, midi, is90: false, vel: 0 });
 					}
 				} else if (hi === 0xa0 || hi === 0xb0 || hi === 0xe0) {
 					pos += 2;
@@ -286,7 +294,7 @@ const spkmodMusicJam = (() => {
 					break;
 				}
 			}
-			trackEvents.push(evs);
+			trackEvents.push({ evs, zeroVelIsOn: hasExplicitNoteOff && !hasPositiveVel });
 			pos = end;
 		}
 		tempoEvents.sort((a, b) => a.tick - b.tick);
@@ -313,10 +321,12 @@ const spkmodMusicJam = (() => {
 		const rawNotes = [];
 		for (let t = 0; t < trackEvents.length; t++) {
 			const open = new Map();
-			for (const ev of trackEvents[t]) {
+			const { evs, zeroVelIsOn } = trackEvents[t];
+			for (const ev of evs) {
 				const key = `${t}:${ev.ch}:${ev.midi}`;
 				const ms = tickToMs(ev.tick);
-				if (ev.on) {
+				const isOn = ev.is90 && (ev.vel > 0 || zeroVelIsOn);
+				if (isOn) {
 					let stack = open.get(key);
 					if (!stack) { stack = []; open.set(key, stack); }
 					stack.push({ startMs: ms, midi: ev.midi });
@@ -343,7 +353,7 @@ const spkmodMusicJam = (() => {
 		const out = [];
 		for (const ev of rawNotes) {
 			const off = Math.round(ev.startMs - firstMs);
-			if (off > 180000 || out.length >= 3500) break;
+			if (off > 600000 || out.length >= 100000) break;
 			out.push([Math.max(36, Math.min(96, ev.midi)), off, ev.durMs]);
 		}
 		return out;
@@ -405,6 +415,7 @@ const spkmodMusicJam = (() => {
 		let idx = 0;
 		while (idx < notes.length && notes[idx][1] < effectiveOffset) idx++;
 		let lastFloatAt = 0;
+		let lastSyncHeartbeatAt = performance.now();
 		let intervalId = null;
 		if (isRemote && remoteKey && opts.songId) {
 			state.activeRemoteSongs.set(remoteKey, { key: remoteKey, playerId: opts.playerId || "", name: opts.username || "Player", songId: opts.songId, startedAt: startTime, notes, isJoinedMember: !!opts.isJoinedMember });
@@ -441,7 +452,7 @@ const spkmodMusicJam = (() => {
 						return;
 					}
 				} else {
-					if (movedDist > 3.0) {
+					if (movedDist > 3.0 && !window.spkmodConcertStage?.isOnConcertStage?.(curPos)) {
 						stopLocalSongs(true);
 						if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
 						return;
@@ -469,6 +480,14 @@ const spkmodMusicJam = (() => {
 			const primaryKey = isRemote ? getPrimaryRemoteSongKey() : "";
 			const allowAudio = !isRemote || (curGain > 0.005 && (!primaryKey || primaryKey === remoteKey || !!opts.isJoinedMember));
 			const elapsed = performance.now() - startTime;
+			if (!isRemote && opts.isLeaderBroadcast && opts.songId && !state.joinedLeaderKey) {
+				const nowMs = performance.now();
+				if (nowMs - lastSyncHeartbeatAt >= 6000) {
+					lastSyncHeartbeatAt = nowMs;
+					const sec = Math.max(0, Math.floor(elapsed / 1000));
+					if (sec < 600) broadcastSong(`sync_${sec}_${opts.songId}`);
+				}
+			}
 			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
@@ -577,6 +596,7 @@ const spkmodMusicJam = (() => {
 		localSongId: "",
 		localSongStartTime: 0,
 		joinedSongId: "",
+		stageLocked: false,
 		loadingToken: 0,
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
@@ -607,6 +627,14 @@ const spkmodMusicJam = (() => {
 			return null;
 		}
 	}
+
+	const unlockAudio = () => {
+		if (state.audioCtx && state.audioCtx.state === "suspended") {
+			state.audioCtx.resume().catch(() => {});
+		}
+	};
+	window.addEventListener("pointerdown", unlockAudio, { passive: true, capture: true });
+	window.addEventListener("keydown", unlockAudio, { passive: true, capture: true });
 
 	function midiToFreq(midi) {
 		return 440 * Math.pow(2, (midi - 69) / 12);
@@ -1240,11 +1268,25 @@ const spkmodMusicJam = (() => {
 			}
 			return;
 		}
-		const isJoinSync = typeof evt.songId === "string" && evt.songId.startsWith("join_");
-		const realSongId = isJoinSync ? evt.songId.slice(5) : evt.songId;
+		const syncMatch = typeof evt.songId === "string" ? evt.songId.match(/^sync_(\d+)_(.+)$/) : null;
+		const isJoinSync = !syncMatch && typeof evt.songId === "string" && evt.songId.startsWith("join_");
+		const syncOffsetMs = syncMatch ? (parseInt(syncMatch[1], 10) || 0) * 1000 : 0;
+		const realSongId = syncMatch ? syncMatch[2] : (isJoinSync ? evt.songId.slice(5) : evt.songId);
+		const receivedAt = performance.now();
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
+		if (isSong && syncMatch) {
+			const existingRemote = state.activeRemoteSongs.get(key);
+			if (existingRemote && existingRemote.songId === realSongId) {
+				state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst: INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano", lastSeen: performance.now() });
+				const primaryKey = getPrimaryRemoteSongKey();
+				if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
+					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
+				}
+				return;
+			}
+		}
 		if (isSong) {
 			const isLocalHostingSong = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
 			const isLocalJoinedSong = !!state.joinedLeaderKey && !!state.joinedSongId;
@@ -1267,6 +1309,7 @@ const spkmodMusicJam = (() => {
 			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 		}
 		const resolveJoinStart = (sId) => {
+			if (syncMatch) return performance.now() - (syncOffsetMs + (performance.now() - receivedAt));
 			if (!isJoinSync) return performance.now();
 			if (!state.joinedLeaderKey && state.localSongId === sId && state.localSongStartTime > 0) {
 				return state.localSongStartTime;
@@ -2736,6 +2779,28 @@ const spkmodMusicJam = (() => {
 		return typeof tCustom === "function" ? tCustom("jamSong_" + songId, fallback) : fallback;
 	}
 
+	function setStageLock(locked) {
+		const next = !!locked;
+		if (state.stageLocked === next) return;
+		state.stageLocked = next;
+		if (next) {
+			closeBtn.disabled = true;
+			closeBtn.style.opacity = "0.35";
+			closeBtn.style.cursor = "not-allowed";
+			closeBtn.title = typeof tCustom === "function"
+				? tCustom("jamStageLockedTip", "Leave the concert stage to close")
+				: "Leave the concert stage to close";
+			if (window.spkmodMusicJamEnabled !== false && modal.classList.contains("hidden")) {
+				toggleModal(true);
+			}
+		} else {
+			closeBtn.disabled = false;
+			closeBtn.style.opacity = "";
+			closeBtn.style.cursor = "";
+			closeBtn.title = "";
+		}
+	}
+
 	function toggleModal(force) {
 		if (force === undefined && !modal.classList.contains("hidden") && rhythmState.open) {
 			setRhythmMode(false);
@@ -2746,6 +2811,7 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		if (!willShow && state.stageLocked) return;
 		if (willShow) setRhythmMode(false);
 		modal.classList.toggle("hidden", !willShow);
 		if (!willShow) {
@@ -2773,6 +2839,10 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		if (!willShow && state.stageLocked) {
+			setRhythmMode(false);
+			return;
+		}
 		modal.classList.toggle("hidden", !willShow);
 		if (willShow) {
 			setRhythmMode(true);
@@ -2812,6 +2882,11 @@ const spkmodMusicJam = (() => {
 		renderPlayersList();
 		updateJoinedUi();
 		midiReminderEl.textContent = tJam("jamMidiReminder");
+		if (state.stageLocked) {
+			closeBtn.title = typeof tCustom === "function"
+				? tCustom("jamStageLockedTip", "Leave the concert stage to close")
+				: "Leave the concert stage to close";
+		}
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.jamBtn) {
 			if (typeof setSpkmodRichTooltip === "function") {
 				setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tJam("jamBtnTooltip"));
@@ -2843,6 +2918,7 @@ const spkmodMusicJam = (() => {
 		}
 		if (!on) {
 			stopSongs(true);
+			setStageLock(false);
 			toggleModal(false);
 			if (nearbyPillEl) nearbyPillEl.style.display = "none";
 		}
@@ -2857,6 +2933,6 @@ const spkmodMusicJam = (() => {
 
 	window.spkmodToggleMusicJamModal = toggleModal;
 	window.spkmodToggleRhythmModal = toggleRhythmModal;
-	return { toggleModal, toggleRhythmModal, getSongLabel, playSong, stopSongs, state };
+	return { toggleModal, toggleRhythmModal, setStageLock, getSongLabel, playSong, stopSongs, state };
 })();
 window.spkmodMusicJam = spkmodMusicJam;

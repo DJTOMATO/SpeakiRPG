@@ -2631,6 +2631,7 @@
     "socialEventBandMonatium": "A band is playing in Monatium! Come join us!",
     "socialEventAnnounce": "[Announcement] {0}",
     "jamStageSpecialsLabel": "Stage Specials",
+    "jamStageLockedTip": "Leave the concert stage to close",
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!"
   },
   "ja": {
@@ -5295,6 +5296,7 @@
     "socialEventBandMonatium": "モナティウムでバンドが演奏中！みんなで参加しよう！",
     "socialEventAnnounce": "[お知らせ] {0}",
     "jamStageSpecialsLabel": "ステージ特別曲",
+    "jamStageLockedTip": "閉じるにはステージから降りてください",
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！"
   },
   "ko": {
@@ -7929,6 +7931,7 @@
     "socialEventBandMonatium": "모나티움에서 밴드가 연주 중이에요! 함께 즐겨요!",
     "socialEventAnnounce": "[공지] {0}",
     "jamStageSpecialsLabel": "스테이지 스페셜",
+    "jamStageLockedTip": "닫으려면 무대에서 내려오세요",
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!"
   },
   "zh-TW": {
@@ -10563,6 +10566,7 @@
     "socialEventBandMonatium": "蒙納提姆有樂團正在演出！快來一起同樂！",
     "socialEventAnnounce": "[公告] {0}",
     "jamStageSpecialsLabel": "舞台特別曲",
+    "jamStageLockedTip": "離開舞台即可關閉",
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！"
   },
   "zh-CN": {
@@ -13150,6 +13154,7 @@
     "socialEventBandMonatium": "蒙纳提姆有乐团正在演出！快来一起同乐！",
     "socialEventAnnounce": "[公告] {0}",
     "jamStageSpecialsLabel": "舞台特别曲",
+    "jamStageLockedTip": "离开舞台即可关闭",
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！"
   },
   "es-419": {
@@ -15782,6 +15787,7 @@
     "socialEventBandMonatium": "¡Una banda está tocando en Monatium! ¡Ven a unirte!",
     "socialEventAnnounce": "[Anuncio] {0}",
     "jamStageSpecialsLabel": "Especiales del Escenario",
+    "jamStageLockedTip": "Sal del escenario para cerrar",
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!"
   }
 }

@@ -1,6 +1,13 @@
 {
   "releases": [
       {
+        "id": "3.5.3",
+        "version": "SpeakiMod+ 3.5.3",
+        "notes": [
+          "Monatium FEST beta-test"
+        ]
+      },
+      {
         "id": "3.5.2",
         "version": "SpeakiMod+ 3.5.2",
         "notes": [

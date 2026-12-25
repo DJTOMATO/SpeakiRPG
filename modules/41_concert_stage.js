@@ -52,6 +52,10 @@ const spkmodConcertStage = (() => {
 	let lastNoteSpawn = 0;
 	let lastSparkSpawn = 0;
 	let lastPartyToastAt = 0;
+	let wasOnStageDeck = false;
+	let stageLeaderLocked = false;
+	let lastLeaderCheckAt = 0;
+	let cachedIsLeader = false;
 	let stageNoteMatCache = new Map();
 
 	function getGS() {
@@ -72,6 +76,43 @@ const spkmodConcertStage = (() => {
 		if (typeof document === "undefined") return false;
 		const partyEls = document.querySelectorAll(".sr-party__name");
 		return !!(partyEls && partyEls.length > 0);
+	}
+
+	function isLocalPartyLeader() {
+		if (!isLocalInParty()) return false;
+		let rows = document.querySelectorAll(".sr-party .sr-party__member");
+		if (!rows || rows.length === 0) rows = document.querySelectorAll(".sr-party__member");
+		if (!rows || rows.length === 0) return false;
+		const myName = String(getGS()?.myPlayerName || "").trim().toLowerCase();
+		const leaderTextRe = /^(leader|リーダー|리더|방장|隊長|队长|líder)$/i;
+		for (const row of rows) {
+			if (myName) {
+				const nameEl = row.querySelector(".sr-party__name");
+				const rowName = String(nameEl?.textContent || "").trim().toLowerCase();
+				if (rowName && rowName === myName) {
+					const descendants = row.querySelectorAll("*");
+					for (const el of descendants) {
+						if (typeof el.className === "string" && /leader/i.test(el.className)) return true;
+						const txt = String(el.textContent || "").trim();
+						if (leaderTextRe.test(txt)) return true;
+					}
+				}
+			}
+			const btns = row.querySelectorAll("button");
+			for (const btn of btns) {
+				if (btn.offsetParent !== null || (btn.style && btn.style.display !== "none" && !btn.hidden)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	function syncStageLeaderLock(shouldLock) {
+		const next = window.spkmodMusicJamEnabled === false ? false : !!shouldLock;
+		if (stageLeaderLocked === next) return;
+		stageLeaderLocked = next;
+		window.spkmodMusicJam?.setStageLock?.(stageLeaderLocked);
 	}
 
 	function showPartyOnlyToast() {
@@ -732,7 +773,7 @@ const spkmodConcertStage = (() => {
 
 		// 8 colorful floating balloon clusters
 		for (const [bx, bz] of [
-			[-6.2, -2.5], [6.2, -2.5], [-6.2, -6.2], [6.2, -6.2],
+			[-6.95, -2.6], [6.95, -2.6], [-6.2, -6.2], [6.2, -6.2],
 			[-6.2, -10.2], [6.2, -10.2], [-5.5, -14.2], [5.5, -14.2]
 		]) {
 			const cluster = new THREE.Group();
@@ -789,6 +830,10 @@ const spkmodConcertStage = (() => {
 		activeSparks = [];
 		vipRopes = [];
 		mascotScreenMat = null;
+		wasOnStageDeck = false;
+		lastLeaderCheckAt = 0;
+		cachedIsLeader = false;
+		syncStageLeaderLock(false);
 	}
 
 	function tickConcertStage() {
@@ -816,6 +861,31 @@ const spkmodConcertStage = (() => {
 				else if (m === dRight) myPos.x = 734.7;
 				else myPos.z = 273.8;
 				showPartyOnlyToast();
+			}
+			wasOnStageDeck = false;
+			lastLeaderCheckAt = 0;
+			cachedIsLeader = false;
+			syncStageLeaderLock(false);
+		} else {
+			const myPos = getGS()?.playerContainer?.position;
+			if (myPos) {
+				if (wasOnStageDeck && myPos.x >= DECK_MIN_X - 0.2 && myPos.x <= DECK_MAX_X + 0.2 && myPos.z > 272.65 && myPos.z <= 274.2) {
+					myPos.z = 272.65;
+				} else if (!wasOnStageDeck && myPos.x >= DECK_MIN_X - 0.1 && myPos.x <= DECK_MAX_X + 0.1 && myPos.z > 272.65 && myPos.z < 273.75) {
+					myPos.z = 273.75;
+				}
+				wasOnStageDeck = (myPos.x >= DECK_MIN_X - 0.15 && myPos.x <= DECK_MAX_X + 0.15 && myPos.z >= DECK_MIN_Z - 0.1 && myPos.z <= 272.75);
+			}
+			if (wasOnStageDeck) {
+				if (now - lastLeaderCheckAt >= 250) {
+					lastLeaderCheckAt = now;
+					cachedIsLeader = isLocalPartyLeader();
+				}
+				syncStageLeaderLock(cachedIsLeader);
+			} else {
+				lastLeaderCheckAt = 0;
+				cachedIsLeader = false;
+				syncStageLeaderLock(false);
 			}
 		}
 
@@ -956,6 +1026,7 @@ const spkmodConcertStage = (() => {
 		isInConcertZone,
 		isOnConcertStage,
 		isLocalInParty,
+		isLocalPartyLeader,
 		getConcertStageLift,
 		notifyBandActivity,
 		isConcertActive,
