@@ -1201,6 +1201,8 @@ const spkmodMusicJam = (() => {
 		rafId: null,
 		startTime: 0,
 		chart: [],
+		bgNotes: [],
+		bgIndex: 0,
 		score: 0,
 		combo: 0,
 		maxCombo: 0,
@@ -1435,7 +1437,7 @@ const spkmodMusicJam = (() => {
 	rhythmPanel.append(rhythmSideWrap, rhythmLaneWrap);
 
 	function buildRhythmChart(notes, keyMode = 4, diffKey = "normal") {
-		if (!Array.isArray(notes) || notes.length === 0) return [];
+		if (!Array.isArray(notes) || notes.length === 0) return { chart: [], bgNotes: [] };
 		const diff = RHYTHM_DIFFS[diffKey] || RHYTHM_DIFFS.normal;
 		const LEAD_IN = 1800;
 		const CHORD_WIN = 30;
@@ -1461,6 +1463,7 @@ const spkmodMusicJam = (() => {
 		let lastLane = -1;
 		let lastMidi = null;
 		const chart = [];
+		const chartedNotes = new Set();
 
 		for (const grp of groups) {
 			const t = grp.off + LEAD_IN;
@@ -1477,7 +1480,8 @@ const spkmodMusicJam = (() => {
 
 			const usedLanes = new Set();
 			let emittedInGroup = 0;
-			for (const [midi, , dur] of picked) {
+			for (const item of picked) {
+				const [midi, , dur] = item;
 				let prefLane = Math.round(((midi - minMidi) / span) * (keyMode - 1));
 				if (lastMidi !== null && lastLane >= 0 && picked.length === 1 && midi !== lastMidi) {
 					if (midi > lastMidi) prefLane = lastLane < keyMode - 1 ? lastLane + 1 : Math.max(0, keyMode - 2);
@@ -1514,12 +1518,19 @@ const spkmodMusicJam = (() => {
 				lastLane = bestLane;
 				lastMidi = midi;
 				emittedInGroup++;
+				chartedNotes.add(item);
 				chart.push({ lane: bestLane, midi, t, dur: dur || 240, state: "pending", played: false });
 			}
 			if (emittedInGroup > 0) lastGroupTime = t;
 		}
 		chart.sort((a, b) => (a.t - b.t) || (a.lane - b.lane));
-		return chart;
+		const bgNotes = [];
+		for (const item of sorted) {
+			if (!chartedNotes.has(item)) {
+				bgNotes.push({ midi: item[0], t: item[1] + LEAD_IN, dur: item[2] || 240 });
+			}
+		}
+		return { chart, bgNotes };
 	}
 
 	function calcRhythmAcc(emptyVal = 100) {
@@ -1710,7 +1721,10 @@ const spkmodMusicJam = (() => {
 		const runDiff = rhythmState.diff;
 		const runDiffCfg = getRhythmDiff();
 		const runSpeed = rhythmState.speed;
-		rhythmState.chart = buildRhythmChart(notes, rhythmState.keyMode, runDiff);
+		const built = buildRhythmChart(notes, rhythmState.keyMode, runDiff);
+		rhythmState.chart = built.chart;
+		rhythmState.bgNotes = built.bgNotes;
+		rhythmState.bgIndex = 0;
 		rhythmState.score = 0;
 		rhythmState.combo = 0;
 		rhythmState.maxCombo = 0;
@@ -1731,6 +1745,12 @@ const spkmodMusicJam = (() => {
 		const loop = () => {
 			if (!rhythmState.playing || token !== rhythmState.token) return;
 			const elapsed = performance.now() - rhythmState.startTime;
+			while (rhythmState.bgIndex < rhythmState.bgNotes.length && rhythmState.bgNotes[rhythmState.bgIndex].t <= elapsed) {
+				const bn = rhythmState.bgNotes[rhythmState.bgIndex++];
+				if (elapsed - bn.t <= 200) {
+					playSynthNote(bn.midi, Math.min(420, bn.dur), state.instrument, 0.58, 0, 0);
+				}
+			}
 			let remaining = 0;
 			for (const n of rhythmState.chart) {
 				if (n.state === "pending") {

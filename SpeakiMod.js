@@ -77657,6 +77657,8 @@ const spkmodMusicJam = (() => {
 		rafId: null,
 		startTime: 0,
 		chart: [],
+		bgNotes: [],
+		bgIndex: 0,
 		score: 0,
 		combo: 0,
 		maxCombo: 0,
@@ -77891,7 +77893,7 @@ const spkmodMusicJam = (() => {
 	rhythmPanel.append(rhythmSideWrap, rhythmLaneWrap);
 
 	function buildRhythmChart(notes, keyMode = 4, diffKey = "normal") {
-		if (!Array.isArray(notes) || notes.length === 0) return [];
+		if (!Array.isArray(notes) || notes.length === 0) return { chart: [], bgNotes: [] };
 		const diff = RHYTHM_DIFFS[diffKey] || RHYTHM_DIFFS.normal;
 		const LEAD_IN = 1800;
 		const CHORD_WIN = 30;
@@ -77917,6 +77919,7 @@ const spkmodMusicJam = (() => {
 		let lastLane = -1;
 		let lastMidi = null;
 		const chart = [];
+		const chartedNotes = new Set();
 
 		for (const grp of groups) {
 			const t = grp.off + LEAD_IN;
@@ -77933,7 +77936,8 @@ const spkmodMusicJam = (() => {
 
 			const usedLanes = new Set();
 			let emittedInGroup = 0;
-			for (const [midi, , dur] of picked) {
+			for (const item of picked) {
+				const [midi, , dur] = item;
 				let prefLane = Math.round(((midi - minMidi) / span) * (keyMode - 1));
 				if (lastMidi !== null && lastLane >= 0 && picked.length === 1 && midi !== lastMidi) {
 					if (midi > lastMidi) prefLane = lastLane < keyMode - 1 ? lastLane + 1 : Math.max(0, keyMode - 2);
@@ -77970,12 +77974,19 @@ const spkmodMusicJam = (() => {
 				lastLane = bestLane;
 				lastMidi = midi;
 				emittedInGroup++;
+				chartedNotes.add(item);
 				chart.push({ lane: bestLane, midi, t, dur: dur || 240, state: "pending", played: false });
 			}
 			if (emittedInGroup > 0) lastGroupTime = t;
 		}
 		chart.sort((a, b) => (a.t - b.t) || (a.lane - b.lane));
-		return chart;
+		const bgNotes = [];
+		for (const item of sorted) {
+			if (!chartedNotes.has(item)) {
+				bgNotes.push({ midi: item[0], t: item[1] + LEAD_IN, dur: item[2] || 240 });
+			}
+		}
+		return { chart, bgNotes };
 	}
 
 	function calcRhythmAcc(emptyVal = 100) {
@@ -78166,7 +78177,10 @@ const spkmodMusicJam = (() => {
 		const runDiff = rhythmState.diff;
 		const runDiffCfg = getRhythmDiff();
 		const runSpeed = rhythmState.speed;
-		rhythmState.chart = buildRhythmChart(notes, rhythmState.keyMode, runDiff);
+		const built = buildRhythmChart(notes, rhythmState.keyMode, runDiff);
+		rhythmState.chart = built.chart;
+		rhythmState.bgNotes = built.bgNotes;
+		rhythmState.bgIndex = 0;
 		rhythmState.score = 0;
 		rhythmState.combo = 0;
 		rhythmState.maxCombo = 0;
@@ -78187,6 +78201,12 @@ const spkmodMusicJam = (() => {
 		const loop = () => {
 			if (!rhythmState.playing || token !== rhythmState.token) return;
 			const elapsed = performance.now() - rhythmState.startTime;
+			while (rhythmState.bgIndex < rhythmState.bgNotes.length && rhythmState.bgNotes[rhythmState.bgIndex].t <= elapsed) {
+				const bn = rhythmState.bgNotes[rhythmState.bgIndex++];
+				if (elapsed - bn.t <= 200) {
+					playSynthNote(bn.midi, Math.min(420, bn.dur), state.instrument, 0.58, 0, 0);
+				}
+			}
 			let remaining = 0;
 			for (const n of rhythmState.chart) {
 				if (n.state === "pending") {
@@ -80161,32 +80181,66 @@ const spkmodSocialHub = (() => {
 		}
 	}
 
+	const seenChatRows = new WeakSet();
+	function recordChatNode(node, myName) {
+		if (!node || node.nodeType !== 1) return false;
+		const rowEl = node.classList?.contains("sr-chatbox__row") ? node : (node.closest?.(".sr-chatbox__row") || node);
+		if (!rowEl || seenChatRows.has(rowEl)) return false;
+		const bodyEl = rowEl.classList?.contains("sr-chatbox__body-text") ? rowEl : rowEl.querySelector?.(".sr-chatbox__body-text");
+		const text = (bodyEl ? bodyEl.textContent : rowEl.textContent || "").trim();
+		if (!text) return false;
+		seenChatRows.add(rowEl);
+		const senderEl = rowEl.querySelector?.(".sr-chatbox__sender, .sr-chatbox__name, strong");
+		const sender = senderEl ? senderEl.textContent.replace(/^\[|\]$/g, "").replace(/[:：]\s*$/, "").trim() : "";
+		const now = new Date();
+		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+		const isMine = !!(myName && sender && sender.toLowerCase() === myName);
+		const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
+		chatHistory.push({ time, sender, text, isMention, isMine });
+		if (chatHistory.length > 400) chatHistory.shift();
+		return true;
+	}
+
+	function ensureChatSearchButton() {
+		const box = document.querySelector(".sr-chatbox");
+		if (!box) return;
+		if (document.getElementById("spkmod-chat-search-btn")) return;
+		const btn = document.createElement("button");
+		btn.id = "spkmod-chat-search-btn";
+		btn.type = "button";
+		btn.textContent = "🔍";
+		btn.title = tSoc("socialChatBtn");
+		btn.style.cssText = "position:absolute;top:7px;right:36px;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.45);background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:20;padding:0;pointer-events:auto;user-select:none;transition:background 0.15s,border-color 0.15s;";
+		btn.onmouseenter = () => { btn.style.background = "rgba(56,189,248,0.35)"; btn.style.borderColor = "#38bdf8"; };
+		btn.onmouseleave = () => { btn.style.background = "rgba(15,23,42,0.55)"; btn.style.borderColor = "rgba(255,255,255,0.45)"; };
+		btn.onmousedown = (e) => e.stopPropagation();
+		btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); toggleChatHistory(); };
+		box.appendChild(btn);
+	}
+
 	function ensureChatHistoryObserver() {
+		ensureChatSearchButton();
 		const el = document.querySelector(".sr-chatbox__log");
 		if (!el || el === chatObservedEl) return;
 		if (chatHistObserver) chatHistObserver.disconnect();
 		chatObservedEl = el;
+		const initMyName = (getMyInfo().username || "").toLowerCase();
+		let initAdded = false;
+		for (const ch of el.children) {
+			if (recordChatNode(ch, initMyName)) initAdded = true;
+		}
+		if (initAdded && !chatModal.classList.contains("hidden")) renderChatHistory();
 		chatHistObserver = new MutationObserver((muts) => {
 			const myName = (getMyInfo().username || "").toLowerCase();
+			let added = false;
 			for (const mut of muts) {
 				for (const node of mut.addedNodes) {
-					if (node.nodeType !== 1) continue;
-					const bodyEl = node.classList?.contains("sr-chatbox__body-text") ? node : node.querySelector?.(".sr-chatbox__body-text");
-					const text = (bodyEl ? bodyEl.textContent : node.textContent || "").trim();
-					if (!text) continue;
-					const senderEl = node.querySelector?.(".sr-chatbox__sender, .sr-chatbox__name, strong");
-					const sender = senderEl ? senderEl.textContent.replace(/^\[|\]$/g, "").replace(/[:：]\s*$/, "").trim() : "";
-					const now = new Date();
-					const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-					const isMine = !!(myName && sender && sender.toLowerCase() === myName);
-					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
-					chatHistory.push({ time, sender, text, isMention, isMine });
-					if (chatHistory.length > 400) chatHistory.shift();
+					if (recordChatNode(node, myName)) added = true;
 				}
 			}
-			if (!chatModal.classList.contains("hidden")) renderChatHistory();
+			if (added && !chatModal.classList.contains("hidden")) renderChatHistory();
 		});
-		chatHistObserver.observe(el, { childList: true });
+		chatHistObserver.observe(el, { childList: true, subtree: true });
 	}
 	setInterval(ensureChatHistoryObserver, 3000);
 	ensureChatHistoryObserver();
@@ -80398,9 +80452,6 @@ const spkmodSocialHub = (() => {
 	duelRanksBtn.title = tSoc("socialDuelRanks");
 	duelRow.append(duelSel, duelBtn, duelRanksBtn);
 
-	const chatSearchBtn = mkBtn("🔎 " + tSoc("socialChatBtn"), "#0369a1", () => toggleChatHistory(true));
-	chatSearchBtn.id = "spkmod-soc-chat";
-
 	const spectateRow = document.createElement("label");
 	spectateRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;margin-top:2px;";
 	const spectateChk = document.createElement("input");
@@ -80414,7 +80465,7 @@ const spkmodSocialHub = (() => {
 	spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
 	spectateRow.append(spectateChk, spectateLbl);
 
-	modal.append(head, statusRow, wheelBtn, syncBtn, gamesLabel, gamesRow, fwLabel, fwRow, stickerLabel, stickerRow, heldRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, chatSearchBtn, spectateRow);
+	modal.append(head, statusRow, wheelBtn, syncBtn, gamesLabel, gamesRow, fwLabel, fwRow, stickerLabel, stickerRow, heldRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, spectateRow);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -80600,7 +80651,8 @@ const spkmodSocialHub = (() => {
 		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
 		duelRanksBtn.title = tSoc("socialDuelRanks");
 		drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
-		chatSearchBtn.textContent = "🔎 " + tSoc("socialChatBtn");
+		const injectedChatSearchBtn = document.getElementById("spkmod-chat-search-btn");
+		if (injectedChatSearchBtn) injectedChatSearchBtn.title = tSoc("socialChatBtn");
 		chTitle.textContent = "🔎 " + tSoc("socialChatTitle");
 		chSearch.placeholder = tSoc("socialChatSearch");
 		chFilterBtns.all.textContent = tSoc("socialChatAll");
