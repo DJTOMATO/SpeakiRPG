@@ -1,5 +1,20 @@
 [
   {
+    "id": "s_32706_the_secret_of_monkey_island",
+    "label": "🎵 Secret of Monkey Island",
+    "file": "32706_The-Secret-of-Monkey-Island--Intro.mid.mid"
+  },
+  {
+    "id": "s_monkey_island_3_pirate_song_mid",
+    "label": "🎵 Pirate Song",
+    "file": "Monkey Island 3 Pirate Song.mid.mid"
+  },
+  {
+    "id": "s_scumm",
+    "label": "🎵 Scumm",
+    "file": "scumm.mid"
+  },
+  {
     "id": "s_bwv1041_violin_concerto_n1",
     "label": "🎵 Bwv1041 Violin Concerto n1",
     "file": "Bwv1041 Violin Concerto n1.mid"
