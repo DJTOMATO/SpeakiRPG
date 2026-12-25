@@ -623,7 +623,7 @@ const spkmodMusicJam = (() => {
 		octaveShift: Math.max(-1, Math.min(1, parseInt(lsGet("spkmod-jam-octave", "0"), 10) || 0)),
 		volume: Math.max(0, Math.min(1, parseFloat(lsGet("spkmod-jam-vol", "0.55")) || 0.55)),
 		hearOthers: lsGet("spkmod-jam-hear", "true") !== "false",
-		pcKeysEnabled: true,
+		pcKeysEnabled: false,
 		listeners: 0,
 		mutedPlayers: new Set(),
 		recentPlayers: new Map(), // key -> { name, playerId, lastAt }
