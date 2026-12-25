@@ -80905,7 +80905,23 @@ const spkmodPhotoWeather = (() => {
 	let hiddenHudEls = [];
 
 	function getGameCanvas() {
-		return document.querySelector(".sr-game-canvas") || document.querySelector("canvas");
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.renderer?.domElement && gs.renderer.domElement.width > 0 && gs.renderer.domElement.height > 0) {
+			return gs.renderer.domElement;
+		}
+		const byCls = document.querySelector(".sr-game-canvas");
+		if (byCls && byCls.width > 0 && byCls.height > 0) return byCls;
+		let best = null, bestArea = 0;
+		for (const c of document.querySelectorAll("canvas")) {
+			if (c.closest("#spkmod-jam-modal, .hidden")) continue;
+			const r = c.getBoundingClientRect();
+			const area = r.width * r.height;
+			if (c.width > 0 && c.height > 0 && area > bestArea) {
+				best = c;
+				bestArea = area;
+			}
+		}
+		return best || document.querySelector("canvas");
 	}
 
 	function applyPhotoTransform(fovVal, rollDeg, filterId) {
@@ -81012,12 +81028,14 @@ const spkmodPhotoWeather = (() => {
 		if (!src) return;
 		try {
 			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-			if (gs && gs.renderer && gs.scene && gs.camera && typeof gs.renderer.render === "function") {
-				try { gs.renderer.render(gs.scene, gs.camera); } catch (_) {}
+			const cam = gs?.camera || gs?.cameraController?.camera;
+			if (gs && gs.renderer && gs.scene && cam && typeof gs.renderer.render === "function") {
+				try { gs.renderer.render(gs.scene, cam); } catch (_) {}
 			}
+			const dpr = window.devicePixelRatio || 1;
 			const out = document.createElement("canvas");
-			out.width = src.width || window.innerWidth;
-			out.height = src.height || window.innerHeight;
+			out.width = src.width || Math.round(src.clientWidth * dpr) || window.innerWidth;
+			out.height = src.height || Math.round(src.clientHeight * dpr) || window.innerHeight;
 			const ctx = out.getContext("2d");
 			ctx.filter = FILTERS[activeFilter]?.css || "none";
 			ctx.drawImage(src, 0, 0, out.width, out.height);
