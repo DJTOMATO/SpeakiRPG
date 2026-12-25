@@ -496,18 +496,21 @@ const spkmodMusicJam = (() => {
 						if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
 						return;
 					}
-					for (const [k, s] of state.activeRemoteSongs.entries()) {
-						if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-						const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
-						if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
-							stopLocalSongs(true);
-							if (statusEl) {
-								statusEl.style.color = "#fde047";
-								statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
-								statusEl.style.display = "block";
-								setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+					const isConcertStageLeader = isLocalOnConcertStage() && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
+					if (!isConcertStageLeader) {
+						for (const [k, s] of state.activeRemoteSongs.entries()) {
+							if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
+							const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
+							if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
+								stopLocalSongs(true);
+								if (statusEl) {
+									statusEl.style.color = "#fde047";
+									statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
+									statusEl.style.display = "block";
+									setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+								}
+								return;
 							}
-							return;
 						}
 					}
 				}
@@ -1214,10 +1217,10 @@ const spkmodMusicJam = (() => {
 		}
 	}
 
-	function pruneMismatchedStageJoinedStreams(newSongId) {
+	function pruneMismatchedStageJoinedStreams(newSongId, excludeKey = "", includeHosts = false) {
 		if (!newSongId) return;
 		for (const [k, s] of [...state.activeRemoteSongs.entries()]) {
-			if (!s || !s.isJoinedMember || s.songId === newSongId) continue;
+			if (!s || (excludeKey && k === excludeKey) || s.songId === newSongId || (!includeHosts && !s.isJoinedMember)) continue;
 			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
 				const prevId = state.remoteSongByPlayer.get(k);
@@ -1227,6 +1230,7 @@ const spkmodMusicJam = (() => {
 					state.remoteSongByPlayer.delete(k);
 				}
 				state.activeRemoteSongs.delete(k);
+				if (nearbyPillKey === k && nearbyPillEl) nearbyPillEl.style.display = "none";
 			}
 		}
 	}
@@ -1261,7 +1265,7 @@ const spkmodMusicJam = (() => {
 		}
 		const gsConcert = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (broadcast && window.spkmodConcertStage?.isOnConcertStage?.(gsConcert?.playerContainer?.position)) {
-			pruneMismatchedStageJoinedStreams(songId);
+			pruneMismatchedStageJoinedStreams(songId, "", true);
 			window.spkmodSocialHub?.broadcastConcertPlaying?.();
 		}
 		if (SONGS[songId]) {
@@ -1687,8 +1691,15 @@ const spkmodMusicJam = (() => {
 		if (isSong) {
 			const isLocalHostingSong = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
 			const isLocalJoinedSong = !!state.joinedLeaderKey && !!state.joinedSongId;
-			if (isLocalHostingSong && (!isJoinSync || realSongId !== state.localSongId)) return;
-			if (isLocalJoinedSong && key !== state.joinedLeaderKey && (!isJoinSync || realSongId !== state.joinedSongId)) return;
+			const isStageTakeover = !isJoinSync && !syncMatch
+				&& isLocalOnConcertStage() && !window.spkmodConcertStage?.isLocalPartyLeader?.()
+				&& !!spatial.worldPos && !!window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos);
+			if (isStageTakeover && (isLocalHostingSong || (isLocalJoinedSong && (key !== state.joinedLeaderKey || realSongId !== state.joinedSongId)))) {
+				stopLocalSongs(false, true);
+			} else {
+				if (isLocalHostingSong && (!isJoinSync || realSongId !== state.localSongId)) return;
+				if (isLocalJoinedSong && key !== state.joinedLeaderKey && (!isJoinSync || realSongId !== state.joinedSongId)) return;
+			}
 		}
 		if (spatial.gain > 0.01) {
 			state.recentPlayers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", lastAt: Date.now() });
@@ -1719,7 +1730,7 @@ const spkmodMusicJam = (() => {
 
 		if (realSongId && SONGS[realSongId]) {
 			if (!isJoinSync && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
-				pruneMismatchedStageJoinedStreams(realSongId);
+				pruneMismatchedStageJoinedStreams(realSongId, key, !syncMatch);
 			}
 			const sharedStart = resolveJoinStart(realSongId);
 			playNoteSequence(SONGS[realSongId].notes, {
@@ -1735,6 +1746,9 @@ const spkmodMusicJam = (() => {
 				playerId: evt.playerId || "",
 				username: evt.username || ""
 			});
+			if (!isJoinSync && !syncMatch && spatial.gain > 0.01 && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
+				showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
+			}
 			if (!isJoinSync && state.joinedLeaderKey && state.joinedLeaderKey === key) {
 				playNoteSequence(SONGS[realSongId].notes, {
 					isRemote: false,
@@ -1756,7 +1770,7 @@ const spkmodMusicJam = (() => {
 			loadTrickcalSong(realSongId).then((notes) => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
 				if (!isJoinSync && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
-					pruneMismatchedStageJoinedStreams(realSongId);
+					pruneMismatchedStageJoinedStreams(realSongId, key, !syncMatch);
 				}
 				const sharedStart = resolveJoinStart(realSongId);
 				playNoteSequence(notes, {
@@ -1772,6 +1786,9 @@ const spkmodMusicJam = (() => {
 					playerId: evt.playerId || "",
 					username: evt.username || ""
 				});
+				if (!isJoinSync && !syncMatch && spatial.gain > 0.01 && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
+					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
+				}
 				if (!isJoinSync && state.joinedLeaderKey && state.joinedLeaderKey === key) {
 					playNoteSequence(notes, {
 						isRemote: false,
@@ -3302,7 +3319,7 @@ const spkmodMusicJam = (() => {
 			closeBtn.style.cursor = "";
 			closeBtn.title = "";
 		}
-		updateStageSpecialsVisibility();
+		updateJoinedUi();
 	}
 
 	function toggleModal(force) {
