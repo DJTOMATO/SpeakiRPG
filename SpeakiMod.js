@@ -247,6 +247,10 @@ try {
 			["mySkinItemId", "localAvatar"],
 			["localBaseAvatar", "localAvatar"],
 			["partyMemberNamesBySlot", "social"],
+			["bloomEffects", "social"],
+			["remoteStrokeVisuals", "social"],
+			["speakiStroke", "social"],
+			["speakiCheekPull", "social"],
 			["tryJump", "social"],
 			["trySendChat", "social"],
 			["tryUsePortal", "entryRequests"],
@@ -281,15 +285,48 @@ try {
 		window.spkmodInstallPartsCompat = spkmodInstallPartsCompat;
 		const spkmodInstallEmoteCompat = (gs) => {
 			if (!gs || typeof gs.sendEmoteNow === "function") return false;
-			if (typeof gs.tryEmote === "function") {
-				gs.sendEmoteNow = function (...args) {
-					return gs.tryEmote(...args);
-				};
-				return true;
+			const social = gs.parts && gs.parts.social;
+			if (social && typeof social.sendEmoteNow === "function") {
+				const fnToWrapper = new WeakMap();
+				const wrapperToFn = new WeakMap();
+				try {
+					Object.defineProperty(gs, "sendEmoteNow", {
+						configurable: true,
+						get() {
+							const fn = social.sendEmoteNow;
+							if (typeof fn !== "function") return fn;
+							let wrapped = fnToWrapper.get(fn);
+							if (!wrapped) {
+								wrapped = function (...args) {
+									return fn.apply(social, args);
+								};
+								fnToWrapper.set(fn, wrapped);
+								wrapperToFn.set(wrapped, fn);
+							}
+							if ("spkmodWinter" in fn && fn.spkmodWinter) {
+								wrapped.spkmodWinter = fn.spkmodWinter;
+							} else {
+								delete wrapped.spkmodWinter;
+							}
+							if (fn.__spkmodSocialHooked) {
+								wrapped.__spkmodSocialHooked = fn.__spkmodSocialHooked;
+							} else {
+								delete wrapped.__spkmodSocialHooked;
+							}
+							return wrapped;
+						},
+						set(v) {
+							if (typeof v === "function") {
+								social.sendEmoteNow = wrapperToFn.get(v) || v;
+							}
+						}
+					});
+					return true;
+				} catch (_) {}
 			}
-			if (typeof gs.sendMinigameButtonEmote === "function") {
-				gs.sendEmoteNow = function (...args) {
-					return gs.sendMinigameButtonEmote(...args);
+			if (gs.socket && typeof gs.socket.sendEmote === "function") {
+				gs.sendEmoteNow = function (emoteId, jumpStage = 0) {
+					return gs.socket.sendEmote(emoteId, jumpStage);
 				};
 				return true;
 			}
