@@ -200,7 +200,15 @@ const spkmodMusicJam = (() => {
 		{ id: "musicbox", label: "🎵 Music Box" },
 		{ id: "chiptune", label: "👾 8-Bit" },
 		{ id: "bell", label: "🔔 Bell" },
-		{ id: "synth", label: "✨ Synth" }
+		{ id: "synth", label: "✨ Synth" },
+		{ id: "guitar", label: "🎸 Acoustic Guitar" },
+		{ id: "eguitar", label: "⚡ Electric Guitar" },
+		{ id: "bass", label: "🔊 Bass Guitar" },
+		{ id: "violin", label: "🎻 Violin" },
+		{ id: "sax", label: "🎷 Saxophone" },
+		{ id: "trumpet", label: "🎺 Trumpet" },
+		{ id: "flute", label: "🎶 Flute" },
+		{ id: "harp", label: "🎼 Harp" }
 	];
 
 	// Notes: [midi, offsetMs, durMs]
@@ -269,6 +277,48 @@ const spkmodMusicJam = (() => {
 			]
 		}
 	};
+
+	// Extend short built-in Music Box themes to at least ~1:22 with musical variations
+	(function extendBuiltInSongs(minDurationMs = 82000) {
+		const clampMidi = (m) => Math.max(36, Math.min(92, m));
+		for (const song of Object.values(SONGS)) {
+			const base = song && Array.isArray(song.notes) ? song.notes : [];
+			if (!base.length) continue;
+			let maxEnd = 0;
+			for (const [, off, dur] of base) {
+				const end = (Number(off) || 0) + (Number(dur) || 240);
+				if (end > maxEnd) maxEnd = end;
+			}
+			if (maxEnd >= minDurationMs) continue;
+			const phraseLen = maxEnd + 320;
+			const out = [];
+			let cursor = 0;
+			let sec = 0;
+			while (cursor < minDurationMs) {
+				const v = sec % 5;
+				const transpose = v === 2 ? 12 : (v === 4 ? 2 : 0);
+				const tempoScale = v === 2 ? 0.94 : (v === 3 ? 0.84 : (v === 4 ? 0.92 : 1.0));
+				for (let i = 0; i < base.length; i++) {
+					const [rawMidi, rawOff, rawDur] = base[i];
+					const off = cursor + Math.round(rawOff * tempoScale);
+					const dur = Math.max(90, Math.round((rawDur || 240) * tempoScale));
+					const mainMidi = clampMidi(rawMidi + transpose);
+					out.push([mainMidi, off, dur]);
+					if ((v === 1 || v === 4) && i % 2 === 0) {
+						out.push([clampMidi(mainMidi - 12), off, Math.round(dur * 0.95)]);
+					} else if (v === 2 && i % 3 === 0) {
+						out.push([clampMidi(rawMidi - 12), off, Math.round(dur * 1.1)]);
+					} else if (v === 3 && i % 2 === 0) {
+						out.push([clampMidi(mainMidi + 7), off + Math.round(dur * 0.5), Math.max(80, Math.round(dur * 0.6))]);
+					}
+				}
+				cursor += Math.round(phraseLen * tempoScale);
+				sec++;
+			}
+			out.sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
+			song.notes = out;
+		}
+	})(82000);
 
 	const TRICKCAL_MIDI_SONGS = {
 		trickcal_main: { label: "🎀 Main Title", file: "Main Title - [Trickcal _ Warak].mid" },
@@ -694,6 +744,7 @@ const spkmodMusicJam = (() => {
 		const osc1 = ac.createOscillator();
 		const osc2 = ac.createOscillator();
 		const osc2Gain = ac.createGain();
+		let filter = null;
 
 		if (inst === "musicbox") {
 			osc1.type = "sine";
@@ -728,6 +779,99 @@ const spkmodMusicJam = (() => {
 			osc2Gain.gain.setValueAtTime(0.4, start);
 			out.gain.linearRampToValueAtTime(finalVol * 0.16, start + 0.03);
 			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.15);
+		} else if (inst === "guitar") {
+			osc1.type = "triangle";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sawtooth";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.14, start);
+			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.45);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.frequency.setValueAtTime(Math.min(5500, freq * 6), start);
+			filter.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 1.5), start + dur * 0.9);
+			out.gain.linearRampToValueAtTime(finalVol * 0.3, start + 0.006);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.35);
+		} else if (inst === "eguitar") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "square";
+			osc2.frequency.setValueAtTime(freq * 1.003, start);
+			osc2Gain.gain.setValueAtTime(0.32, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.Q.setValueAtTime(3.0, start);
+			filter.frequency.setValueAtTime(Math.min(6000, freq * 5), start);
+			filter.frequency.exponentialRampToValueAtTime(Math.max(600, freq * 2.2), start + dur * 1.1);
+			out.gain.linearRampToValueAtTime(finalVol * 0.16, start + 0.008);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.3);
+		} else if (inst === "bass") {
+			osc1.type = "triangle";
+			osc1.frequency.setValueAtTime(freq * 0.5, start);
+			osc2.type = "sine";
+			osc2.frequency.setValueAtTime(freq * 0.5, start);
+			osc2Gain.gain.setValueAtTime(0.45, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.frequency.setValueAtTime(Math.max(280, freq * 2.5), start);
+			filter.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 1.1), start + dur * 0.9);
+			out.gain.linearRampToValueAtTime(finalVol * 0.36, start + 0.01);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.15);
+		} else if (inst === "violin") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "triangle";
+			osc2.frequency.setValueAtTime(freq * 1.004, start);
+			osc2Gain.gain.setValueAtTime(0.35, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.Q.setValueAtTime(1.4, start);
+			filter.frequency.setValueAtTime(Math.min(3400, freq * 3.8), start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.2, start + 0.07);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.25);
+		} else if (inst === "sax") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "square";
+			osc2.frequency.setValueAtTime(freq * 0.5, start);
+			osc2Gain.gain.setValueAtTime(0.14, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.Q.setValueAtTime(2.6, start);
+			filter.frequency.setValueAtTime(Math.max(300, freq * 1.6), start);
+			filter.frequency.exponentialRampToValueAtTime(Math.min(5000, freq * 3.8), start + 0.06);
+			out.gain.linearRampToValueAtTime(finalVol * 0.21, start + 0.035);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.15);
+		} else if (inst === "trumpet") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sawtooth";
+			osc2.frequency.setValueAtTime(freq * 1.002, start);
+			osc2Gain.gain.setValueAtTime(0.28, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.Q.setValueAtTime(2.2, start);
+			filter.frequency.setValueAtTime(Math.max(300, freq * 1.1), start);
+			filter.frequency.exponentialRampToValueAtTime(Math.min(6000, freq * 5.2), start + 0.05);
+			out.gain.linearRampToValueAtTime(finalVol * 0.19, start + 0.025);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.1);
+		} else if (inst === "flute") {
+			osc1.type = "sine";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sine";
+			osc2.frequency.setValueAtTime(freq * 3, start);
+			osc2Gain.gain.setValueAtTime(0.08, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.26, start + 0.045);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.2);
+		} else if (inst === "harp") {
+			osc1.type = "sine";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "triangle";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.24, start);
+			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.8);
+			out.gain.linearRampToValueAtTime(finalVol * 0.28, start + 0.006);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.85);
 		} else {
 			// piano
 			osc1.type = "triangle";
@@ -740,9 +884,16 @@ const spkmodMusicJam = (() => {
 			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.25);
 		}
 
-		osc1.connect(out);
-		osc2.connect(osc2Gain);
-		osc2Gain.connect(out);
+		if (filter) {
+			osc1.connect(filter);
+			osc2.connect(osc2Gain);
+			osc2Gain.connect(filter);
+			filter.connect(out);
+		} else {
+			osc1.connect(out);
+			osc2.connect(osc2Gain);
+			osc2Gain.connect(out);
+		}
 
 		const stopAt = start + dur * 2.1 + 0.05;
 		osc1.start(start);

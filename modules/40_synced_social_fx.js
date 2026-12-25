@@ -246,17 +246,46 @@ const spkmodSyncedSocialFx = (function () {
 	const stageLiftedVisuals = new Map(); // visual -> container
 
 	function getStageLiftForPos(pos) {
-		if (!pos || typeof window.spkmodGetStagePositions !== "function") return 0;
-		const stages = window.spkmodGetStagePositions();
-		if (!Array.isArray(stages) || stages.length === 0) return 0;
-		for (const s of stages) {
-			if (Math.hypot(pos.x - s.x, pos.z - s.z) <= STAGE_RADIUS) return STAGE_HEIGHT;
+		if (!pos) return 0;
+		let best = 0;
+		if (typeof window.spkmodGetStagePositions === "function") {
+			const stages = window.spkmodGetStagePositions();
+			if (Array.isArray(stages)) {
+				for (const s of stages) {
+					if (Math.hypot(pos.x - s.x, pos.z - s.z) <= STAGE_RADIUS) {
+						if (STAGE_HEIGHT > best) best = STAGE_HEIGHT;
+					}
+				}
+			}
 		}
-		return 0;
+		if (typeof window.spkmodGetRampPositions === "function") {
+			const ramps = window.spkmodGetRampPositions();
+			if (Array.isArray(ramps)) {
+				for (const r of ramps) {
+					const dx = pos.x - r.x;
+					const dz = pos.z - r.z;
+					const c = Math.cos(r.yaw || 0);
+					const sn = Math.sin(r.yaw || 0);
+					const lx = dx * c - dz * sn;
+					const lz = dx * sn + dz * c;
+					if (Math.abs(lx) <= 0.85) {
+						if (lz >= -0.78 && lz <= -0.30) {
+							if (0.56 > best) best = 0.56;
+						} else if (lz > -0.30 && lz <= 0.96) {
+							const h = 0.56 * Math.max(0, Math.min(1, (0.96 - lz) / 1.26));
+							if (h > best) best = h;
+						}
+					}
+				}
+			}
+		}
+		return best;
 	}
 
 	function hasAnyStages() {
-		return typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
+		const hasStages = typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
+		const hasRamps = typeof window.spkmodGetRampPositions === "function" && window.spkmodGetRampPositions().length > 0;
+		return hasStages || hasRamps;
 	}
 
 	function hasActiveWork() {
@@ -1012,6 +1041,8 @@ const spkmodSyncedSocialFx = (function () {
 		g.userData = { __spkmodFx: true };
 		let crank = null;
 		let bellPivot = null;
+		let bowPivot = null;
+		let swayPivot = null;
 		if (inst === "musicbox") {
 			const wood = new THREE.MeshBasicMaterial({ color: 0x78350f });
 			const darkWood = new THREE.MeshBasicMaterial({ color: 0x451a03 });
@@ -1082,6 +1113,234 @@ const spkmodSyncedSocialFx = (function () {
 			legR.position.x = 0.34;
 			g.add(lower, lowerKeys, upper, strip1, strip2, legL, legR);
 			g.position.set(0, 0.54, 0.64);
+		} else if (inst === "guitar") {
+			swayPivot = new THREE.Group();
+			const tilt = new THREE.Group();
+			tilt.rotation.z = 0.32;
+			const bodyMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
+			const neckMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const holeMat = new THREE.MeshBasicMaterial({ color: 0x1c1917 });
+			const pegMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const strMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+			const lowerBout = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.11, 16), bodyMat);
+			lowerBout.rotation.x = Math.PI / 2;
+			lowerBout.position.set(-0.14, -0.02, 0);
+			const upperBout = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.11, 16), bodyMat);
+			upperBout.rotation.x = Math.PI / 2;
+			upperBout.position.set(0.07, 0.0, 0);
+			const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 12), holeMat);
+			hole.rotation.x = Math.PI / 2;
+			hole.position.set(-0.01, 0.0, 0.01);
+			const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.12, 0.03), holeMat);
+			bridge.position.set(-0.18, 0.0, 0.06);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.05), neckMat);
+			neck.position.set(0.36, 0.0, 0.01);
+			const headstock = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.045), neckMat);
+			headstock.position.set(0.62, 0.0, 0.01);
+			for (const px of [0.59, 0.65]) {
+				const pegT = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), pegMat);
+				pegT.position.set(px, 0.055, 0.01);
+				const pegB = pegT.clone();
+				pegB.position.y = -0.055;
+				tilt.add(pegT, pegB);
+			}
+			const strings = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.03, 0.012), strMat);
+			strings.position.set(0.20, 0.0, 0.065);
+			tilt.add(lowerBout, upperBout, hole, bridge, neck, headstock, strings);
+			swayPivot.add(tilt);
+			g.add(swayPivot);
+			g.position.set(0.02, 0.54, 0.44);
+		} else if (inst === "eguitar") {
+			swayPivot = new THREE.Group();
+			const tilt = new THREE.Group();
+			tilt.rotation.z = 0.36;
+			const bodyMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+			const guardMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const neckMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const silverMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
+			const accentMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+			const bodyCore = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.08), bodyMat);
+			bodyCore.position.set(-0.08, 0, 0);
+			const hornTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.08), bodyMat);
+			hornTop.position.set(0.09, 0.12, 0);
+			hornTop.rotation.z = 0.45;
+			const hornBot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.08), bodyMat);
+			hornBot.position.set(0.07, -0.11, 0);
+			hornBot.rotation.z = -0.35;
+			const pickguard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.02), guardMat);
+			pickguard.position.set(-0.02, -0.02, 0.045);
+			const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.028, 0.02), accentMat);
+			stripe.position.set(-0.08, 0.06, 0.045);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.06, 0.045), neckMat);
+			neck.position.set(0.34, 0.0, 0.01);
+			for (let i = 0; i < 4; i++) {
+				const fret = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.062, 0.015), silverMat);
+				fret.position.set(0.16 + i * 0.10, 0.0, 0.036);
+				tilt.add(fret);
+			}
+			const headstock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.085, 0.04), bodyMat);
+			headstock.position.set(0.64, 0.02, 0.01);
+			headstock.rotation.z = 0.25;
+			tilt.add(bodyCore, hornTop, hornBot, pickguard, stripe, neck, headstock);
+			swayPivot.add(tilt);
+			g.add(swayPivot);
+			g.position.set(0.02, 0.54, 0.45);
+		} else if (inst === "bass") {
+			swayPivot = new THREE.Group();
+			const tilt = new THREE.Group();
+			tilt.rotation.z = 0.28;
+			const bodyMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+			const guardMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+			const neckMat = new THREE.MeshBasicMaterial({ color: 0x92400e });
+			const silverMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.09), bodyMat);
+			body.position.set(-0.14, 0, 0);
+			const hornTop = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.09, 0.09), bodyMat);
+			hornTop.position.set(0.08, 0.13, 0);
+			hornTop.rotation.z = 0.3;
+			const pickguard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.02), guardMat);
+			pickguard.position.set(-0.08, -0.02, 0.05);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.068, 0.05), neckMat);
+			neck.position.set(0.36, 0.0, 0.01);
+			const headstock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 0.045), bodyMat);
+			headstock.position.set(0.72, 0.0, 0.01);
+			for (let i = 0; i < 4; i++) {
+				const peg = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), silverMat);
+				peg.position.set(0.65 + i * 0.045, 0.065, 0.01);
+				tilt.add(peg);
+			}
+			tilt.add(body, hornTop, pickguard, neck, headstock);
+			swayPivot.add(tilt);
+			g.add(swayPivot);
+			g.position.set(0.02, 0.55, 0.45);
+		} else if (inst === "violin") {
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x9a3412 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x431407 });
+			const hairMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const bodyGroup = new THREE.Group();
+			bodyGroup.rotation.z = -0.25;
+			bodyGroup.rotation.y = 0.25;
+			const lowerBout = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.07, 14), woodMat);
+			lowerBout.rotation.x = Math.PI / 2;
+			lowerBout.position.set(-0.09, 0, 0);
+			const upperBout = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 14), woodMat);
+			upperBout.rotation.x = Math.PI / 2;
+			upperBout.position.set(0.05, 0, 0);
+			const chinrest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.03), darkMat);
+			chinrest.position.set(-0.14, 0.04, 0.04);
+			const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.08, 0.035), hairMat);
+			bridge.position.set(-0.06, 0, 0.045);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.035), darkMat);
+			neck.position.set(0.22, 0, 0.01);
+			const scroll = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), woodMat);
+			scroll.position.set(0.37, 0.01, 0.01);
+			bowPivot = new THREE.Group();
+			const stick = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.56, 0.02), darkMat);
+			const hair = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.50, 0.012), hairMat);
+			hair.position.z = -0.02;
+			bowPivot.add(stick, hair);
+			bowPivot.position.set(0.0, 0.02, 0.075);
+			bowPivot.rotation.z = 0.22;
+			bodyGroup.add(lowerBout, upperBout, chinrest, bridge, neck, scroll, bowPivot);
+			g.add(bodyGroup);
+			g.position.set(0.18, 0.68, 0.38);
+		} else if (inst === "sax") {
+			swayPivot = new THREE.Group();
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+			const brassMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
+			const silverMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.055, 0.44, 10), goldMat);
+			mainTube.position.set(0, 0.02, 0);
+			mainTube.rotation.z = -0.18;
+			const uBend = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.045, 8, 14, Math.PI), brassMat);
+			uBend.rotation.z = Math.PI;
+			uBend.position.set(0.05, -0.19, 0);
+			const bellTube = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.048, 0.22, 12), goldMat);
+			bellTube.position.set(0.15, -0.08, 0);
+			bellTube.rotation.z = 0.16;
+			const bellRim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.015, 8, 14), brassMat);
+			bellRim.rotation.x = Math.PI / 2;
+			bellRim.position.set(0.165, 0.03, 0);
+			const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.14, 8), goldMat);
+			neck.position.set(-0.07, 0.26, -0.04);
+			neck.rotation.x = 0.9;
+			const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.08), darkMat);
+			mouth.position.set(-0.07, 0.29, -0.11);
+			for (let i = 0; i < 4; i++) {
+				const key = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), silverMat);
+				key.position.set(-0.02 + i * 0.015, 0.14 - i * 0.08, 0.045);
+				swayPivot.add(key);
+			}
+			swayPivot.add(mainTube, uBend, bellTube, bellRim, neck, mouth);
+			g.add(swayPivot);
+			g.position.set(0.06, 0.56, 0.44);
+		} else if (inst === "trumpet") {
+			swayPivot = new THREE.Group();
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const brassMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.50, 10), goldMat);
+			mainTube.rotation.x = Math.PI / 2;
+			const lowerLoop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.30, 8), brassMat);
+			lowerLoop.rotation.x = Math.PI / 2;
+			lowerLoop.position.set(0, -0.07, -0.02);
+			const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.03, 0.16, 14), goldMat);
+			bell.rotation.x = Math.PI / 2;
+			bell.position.set(0, 0, 0.30);
+			const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.016, 0.06, 8), brassMat);
+			mouth.rotation.x = Math.PI / 2;
+			mouth.position.set(0, 0, -0.27);
+			for (const vz of [-0.08, -0.02, 0.04]) {
+				const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8), brassMat);
+				valve.position.set(0, 0.02, vz);
+				const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 8), whiteMat);
+				cap.position.set(0, 0.085, vz);
+				swayPivot.add(valve, cap);
+			}
+			swayPivot.add(mainTube, lowerLoop, bell, mouth);
+			g.add(swayPivot);
+			g.position.set(0, 0.74, 0.48);
+		} else if (inst === "flute") {
+			swayPivot = new THREE.Group();
+			const silverMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+			const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.72, 12), silverMat);
+			tube.rotation.z = Math.PI / 2;
+			const endCap = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 10), darkMat);
+			endCap.rotation.z = Math.PI / 2;
+			endCap.position.x = -0.36;
+			for (let i = 0; i < 6; i++) {
+				const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 8), darkMat);
+				pad.rotation.x = Math.PI / 2;
+				pad.position.set(-0.14 + i * 0.075, 0.0, 0.024);
+				swayPivot.add(pad);
+			}
+			swayPivot.add(tube, endCap);
+			g.add(swayPivot);
+			g.position.set(0.14, 0.76, 0.40);
+		} else if (inst === "harp") {
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0xb45309 });
+			const strMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+			const base = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.14), woodMat);
+			base.position.set(0, -0.34, 0);
+			const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.84, 10), goldMat);
+			pillar.position.set(0.18, 0.06, 0);
+			const soundboard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.12), woodMat);
+			soundboard.position.set(-0.12, -0.02, 0);
+			soundboard.rotation.z = -0.26;
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.08), goldMat);
+			neck.position.set(-0.02, 0.42, 0);
+			neck.rotation.z = 0.24;
+			for (let i = 0; i < 6; i++) {
+				const h = 0.34 + i * 0.075;
+				const str = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, h, 6), strMat);
+				str.position.set(-0.14 + i * 0.06, -0.30 + h / 2 + i * 0.025, 0);
+				g.add(str);
+			}
+			g.add(base, pillar, soundboard, neck);
+			g.position.set(0.12, 0.54, 0.50);
 		} else {
 			// piano
 			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
@@ -1105,13 +1364,13 @@ const spkmodSyncedSocialFx = (function () {
 			g.position.set(0, 0.52, 0.62);
 		}
 		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
-		beacon.position.set(0, 2.65 - g.position.y, -g.position.z);
+		beacon.position.set(-g.position.x, 2.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
 		// Ground-level pulsing circle area aura marking where the jam session is happening
 		const jamAura = new THREE.Group();
 		jamAura.userData = { __spkmodFx: true };
-		jamAura.position.set(0, 0.06 - g.position.y, -g.position.z);
+		jamAura.position.set(-g.position.x, 0.06 - g.position.y, -g.position.z);
 		const outerRing = new THREE.Mesh(
 			new THREE.RingGeometry(2.55, 2.85, 48),
 			new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
@@ -1130,7 +1389,7 @@ const spkmodSyncedSocialFx = (function () {
 		jamAura.add(floorDisc, innerRing, outerRing);
 		g.add(jamAura);
 
-		return { group: g, baseY: g.position.y, crank, bellPivot, jamAura };
+		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot, jamAura };
 	}
 
 	function hasNearbyJamAura(excludeKey, pos) {
@@ -1147,7 +1406,7 @@ const spkmodSyncedSocialFx = (function () {
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!THREE || !container) return;
-		const inst = ["piano", "musicbox", "chiptune", "bell", "synth"].includes(instId) ? instId : "piano";
+		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp"].includes(instId) ? instId : "piano";
 		const showAura = !isJoined && !hasNearbyJamAura(key, container.position);
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
@@ -1169,6 +1428,8 @@ const spkmodSyncedSocialFx = (function () {
 			baseY: built.baseY,
 			crank: built.crank,
 			bellPivot: built.bellPivot,
+			bowPivot: built.bowPivot,
+			swayPivot: built.swayPivot,
 			jamAura: built.jamAura
 		});
 		ensureAnimLoop();
@@ -1491,6 +1752,8 @@ const spkmodSyncedSocialFx = (function () {
 			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
+			if (ji.bowPivot) ji.bowPivot.position.x = Math.sin(t * 9) * 0.14;
+			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7) * 0.08;
 			if (ji.jamAura) {
 				const pulse = 1 + Math.sin(t * 3.5) * 0.04;
 				ji.jamAura.scale.set(pulse, 1, pulse);
@@ -1509,13 +1772,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (!visual) return;
 			seenVisuals.add(visual);
 			if (emoteVisuals.has(visual)) return;
-			let targetLift = 0;
-			for (const s of stages) {
-				if (Math.hypot(container.position.x - s.x, container.position.z - s.z) <= STAGE_RADIUS) {
-					targetLift = STAGE_HEIGHT;
-					break;
-				}
-			}
+			const targetLift = getStageLiftForPos(container.position);
 			let st = stageLiftState.get(visual);
 			if (!st && targetLift === 0) return;
 			if (!st) {

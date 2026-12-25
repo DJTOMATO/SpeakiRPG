@@ -293,34 +293,62 @@ const spkmodPhotoWeather = (() => {
 		const prefix = (opts && typeof opts === "object" && typeof opts.filenamePrefix === "string")
 			? opts.filenamePrefix
 			: "speakimod-photo";
-		const src = getGameCanvas();
-		if (!src) return;
-		try {
-			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-			const cam = gs?.camera || gs?.cameraController?.camera;
-			if (gs && gs.renderer && gs.scene && cam && typeof gs.renderer.render === "function") {
-				try { gs.renderer.render(gs.scene, cam); } catch (_) {}
+		const finalizeCapture = (srcCanvas) => {
+			if (!srcCanvas) return;
+			try {
+				const dpr = window.devicePixelRatio || 1;
+				const out = document.createElement("canvas");
+				out.width = srcCanvas.width || Math.round(srcCanvas.clientWidth * dpr) || window.innerWidth;
+				out.height = srcCanvas.height || Math.round(srcCanvas.clientHeight * dpr) || window.innerHeight;
+				const ctx = out.getContext("2d");
+				ctx.filter = FILTERS[activeFilter]?.css || "none";
+				ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+				const dataUrl = out.toDataURL("image/png");
+				const filename = `${prefix}-${Date.now()}.png`;
+				out.toBlob((blob) => {
+					if (!blob) return;
+					if (fromTimer) {
+						showPhotoPreviewModal(dataUrl, blob, filename);
+					} else {
+						void saveBlobWithPrompt(blob, filename, dataUrl);
+					}
+				}, "image/png");
+			} catch (err) {
+				console.warn("[SpeakiMod+] Photo capture failed:", err);
 			}
-			const dpr = window.devicePixelRatio || 1;
-			const out = document.createElement("canvas");
-			out.width = src.width || Math.round(src.clientWidth * dpr) || window.innerWidth;
-			out.height = src.height || Math.round(src.clientHeight * dpr) || window.innerHeight;
-			const ctx = out.getContext("2d");
-			ctx.filter = FILTERS[activeFilter]?.css || "none";
-			ctx.drawImage(src, 0, 0, out.width, out.height);
-			const dataUrl = out.toDataURL("image/png");
-			const filename = `${prefix}-${Date.now()}.png`;
-			out.toBlob((blob) => {
-				if (!blob) return;
-				if (fromTimer) {
-					showPhotoPreviewModal(dataUrl, blob, filename);
-				} else {
-					void saveBlobWithPrompt(blob, filename, dataUrl);
+		};
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.renderer && typeof gs.renderer.render === "function") {
+			const renderer = gs.renderer;
+			const origRender = renderer.render;
+			let done = false;
+			const finish = (canvasEl) => {
+				if (done) return;
+				done = true;
+				if (renderer.render === hookedRender) renderer.render = origRender;
+				finalizeCapture(canvasEl || renderer.domElement || getGameCanvas());
+			};
+			const hookedRender = function (...args) {
+				const res = origRender.apply(this, args);
+				if (!done && (!this.getRenderTarget || this.getRenderTarget() === null)) {
+					finish(this.domElement);
 				}
-			}, "image/png");
-		} catch (err) {
-			console.warn("[SpeakiMod+] Photo capture failed:", err);
+				return res;
+			};
+			renderer.render = hookedRender;
+			setTimeout(() => {
+				if (done) return;
+				if (renderer.render === hookedRender) renderer.render = origRender;
+				const cam = gs.camera || gs.cameraController?.camera;
+				try {
+					if (typeof renderer.setRenderTarget === "function") renderer.setRenderTarget(null);
+					if (gs.scene && cam) origRender.call(renderer, gs.scene, cam);
+				} catch (_) {}
+				finish(renderer.domElement || getGameCanvas());
+			}, 400);
+			return;
 		}
+		finalizeCapture(getGameCanvas());
 	}
 
 	function setPhotoMode(on) {

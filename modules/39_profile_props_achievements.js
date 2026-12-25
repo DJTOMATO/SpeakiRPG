@@ -926,6 +926,22 @@ const spkmodProfileHub = (() => {
 		return out;
 	};
 
+	window.spkmodGetRampPositions = function () {
+		const out = [];
+		for (const p of activeProps) {
+			if (p && p.kind === "skate_ramp") out.push({ x: Number(p.x) || 0, y: Number(p.y) || 0, z: Number(p.z) || 0, yaw: Number(p.yaw) || 0 });
+		}
+		for (const list of remoteProps.values()) {
+			if (!Array.isArray(list)) continue;
+			for (const g of list) {
+				if (g && g.userData && g.userData.propKind === "skate_ramp" && g.position) {
+					out.push({ x: g.position.x, y: g.position.y, z: g.position.z, yaw: g.rotation ? (g.rotation.y || 0) : 0 });
+				}
+			}
+		}
+		return out;
+	};
+
 	// --- Inspectable Speaki Cards ---
 	const inspectModal = document.createElement("div");
 	inspectModal.id = "spkmod-inspect-card";
