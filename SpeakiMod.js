@@ -15833,6 +15833,12 @@ function spkmodShowEmoteChatBubble(chatBubblesObj, origShow, entityId, container
         return origShow(entityId, container, text);
     }
 
+    const nonEmptyTokens = parsed.tokens.filter(tk => tk.type === "emote" || (tk.type === "text" && tk.text && tk.text.trim()));
+    if (nonEmptyTokens.length === 1 && nonEmptyTokens[0].type === "emote" && typeof window.spkmodSpawnChatSticker === "function") {
+        if (typeof chatBubblesObj?.remove === "function") chatBubblesObj.remove(entityId);
+        return;
+    }
+
     const uniqueUrls = [];
     const seen = new Set();
     for (const tk of parsed.tokens) {
@@ -35234,13 +35240,9 @@ function hookGameStateOnce() {
 			}
 
 			if (rawMsg && id != null && id !== -1337 && id !== -1338 && typeof window.spkmodSpawnChatSticker === "function") {
-				const stickerMatches = rawMsg.match(/:[a-zA-Z0-9_+-]+:/g) || [];
-				for (const tok of stickerMatches) {
-					if (!/^:(?:m|pet|car)_|^:av|^:ani/i.test(tok)) {
-						const isMineSticker = gameState?.myPlayerId != null && String(id) === String(gameState.myPlayerId);
-						window.spkmodSpawnChatSticker(name, isMineSticker, tok, id);
-						break;
-					}
+				if (/^:[a-zA-Z0-9_+-]+:$/.test(rawMsg) && !/^:(?:m|pet|car)_|^:av|^:ani/i.test(rawMsg)) {
+					const isMineSticker = gameState?.myPlayerId != null && String(id) === String(gameState.myPlayerId);
+					window.spkmodSpawnChatSticker(name, isMineSticker, rawMsg, id);
 				}
 			}
 

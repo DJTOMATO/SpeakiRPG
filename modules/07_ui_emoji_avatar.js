@@ -518,6 +518,12 @@ function spkmodShowEmoteChatBubble(chatBubblesObj, origShow, entityId, container
         return origShow(entityId, container, text);
     }
 
+    const nonEmptyTokens = parsed.tokens.filter(tk => tk.type === "emote" || (tk.type === "text" && tk.text && tk.text.trim()));
+    if (nonEmptyTokens.length === 1 && nonEmptyTokens[0].type === "emote" && typeof window.spkmodSpawnChatSticker === "function") {
+        if (typeof chatBubblesObj?.remove === "function") chatBubblesObj.remove(entityId);
+        return;
+    }
+
     const uniqueUrls = [];
     const seen = new Set();
     for (const tk of parsed.tokens) {
