@@ -1172,6 +1172,7 @@ const spkmodMusicJam = (() => {
 	let nearbyPillEl = null;
 	let nearbyPillTxt = null;
 	let nearbyPillMembers = null;
+	let nearbyPillInstSel = null;
 	let nearbyPillJoinBtn = null;
 	let nearbyPillMuteBtn = null;
 	let nearbyPillKey = "";
@@ -1231,6 +1232,26 @@ const spkmodMusicJam = (() => {
 			nearbyPillTxt = document.createElement("span");
 			nearbyPillMembers = document.createElement("span");
 			nearbyPillMembers.style.cssText = "color:#fbcfe8;font-size:11px;font-weight:600;border-left:1px solid rgba(103,232,249,0.35);padding-left:8px;";
+			nearbyPillInstSel = document.createElement("select");
+			nearbyPillInstSel.id = "spkmod-jam-pill-inst";
+			nearbyPillInstSel.title = tJam("jamInstrument");
+			nearbyPillInstSel.style.cssText = "background:#1e293b;border:1px solid rgba(103,232,249,0.55);color:#e0f2fe;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;cursor:pointer;outline:none;max-width:130px;";
+			for (const inst of INSTRUMENTS) {
+				const opt = document.createElement("option");
+				opt.value = inst.id;
+				opt.textContent = inst.label;
+				opt.style.cssText = "background:#1e293b;color:#f8fafc;";
+				nearbyPillInstSel.appendChild(opt);
+			}
+			nearbyPillInstSel.value = state.instrument;
+			nearbyPillInstSel.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+			nearbyPillInstSel.addEventListener("mousedown", (ev) => ev.stopPropagation());
+			nearbyPillInstSel.addEventListener("click", (ev) => ev.stopPropagation());
+			nearbyPillInstSel.onchange = (ev) => {
+				ev.stopPropagation();
+				setInstrument(nearbyPillInstSel.value);
+				nearbyPillInstSel.blur();
+			};
 			nearbyPillJoinBtn = document.createElement("button");
 			nearbyPillJoinBtn.type = "button";
 			nearbyPillJoinBtn.style.cssText = "background:linear-gradient(135deg,#831843,#db2777);border:1px solid #f472b6;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;";
@@ -1267,24 +1288,28 @@ const spkmodMusicJam = (() => {
 				renderPlayersList();
 				nearbyPillEl.style.display = "none";
 			};
-			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillJoinBtn, nearbyPillMuteBtn);
+			nearbyPillEl.append(nearbyPillTxt, nearbyPillMembers, nearbyPillInstSel, nearbyPillJoinBtn, nearbyPillMuteBtn);
 			document.body.appendChild(nearbyPillEl);
 		}
 		nearbyPillKey = key;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const pos = hostPos || (key === "local" ? gs?.playerContainer?.position : null);
 		nearbyPillMembers.textContent = getJamSessionMembers(key, name, pos);
+		if (nearbyPillInstSel && nearbyPillInstSel.value !== state.instrument) nearbyPillInstSel.value = state.instrument;
 		if (key === "local") {
 			nearbyPillTxt.textContent = `🎵 ${name}`;
+			if (nearbyPillInstSel) nearbyPillInstSel.style.display = "";
 			nearbyPillJoinBtn.style.display = "none";
 			nearbyPillMuteBtn.style.display = "none";
 		} else if (state.joinedLeaderKey === key) {
 			nearbyPillTxt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
+			if (nearbyPillInstSel) nearbyPillInstSel.style.display = "";
 			nearbyPillJoinBtn.textContent = "🚪 " + tJam("jamLeave");
 			nearbyPillJoinBtn.style.display = "";
 			nearbyPillMuteBtn.style.display = "none";
 		} else {
 			nearbyPillTxt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
+			if (nearbyPillInstSel) nearbyPillInstSel.style.display = "none";
 			nearbyPillJoinBtn.textContent = "🎹 " + tJam("jamJoin");
 			nearbyPillJoinBtn.style.display = "";
 			nearbyPillMuteBtn.style.display = "";
@@ -1645,13 +1670,28 @@ const spkmodMusicJam = (() => {
 		instSel.appendChild(opt);
 	}
 	instSel.value = state.instrument;
-	instSel.onchange = (e) => {
-		e.stopPropagation();
-		state.instrument = instSel.value;
+	function setInstrument(instId) {
+		if (!INSTRUMENTS.some(i => i.id === instId)) return;
+		state.instrument = instId;
 		lsSet("spkmod-jam-inst", state.instrument);
+		if (instSel.value !== state.instrument) instSel.value = state.instrument;
+		if (nearbyPillInstSel && nearbyPillInstSel.value !== state.instrument) nearbyPillInstSel.value = state.instrument;
+		if (typeof syncJoinedInstButtons === "function") syncJoinedInstButtons();
+		if (state.songIntervals.size > 0) {
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			if (gs?.playerContainer?.position) {
+				window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+					detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument, isJoined: !!state.joinedLeaderKey }
+				}));
+			}
+		}
 		if (state.joinedLeaderKey && state.joinedSongId) {
 			broadcastSong("join_" + state.joinedSongId);
 		}
+	}
+	instSel.onchange = (e) => {
+		e.stopPropagation();
+		setInstrument(instSel.value);
 	};
 
 	const octWrap = document.createElement("span");
@@ -2564,13 +2604,37 @@ const spkmodMusicJam = (() => {
 
 	const joinedBanner = document.createElement("div");
 	joinedBanner.className = "spkmod-jam-piano-only";
-	joinedBanner.style.cssText = "display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:linear-gradient(90deg,rgba(14,116,144,0.45),rgba(131,24,67,0.45));border:1.5px solid #38bdf8;color:#e0f2fe;font-size:11.5px;font-weight:800;";
+	joinedBanner.style.cssText = "display:none;flex-direction:column;gap:6px;padding:7px 10px;border-radius:8px;background:linear-gradient(90deg,rgba(14,116,144,0.45),rgba(131,24,67,0.45));border:1.5px solid #38bdf8;color:#e0f2fe;font-size:11.5px;font-weight:800;";
+	const joinedTopRow = document.createElement("div");
+	joinedTopRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;";
 	const joinedBannerTxt = document.createElement("span");
 	const joinedLeaveBtn = document.createElement("button");
 	joinedLeaveBtn.type = "button";
 	joinedLeaveBtn.style.cssText = "background:#7f1d1d;border:1px solid #f87171;color:#fff;border-radius:6px;padding:2px 9px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;";
-	joinedLeaveBtn.onclick = (e) => { e.stopPropagation(); stopLocalSongs(false); };
-	joinedBanner.append(joinedBannerTxt, joinedLeaveBtn);
+	joinedLeaveBtn.onclick = (e) => { e.stopPropagation(); stopLocalSongs(true); };
+	joinedTopRow.append(joinedBannerTxt, joinedLeaveBtn);
+	const joinedInstGrid = document.createElement("div");
+	joinedInstGrid.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;width:100%;";
+	const joinedInstBtns = [];
+	function syncJoinedInstButtons() {
+		for (const item of joinedInstBtns) {
+			const active = item.id === state.instrument;
+			item.btn.style.background = active ? "linear-gradient(135deg,#0e7490,#be185d)" : "rgba(15,23,42,0.75)";
+			item.btn.style.borderColor = active ? "#67e8f9" : "#475569";
+			item.btn.style.color = active ? "#ffffff" : "#cbd5e1";
+		}
+	}
+	for (const inst of INSTRUMENTS) {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = inst.label;
+		b.style.cssText = "border:1px solid #475569;border-radius:6px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;transition:transform 0.08s;";
+		b.onclick = (e) => { e.stopPropagation(); setInstrument(inst.id); };
+		joinedInstBtns.push({ id: inst.id, btn: b });
+		joinedInstGrid.appendChild(b);
+	}
+	syncJoinedInstButtons();
+	joinedBanner.append(joinedTopRow, joinedInstGrid);
 
 	function updateJoinedUi() {
 		if (typeof joinedBanner === "undefined") return;
@@ -2580,6 +2644,7 @@ const spkmodMusicJam = (() => {
 			const songLbl = active?.songId ? ` · ${getSongLabel(active.songId)}` : "";
 			joinedBannerTxt.textContent = `🎸 ${tJam("jamJoinedWith")} ${hostName}${songLbl}`;
 			joinedLeaveBtn.textContent = `🚪 ${tJam("jamLeave")}`;
+			syncJoinedInstButtons();
 			joinedBanner.style.display = "flex";
 			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "none";
 			if (typeof songsBar !== "undefined") songsBar.style.display = "none";
