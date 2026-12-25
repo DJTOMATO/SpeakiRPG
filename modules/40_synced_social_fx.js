@@ -519,9 +519,9 @@ const spkmodSyncedSocialFx = (function () {
 		} else {
 			sp = makeFallback();
 		}
-		sp.position.set(0, 2.35, 0);
+		sp.position.set(0, 2.95, 0);
 		container.add(sp);
-		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 2.35 });
+		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 2.95 });
 		ensureAnimLoop();
 	}
 

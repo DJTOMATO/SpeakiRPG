@@ -485,7 +485,7 @@ const spkmodMusicJam = (() => {
 		}
 		let bestKey = "", bestDist = Infinity;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
-			if (state.mutedPlayers.has(k)) continue;
+			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
 			const sp = getSpatialGainAndPan(s.playerId, s.name);
 			if (sp.gain > 0.005 && sp.dist < bestDist) {
 				bestDist = sp.dist;
@@ -525,13 +525,18 @@ const spkmodMusicJam = (() => {
 		const startZone = !isRemote ? (initGs?.zoneId ?? null) : null;
 		const startOffsetMs = Math.max(0, Number(opts.startOffsetMs) || 0);
 		const startTime = typeof opts.exactStartTime === "number" ? opts.exactStartTime : (performance.now() - startOffsetMs);
+		if (!isRemote) {
+			state.localSongId = opts.songId || "";
+			state.localSongStartTime = startTime;
+			state.joinedSongId = opts.joinedLeaderKey ? (opts.songId || "") : "";
+		}
 		const effectiveOffset = Math.max(0, performance.now() - startTime);
 		let idx = 0;
 		while (idx < notes.length && notes[idx][1] < effectiveOffset) idx++;
 		let lastFloatAt = 0;
 		let intervalId = null;
 		if (isRemote && remoteKey && opts.songId) {
-			state.activeRemoteSongs.set(remoteKey, { key: remoteKey, playerId: opts.playerId || "", name: opts.username || "Player", songId: opts.songId, startedAt: startTime, notes });
+			state.activeRemoteSongs.set(remoteKey, { key: remoteKey, playerId: opts.playerId || "", name: opts.username || "Player", songId: opts.songId, startedAt: startTime, notes, isJoinedMember: !!opts.isJoinedMember });
 		}
 
 		const tick = () => {
@@ -571,7 +576,7 @@ const spkmodMusicJam = (() => {
 						return;
 					}
 					for (const [k, s] of state.activeRemoteSongs.entries()) {
-						if (state.mutedPlayers.has(k)) continue;
+						if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
 						const sp = getSpatialGainAndPan(s.playerId, s.name);
 						if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
 							stopLocalSongs(true);
@@ -591,7 +596,7 @@ const spkmodMusicJam = (() => {
 			const curPan = isRemote ? liveSpatial.pan : pan;
 			const curWorldPos = isRemote ? liveSpatial.worldPos : null;
 			const primaryKey = isRemote ? getPrimaryRemoteSongKey() : "";
-			const allowAudio = !isRemote || (curGain > 0.005 && (!primaryKey || primaryKey === remoteKey));
+			const allowAudio = !isRemote || (curGain > 0.005 && (!primaryKey || primaryKey === remoteKey || !!opts.isJoinedMember));
 			const elapsed = performance.now() - startTime;
 			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
 				const [midi, offsetMs, durMs] = notes[idx++];
@@ -631,9 +636,9 @@ const spkmodMusicJam = (() => {
 						}
 						spawnFloatingNote(curWorldPos, "#67e8f9");
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: curInst }
+							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: curInst, isJoined: !!opts.isJoinedMember }
 						}));
-						if (remoteKey && allowAudio) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
+						if (remoteKey && allowAudio && !opts.isJoinedMember) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
 					}
 				}
 			}
@@ -646,6 +651,9 @@ const spkmodMusicJam = (() => {
 				} else if (!isRemote) {
 					state.joinedLeaderKey = "";
 					state.localSongBroadcasting = false;
+					state.localSongId = "";
+					state.localSongStartTime = 0;
+					state.joinedSongId = "";
 					updateJoinedUi();
 				}
 			}
@@ -681,6 +689,9 @@ const spkmodMusicJam = (() => {
 		activeJammers: new Map(), // key -> { key, name, playerId, inst, lastSeen }
 		joinedLeaderKey: "",
 		localSongBroadcasting: false,
+		localSongId: "",
+		localSongStartTime: 0,
+		joinedSongId: "",
 		loadingToken: 0,
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
@@ -1062,6 +1073,9 @@ const spkmodMusicJam = (() => {
 		for (const id of state.songIntervals) clearInterval(id);
 		state.songIntervals.clear();
 		state.joinedLeaderKey = "";
+		state.localSongId = "";
+		state.localSongStartTime = 0;
+		state.joinedSongId = "";
 		if (broadcastStop && state.localSongBroadcasting) {
 			state.localSongBroadcasting = false;
 			broadcastSong("__stop__");
@@ -1084,7 +1098,7 @@ const spkmodMusicJam = (() => {
 	function playSong(songId, broadcast = true) {
 		if (broadcast) {
 			for (const [k, s] of state.activeRemoteSongs.entries()) {
-				if (state.mutedPlayers.has(k)) continue;
+				if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
 				const sp = getSpatialGainAndPan(s.playerId, s.name);
 				if (sp.dist < 10) {
 					if (statusEl) {
@@ -1098,7 +1112,7 @@ const spkmodMusicJam = (() => {
 			}
 		}
 		if (SONGS[songId]) {
-			playNoteSequence(SONGS[songId].notes, { isLeaderBroadcast: !!broadcast });
+			playNoteSequence(SONGS[songId].notes, { isLeaderBroadcast: !!broadcast, songId });
 			if (broadcast) broadcastSong(songId);
 			return;
 		}
@@ -1122,7 +1136,7 @@ const spkmodMusicJam = (() => {
 					}
 					return;
 				}
-				playNoteSequence(notes, { isLeaderBroadcast: !!broadcast });
+				playNoteSequence(notes, { isLeaderBroadcast: !!broadcast, songId });
 				if (broadcast) broadcastSong(songId);
 				window.spkmodUnlockAchievement?.("trickcal_fan");
 			});
@@ -1235,7 +1249,8 @@ const spkmodMusicJam = (() => {
 				}
 				const activeSong = state.activeRemoteSongs.get(nearbyPillKey);
 				if (activeSong && Array.isArray(activeSong.notes) && activeSong.notes.length > 0) {
-					playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: true, gain: 1.0, joinedLeaderKey: nearbyPillKey });
+					playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: false, isLeaderBroadcast: true, songId: activeSong.songId, gain: 1.0, joinedLeaderKey: nearbyPillKey });
+					if (activeSong.songId) broadcastSong("join_" + activeSong.songId);
 				}
 			};
 			nearbyPillMuteBtn = document.createElement("button");
@@ -1300,8 +1315,10 @@ const spkmodMusicJam = (() => {
 			}
 			return;
 		}
+		const isJoinSync = typeof evt.songId === "string" && evt.songId.startsWith("join_");
+		const realSongId = isJoinSync ? evt.songId.slice(5) : evt.songId;
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
-		const isSong = !!(evt.songId && (SONGS[evt.songId] || TRICKCAL_MIDI_SONGS[evt.songId]));
+		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
 		if (spatial.gain > 0.01) {
 			state.recentPlayers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", lastAt: Date.now() });
@@ -1315,16 +1332,27 @@ const spkmodMusicJam = (() => {
 		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 		state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst, lastSeen: performance.now() });
 		const primaryKey = getPrimaryRemoteSongKey();
-		if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
+		if (!isJoinSync && spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
 			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 		}
+		const resolveJoinStart = (sId) => {
+			if (!isJoinSync) return performance.now();
+			if (!state.joinedLeaderKey && state.localSongId === sId && state.localSongStartTime > 0) {
+				return state.localSongStartTime;
+			}
+			for (const [, s] of state.activeRemoteSongs.entries()) {
+				if (!s.isJoinedMember && s.songId === sId && s.startedAt > 0) return s.startedAt;
+			}
+			return performance.now();
+		};
 
-		if (evt.songId && SONGS[evt.songId]) {
-			const sharedStart = performance.now();
-			playNoteSequence(SONGS[evt.songId].notes, {
+		if (realSongId && SONGS[realSongId]) {
+			const sharedStart = resolveJoinStart(realSongId);
+			playNoteSequence(SONGS[realSongId].notes, {
 				isRemote: true,
 				key,
-				songId: evt.songId,
+				songId: realSongId,
+				isJoinedMember: isJoinSync,
 				exactStartTime: sharedStart,
 				inst,
 				gain: spatial.gain * 0.85,
@@ -1333,25 +1361,29 @@ const spkmodMusicJam = (() => {
 				playerId: evt.playerId || "",
 				username: evt.username || ""
 			});
-			if (state.joinedLeaderKey && state.joinedLeaderKey === key) {
-				playNoteSequence(SONGS[evt.songId].notes, {
+			if (!isJoinSync && state.joinedLeaderKey && state.joinedLeaderKey === key) {
+				playNoteSequence(SONGS[realSongId].notes, {
 					isRemote: false,
 					exactStartTime: sharedStart,
-					broadcastNotes: true,
+					broadcastNotes: false,
+					isLeaderBroadcast: true,
+					songId: realSongId,
 					gain: 1.0,
 					joinedLeaderKey: key
 				});
+				broadcastSong("join_" + realSongId);
 			}
 			return;
 		}
-		if (evt.songId && TRICKCAL_MIDI_SONGS[evt.songId]) {
-			loadTrickcalSong(evt.songId).then((notes) => {
+		if (realSongId && TRICKCAL_MIDI_SONGS[realSongId]) {
+			loadTrickcalSong(realSongId).then((notes) => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
-				const sharedStart = performance.now();
+				const sharedStart = resolveJoinStart(realSongId);
 				playNoteSequence(notes, {
 					isRemote: true,
 					key,
-					songId: evt.songId,
+					songId: realSongId,
+					isJoinedMember: isJoinSync,
 					exactStartTime: sharedStart,
 					inst,
 					gain: spatial.gain * 0.85,
@@ -1360,14 +1392,17 @@ const spkmodMusicJam = (() => {
 					playerId: evt.playerId || "",
 					username: evt.username || ""
 				});
-				if (state.joinedLeaderKey && state.joinedLeaderKey === key) {
+				if (!isJoinSync && state.joinedLeaderKey && state.joinedLeaderKey === key) {
 					playNoteSequence(notes, {
 						isRemote: false,
 						exactStartTime: sharedStart,
-						broadcastNotes: true,
+						broadcastNotes: false,
+						isLeaderBroadcast: true,
+						songId: realSongId,
 						gain: 1.0,
 						joinedLeaderKey: key
 					});
+					broadcastSong("join_" + realSongId);
 				}
 			});
 			return;
@@ -1607,7 +1642,14 @@ const spkmodMusicJam = (() => {
 		instSel.appendChild(opt);
 	}
 	instSel.value = state.instrument;
-	instSel.onchange = (e) => { e.stopPropagation(); state.instrument = instSel.value; lsSet("spkmod-jam-inst", state.instrument); };
+	instSel.onchange = (e) => {
+		e.stopPropagation();
+		state.instrument = instSel.value;
+		lsSet("spkmod-jam-inst", state.instrument);
+		if (state.joinedLeaderKey && state.joinedSongId) {
+			broadcastSong("join_" + state.joinedSongId);
+		}
+	};
 
 	const octWrap = document.createElement("span");
 	octWrap.className = "spkmod-jam-ctrl spkmod-jam-piano-only";

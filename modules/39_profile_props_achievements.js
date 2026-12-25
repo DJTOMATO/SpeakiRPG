@@ -642,7 +642,7 @@ const spkmodProfileHub = (() => {
 		} catch (_) {}
 	}
 
-	function createTitleSprite(THREE, title, colorKey, statusKey = "") {
+	function createTitleSprite(THREE, title, colorKey, statusKey = "", yOffset = 2.55) {
 		const style = TITLE_COLORS[colorKey] || TITLE_COLORS.pink;
 		const canvas = document.createElement("canvas");
 		canvas.width = 512;
@@ -727,12 +727,12 @@ const spkmodProfileHub = (() => {
 		sprite.name = "spkmod_overhead_title";
 		sprite.userData = { spkmodSkipNametagClear: true };
 		sprite.scale.set(2.55, 0.48, 1);
-		sprite.position.set(0, 2.55, 0);
+		sprite.position.set(0, yOffset, 0);
 		sprite.renderOrder = 999;
 		return sprite;
 	}
 
-	function applyTitleToContainer(THREE, container, title, colorKey, statusKey = "") {
+	function applyTitleToContainer(THREE, container, title, colorKey, statusKey = "", yOffset = 2.55) {
 		if (!container || typeof container.add !== "function") return;
 		const existing = attachedSprites.get(container);
 		const clean = title ? String(title).trim().slice(0, 28) : "";
@@ -746,11 +746,12 @@ const spkmodProfileHub = (() => {
 		}
 		const sig = `${colorKey}:${cleanStatus}:${clean}`;
 		if (existing && existing.sig === sig && existing.sprite.parent === container) {
+			existing.sprite.position.y = yOffset;
 			existing.sprite.visible = true;
 			return;
 		}
 		if (existing) disposeSprite(existing.sprite);
-		const sprite = createTitleSprite(THREE, clean, colorKey, cleanStatus);
+		const sprite = createTitleSprite(THREE, clean, colorKey, cleanStatus, yOffset);
 		container.add(sprite);
 		attachedSprites.set(container, { sprite, sig });
 	}
@@ -774,7 +775,8 @@ const spkmodProfileHub = (() => {
 				gs.playerContainer,
 				showOverheadTitle ? selectedTitle : "",
 				titleColor,
-				window.spkmodMyStatus || ""
+				window.spkmodMyStatus || "",
+				1.95
 			);
 		}
 
