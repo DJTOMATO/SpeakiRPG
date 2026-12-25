@@ -1205,6 +1205,8 @@ const spkmodMusicJam = (() => {
 	}
 
 	function showNearbyJamPill(key, name, dist, dir, hostPos) {
+		if (state.songIntervals.size > 0 && !state.joinedLeaderKey && key !== "local") return;
+		if (state.joinedLeaderKey && key !== state.joinedLeaderKey) return;
 		if (!nearbyPillEl) {
 			nearbyPillEl = document.createElement("div");
 			nearbyPillEl.id = "spkmod-jam-nearby-pill";
