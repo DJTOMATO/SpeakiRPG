@@ -291,7 +291,7 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 1. Synced Procedural Emotes (9)
 	// =========================================================================
-	function buildEmoteFx(THREE, id, container) {
+	function buildEmoteFx(THREE, id, container, armInfo = null) {
 		const fx = new THREE.Group();
 		fx.userData = { __spkmodFx: true };
 		if (id === "sleep") {
@@ -408,7 +408,31 @@ const spkmodSyncedSocialFx = (function () {
 			};
 			const left = makeLightstick(0x22d3ee, -1);
 			const right = makeLightstick(0xf472b6, 1);
-			fx.add(left.pivot, right.pivot);
+			const handAttachments = [];
+			const hasBothHands = !!(armInfo && armInfo.leftHand && armInfo.rightHand);
+			if (hasBothHands) {
+				container.updateMatrixWorld(true);
+				const attachStick = (handBone, stickPivot, isLeft) => {
+					const holder = new THREE.Group();
+					holder.name = "spkmod_wota_stick_" + (isLeft ? "l" : "r");
+					holder.userData = { __spkmodFx: true, __spkmodHeldToy: true };
+					const scale = (typeof spkmodSkinGetBoneToMeterScale === "function")
+						? spkmodSkinGetBoneToMeterScale(container, handBone, armInfo.bones?.head, armInfo.bones?.reviveHat)
+						: 1;
+					holder.scale.setScalar(scale);
+					const fSign = isLeft ? -1 : 1;
+					const dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
+					stickPivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+					stickPivot.position.set(0.02, -0.14, fSign * 0.14);
+					holder.add(stickPivot);
+					handBone.add(holder);
+					handAttachments.push(holder);
+				};
+				attachStick(armInfo.leftHand, left.pivot, true);
+				attachStick(armInfo.rightHand, right.pivot, false);
+			} else {
+				fx.add(left.pivot, right.pivot);
+			}
 			const sparks = [];
 			for (let i = 0; i < 3; i++) {
 				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 1 ? "#fde047" : (i === 0 ? "#67e8f9" : "#f472b6"), scale: 0.24 });
@@ -416,6 +440,8 @@ const spkmodSyncedSocialFx = (function () {
 				fx.add(sp);
 				sparks.push(sp);
 			}
+			fx.userData.attachedToHands = hasBothHands;
+			fx.userData.handAttachments = handAttachments;
 			fx.userData.leftStick = left.pivot;
 			fx.userData.rightStick = right.pivot;
 			fx.userData.leftGlow = left.glowMat;
@@ -451,6 +477,27 @@ const spkmodSyncedSocialFx = (function () {
 		return out;
 	}
 
+	function findArmBones(container) {
+		const bones = (typeof spkmodSkinFindSkeletonBones === "function")
+			? spkmodSkinFindSkeletonBones(container)
+			: null;
+		const leftHand = bones?.leftHand || null;
+		const rightHand = bones?.rightHand || null;
+		const armBases = [];
+		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
+		const pushArmChain = (handBone, side) => {
+			if (!handBone || !handBone.isBone) return;
+			const forearm = handBone.parent && handBone.parent.isBone && !excludeRe.test(String(handBone.parent.name || "")) ? handBone.parent : null;
+			const upper = forearm && forearm.parent && forearm.parent.isBone && !excludeRe.test(String(forearm.parent.name || "")) ? forearm.parent : null;
+			if (upper) armBases.push({ bone: upper, side, role: "upper", rx: upper.rotation.x, ry: upper.rotation.y, rz: upper.rotation.z });
+			if (forearm) armBases.push({ bone: forearm, side, role: "forearm", rx: forearm.rotation.x, ry: forearm.rotation.y, rz: forearm.rotation.z });
+			armBases.push({ bone: handBone, side, role: "hand", rx: handBone.rotation.x, ry: handBone.rotation.y, rz: handBone.rotation.z });
+		};
+		pushArmChain(leftHand, -1);
+		pushArmChain(rightHand, 1);
+		return { bones, leftHand, rightHand, armBases };
+	}
+
 	function stopEmoteForKey(ownerKey) {
 		const st = activeEmotes.get(ownerKey);
 		if (!st) return;
@@ -460,12 +507,22 @@ const spkmodSyncedSocialFx = (function () {
 				try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
 			}
 		}
+		if (st.armBases && st.armBases.length > 0) {
+			for (const ab of st.armBases) {
+				try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {}
+			}
+		}
 		if (st.visual && st.base) {
 			try {
 				st.visual.position.y = st.base.py;
 				st.visual.rotation.set(st.base.rx, st.base.ry, st.base.rz);
 				st.visual.scale.set(st.base.sx, st.base.sy, st.base.sz);
 			} catch (_) {}
+		}
+		if (st.fx?.userData?.handAttachments) {
+			for (const att of st.fx.userData.handAttachments) {
+				try { disposeObj3D(att); } catch (_) {}
+			}
 		}
 		if (st.fx) disposeObj3D(st.fx);
 	}
@@ -499,10 +556,12 @@ const spkmodSyncedSocialFx = (function () {
 			sy: visual.scale.y,
 			sz: visual.scale.z
 		};
-		const fx = buildEmoteFx(THREE, id, container);
+		const armInfo = id === "wota" ? findArmBones(container) : null;
+		const fx = buildEmoteFx(THREE, id, container, armInfo);
 		const legBases = id === "sit" ? findLegBones(visual) : null;
+		const armBases = armInfo ? armInfo.armBases : null;
 		activeEmotes.set(ownerKey, {
-			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases,
+			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases,
 			t0: performance.now(),
 			x0: container.position.x,
 			z0: container.position.z,
@@ -1783,12 +1842,17 @@ const spkmodSyncedSocialFx = (function () {
 				const cycle = (elapsed / 1000) % 4.8;
 				let hop = 0, scX = 1, scY = 1;
 				if (st.fx) st.fx.position.y = stageLift;
+				const attachedToHands = !!st.fx?.userData?.attachedToHands;
 				const ls = st.fx?.userData?.leftStick;
 				const rs = st.fx?.userData?.rightStick;
 				const lg = st.fx?.userData?.leftGlow;
 				const rg = st.fx?.userData?.rightGlow;
 				const lt = st.fx?.userData?.leftTrail;
 				const rt = st.fx?.userData?.rightTrail;
+				const applyArmBones = (fn) => {
+					if (!st.armBases || st.armBases.length === 0) return;
+					for (const ab of st.armBases) fn(ab);
+				};
 				if (cycle < 1.6) {
 					// Phase 0: OAD dual pumps
 					const pump = Math.sin(t * 14);
@@ -1796,7 +1860,16 @@ const spkmodSyncedSocialFx = (function () {
 					scX = 1 + pump * 0.06;
 					scY = 1 - pump * 0.06;
 					v.rotation.set(b.rx + pump * 0.14, b.ry, b.rz);
-					if (ls && rs) {
+					applyArmBones((ab) => {
+						if (ab.role === "upper") {
+							ab.bone.rotation.set(ab.rx - 0.55 + pump * 0.55, ab.ry, ab.rz + ab.side * (0.45 + pump * 0.25));
+						} else if (ab.role === "forearm") {
+							ab.bone.rotation.set(ab.rx - 0.45 + pump * 0.45, ab.ry, ab.rz + ab.side * (0.28 + pump * 0.18));
+						} else {
+							ab.bone.rotation.set(ab.rx + pump * 0.28, ab.ry, ab.rz + ab.side * (0.18 * pump));
+						}
+					});
+					if (!attachedToHands && ls && rs) {
 						ls.position.set(-0.34, 0.62 + hop, 0.20);
 						rs.position.set(0.34, 0.62 + hop, 0.20);
 						ls.rotation.set(-0.25 + pump * 0.72, 0, 0.45 + pump * 0.35);
@@ -1811,7 +1884,16 @@ const spkmodSyncedSocialFx = (function () {
 					scX = 1 + Math.abs(sweep) * 0.05;
 					scY = 1 - Math.abs(sweep) * 0.04;
 					v.rotation.set(b.rx + 0.08, b.ry + sweep * 0.35, b.rz + sweep * 0.22);
-					if (ls && rs) {
+					applyArmBones((ab) => {
+						if (ab.role === "upper") {
+							ab.bone.rotation.set(ab.rx - 0.65 + sweep * ab.side * 0.35, ab.ry + sweep * 0.4, ab.rz + sweep * 0.72);
+						} else if (ab.role === "forearm") {
+							ab.bone.rotation.set(ab.rx - 0.35 + sweep * ab.side * 0.22, ab.ry, ab.rz + sweep * 0.45);
+						} else {
+							ab.bone.rotation.set(ab.rx + sweep * 0.22, ab.ry, ab.rz + sweep * 0.32);
+						}
+					});
+					if (!attachedToHands && ls && rs) {
 						ls.position.set(-0.32 + sweep * 0.14, 0.66 + hop, 0.22);
 						rs.position.set(0.32 + sweep * 0.14, 0.66 + hop, 0.22);
 						ls.rotation.set(-0.35 + sweep * 0.3, 0, -0.15 + sweep * 0.95);
@@ -1821,12 +1903,21 @@ const spkmodSyncedSocialFx = (function () {
 					if (lt && rt) { lt.opacity = 0.58 + Math.abs(sweep) * 0.3; rt.opacity = 0.58 + Math.abs(sweep) * 0.3; }
 				} else {
 					// Phase 2: Overhead Thunder Snake spin
-					const rot = t * 18;
+					const rot = t * 14;
 					hop = Math.abs(Math.sin(t * 9)) * 0.28;
 					scX = 1 + Math.sin(t * 18) * 0.07;
 					scY = 1 - Math.sin(t * 18) * 0.07;
 					v.rotation.set(b.rx - 0.1, b.ry + Math.sin(t * 9) * 0.22, b.rz);
-					if (ls && rs) {
+					applyArmBones((ab) => {
+						if (ab.role === "upper") {
+							ab.bone.rotation.set(ab.rx - 1.25 + Math.sin(rot) * 0.32, ab.ry, ab.rz + ab.side * (0.55 + Math.cos(rot) * 0.28));
+						} else if (ab.role === "forearm") {
+							ab.bone.rotation.set(ab.rx - 0.35 + Math.cos(rot) * 0.45, ab.ry, ab.rz + ab.side * (0.35 + Math.sin(rot) * 0.35));
+						} else {
+							ab.bone.rotation.set(ab.rx + Math.sin(rot) * 0.4, ab.ry, ab.rz + ab.side * Math.cos(rot) * 0.55);
+						}
+					});
+					if (!attachedToHands && ls && rs) {
 						ls.position.set(-0.28, 0.88 + hop, 0.12);
 						rs.position.set(0.28, 0.88 + hop, 0.12);
 						ls.rotation.set(0.15, 0, rot);
@@ -1864,8 +1955,9 @@ const spkmodSyncedSocialFx = (function () {
 			const isJamming = activeJamInstruments.has(k)
 				|| (ht.playerId && activeJamInstruments.has(String(ht.playerId)))
 				|| (ht.username && activeJamInstruments.has(String(ht.username)));
-			ht.group.visible = !isJamming;
-			if (isJamming) continue;
+			const isWota = activeEmotes.get(k)?.id === "wota";
+			ht.group.visible = !isJamming && !isWota;
+			if (isJamming || isWota) continue;
 			if (!ht.attachedToBone) ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
 		}
 
