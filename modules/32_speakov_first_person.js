@@ -451,6 +451,11 @@ const spkmodSpeakovFirstPerson = (() => {
 		if (key === 'escape' || key === 'alt') current.disable();
 		else current.suspend();
 	}, true);
+	function setCfgPopOpen(open) {
+		if (!cfgPop) return;
+		cfgPop.hidden = !open;
+		cfgPop.style.display = open ? 'flex' : 'none';
+	}
 	function translate() {
 		if (!button) return;
 		const on = !!current?.enabled;
@@ -466,7 +471,7 @@ const spkmodSpeakovFirstPerson = (() => {
 		if (!inSpeakov && Number(zone) !== 37) {
 			if (button) button.hidden = true;
 			if (cfgBtn) cfgBtn.hidden = true;
-			if (cfgPop) cfgPop.hidden = true;
+			setCfgPopOpen(false);
 			if (current?.enabled) current.disable();
 			return;
 		}
@@ -477,6 +482,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			button.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px);left:50%;transform:translateX(-50%);z-index:2147483644;padding:7px 12px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto';
 			button.onclick = event => {
 				event.stopPropagation();
+				setCfgPopOpen(false);
 				return current?.toggle();
 			};
 			translate();
@@ -490,7 +496,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			cfgBtn.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px);left:calc(50% + 92px);z-index:2147483644;padding:7px 9px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto;cursor:pointer';
 			cfgPop = document.createElement('div');
 			cfgPop.hidden = true;
-			cfgPop.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 138px);left:50%;transform:translateX(-50%);z-index:2147483644;padding:8px 12px;border:1px solid #718199;border-radius:8px;background:rgba(20,35,55,0.96);color:white;font-size:11px;display:flex;flex-direction:column;gap:6px;min-width:190px;pointer-events:auto';
+			cfgPop.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 138px);left:50%;transform:translateX(-50%);z-index:2147483644;padding:8px 12px;border:1px solid #718199;border-radius:8px;background:rgba(20,35,55,0.96);color:white;font-size:11px;display:none;flex-direction:column;gap:6px;min-width:190px;pointer-events:auto';
 			const sRow = document.createElement('label');
 			sRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
 			const sVal = document.createElement('span'); sVal.textContent = `Sens: ${fpSens.toFixed(1)}x`;
@@ -506,7 +512,9 @@ const spkmodSpeakovFirstPerson = (() => {
 			cfgPop.append(sRow, fRow);
 			cfgPop.onpointerdown = e => e.stopPropagation();
 			cfgPop.onmousedown = e => e.stopPropagation();
-			cfgBtn.onclick = e => { e.stopPropagation(); cfgPop.hidden = !cfgPop.hidden; };
+			cfgBtn.onpointerdown = e => e.stopPropagation();
+			cfgBtn.onmousedown = e => e.stopPropagation();
+			cfgBtn.onclick = e => { e.stopPropagation(); setCfgPopOpen(cfgPop.hidden); };
 			document.body.append(cfgBtn, cfgPop);
 		}
 		if (cfgBtn) cfgBtn.hidden = false;
@@ -517,6 +525,7 @@ const spkmodSpeakovFirstPerson = (() => {
 		}
 		if (inSpeakov) current?.bind();
 		else if (current?.enabled) current.disable();
+		if (current?.locked()) setCfgPopOpen(false);
 		if (current?.locked() && !current.canEnter()) current.suspend();
 		else current?.resume();
 		button.hidden = false;
