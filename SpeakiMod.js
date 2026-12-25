@@ -7107,12 +7107,13 @@ function findNativeBgmSlider() {
 
 var spkmodBgmSuppressSources = {
     jukebox: false,
-    cinema: false
+    cinema: false,
+    rhythm: false
 };
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
-    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema);
+    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm);
     suppressGameBgm(shouldMute);
 }
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;
@@ -16242,6 +16243,15 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 		try { return ["https:", "http:"].includes(new URL(url).protocol) ? url : null; }
 		catch { return null; }
 	}
+	function getSelection() {
+		if (!selection || !selection.name) return null;
+		return { pack: selection.pack, name: selection.name, code: ":" + selection.name + ":", url: imageUrl(selection) };
+	}
+	function notifyAvatarChanged() {
+		try {
+			window.dispatchEvent(new CustomEvent("spkmod-avatar-changed", { detail: getSelection() }));
+		} catch (_) {}
+	}
 	function close() {
 		if (!dialog) return;
 		dialog.close(); dialog.remove(); dialog = null;
@@ -16357,7 +16367,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 			try {
 				await store.set(owner, pending);
 				if (generation !== token || String(getPlayer()?.id) !== owner) { sync(); return; }
-				selection = pending; renderPortrait();
+				selection = pending; renderPortrait(); notifyAvatarChanged();
 				if (dialog === modal) close();
 			} catch {
 				if (dialog !== modal) return;
@@ -16406,7 +16416,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 					selection = validSpeakiAvatar(value) ? value : null;
 				}).catch(() => {}).finally(() => {
 					if (token !== generation) return;
-					loaded = true; renderPortrait();
+					loaded = true; renderPortrait(); notifyAvatarChanged();
 				});
 			}
 		} else if (player) player.name = current.name;
@@ -16423,7 +16433,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 		}
 		renderPortrait();
 	}
-	return { sync, open, refreshCatalog() { renderPortrait(); refreshDialog(); } };
+	return { sync, open, getSelection, refreshCatalog() { renderPortrait(); refreshDialog(); notifyAvatarChanged(); } };
 }
 
 const spkmodAvatarStore = createSpeakiAvatarStore({
@@ -16439,6 +16449,8 @@ const spkmodAvatarController = createSpeakiAvatarController({
 	getCatalog: () => ({ custom: lunCustomEmojis, trickcal: lunTrickcalEmojis, trickcal2: lunTrickcal2Emojis, trickcal3: lunTrickcal3Emojis, trickcal4: lunTrickcal4Emojis, trickcal5: lunTrickcal5Emojis }),
 	translate: key => t(key)
 });
+window.spkmodOpenAvatarPicker = () => spkmodAvatarController.open();
+window.spkmodGetMyAvatarEmoji = () => spkmodAvatarController.getSelection();
 
 function getSortedEmojis() {
     return [...LUN_EMOJIS].sort((a,b) => (lunEmojiFreq[b]||0) - (lunEmojiFreq[a]||0));
@@ -25638,6 +25650,11 @@ const lunBbsAvatarSalt = Math.floor(Math.random() * 2147483647);
 var lunBbsEmojiPoolCache = { count: -1, items: [] };
 
 function getDarknetRandomAvatarHtml(post) {
+	const makeAvatarHtml = (name, url) => {
+		const safeName = escapeBbsHtml(name);
+		const safeUrl = escapeBbsHtml(url);
+		return `<span class="spkmod-custom-emoji" data-name="${safeName}" data-url="${safeUrl}" title=":${safeName}:" style="width: 100%; height: 100%; display: block;"><img src="${safeUrl}" alt=":${safeName}:" style="width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.12); display: block; pointer-events: none;" loading="lazy"></span>`;
+	};
 	const sources = [
 		typeof lunCustomEmojis !== "undefined" ? lunCustomEmojis : null,
 		typeof lunTrickcalEmojis !== "undefined" ? lunTrickcalEmojis : null,
@@ -25646,6 +25663,29 @@ function getDarknetRandomAvatarHtml(post) {
 		typeof lunTrickcal4Emojis !== "undefined" ? lunTrickcal4Emojis : null,
 		typeof lunTrickcal5Emojis !== "undefined" ? lunTrickcal5Emojis : null
 	];
+	const lookupEmoji = (code) => {
+		const m = /^:([a-zA-Z0-9_+-]{1,32}):$/.exec(String(code || "").trim());
+		if (!m) return null;
+		const k = m[1];
+		for (const s of sources) {
+			if (s && typeof s[k] === "string" && s[k]) return [k, s[k]];
+		}
+		return null;
+	};
+	const postUser = String((post && post.username) || "").trim().toLowerCase();
+	if (postUser) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myName = String(gs?.myPlayerName || gs?.playerName || "").trim().toLowerCase();
+		if (myName && postUser === myName && typeof window.spkmodGetMyAvatarEmoji === "function") {
+			const myAv = window.spkmodGetMyAvatarEmoji();
+			if (myAv && myAv.name && myAv.url) return makeAvatarHtml(myAv.name, myAv.url);
+		}
+		if (typeof window.spkmodGetRemoteAvatarByName === "function") {
+			const remCode = window.spkmodGetRemoteAvatarByName(post.username);
+			const found = lookupEmoji(remCode);
+			if (found) return makeAvatarHtml(found[0], found[1]);
+		}
+	}
 	let totalKeys = 0;
 	for (const s of sources) {
 		if (s && typeof s === "object") totalKeys += Object.keys(s).length;
@@ -25669,14 +25709,19 @@ function getDarknetRandomAvatarHtml(post) {
 			h = Math.imul(h, 16777619);
 		}
 		const [name, url] = pool[(h >>> 0) % pool.length];
-		const safeName = escapeBbsHtml(name);
-		const safeUrl = escapeBbsHtml(url);
-		return `<span class="spkmod-custom-emoji" data-name="${safeName}" data-url="${safeUrl}" title=":${safeName}:" style="width: 100%; height: 100%; display: block;"><img src="${safeUrl}" alt=":${safeName}:" style="width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.12); display: block; pointer-events: none;" loading="lazy"></span>`;
+		return makeAvatarHtml(name, url);
 	}
 	return typeof renderSpkmodInlineEmojis === "function"
 		? renderSpkmodInlineEmojis(":t_280:", "width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;")
 		: "👾";
 }
+
+window.addEventListener("spkmod-avatar-changed", () => {
+	const m = document.getElementById("spkmod-bbs-modal");
+	if (m && !m.classList.contains("hidden") && typeof lunBbsTheme !== "undefined" && lunBbsTheme === "darknet" && typeof renderBbsPosts === "function") {
+		renderBbsPosts();
+	}
+});
 
 const SPKMOD_BBS_DN_I18N = {
 	en: {
@@ -73421,7 +73466,7 @@ const spkmodWinter = (function () {
 					for (const dk of Object.keys(lb.dataset)) delete lb.dataset[dk];
 					lb.className = LBL;
 					lb.dataset.spkmod = "emote-mod-" + me.id + "-label";
-					lb.textContent = `${me.icon} ${me.label}`;
+					lb.textContent = `${me.icon} ${typeof window.spkmodGetSyncedEmoteLabel === "function" ? window.spkmodGetSyncedEmoteLabel(me.id) : me.label}`;
 					box.appendChild(w); box.appendChild(lb);
 				}
 				w.style.display = "";
@@ -76434,7 +76479,9 @@ const spkmodMusicJam = (() => {
 			jamRhythmStop: "Stop",
 			jamRhythmScore: "Score",
 			jamRhythmCombo: "Combo",
-			jamRhythmRanks: "Ranks"
+			jamRhythmRanks: "Ranks",
+			jamDiffEasy: "Easy", jamDiffNormal: "Normal", jamDiffHard: "Hard", jamDiffExtreme: "Extreme",
+			jamNoScores: "No scores yet.", jamLoading: "⏳ Loading..."
 		},
 		ja: {
 			jamBtnTooltip: "ピアノ＆オルゴール (ジャムセッション)",
@@ -76456,7 +76503,9 @@ const spkmodMusicJam = (() => {
 			jamRhythmStop: "停止",
 			jamRhythmScore: "スコア",
 			jamRhythmCombo: "コンボ",
-			jamRhythmRanks: "ランキング"
+			jamRhythmRanks: "ランキング",
+			jamDiffEasy: "イージー", jamDiffNormal: "ノーマル", jamDiffHard: "ハード", jamDiffExtreme: "エクストリーム",
+			jamNoScores: "まだスコアがありません。", jamLoading: "⏳ 読み込み中..."
 		},
 		ko: {
 			jamBtnTooltip: "피아노 & 오르골 (잼 세션)",
@@ -76478,7 +76527,9 @@ const spkmodMusicJam = (() => {
 			jamRhythmStop: "정지",
 			jamRhythmScore: "점수",
 			jamRhythmCombo: "콤보",
-			jamRhythmRanks: "랭킹"
+			jamRhythmRanks: "랭킹",
+			jamDiffEasy: "쉬움", jamDiffNormal: "보통", jamDiffHard: "어려움", jamDiffExtreme: "익스트림",
+			jamNoScores: "아직 점수가 없습니다.", jamLoading: "⏳ 불러오는 중..."
 		},
 		"zh-TW": {
 			jamBtnTooltip: "鋼琴＆音樂盒 (即興合奏)",
@@ -76500,7 +76551,9 @@ const spkmodMusicJam = (() => {
 			jamRhythmStop: "停止",
 			jamRhythmScore: "分數",
 			jamRhythmCombo: "連擊",
-			jamRhythmRanks: "排行"
+			jamRhythmRanks: "排行",
+			jamDiffEasy: "簡單", jamDiffNormal: "普通", jamDiffHard: "困難", jamDiffExtreme: "極限",
+			jamNoScores: "尚無分數。", jamLoading: "⏳ 載入中..."
 		},
 		"zh-CN": {
 			jamBtnTooltip: "钢琴＆音乐盒 (即兴合奏)",
@@ -76522,7 +76575,9 @@ const spkmodMusicJam = (() => {
 			jamRhythmStop: "停止",
 			jamRhythmScore: "分数",
 			jamRhythmCombo: "连击",
-			jamRhythmRanks: "排行"
+			jamRhythmRanks: "排行",
+			jamDiffEasy: "简单", jamDiffNormal: "普通", jamDiffHard: "困难", jamDiffExtreme: "极限",
+			jamNoScores: "暂无分数。", jamLoading: "⏳ 加载中..."
 		},
 		"es-419": {
 			jamBtnTooltip: "Piano y Caja Musical (Jam en vivo)",
@@ -76544,7 +76599,9 @@ const spkmodMusicJam = (() => {
 			jamRhythmStop: "Parar",
 			jamRhythmScore: "Puntos",
 			jamRhythmCombo: "Combo",
-			jamRhythmRanks: "Ranking"
+			jamRhythmRanks: "Ranking",
+			jamDiffEasy: "Fácil", jamDiffNormal: "Normal", jamDiffHard: "Difícil", jamDiffExtreme: "Extremo",
+			jamNoScores: "Sin puntuaciones aún.", jamLoading: "⏳ Cargando..."
 		}
 	};
 
@@ -76826,7 +76883,7 @@ const spkmodMusicJam = (() => {
 							if (gs?.playerContainer?.position) {
 								spawnFloatingNote(gs.playerContainer.position, "#f494d4");
 								window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position }
+									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: inst }
 								}));
 							}
 						}
@@ -76838,7 +76895,7 @@ const spkmodMusicJam = (() => {
 						lastFloatAt = now;
 						spawnFloatingNote(opts.worldPos, "#67e8f9");
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: opts.worldPos }
+							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: opts.worldPos, instrument: inst }
 						}));
 					}
 				}
@@ -76910,7 +76967,7 @@ const spkmodMusicJam = (() => {
 
 	function getSpatialGainAndPan(playerId, username) {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-		if (!gs || !gs.playerContainer) return { gain: 0.7, pan: 0, worldPos: null };
+		if (!gs || !gs.playerContainer) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		let targetPos = null;
 		if (rpMap && typeof rpMap.get === "function") {
@@ -76920,7 +76977,7 @@ const spkmodMusicJam = (() => {
 			if (!targetPos && username) {
 				const needle = String(username).trim().toLowerCase();
 				for (const rp of rpMap.values()) {
-					const n = String(rp?.info?.name || rp?.name || "").trim().toLowerCase();
+					const n = String(rp?.info?.__spkmodOrigName || rp?.info?.name || rp?.name || "").trim().toLowerCase();
 					if (n && n === needle) {
 						targetPos = rp?.container?.position || null;
 						break;
@@ -76928,13 +76985,13 @@ const spkmodMusicJam = (() => {
 				}
 			}
 		}
-		if (!targetPos) return { gain: 0.5, pan: 0, worldPos: null };
+		if (!targetPos) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const myPos = gs.playerContainer.position;
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = 28;
-		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos };
+		const maxDist = 22;
+		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
 		const nearDist = 4;
 		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 1.6);
 		let pan = 0;
@@ -76944,7 +77001,7 @@ const spkmodMusicJam = (() => {
 			const dotRight = (dx * e[0] + dz * e[2]) / dist;
 			pan = Math.max(-0.85, Math.min(0.85, dotRight));
 		}
-		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos };
+		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist };
 	}
 
 	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
@@ -77144,6 +77201,7 @@ const spkmodMusicJam = (() => {
 		state.songIntervals.clear();
 		for (const id of state.remoteSongIntervals) clearInterval(id);
 		state.remoteSongIntervals.clear();
+		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
 	}
 
 	function playSong(songId, broadcast = true) {
@@ -77195,11 +77253,40 @@ const spkmodMusicJam = (() => {
 		if (gs?.playerContainer?.position) {
 			spawnFloatingNote(gs.playerContainer.position, "#fde047");
 			window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position }
+				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument }
 			}));
 		}
 		queueLocalNote(midi, durMs);
 		window.spkmodUnlockAchievement?.("musician");
+	}
+
+	let nearbyPillEl = null;
+	let nearbyPillTimer = null;
+	function showNearbyJamPill(key, name, dist) {
+		if (!nearbyPillEl) {
+			nearbyPillEl = document.createElement("div");
+			nearbyPillEl.id = "spkmod-jam-nearby-pill";
+			nearbyPillEl.style.cssText = "position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:2147483590;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #67e8f9;color:#e0f2fe;font-size:11.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,0.55);";
+			document.body.appendChild(nearbyPillEl);
+		}
+		nearbyPillEl.innerHTML = "";
+		const txt = document.createElement("span");
+		txt.textContent = `🎵 ${name} (${Math.max(1, Math.round(dist))}m)`;
+		const muteBtn = document.createElement("button");
+		muteBtn.type = "button";
+		muteBtn.textContent = "🔇";
+		muteBtn.title = "Mute";
+		muteBtn.style.cssText = "background:#334155;border:1px solid #64748b;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;cursor:pointer;";
+		muteBtn.onclick = (ev) => {
+			ev.stopPropagation();
+			state.mutedPlayers.add(key);
+			renderPlayersList();
+			nearbyPillEl.style.display = "none";
+		};
+		nearbyPillEl.append(txt, muteBtn);
+		nearbyPillEl.style.display = "flex";
+		if (nearbyPillTimer) clearTimeout(nearbyPillTimer);
+		nearbyPillTimer = setTimeout(() => { if (nearbyPillEl) nearbyPillEl.style.display = "none"; }, 4500);
 	}
 
 	function handleIncomingJam(evt) {
@@ -77207,6 +77294,8 @@ const spkmodMusicJam = (() => {
 		if (evt.sessionId && evt.sessionId === state.sessionId) return;
 		const key = String(evt.playerId || evt.username || "").trim();
 		if (!key) return;
+		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
+		if (spatial.gain <= 0.01) return;
 		state.recentPlayers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", lastAt: Date.now() });
 		if (state.recentPlayers.size > 16) {
 			const oldest = [...state.recentPlayers.entries()].sort((a, b) => a[1].lastAt - b[1].lastAt)[0];
@@ -77214,9 +77303,7 @@ const spkmodMusicJam = (() => {
 		}
 		renderPlayersList();
 		if (state.mutedPlayers.has(key)) return;
-
-		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
-		if (spatial.gain <= 0.01) return;
+		showNearbyJamPill(key, evt.username || "Player", spatial.dist);
 		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 
 		if (evt.songId && SONGS[evt.songId]) {
@@ -77255,7 +77342,7 @@ const spkmodMusicJam = (() => {
 			if (spatial.worldPos) {
 				spawnFloatingNote(spatial.worldPos, "#67e8f9");
 				window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-					detail: { isLocal: false, playerId: evt.playerId || "", username: evt.username || "", worldPos: spatial.worldPos }
+					detail: { isLocal: false, playerId: evt.playerId || "", username: evt.username || "", worldPos: spatial.worldPos, instrument: inst }
 				}));
 			}
 		}
@@ -77360,11 +77447,62 @@ const spkmodMusicJam = (() => {
 				font-family: inherit;
 			}
 			#spkmod-jam-modal.hidden { display: none !important; }
+			#spkmod-jam-rhythm.hidden { display: none !important; }
 			#spkmod-jam-modal.spkmod-jam-rhythm-full {
-				top: 16px !important;
-				height: calc(100vh - 32px);
-				max-height: 96vh;
-				width: 440px;
+				top: 0 !important;
+				height: 100vh !important;
+				max-height: 100vh !important;
+				width: 610px !important;
+				max-width: 98vw !important;
+				border-radius: 0 !important;
+				padding: 6px !important;
+				display: grid !important;
+				grid-template-columns: 184px 1fr !important;
+				grid-template-rows: auto auto 1fr !important;
+				gap: 6px !important;
+			}
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-head {
+				grid-column: 1;
+				grid-row: 1;
+				flex-wrap: wrap;
+			}
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-controls {
+				grid-column: 1;
+				grid-row: 2;
+				flex-direction: column;
+				align-items: stretch;
+				gap: 4px;
+			}
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-controls .spkmod-jam-ctrl {
+				width: 100%;
+				box-sizing: border-box;
+				justify-content: space-between;
+			}
+			#spkmod-jam-modal.spkmod-jam-rhythm-full #spkmod-jam-rhythm {
+				display: contents !important;
+			}
+			.spkmod-jam-rhythm-side {
+				grid-column: 1;
+				grid-row: 3;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				min-height: 0;
+				overflow-y: auto;
+			}
+			.spkmod-jam-rhythm-lane {
+				grid-column: 2;
+				grid-row: 1 / 4;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				min-height: 0;
+				height: 100%;
+				background: #0b1020;
+				border: 1.5px solid #f472b6;
+				border-radius: 8px;
+				padding: 6px;
+				box-sizing: border-box;
 			}
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano,
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-songs,
@@ -77490,10 +77628,10 @@ const spkmodMusicJam = (() => {
 		5: { keys: ["S", "E", "J", "I", "L"], codes: { KeyS: 0, KeyE: 1, KeyJ: 2, KeyI: 3, KeyL: 4 }, colors: ["#f472b6", "#22d3ee", "#4ade80", "#fbbf24", "#c084fc"] }
 	};
 	const RHYTHM_DIFFS = {
-		easy: { label: "Easy", minGlobalGap: 340, minLaneGap: 340, hitWin: 230, perfWin: 95, mult: 1.0 },
-		normal: { label: "Normal", minGlobalGap: 110, minLaneGap: 170, hitWin: 190, perfWin: 75, mult: 1.25 },
-		hard: { label: "Hard", minGlobalGap: 0, minLaneGap: 100, hitWin: 155, perfWin: 60, mult: 1.5 },
-		extreme: { label: "Extreme", minGlobalGap: 0, minLaneGap: 65, hitWin: 125, perfWin: 45, mult: 2.0 }
+		easy: { label: "Easy", minGlobalGap: 300, jackGap: 420, maxChord: 1, hitWin: 230, perfWin: 95, mult: 1.0 },
+		normal: { label: "Normal", minGlobalGap: 145, jackGap: 320, maxChord: 1, hitWin: 190, perfWin: 75, mult: 1.25 },
+		hard: { label: "Hard", minGlobalGap: 90, jackGap: 260, maxChord: 2, hitWin: 155, perfWin: 60, mult: 1.5 },
+		extreme: { label: "Extreme", minGlobalGap: 65, jackGap: 195, maxChord: 2, hitWin: 125, perfWin: 45, mult: 2.0 }
 	};
 	const initialDiff = lsGet("spkmod-jam-rhythm-diff", "normal");
 	const rhythmState = {
@@ -77522,10 +77660,15 @@ const spkmodMusicJam = (() => {
 
 	const rhythmPanel = document.createElement("div");
 	rhythmPanel.id = "spkmod-jam-rhythm";
-	rhythmPanel.style.cssText = "display:none;flex-direction:column;flex:1;min-height:0;gap:6px;background:#0b1020;border:1.5px solid #f472b6;border-radius:8px;padding:8px;box-sizing:border-box;";
+	rhythmPanel.className = "hidden";
+
+	const rhythmSideWrap = document.createElement("div");
+	rhythmSideWrap.className = "spkmod-jam-rhythm-side";
+	const rhythmLaneWrap = document.createElement("div");
+	rhythmLaneWrap.className = "spkmod-jam-rhythm-lane";
 
 	const rhythmHead = document.createElement("div");
-	rhythmHead.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11px;";
+	rhythmHead.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:11px;background:#0b1020;border:1px solid #334155;border-radius:8px;padding:6px;box-sizing:border-box;";
 	const rhythmSongSel = document.createElement("select");
 	rhythmSongSel.className = "spkmod-jam-ctrl";
 	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
@@ -77550,9 +77693,9 @@ const spkmodMusicJam = (() => {
 	const rhythmDiffSel = document.createElement("select");
 	rhythmDiffSel.className = "spkmod-jam-ctrl";
 	rhythmDiffSel.title = "Difficulty";
-	for (const [dk, dv] of Object.entries(RHYTHM_DIFFS)) {
+	for (const [dk] of Object.entries(RHYTHM_DIFFS)) {
 		const o = document.createElement("option");
-		o.value = dk; o.textContent = dv.label;
+		o.value = dk; o.textContent = tJam("jamDiff" + dk.charAt(0).toUpperCase() + dk.slice(1));
 		rhythmDiffSel.appendChild(o);
 	}
 	rhythmDiffSel.value = rhythmState.diff;
@@ -77592,9 +77735,16 @@ const spkmodMusicJam = (() => {
 	rhythmRankBtn.title = tJam("jamRhythmRanks");
 
 	const rhythmHud = document.createElement("span");
-	rhythmHud.style.cssText = "margin-left:auto;font-weight:800;color:#fde68a;font-size:10.5px;";
+	rhythmHud.style.cssText = "font-weight:800;color:#fde68a;font-size:10.5px;text-align:center;";
 	rhythmHud.textContent = `${tJam("jamRhythmScore")}: 0 · ${tJam("jamRhythmCombo")}: 0`;
-	rhythmHead.append(rhythmSongSel, rhythmKeysSel, rhythmDiffSel, rhythmSpeedSel, rhythmPlayBtn, rhythmRankBtn, rhythmHud);
+	const rOptsRow = document.createElement("div");
+	rOptsRow.style.cssText = "display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:4px;";
+	rOptsRow.append(rhythmKeysSel, rhythmDiffSel, rhythmSpeedSel);
+	const rActRow = document.createElement("div");
+	rActRow.style.cssText = "display:flex;gap:4px;";
+	rhythmPlayBtn.style.flex = "1";
+	rActRow.append(rhythmPlayBtn, rhythmRankBtn);
+	rhythmHead.append(rhythmSongSel, rOptsRow, rActRow, rhythmHud);
 
 	const rCanvas = document.createElement("canvas");
 	rCanvas.width = 412;
@@ -77642,7 +77792,7 @@ const spkmodMusicJam = (() => {
 	async function fetchRhythmRankings() {
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		if (!baseUrl) return;
-		rhythmRanksEl.textContent = "⏳ Loading...";
+		rhythmRanksEl.textContent = tJam("jamLoading");
 		try {
 			const safeFetch = window.spkmodSafeFetch || window.fetch;
 			const url = `${baseUrl}/api/social/rankings?type=rhythm&songId=${encodeURIComponent(rhythmSongSel.value)}&keys=${rhythmState.keyMode}&diff=${encodeURIComponent(rhythmState.diff)}`;
@@ -77651,12 +77801,12 @@ const spkmodMusicJam = (() => {
 			rhythmRanksEl.innerHTML = "";
 			const hdr = document.createElement("div");
 			hdr.style.cssText = "font-weight:800;color:#fde68a;margin-bottom:2px;";
-			hdr.textContent = `🏆 ${rhythmSongSel.options[rhythmSongSel.selectedIndex]?.text || rhythmSongSel.value} (${rhythmState.keyMode}K · ${getRhythmDiff().label})`;
+			hdr.textContent = `🏆 ${rhythmSongSel.options[rhythmSongSel.selectedIndex]?.text || rhythmSongSel.value} (${rhythmState.keyMode}K · ${tJam("jamDiff" + rhythmState.diff.charAt(0).toUpperCase() + rhythmState.diff.slice(1))})`;
 			rhythmRanksEl.appendChild(hdr);
 			if (!data || !Array.isArray(data.entries) || data.entries.length === 0) {
 				const emp = document.createElement("div");
 				emp.style.color = "#64748b";
-				emp.textContent = "No scores yet.";
+				emp.textContent = tJam("jamNoScores");
 				rhythmRanksEl.appendChild(emp);
 				return;
 			}
@@ -77720,25 +77870,95 @@ const spkmodMusicJam = (() => {
 		if (rhythmState.ranksOpen) void fetchRhythmRankings();
 	};
 
-	rhythmPanel.append(rhythmHead, rCanvas, rPads, rhythmRanksEl);
+	rhythmSideWrap.append(rhythmHead, rhythmRanksEl);
+	rhythmLaneWrap.append(rCanvas, rPads);
+	rhythmPanel.append(rhythmSideWrap, rhythmLaneWrap);
 
 	function buildRhythmChart(notes, keyMode = 4, diffKey = "normal") {
+		if (!Array.isArray(notes) || notes.length === 0) return [];
 		const diff = RHYTHM_DIFFS[diffKey] || RHYTHM_DIFFS.normal;
 		const LEAD_IN = 1800;
-		const lastLaneTime = new Array(keyMode).fill(-9999);
-		let lastGlobalTime = -9999;
-		const chart = [];
-		for (const [midi, off, dur] of notes) {
-			const lane = keyMode === 5
-				? (midi < 55 ? 0 : midi <= 60 ? 1 : midi <= 66 ? 2 : midi <= 73 ? 3 : 4)
-				: (midi < 57 ? 0 : midi <= 64 ? 1 : midi <= 72 ? 2 : 3);
-			const t = off + LEAD_IN;
-			if (diff.minGlobalGap > 0 && t - lastGlobalTime < diff.minGlobalGap) continue;
-			if (t - lastLaneTime[lane] < diff.minLaneGap) continue;
-			lastLaneTime[lane] = t;
-			lastGlobalTime = t;
-			chart.push({ lane, midi, t, dur: dur || 240, state: "pending", played: false });
+		const CHORD_WIN = 30;
+		const sorted = notes.slice().sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
+
+		let minMidi = Infinity, maxMidi = -Infinity;
+		for (const [midi] of sorted) {
+			if (midi < minMidi) minMidi = midi;
+			if (midi > maxMidi) maxMidi = midi;
 		}
+		const span = Math.max(1, maxMidi - minMidi);
+
+		// Group simultaneous notes within a 30ms chord window
+		const groups = [];
+		for (const n of sorted) {
+			const prev = groups[groups.length - 1];
+			if (prev && n[1] - prev.off <= CHORD_WIN) prev.items.push(n);
+			else groups.push({ off: n[1], items: [n] });
+		}
+
+		const lastLaneTime = new Array(keyMode).fill(-9999);
+		let lastGroupTime = -9999;
+		let lastLane = -1;
+		let lastMidi = null;
+		const chart = [];
+
+		for (const grp of groups) {
+			const t = grp.off + LEAD_IN;
+			if (t - lastGroupTime < diff.minGlobalGap) continue;
+			const items = grp.items;
+			let picked;
+			if (diff.maxChord === 1) {
+				picked = [items[items.length - 1]];
+			} else if (items.length >= 2) {
+				picked = [items[0], items[items.length - 1]];
+			} else {
+				picked = [items[0]];
+			}
+
+			const usedLanes = new Set();
+			let emittedInGroup = 0;
+			for (const [midi, , dur] of picked) {
+				let prefLane = Math.round(((midi - minMidi) / span) * (keyMode - 1));
+				if (lastMidi !== null && lastLane >= 0 && picked.length === 1 && midi !== lastMidi) {
+					if (midi > lastMidi) prefLane = lastLane < keyMode - 1 ? lastLane + 1 : Math.max(0, keyMode - 2);
+					else prefLane = lastLane > 0 ? lastLane - 1 : Math.min(keyMode - 1, 1);
+				}
+				const eligible = [];
+				for (let l = 0; l < keyMode; l++) {
+					if (usedLanes.has(l)) continue;
+					if (t - lastLaneTime[l] < diff.jackGap) continue;
+					eligible.push(l);
+				}
+				if (eligible.length === 0) continue;
+
+				let pool = eligible;
+				if (lastMidi !== null && lastLane >= 0 && midi !== lastMidi) {
+					const diffPitchPool = eligible.filter(l => l !== lastLane);
+					if (diffPitchPool.length > 0) pool = diffPitchPool;
+				} else {
+					const softAvoid = eligible.filter(l => !(l === lastLane && (t - lastLaneTime[l]) < diff.jackGap * 1.45));
+					if (softAvoid.length > 0) pool = softAvoid;
+				}
+
+				let bestLane = pool[0], bestScore = -Infinity;
+				for (const l of pool) {
+					const rest = Math.min(800, t - lastLaneTime[l]);
+					const score = -(Math.abs(l - prefLane) * 200) + rest;
+					if (score > bestScore) {
+						bestScore = score;
+						bestLane = l;
+					}
+				}
+				usedLanes.add(bestLane);
+				lastLaneTime[bestLane] = t;
+				lastLane = bestLane;
+				lastMidi = midi;
+				emittedInGroup++;
+				chart.push({ lane: bestLane, midi, t, dur: dur || 240, state: "pending", played: false });
+			}
+			if (emittedInGroup > 0) lastGroupTime = t;
+		}
+		chart.sort((a, b) => (a.t - b.t) || (a.lane - b.lane));
 		return chart;
 	}
 
@@ -77755,6 +77975,8 @@ const spkmodMusicJam = (() => {
 			cancelAnimationFrame(rhythmState.rafId);
 			rhythmState.rafId = null;
 		}
+		if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(false, "rhythm");
+		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
 		rhythmPlayBtn.textContent = "▶ " + tJam("jamRhythmPlay");
 		rhythmPlayBtn.style.borderColor = "#34d399";
 		rhythmPlayBtn.style.color = "#a7f3d0";
@@ -77870,6 +78092,12 @@ const spkmodMusicJam = (() => {
 			best.played = true;
 			playSynthNote(best.midi, Math.min(420, best.dur), state.instrument, 0.9, 0, 0);
 		}
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.playerContainer?.position) {
+			window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument }
+			}));
+		}
 		rhythmState.hits++;
 		rhythmState.combo++;
 		if (rhythmState.combo > rhythmState.maxCombo) rhythmState.maxCombo = rhythmState.combo;
@@ -77916,6 +78144,7 @@ const spkmodMusicJam = (() => {
 		rhythmState.lastJudge = "";
 		rhythmState.startTime = performance.now();
 		rhythmState.playing = true;
+		if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(true, "rhythm");
 		rhythmPlayBtn.textContent = "⏹ " + tJam("jamRhythmStop");
 		rhythmPlayBtn.style.borderColor = "#ef4444";
 		rhythmPlayBtn.style.color = "#fca5a5";
@@ -77970,13 +78199,13 @@ const spkmodMusicJam = (() => {
 	};
 	function setRhythmMode(open) {
 		rhythmState.open = !!open;
-		rhythmPanel.style.display = rhythmState.open ? "flex" : "none";
+		rhythmPanel.classList.toggle("hidden", !rhythmState.open);
 		rhythmToggleBtn.classList.toggle("active", rhythmState.open);
 		modal.classList.toggle("spkmod-jam-rhythm-full", rhythmState.open);
 		if (!rhythmState.open) {
 			stopRhythm();
 		} else {
-			modal.style.left = Math.max(12, Math.round((window.innerWidth - 440) / 2)) + "px";
+			modal.style.left = Math.max(8, Math.round((window.innerWidth - 610) / 2)) + "px";
 			requestAnimationFrame(() => {
 				syncRhythmCanvasSize();
 				drawRhythmFrame(0);
@@ -78142,22 +78371,36 @@ const spkmodMusicJam = (() => {
 	}, 100);
 
 	// PC keyboard input when modal is open & not typing in an input
+	const capturedCodes = new Set();
+	const MOVE_CODES = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
+
 	window.addEventListener("keydown", (e) => {
-		if (modal.classList.contains("hidden") || e.repeat) return;
+		if (modal.classList.contains("hidden")) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
 		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 		if (rhythmState.playing && getRhythmMode().codes[e.code] !== undefined) {
 			e.preventDefault();
-			e.stopPropagation();
-			hitRhythmLane(getRhythmMode().codes[e.code]);
+			e.stopImmediatePropagation();
+			capturedCodes.add(e.code);
+			if (!e.repeat) hitRhythmLane(getRhythmMode().codes[e.code]);
 			return;
 		}
 		if (!state.pcKeysEnabled) return;
+		if (state.songIntervals.size > 0 && MOVE_CODES.has(e.code)) return;
 		const off = CODE_TO_OFFSET[e.code];
-		if (off === undefined) return;
+		if (off === undefined) {
+			if (!rhythmState.open && MOVE_CODES.has(e.code)) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				capturedCodes.add(e.code);
+			}
+			return;
+		}
 		e.preventDefault();
-		e.stopPropagation();
+		e.stopImmediatePropagation();
+		capturedCodes.add(e.code);
+		if (e.repeat) return;
 		const midi = 60 + state.octaveShift * 12 + off;
 		state.heldKeys.set(e.code, midi);
 		triggerLocalNote(midi, 420);
@@ -78165,7 +78408,16 @@ const spkmodMusicJam = (() => {
 
 	window.addEventListener("keyup", (e) => {
 		state.heldKeys.delete(e.code);
+		if (capturedCodes.delete(e.code)) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}
 	}, true);
+
+	window.addEventListener("blur", () => {
+		capturedCodes.clear();
+		state.heldKeys.clear();
+	});
 
 	function getSongLabel(songId) {
 		return (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
@@ -78225,6 +78477,9 @@ const spkmodMusicJam = (() => {
 		rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
 		rhythmPlayBtn.textContent = rhythmState.playing ? ("⏹ " + tJam("jamRhythmStop")) : ("▶ " + tJam("jamRhythmPlay"));
 		rhythmRankBtn.title = tJam("jamRhythmRanks");
+		for (const o of rhythmDiffSel.options) {
+			o.textContent = tJam("jamDiff" + o.value.charAt(0).toUpperCase() + o.value.slice(1));
+		}
 		updateRhythmHud();
 		renderPlayersList();
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.jamBtn) {
@@ -78314,6 +78569,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "Trophies",
 			socialEventsDuels: "Duels",
 			socialEventsGames: "Games",
+			socialStickersLabel: "3D Reaction Stickers",
+			socialHeldToyLabel: "Held Toy",
+			socialToyNone: "None",
+			socialToyGlowstick: "🔦 Glowstick",
+			socialToyLollipop: "🍭 Lollipop",
+			socialToyWand: "✨ Magic Wand",
+			socialToyUmbrella: "☂️ Umbrella",
+			socialToyMic: "🎤 Microphone",
+			socialToySignboard: "📌 Signboard",
+			socialPairedLabel: "Paired Emotes (Walk-up)",
+			socialPairHighfive: "🙌 High-5",
+			socialPairHug: "🤗 Hug",
+			socialPairHeadpat: "👋 Pat",
+			socialGroupToysLabel: "Group Toys & Pet Tricks",
+			socialBallBtn: "⚽ Ball",
+			socialBubbleBtn: "💧 Bubble",
+			socialSnowballBtn: "❄️ Throw",
+			socialGroupPhotoBtn: "📸 Photo",
+			socialPetTrickBtn: "🐾 Trick",
+			socialPetBackflip: "🐾 Backflip",
+			socialPetSpin: "🌀 Spin",
+			socialPetHearts: "💗 Hearts",
+			socialPetBark: "💬 Bark",
+			socialEventRecord: "NEW RECORD! {0} scored {1} ({2}%) on {3}",
+			socialEventUnlocked: "{0} unlocked {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} is looking for a {1} duel!",
 			socialEventsClear: "Clear",
 			socialEventsEmpty: "No events yet.",
 			socialClose: "Close"
@@ -78376,6 +78657,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "実績",
 			socialEventsDuels: "デュエル",
 			socialEventsGames: "ゲーム",
+			socialStickersLabel: "3Dリアクションスタンプ",
+			socialHeldToyLabel: "手持ちトイ",
+			socialToyNone: "なし",
+			socialToyGlowstick: "🔦 ペンライト",
+			socialToyLollipop: "🍭 ペロペロキャンディ",
+			socialToyWand: "✨ 魔法の杖",
+			socialToyUmbrella: "☂️ 傘",
+			socialToyMic: "🎤 マイク",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "ペアエモート (近づいて参加)",
+			socialPairHighfive: "🙌 ハイタッチ",
+			socialPairHug: "🤗 ハグ",
+			socialPairHeadpat: "👋 なでなで",
+			socialGroupToysLabel: "みんなでトイ & ペット芸",
+			socialBallBtn: "⚽ ボール",
+			socialBubbleBtn: "💧 シャボン玉",
+			socialSnowballBtn: "❄️ 雪玉",
+			socialGroupPhotoBtn: "📸 集合写真",
+			socialPetTrickBtn: "🐾 芸",
+			socialPetBackflip: "🐾 バク宙",
+			socialPetSpin: "🌀 回転",
+			socialPetHearts: "💗 ハート",
+			socialPetBark: "💬 鳴く",
+			socialEventRecord: "新記録！ {0} が {3} で {1} ({2}%) を達成",
+			socialEventUnlocked: "{0} が {1} を解除 ({2}/{3})",
+			socialEventLookingDuel: "{0} が {1} の相手を募集中！",
 			socialEventsClear: "消去",
 			socialEventsEmpty: "イベントはまだありません。",
 			socialClose: "閉じる"
@@ -78438,6 +78745,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "업적",
 			socialEventsDuels: "듀얼",
 			socialEventsGames: "게임",
+			socialStickersLabel: "3D 리액션 스티커",
+			socialHeldToyLabel: "들고 있는 소품",
+			socialToyNone: "없음",
+			socialToyGlowstick: "🔦 응원봉",
+			socialToyLollipop: "🍭 막대사탕",
+			socialToyWand: "✨ 마법 지팡이",
+			socialToyUmbrella: "☂️ 우산",
+			socialToyMic: "🎤 마이크",
+			socialToySignboard: "📌 표지판",
+			socialPairedLabel: "페어 감정표현 (다가가서 참여)",
+			socialPairHighfive: "🙌 하이파이브",
+			socialPairHug: "🤗 포옹",
+			socialPairHeadpat: "👋 쓰담쓰담",
+			socialGroupToysLabel: "단체 장난감 & 펫 개인기",
+			socialBallBtn: "⚽ 공",
+			socialBubbleBtn: "💧 비눗방울",
+			socialSnowballBtn: "❄️ 눈던지기",
+			socialGroupPhotoBtn: "📸 단체사진",
+			socialPetTrickBtn: "🐾 개인기",
+			socialPetBackflip: "🐾 백플립",
+			socialPetSpin: "🌀 회전",
+			socialPetHearts: "💗 하트",
+			socialPetBark: "💬 짖기",
+			socialEventRecord: "신기록! {0}님이 {3}에서 {1} ({2}%) 달성",
+			socialEventUnlocked: "{0}님이 {1} 달성 ({2}/{3})",
+			socialEventLookingDuel: "{0}님이 {1} 듀얼 상대를 찾고 있습니다!",
 			socialEventsClear: "지우기",
 			socialEventsEmpty: "아직 이벤트가 없습니다.",
 			socialClose: "닫기"
@@ -78500,6 +78833,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "成就",
 			socialEventsDuels: "對決",
 			socialEventsGames: "遊戲",
+			socialStickersLabel: "3D 反應貼圖",
+			socialHeldToyLabel: "手持玩具",
+			socialToyNone: "無",
+			socialToyGlowstick: "🔦 螢光棒",
+			socialToyLollipop: "🍭 棒棒糖",
+			socialToyWand: "✨ 魔法棒",
+			socialToyUmbrella: "☂️ 雨傘",
+			socialToyMic: "🎤 麥克風",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "雙人動作 (靠近參加)",
+			socialPairHighfive: "🙌 擊掌",
+			socialPairHug: "🤗 擁抱",
+			socialPairHeadpat: "👋 摸頭",
+			socialGroupToysLabel: "團體玩具與寵物特技",
+			socialBallBtn: "⚽ 球",
+			socialBubbleBtn: "💧 泡泡",
+			socialSnowballBtn: "❄️ 雪球",
+			socialGroupPhotoBtn: "📸 合照",
+			socialPetTrickBtn: "🐾 特技",
+			socialPetBackflip: "🐾 後空翻",
+			socialPetSpin: "🌀 旋轉",
+			socialPetHearts: "💗 愛心",
+			socialPetBark: "💬 叫聲",
+			socialEventRecord: "新紀錄！{0} 在 {3} 獲得 {1} ({2}%)",
+			socialEventUnlocked: "{0} 解鎖了 {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} 正在尋找 {1} 對決！",
 			socialEventsClear: "清除",
 			socialEventsEmpty: "尚無動態。",
 			socialClose: "關閉"
@@ -78562,6 +78921,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "成就",
 			socialEventsDuels: "对决",
 			socialEventsGames: "游戏",
+			socialStickersLabel: "3D 反应贴图",
+			socialHeldToyLabel: "手持玩具",
+			socialToyNone: "无",
+			socialToyGlowstick: "🔦 荧光棒",
+			socialToyLollipop: "🍭 棒棒糖",
+			socialToyWand: "✨ 魔法棒",
+			socialToyUmbrella: "☂️ 雨伞",
+			socialToyMic: "🎤 麦克风",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "双人动作 (靠近参加)",
+			socialPairHighfive: "🙌 击掌",
+			socialPairHug: "🤗 拥抱",
+			socialPairHeadpat: "👋 摸头",
+			socialGroupToysLabel: "团体玩具与宠物特技",
+			socialBallBtn: "⚽ 球",
+			socialBubbleBtn: "💧 泡泡",
+			socialSnowballBtn: "❄️ 雪球",
+			socialGroupPhotoBtn: "📸 合照",
+			socialPetTrickBtn: "🐾 特技",
+			socialPetBackflip: "🐾 后空翻",
+			socialPetSpin: "🌀 旋转",
+			socialPetHearts: "💗 爱心",
+			socialPetBark: "💬 叫声",
+			socialEventRecord: "新纪录！{0} 在 {3} 获得 {1} ({2}%)",
+			socialEventUnlocked: "{0} 解锁了 {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} 正在寻找 {1} 对决！",
 			socialEventsClear: "清除",
 			socialEventsEmpty: "暂无动态。",
 			socialClose: "关闭"
@@ -78624,6 +79009,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "Logros",
 			socialEventsDuels: "Duelos",
 			socialEventsGames: "Juegos",
+			socialStickersLabel: "Stickers 3D",
+			socialHeldToyLabel: "Juguete",
+			socialToyNone: "Ninguno",
+			socialToyGlowstick: "🔦 Varita luz",
+			socialToyLollipop: "🍭 Paleta",
+			socialToyWand: "✨ Varita mágica",
+			socialToyUmbrella: "☂️ Paraguas",
+			socialToyMic: "🎤 Micrófono",
+			socialToySignboard: "📌 Cartel",
+			socialPairedLabel: "Emotes en pareja",
+			socialPairHighfive: "🙌 Chocar 5",
+			socialPairHug: "🤗 Abrazo",
+			socialPairHeadpat: "👋 Caricia",
+			socialGroupToysLabel: "Juguetes y trucos mascota",
+			socialBallBtn: "⚽ Pelota",
+			socialBubbleBtn: "💧 Burbuja",
+			socialSnowballBtn: "❄️ Nieve",
+			socialGroupPhotoBtn: "📸 Foto",
+			socialPetTrickBtn: "🐾 Truco",
+			socialPetBackflip: "🐾 Voltereta",
+			socialPetSpin: "🌀 Giro",
+			socialPetHearts: "💗 Corazones",
+			socialPetBark: "💬 Ladrar",
+			socialEventRecord: "¡RÉCORD! {0} logró {1} ({2}%) en {3}",
+			socialEventUnlocked: "{0} desbloqueó {1} ({2}/{3})",
+			socialEventLookingDuel: "¡{0} busca duelo de {1}!",
 			socialEventsClear: "Limpiar",
 			socialEventsEmpty: "Aún no hay eventos.",
 			socialClose: "Cerrar"
@@ -78929,7 +79340,8 @@ const spkmodSocialHub = (() => {
 		} else {
 			const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
 			activeDuel.myMove = mv;
-			setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+			setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 550);
+			resolveDuelIfReady();
 		}
 	};
 
@@ -79171,7 +79583,8 @@ const spkmodSocialHub = (() => {
 			} else {
 				const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
 				activeDuel.myMove = mv;
-				setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+				setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 550);
+				resolveDuelIfReady();
 			}
 			toast.remove();
 		};
@@ -79278,6 +79691,18 @@ const spkmodSocialHub = (() => {
 	}
 
 	function triggerDance() {
+		window.spkmodStopWinterEmote?.();
+		window.spkmodStopSyncedEmote?.();
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs && typeof gs.sendEmoteNow === "function") {
+			const danceId = (typeof Emotes !== "undefined" && Emotes.Dance !== undefined) ? Emotes.Dance : 1;
+			gs.sendEmoteNow(danceId);
+			return true;
+		}
+		if (typeof togglePetDance === "function") {
+			togglePetDance();
+			return true;
+		}
 		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.danceBtn) || document.getElementById("spkmod-dance-btn");
 		if (btn && typeof btn.click === "function") {
 			btn.click();
@@ -79400,12 +79825,12 @@ const spkmodSocialHub = (() => {
 		if (kind === "record") {
 			const s = evt.social;
 			const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
-			pushEvent("record", "🏆", `NEW RECORD! ${name} scored ${s.score} (${s.acc}%) on ${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`);
+			pushEvent("record", "🏆", tSoc("socialEventRecord", name, s.score, s.acc, `${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`));
 			return;
 		}
 		if (kind === "ach") {
 			const s = evt.social;
-			pushEvent("ach", s.icon || "🏅", `${name} unlocked ${s.icon || "🏅"} ${value} (${s.count}/${s.total})`);
+			pushEvent("ach", s.icon || "🏅", tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${value}`, s.count, s.total));
 			return;
 		}
 		if (kind === "syncDance") {
@@ -79423,7 +79848,7 @@ const spkmodSocialHub = (() => {
 			const { duelId, game, move } = evt.social;
 			if (value === "challenge") {
 				registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
-				pushEvent("duel", "⚔️", `${name} is looking for a ${duelLabel(game)} duel!`);
+				pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
 			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
 				removePendingChallenge(duelId);
 				activeDuel.oppName = name;
@@ -79433,7 +79858,7 @@ const spkmodSocialHub = (() => {
 				} else {
 					const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
 					activeDuel.myMove = mv;
-					setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: name, move: mv }), 420);
+					setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: name, move: mv }), 550);
 					resolveDuelIfReady();
 				}
 			} else if (value === "pick" && activeDuel && activeDuel.duelId === duelId) {
@@ -79685,6 +80110,28 @@ const spkmodSocialHub = (() => {
 					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
 					chatHistory.push({ time, sender, text, isMention, isMine });
 					if (chatHistory.length > 400) chatHistory.shift();
+					if (sender) {
+						let stickerVal = "";
+						const scopeEl = bodyEl || node;
+						const imgs = scopeEl.querySelectorAll ? scopeEl.querySelectorAll("img") : [];
+						for (const img of imgs) {
+							const alt = String(img.alt || "").trim();
+							if (img.src && /^:[a-zA-Z0-9_+-]+:$/.test(alt) && !/^:m_/i.test(alt)) {
+								stickerVal = img.src;
+								break;
+							}
+						}
+						if (!stickerVal) {
+							const matches = text.match(/:[a-zA-Z0-9_+-]+:/g) || [];
+							for (const tok of matches) {
+								if (!/^:m_/i.test(tok)) {
+									stickerVal = tok;
+									break;
+								}
+							}
+						}
+						if (stickerVal) window.spkmodSpawnChatSticker?.(sender, isMine, stickerVal);
+					}
 				}
 			}
 			if (!chatModal.classList.contains("hidden")) renderChatHistory();
@@ -79787,20 +80234,15 @@ const spkmodSocialHub = (() => {
 
 	const stickerLabel = document.createElement("div");
 	stickerLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
-	stickerLabel.textContent = "💬 3D Reaction Stickers";
+	stickerLabel.textContent = "💬 " + tSoc("socialStickersLabel");
 	const stickerRow = document.createElement("div");
-	stickerRow.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:4px;";
-	for (const [sIdx, stk] of ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢", ":SPK_01:", ":SPK_33:"].entries()) {
-		const sb = mkBtn(stk.startsWith(":") ? "" : stk, "#1e293b", () => window.spkmodSendSticker?.(stk));
+	stickerRow.style.cssText = "display:grid;grid-template-columns:repeat(5,1fr);gap:4px;";
+	for (const [sIdx, stk] of ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢"].entries()) {
+		const sb = mkBtn(stk, "#1e293b", () => window.spkmodSendSticker?.(stk));
 		sb.id = "spkmod-soc-stk-" + sIdx;
 		sb.style.padding = "4px 2px";
 		sb.style.fontSize = "13px";
 		sb.title = stk;
-		if (stk.startsWith(":")) {
-			sb.innerHTML = typeof renderSpkmodInlineEmojis === "function"
-				? renderSpkmodInlineEmojis(stk, "width:18px;height:18px;object-fit:contain;vertical-align:middle;")
-				: "🙂";
-		}
 		stickerRow.appendChild(sb);
 	}
 
@@ -79808,16 +80250,17 @@ const spkmodSocialHub = (() => {
 	heldRow.style.cssText = "display:flex;align-items:center;gap:6px;";
 	const heldLbl = document.createElement("span");
 	heldLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;";
-	heldLbl.textContent = "🪄 Held Toy:";
+	heldLbl.textContent = "✨ " + tSoc("socialHeldToyLabel") + ":";
 	const heldSel = document.createElement("select");
 	heldSel.id = "spkmod-soc-held-toy";
 	heldSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
-	for (const [tid, tlbl] of [
-		["", "None"], ["glowstick", "🔦 Glowstick"], ["lollipop", "🍭 Lollipop"],
-		["wand", "🪄 Magic Wand"], ["umbrella", "☂️ Umbrella"], ["mic", "🎤 Microphone"], ["signboard", "🪧 Signboard"]
-	]) {
+	const HELD_TOY_OPTS = [
+		["", "socialToyNone"], ["glowstick", "socialToyGlowstick"], ["lollipop", "socialToyLollipop"],
+		["wand", "socialToyWand"], ["umbrella", "socialToyUmbrella"], ["mic", "socialToyMic"], ["signboard", "socialToySignboard"]
+	];
+	for (const [tid, tkey] of HELD_TOY_OPTS) {
 		const o = document.createElement("option");
-		o.value = tid; o.textContent = tlbl;
+		o.value = tid; o.textContent = tSoc(tkey);
 		heldSel.appendChild(o);
 	}
 	try { heldSel.value = localStorage.getItem("spkmod-held-toy") || ""; } catch (_) {}
@@ -79826,31 +80269,34 @@ const spkmodSocialHub = (() => {
 
 	const pairLabel = document.createElement("div");
 	pairLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
-	pairLabel.textContent = "🤝 Paired Emotes (Walk-up)";
+	pairLabel.textContent = "🤝 " + tSoc("socialPairedLabel");
 	const pairRow = document.createElement("div");
 	pairRow.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:4px;";
-	for (const [pk, plbl] of [["highfive", "🙌 High-5"], ["hug", "🤗 Hug"], ["headpat", "👋 Pat"]]) {
-		const pb = mkBtn(plbl, "#4c1d4a", () => window.spkmodOfferPairedEmote?.(pk));
+	const pairBtns = {};
+	const PAIR_OPTS = [["highfive", "socialPairHighfive"], ["hug", "socialPairHug"], ["headpat", "socialPairHeadpat"]];
+	for (const [pk, pkey] of PAIR_OPTS) {
+		const pb = mkBtn(tSoc(pkey), "#4c1d4a", () => window.spkmodOfferPairedEmote?.(pk));
 		pb.id = "spkmod-soc-pair-" + pk;
 		pb.style.padding = "5px 4px";
 		pb.style.fontSize = "11px";
+		pairBtns[pk] = pb;
 		pairRow.appendChild(pb);
 	}
 
 	const toyLabel = document.createElement("div");
 	toyLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
-	toyLabel.textContent = "⚽ Group Toys & Pet Tricks";
+	toyLabel.textContent = "⚽ " + tSoc("socialGroupToysLabel");
 	const toyRow = document.createElement("div");
 	toyRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
-	const ballBtn = mkBtn("⚽ Ball", "#065f46", () => window.spkmodSpawnToyBall?.());
+	const ballBtn = mkBtn(tSoc("socialBallBtn"), "#065f46", () => window.spkmodSpawnToyBall?.());
 	ballBtn.id = "spkmod-soc-ball"; ballBtn.style.padding = "5px 2px"; ballBtn.style.fontSize = "10.5px";
 	ballBtn.title = "Spawn kickable beach ball (Right-click to remove)";
 	ballBtn.oncontextmenu = (ev) => { ev.preventDefault(); window.spkmodRemoveToyBall?.(); };
-	const bubBtn = mkBtn("🫧 Bubble", "#0e7490", () => window.spkmodThrowToy?.("bubble"));
+	const bubBtn = mkBtn(tSoc("socialBubbleBtn"), "#0e7490", () => window.spkmodThrowToy?.("bubble"));
 	bubBtn.id = "spkmod-soc-bubble"; bubBtn.style.padding = "5px 2px"; bubBtn.style.fontSize = "10.5px";
-	const snowBtn = mkBtn("❄️ Throw", "#1d4ed8", () => window.spkmodThrowToy?.("snowball"));
+	const snowBtn = mkBtn(tSoc("socialSnowballBtn"), "#1d4ed8", () => window.spkmodThrowToy?.("snowball"));
 	snowBtn.id = "spkmod-soc-snowball"; snowBtn.style.padding = "5px 2px"; snowBtn.style.fontSize = "10.5px";
-	const grpBtn = mkBtn("📸 Photo", "#854d0e", () => window.spkmodStartGroupPhoto?.());
+	const grpBtn = mkBtn(tSoc("socialGroupPhotoBtn"), "#854d0e", () => window.spkmodStartGroupPhoto?.());
 	grpBtn.id = "spkmod-soc-grpphoto"; grpBtn.style.padding = "5px 2px"; grpBtn.style.fontSize = "10.5px";
 	toyRow.append(ballBtn, bubBtn, snowBtn, grpBtn);
 
@@ -79859,12 +80305,13 @@ const spkmodSocialHub = (() => {
 	const petSel = document.createElement("select");
 	petSel.id = "spkmod-soc-pet-sel";
 	petSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
-	for (const [pk, plbl] of [["backflip", "🐾 Backflip"], ["spin", "🌀 Spin"], ["hearts", "💗 Hearts"], ["bark", "💬 Bark"]]) {
+	const PET_TRICK_OPTS = [["backflip", "socialPetBackflip"], ["spin", "socialPetSpin"], ["hearts", "socialPetHearts"], ["bark", "socialPetBark"]];
+	for (const [pk, pkey] of PET_TRICK_OPTS) {
 		const o = document.createElement("option");
-		o.value = pk; o.textContent = plbl;
+		o.value = pk; o.textContent = tSoc(pkey);
 		petSel.appendChild(o);
 	}
-	const petBtn = mkBtn("🐾 Trick", "#6d28d9", () => window.spkmodTriggerPetTrick?.(petSel.value));
+	const petBtn = mkBtn(tSoc("socialPetTrickBtn"), "#6d28d9", () => window.spkmodTriggerPetTrick?.(petSel.value));
 	petBtn.id = "spkmod-soc-pet-trick";
 	petBtn.style.width = "auto";
 	petBtn.style.padding = "5px 12px";
@@ -79888,7 +80335,7 @@ const spkmodSocialHub = (() => {
 		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
 		registerPendingChallenge(duelId, game, getMyInfo().username, getMyInfo().playerId, true);
 		broadcastSocial("duel", "challenge", { duelId, game });
-		pushEvent("duel", "⚔️", `${getMyInfo().username} is looking for a ${duelLabel(game)} duel!`);
+		pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", getMyInfo().username, duelLabel(game)));
 		showDuelToast(`⚔️ Duel aura active! Wait for a player to enter.`, "#fbbf24");
 	});
 	duelBtn.id = "spkmod-soc-duel";
@@ -80087,6 +80534,18 @@ const spkmodSocialHub = (() => {
 		spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
 		statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
 		fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
+		stickerLabel.textContent = "💬 " + tSoc("socialStickersLabel");
+		heldLbl.textContent = "✨ " + tSoc("socialHeldToyLabel") + ":";
+		HELD_TOY_OPTS.forEach(([, tkey], i) => { if (heldSel.options[i]) heldSel.options[i].textContent = tSoc(tkey); });
+		pairLabel.textContent = "🤝 " + tSoc("socialPairedLabel");
+		for (const [pk, pkey] of PAIR_OPTS) { if (pairBtns[pk]) pairBtns[pk].textContent = tSoc(pkey); }
+		toyLabel.textContent = "⚽ " + tSoc("socialGroupToysLabel");
+		ballBtn.textContent = tSoc("socialBallBtn");
+		bubBtn.textContent = tSoc("socialBubbleBtn");
+		snowBtn.textContent = tSoc("socialSnowballBtn");
+		grpBtn.textContent = tSoc("socialGroupPhotoBtn");
+		PET_TRICK_OPTS.forEach(([, pkey], i) => { if (petSel.options[i]) petSel.options[i].textContent = tSoc(pkey); });
+		petBtn.textContent = tSoc("socialPetTrickBtn");
 		duelHeaderEl.textContent = "⚔️ " + tSoc("socialDuelLabel");
 		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
 		duelRanksBtn.title = tSoc("socialDuelRanks");
@@ -80136,7 +80595,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "Tilt",
 			photoWeather: "Local Weather & Time",
-			photoSaved: "Photo saved!"
+			photoSaved: "Photo saved!",
+			wDefault: "Default",
+			wSunny: "☀️ Sunny",
+			wSunset: "🌅 Sunset",
+			wNight: "🌙 Night",
+			wRain: "🌧️ Rain",
+			wSakura: "🌸 Sakura",
+			wSnow: "❄️ Snow"
 		},
 		ja: {
 			photoBtnTooltip: "フォトモード＆天候変更",
@@ -80148,7 +80614,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "傾き",
 			photoWeather: "ローカル天候・時間",
-			photoSaved: "写真を保存しました！"
+			photoSaved: "写真を保存しました！",
+			wDefault: "デフォルト",
+			wSunny: "☀️ 晴れ",
+			wSunset: "🌅 夕暮れ",
+			wNight: "🌙 夜",
+			wRain: "🌧️ 雨",
+			wSakura: "🌸 桜",
+			wSnow: "❄️ 雪"
 		},
 		ko: {
 			photoBtnTooltip: "포토 모드 & 로컬 날씨",
@@ -80160,7 +80633,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "기울기",
 			photoWeather: "로컬 날씨 & 시간",
-			photoSaved: "사진 저장 완료!"
+			photoSaved: "사진 저장 완료!",
+			wDefault: "기본",
+			wSunny: "☀️ 맑음",
+			wSunset: "🌅 노을",
+			wNight: "🌙 밤",
+			wRain: "🌧️ 비",
+			wSakura: "🌸 벚꽃",
+			wSnow: "❄️ 눈"
 		},
 		"zh-TW": {
 			photoBtnTooltip: "拍照模式與本地天氣",
@@ -80172,7 +80652,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "傾斜",
 			photoWeather: "本地天氣與時間",
-			photoSaved: "已儲存照片！"
+			photoSaved: "已儲存照片！",
+			wDefault: "預設",
+			wSunny: "☀️ 晴天",
+			wSunset: "🌅 黃昏",
+			wNight: "🌙 夜晚",
+			wRain: "🌧️ 下雨",
+			wSakura: "🌸 櫻花",
+			wSnow: "❄️ 下雪"
 		},
 		"zh-CN": {
 			photoBtnTooltip: "拍照模式与本地天气",
@@ -80184,7 +80671,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "倾斜",
 			photoWeather: "本地天气与时间",
-			photoSaved: "已保存照片！"
+			photoSaved: "已保存照片！",
+			wDefault: "默认",
+			wSunny: "☀️ 晴天",
+			wSunset: "🌅 黄昏",
+			wNight: "🌙 夜晚",
+			wRain: "🌧️ 下雨",
+			wSakura: "🌸 樱花",
+			wSnow: "❄️ 下雪"
 		},
 		"es-419": {
 			photoBtnTooltip: "Modo Foto y Clima Local",
@@ -80196,7 +80690,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "Inclinación",
 			photoWeather: "Clima y Hora Local",
-			photoSaved: "¡Foto guardada!"
+			photoSaved: "¡Foto guardada!",
+			wDefault: "Normal",
+			wSunny: "☀️ Soleado",
+			wSunset: "🌅 Atardecer",
+			wNight: "🌙 Noche",
+			wRain: "🌧️ Lluvia",
+			wSakura: "🌸 Sakura",
+			wSnow: "❄️ Nieve"
 		}
 	};
 
@@ -80262,25 +80763,113 @@ const spkmodPhotoWeather = (() => {
 		}
 	}
 
-	function capturePng() {
+	async function saveBlobWithPrompt(blob, filename, dataUrlFallback) {
+		if (!blob) return false;
+		if (typeof window.showSaveFilePicker === "function") {
+			try {
+				const handle = await window.showSaveFilePicker({
+					suggestedName: filename,
+					types: [{ description: "PNG Image", accept: { "image/png": [".png"] } }]
+				});
+				const writable = await handle.createWritable();
+				await writable.write(blob);
+				await writable.close();
+				window.spkmodUnlockAchievement?.("photographer");
+				if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+				return true;
+			} catch (err) {
+				if (err && err.name === "AbortError") return false;
+			}
+		}
+		try {
+			const url = dataUrlFallback || URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = filename;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			if (!dataUrlFallback) setTimeout(() => URL.revokeObjectURL(url), 1500);
+			window.spkmodUnlockAchievement?.("photographer");
+			if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+			return true;
+		} catch (_) {
+			return false;
+		}
+	}
+
+	function showPhotoPreviewModal(dataUrl, blob, filename) {
+		const prev = document.getElementById("spkmod-photo-preview-modal");
+		if (prev) prev.remove();
+		const box = document.createElement("div");
+		box.id = "spkmod-photo-preview-modal";
+		box.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483645;width:min(520px,94vw);background:rgba(15,20,32,0.97);border:2px solid #38bdf8;border-radius:14px;padding:12px;box-sizing:border-box;box-shadow:0 18px 48px rgba(0,0,0,0.82);display:flex;flex-direction:column;gap:10px;color:#f8fafc;";
+		const hdr = document.createElement("div");
+		hdr.style.cssText = "display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:13px;color:#bae6fd;";
+		const title = document.createElement("span");
+		title.textContent = "📸 " + filename;
+		const closeX = document.createElement("button");
+		closeX.type = "button"; closeX.textContent = "✕";
+		closeX.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;";
+		closeX.onclick = () => box.remove();
+		hdr.append(title, closeX);
+		const img = document.createElement("img");
+		img.src = dataUrl;
+		img.style.cssText = "width:100%;max-height:58vh;object-fit:contain;border-radius:8px;border:1px solid #334155;background:#000;";
+		const actions = document.createElement("div");
+		actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+		const copyBtn = document.createElement("button");
+		copyBtn.type = "button"; copyBtn.textContent = "📋 Copy";
+		copyBtn.style.cssText = "background:#334155;border:1px solid #64748b;color:#fff;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;";
+		copyBtn.onclick = async () => {
+			try {
+				if (navigator.clipboard && window.ClipboardItem) {
+					await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+					copyBtn.textContent = "✅ Copied!";
+					setTimeout(() => { copyBtn.textContent = "📋 Copy"; }, 1800);
+				}
+			} catch (_) {}
+		};
+		const saveBtn = document.createElement("button");
+		saveBtn.type = "button"; saveBtn.textContent = "💾 Save As...";
+		saveBtn.style.cssText = "background:#0284c7;border:1px solid #7dd3fc;color:#fff;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:800;cursor:pointer;";
+		saveBtn.onclick = async () => {
+			const ok = await saveBlobWithPrompt(blob, filename, dataUrl);
+			if (ok) box.remove();
+		};
+		actions.append(copyBtn, saveBtn);
+		box.append(hdr, img, actions);
+		document.body.appendChild(box);
+	}
+
+	function capturePng(opts) {
+		const fromTimer = !!(opts && typeof opts === "object" && opts.fromTimer);
+		const prefix = (opts && typeof opts === "object" && typeof opts.filenamePrefix === "string")
+			? opts.filenamePrefix
+			: "speakimod-photo";
 		const src = getGameCanvas();
 		if (!src) return;
 		try {
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			if (gs && gs.renderer && gs.scene && gs.camera && typeof gs.renderer.render === "function") {
+				try { gs.renderer.render(gs.scene, gs.camera); } catch (_) {}
+			}
 			const out = document.createElement("canvas");
 			out.width = src.width || window.innerWidth;
 			out.height = src.height || window.innerHeight;
 			const ctx = out.getContext("2d");
 			ctx.filter = FILTERS[activeFilter]?.css || "none";
 			ctx.drawImage(src, 0, 0, out.width, out.height);
-			const url = out.toDataURL("image/png");
-			const a = document.createElement("a");
-			a.href = url;
-			a.download = `speakimod-photo-${Date.now()}.png`;
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-			window.spkmodUnlockAchievement?.("photographer");
-			if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+			const dataUrl = out.toDataURL("image/png");
+			const filename = `${prefix}-${Date.now()}.png`;
+			out.toBlob((blob) => {
+				if (!blob) return;
+				if (fromTimer) {
+					showPhotoPreviewModal(dataUrl, blob, filename);
+				} else {
+					void saveBlobWithPrompt(blob, filename, dataUrl);
+				}
+			}, "image/png");
 		} catch (err) {
 			console.warn("[SpeakiMod+] Photo capture failed:", err);
 		}
@@ -80493,10 +81082,11 @@ const spkmodPhotoWeather = (() => {
 	const wGrid = document.createElement("div");
 	wGrid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:5px;";
 	const wBtns = {};
+	const weatherKey = (id) => "w" + id.charAt(0).toUpperCase() + id.slice(1);
 	for (const [id, w] of Object.entries(WEATHERS)) {
 		const b = document.createElement("button");
 		b.type = "button";
-		b.textContent = w.label;
+		b.textContent = tPw(weatherKey(id)) || w.label;
 		b.style.cssText = "background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:7px;padding:5px 6px;font-size:11px;font-weight:700;cursor:pointer;";
 		b.onclick = () => {
 			setWeather(id);
@@ -80536,6 +81126,11 @@ const spkmodPhotoWeather = (() => {
 		titleEl.textContent = "📸 " + tPw("photoTitle");
 		enterBtn.textContent = "📸 " + tPw("photoEnter");
 		wLabel.textContent = tPw("photoWeather");
+		for (const [id, btn] of Object.entries(wBtns)) {
+			btn.textContent = tPw(weatherKey(id)) || WEATHERS[id].label;
+			btn.style.borderColor = activeWeather === id ? "#38bdf8" : "#334155";
+			btn.style.background = activeWeather === id ? "#0c4a6e" : "#1e293b";
+		}
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.photoBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tPw("photoBtnTooltip"));
 			else lunPanelElements.photoBtn.title = tPw("photoBtnTooltip");
@@ -80552,9 +81147,9 @@ window.spkmodPhotoWeather = spkmodPhotoWeather;
 const spkmodProfileHub = (() => {
 	const PROF_I18N = {
 		en: {
-			profileBtnTooltip: "Speaki Card, Props & Achievements",
-			profTitle: "Profile · Props · Trophies",
-			profTabCard: "🪪 Card",
+			profileBtnTooltip: "Speaki Card & Achievements",
+			profTitle: "Profile · Trophies",
+			profTabCard: "👤 Card",
 			profTabProps: "🏕️ Props",
 			profTabAch: "🏆 Trophies",
 			profBioPlaceholder: "Write a short bio...",
@@ -80571,14 +81166,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "Show others' props",
 			profSave: "Save",
 			profApply: "Apply",
-			profNearbyCards: "Nearby Mod Cards (Alt+Click player)",
+			profNearbyCards: "Nearby Mod Cards (Right-Click player)",
 			profPropsTitle: "Placeable 3D Props",
-			profPropTooClose: "Too close to another prop!"
+			profPropTooClose: "Too close to another prop!",
+			profSlot: "Slot",
+			profEmpty: "Empty",
+			profAchAll: "All",
+			profAchDone: "Unlocked",
+			profAchLocked: "Locked",
+			theme_darknet: "DarkNet", theme_gold: "Royal Gold", theme_cyber: "Cyber", theme_sakura: "Sakura", theme_midnight: "Midnight", theme_emerald: "Emerald",
+			tcol_pink: "Pink", tcol_gold: "Gold", tcol_cyan: "Cyan", tcol_emerald: "Emerald", tcol_purple: "Purple", tcol_crimson: "Crimson", tcol_rainbow: "Rainbow", tcol_glitch: "Glitch",
+			prop_campfire: "🔥 Campfire", prop_chair: "🪑 Chair", prop_picnic: "🧺 Picnic Table", prop_sign: "📌 Signpost", prop_tent: "⛺ Cozy Tent",
+			prop_sakura: "🌸 Sakura Tree", prop_lantern: "🏮 Paper Lantern", prop_bench: "🛋️ Park Bench", prop_arcade: "🕹️ DarkNet Arcade", prop_stage: "🎤 Mini Stage",
+			prop_snowman: "⛄ Mini Snowman", prop_cake: "🎂 Party Cake", prop_fountain: "⛲ Fountain", prop_torii: "⛩️ Torii Gate", prop_vending: "🥤 Vending Machine",
+			prop_parasol: "⛱️ Beach Parasol", prop_crystal: "💎 Giant Crystal", prop_mailbox: "📮 Cute Mailbox", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Balloons"
 		},
 		ja: {
-			profileBtnTooltip: "プロフィール・小道具・実績",
-			profTitle: "カード・小道具・実績",
-			profTabCard: "🪪 カード",
+			profileBtnTooltip: "プロフィール・実績",
+			profTitle: "カード・実績",
+			profTabCard: "👤 カード",
 			profTabProps: "🏕️ 小道具",
 			profTabAch: "🏆 実績",
 			profBioPlaceholder: "自己紹介を書こう...",
@@ -80595,14 +81201,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "他人の小道具を表示",
 			profSave: "保存",
 			profApply: "適用",
-			profNearbyCards: "近くのカード (Alt+クリック)",
+			profNearbyCards: "近くのカード (右クリック)",
 			profPropsTitle: "配置できる3D小道具",
-			profPropTooClose: "他の小道具と近すぎます！"
+			profPropTooClose: "他の小道具と近すぎます！",
+			profSlot: "スロット",
+			profEmpty: "空き",
+			profAchAll: "すべて",
+			profAchDone: "達成済",
+			profAchLocked: "未達成",
+			theme_darknet: "DarkNet", theme_gold: "ロイヤルゴールド", theme_cyber: "サイバー", theme_sakura: "桜", theme_midnight: "ミッドナイト", theme_emerald: "エメラルド",
+			tcol_pink: "ピンク", tcol_gold: "ゴールド", tcol_cyan: "シアン", tcol_emerald: "エメラルド", tcol_purple: "パープル", tcol_crimson: "クリムゾン", tcol_rainbow: "レインボー", tcol_glitch: "グリッチ",
+			prop_campfire: "🔥 焚き火", prop_chair: "🪑 椅子", prop_picnic: "🧺 ピクニック机", prop_sign: "📌 看板", prop_tent: "⛺ テント",
+			prop_sakura: "🌸 桜の木", prop_lantern: "🏮 提灯", prop_bench: "🛋️ ベンチ", prop_arcade: "🕹️ アーケード", prop_stage: "🎤 ミニステージ",
+			prop_snowman: "⛄ 雪だるま", prop_cake: "🎂 ケーキ", prop_fountain: "⛲ 噴水", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 自販機",
+			prop_parasol: "⛱️ パラソル", prop_crystal: "💎 巨大結晶", prop_mailbox: "📮 ポスト", prop_piano: "🎹 ミニピアノ", prop_balloon: "🎈 風船"
 		},
 		ko: {
-			profileBtnTooltip: "프로필 · 소품 · 업적",
-			profTitle: "카드 · 소품 · 업적",
-			profTabCard: "🪪 카드",
+			profileBtnTooltip: "프로필 · 업적",
+			profTitle: "카드 · 업적",
+			profTabCard: "👤 카드",
 			profTabProps: "🏕️ 소품",
 			profTabAch: "🏆 업적",
 			profBioPlaceholder: "짧은 소개를 입력하세요...",
@@ -80619,14 +81236,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "다른 유저 소품 보기",
 			profSave: "저장",
 			profApply: "적용",
-			profNearbyCards: "주변 카드 (Alt+클릭)",
+			profNearbyCards: "주변 카드 (우클릭)",
 			profPropsTitle: "배치형 3D 소품",
-			profPropTooClose: "다른 소품과 너무 가깝습니다!"
+			profPropTooClose: "다른 소품과 너무 가깝습니다!",
+			profSlot: "슬롯",
+			profEmpty: "비어있음",
+			profAchAll: "전체",
+			profAchDone: "달성",
+			profAchLocked: "미달성",
+			theme_darknet: "DarkNet", theme_gold: "로얄 골드", theme_cyber: "사이버", theme_sakura: "벚꽃", theme_midnight: "미드나잇", theme_emerald: "에메랄드",
+			tcol_pink: "핑크", tcol_gold: "골드", tcol_cyan: "시안", tcol_emerald: "에메랄드", tcol_purple: "퍼플", tcol_crimson: "크림슨", tcol_rainbow: "레인보우", tcol_glitch: "글리치",
+			prop_campfire: "🔥 모닥불", prop_chair: "🪑 의자", prop_picnic: "🧺 피크닉 테이블", prop_sign: "📌 표지판", prop_tent: "⛺ 텐트",
+			prop_sakura: "🌸 벚꽃나무", prop_lantern: "🏮 종이 등불", prop_bench: "🛋️ 벤치", prop_arcade: "🕹️ 오락기", prop_stage: "🎤 미니 무대",
+			prop_snowman: "⛄ 미니 눈사람", prop_cake: "🎂 파티 케이크", prop_fountain: "⛲ 분수대", prop_torii: "⛩️ 도리이", prop_vending: "🥤 자판기",
+			prop_parasol: "⛱️ 파라솔", prop_crystal: "💎 거대 수정", prop_mailbox: "📮 우체통", prop_piano: "🎹 미니 피아노", prop_balloon: "🎈 풍선"
 		},
 		"zh-TW": {
-			profileBtnTooltip: "名片 · 擺飾 · 成就",
-			profTitle: "名片 · 擺飾 · 成就",
-			profTabCard: "🪪 名片",
+			profileBtnTooltip: "名片 · 成就",
+			profTitle: "名片 · 成就",
+			profTabCard: "👤 名片",
 			profTabProps: "🏕️ 擺飾",
 			profTabAch: "🏆 成就",
 			profBioPlaceholder: "輸入簡短自我介紹...",
@@ -80643,14 +81271,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "顯示其他玩家擺飾",
 			profSave: "儲存",
 			profApply: "套用",
-			profNearbyCards: "附近名片 (Alt+點擊玩家)",
+			profNearbyCards: "附近名片 (右鍵點擊玩家)",
 			profPropsTitle: "可放置 3D 擺飾",
-			profPropTooClose: "離其他擺飾太近了！"
+			profPropTooClose: "離其他擺飾太近了！",
+			profSlot: "欄位",
+			profEmpty: "空白",
+			profAchAll: "全部",
+			profAchDone: "已解鎖",
+			profAchLocked: "未解鎖",
+			theme_darknet: "DarkNet", theme_gold: "皇家金", theme_cyber: "賽博", theme_sakura: "櫻花", theme_midnight: "午夜", theme_emerald: "翡翠",
+			tcol_pink: "粉紅", tcol_gold: "金色", tcol_cyan: "青色", tcol_emerald: "翡翠", tcol_purple: "紫色", tcol_crimson: "緋紅", tcol_rainbow: "彩虹", tcol_glitch: "故障風",
+			prop_campfire: "🔥 營火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帳篷",
+			prop_sakura: "🌸 櫻花樹", prop_lantern: "🏮 燈籠", prop_bench: "🛋️ 長椅", prop_arcade: "🕹️ 街機", prop_stage: "🎤 迷你舞台",
+			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派對蛋糕", prop_fountain: "⛲ 噴水池", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 販賣機",
+			prop_parasol: "⛱️ 遮陽傘", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 郵筒", prop_piano: "🎹 迷你鋼琴", prop_balloon: "🎈 氣球"
 		},
 		"zh-CN": {
-			profileBtnTooltip: "名片 · 摆饰 · 成就",
-			profTitle: "名片 · 摆饰 · 成就",
-			profTabCard: "🪪 名片",
+			profileBtnTooltip: "名片 · 成就",
+			profTitle: "名片 · 成就",
+			profTabCard: "👤 名片",
 			profTabProps: "🏕️ 摆饰",
 			profTabAch: "🏆 成就",
 			profBioPlaceholder: "输入简短自我介绍...",
@@ -80667,14 +81306,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "显示其他玩家摆饰",
 			profSave: "保存",
 			profApply: "应用",
-			profNearbyCards: "附近名片 (Alt+点击玩家)",
+			profNearbyCards: "附近名片 (右键点击玩家)",
 			profPropsTitle: "可放置 3D 摆饰",
-			profPropTooClose: "离其他摆饰太近了！"
+			profPropTooClose: "离其他摆饰太近了！",
+			profSlot: "栏位",
+			profEmpty: "空白",
+			profAchAll: "全部",
+			profAchDone: "已解锁",
+			profAchLocked: "未解锁",
+			theme_darknet: "DarkNet", theme_gold: "皇家金", theme_cyber: "赛博", theme_sakura: "樱花", theme_midnight: "午夜", theme_emerald: "翡翠",
+			tcol_pink: "粉红", tcol_gold: "金色", tcol_cyan: "青色", tcol_emerald: "翡翠", tcol_purple: "紫色", tcol_crimson: "绯红", tcol_rainbow: "彩虹", tcol_glitch: "故障风",
+			prop_campfire: "🔥 营火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帐篷",
+			prop_sakura: "🌸 樱花树", prop_lantern: "🏮 灯笼", prop_bench: "🛋️ 长椅", prop_arcade: "🕹️ 街机", prop_stage: "🎤 迷你舞台",
+			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派对蛋糕", prop_fountain: "⛲ 喷水池", prop_torii: "⛩️ 鸟居", prop_vending: "🥤 贩卖机",
+			prop_parasol: "⛱️ 遮阳伞", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 邮筒", prop_piano: "🎹 迷你钢琴", prop_balloon: "🎈 气球"
 		},
 		"es-419": {
-			profileBtnTooltip: "Tarjeta, Props y Logros",
-			profTitle: "Tarjeta · Props · Logros",
-			profTabCard: "🪪 Tarjeta",
+			profileBtnTooltip: "Tarjeta y Logros",
+			profTitle: "Tarjeta · Logros",
+			profTabCard: "👤 Tarjeta",
 			profTabProps: "🏕️ Props",
 			profTabAch: "🏆 Logros",
 			profBioPlaceholder: "Escribe una bio corta...",
@@ -80691,9 +81341,20 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "Ver props de otros",
 			profSave: "Guardar",
 			profApply: "Aplicar",
-			profNearbyCards: "Tarjetas cercanas (Alt+Clic)",
+			profNearbyCards: "Tarjetas cercanas (Clic derecho)",
 			profPropsTitle: "Props 3D Colocables",
-			profPropTooClose: "¡Demasiado cerca de otro prop!"
+			profPropTooClose: "¡Demasiado cerca de otro prop!",
+			profSlot: "Espacio",
+			profEmpty: "Vacío",
+			profAchAll: "Todos",
+			profAchDone: "Logrados",
+			profAchLocked: "Bloqueados",
+			theme_darknet: "DarkNet", theme_gold: "Oro Real", theme_cyber: "Cyber", theme_sakura: "Sakura", theme_midnight: "Medianoche", theme_emerald: "Esmeralda",
+			tcol_pink: "Rosa", tcol_gold: "Oro", tcol_cyan: "Cian", tcol_emerald: "Esmeralda", tcol_purple: "Púrpura", tcol_crimson: "Carmesí", tcol_rainbow: "Arcoíris", tcol_glitch: "Glitch",
+			prop_campfire: "🔥 Fogata", prop_chair: "🪑 Silla", prop_picnic: "🧺 Mesa Picnic", prop_sign: "📌 Cartel", prop_tent: "⛺ Carpa",
+			prop_sakura: "🌸 Árbol Sakura", prop_lantern: "🏮 Farol", prop_bench: "🛋️ Banca", prop_arcade: "🕹️ Arcade", prop_stage: "🎤 Mini Escenario",
+			prop_snowman: "⛄ Muñeco de Nieve", prop_cake: "🎂 Pastel", prop_fountain: "⛲ Fuente", prop_torii: "⛩️ Torii", prop_vending: "🥤 Expendedora",
+			prop_parasol: "⛱️ Parasol", prop_crystal: "💎 Cristal", prop_mailbox: "📮 Buzón", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Globos"
 		}
 	};
 
@@ -80840,7 +81501,7 @@ const spkmodProfileHub = (() => {
 	let titleColor = lsGet("spkmod-profile-tcolor", "pink");
 	if (!TITLE_COLORS[titleColor]) titleColor = "pink";
 	let selectedAvatar = lsGet("spkmod-profile-avatar", CARD_AVATARS[0]);
-	if (!CARD_AVATARS.includes(selectedAvatar)) selectedAvatar = CARD_AVATARS[0];
+	if (!/^:[a-zA-Z0-9_+-]{1,32}:$/.test(selectedAvatar)) selectedAvatar = CARD_AVATARS[0];
 	let showOverheadTitle = lsGet("spkmod-profile-show-title", "true") !== "false";
 	let showOthersProps = lsGet("spkmod-props-sync", "true") !== "false";
 	const MAX_PROPS = 5;
@@ -80873,6 +81534,8 @@ const spkmodProfileHub = (() => {
 		setTimeout(() => t.remove(), 4100);
 	}
 
+	let didTriggerQuestFetch = false;
+
 	function getEnemyKillCount() {
 		let stored = 0;
 		try { stored = Math.max(0, parseInt(lsGet("spkmod-enemy-kills", "0"), 10) || 0); } catch (_) {}
@@ -80899,7 +81562,32 @@ const spkmodProfileHub = (() => {
 				}
 			}
 		} catch (_) {}
-		return Math.max(stored, native);
+		let questKills = 0;
+		try {
+			const qCache = window.__spkmodCachedQuests;
+			if (qCache && typeof qCache === "object") {
+				const killRe = /kill|slay|defeat|hunt|monster|enemy|처치|몬스터|토벌|討伐|倒す|擊殺|击杀|derrota|enemigo/i;
+				const nonKillRe = /gold|coin|exp|level|chat|dance|emote|craft|gather|mine|fish|cook|minigame|claim|login|playtime|골드|레벨|채팅|미니게임/i;
+				for (const q of Object.values(qCache)) {
+					if (!q || typeof q !== "object") continue;
+					const hay = [
+						q.code, q.type, q.objectiveType, q.title, q.description,
+						typeof getQuestTitle === "function" ? getQuestTitle(q) : "",
+						typeof getQuestDescription === "function" ? getQuestDescription(q) : ""
+					].filter(Boolean).join(" ");
+					if (!hay || !killRe.test(hay) || nonKillRe.test(hay)) continue;
+					const cur = Number(q.currentAmount) || 0;
+					const tgt = (q.isCompleted || q.isClaimed) ? (Number(q.targetAmount) || 0) : 0;
+					const qCount = Math.max(cur, tgt);
+					if (qCount > questKills) questKills = qCount;
+				}
+			}
+		} catch (_) {}
+		const best = Math.max(stored, native, questKills);
+		if (best > stored) {
+			try { lsSet("spkmod-enemy-kills", String(best)); } catch (_) {}
+		}
+		return best;
 	}
 
 	function checkKillAchievements(count) {
@@ -80919,6 +81607,10 @@ const spkmodProfileHub = (() => {
 	};
 
 	function checkPassiveAchievements() {
+		if ((!window.__spkmodCachedQuests || Object.keys(window.__spkmodCachedQuests).length === 0) && !didTriggerQuestFetch && typeof fetchAllQuests === "function") {
+			didTriggerQuestFetch = true;
+			try { void fetchAllQuests(); } catch (_) {}
+		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const lv = (gs && gs.myStat && Number(gs.myStat.level)) || 0;
 		if (lv >= 5) unlockAchievement("lv5");
@@ -81253,12 +81945,16 @@ const spkmodProfileHub = (() => {
 		}).catch(() => {});
 	}
 
+	const PROP_TTL_MS = 5 * 60 * 1000;
+	const remotePropTimes = new Map();
+
 	function clearRemotePropsFor(pKey) {
 		const list = remoteProps.get(pKey);
 		if (list) {
 			for (const g of list) disposePropGroup(g);
 			remoteProps.delete(pKey);
 		}
+		remotePropTimes.delete(pKey);
 	}
 
 	function clearAllRemoteProps() {
@@ -81283,7 +81979,10 @@ const spkmodProfileHub = (() => {
 			gs.scene.add(g);
 			created.push(g);
 		}
-		if (created.length > 0) remoteProps.set(pKey, created);
+		if (created.length > 0) {
+			remoteProps.set(pKey, created);
+			remotePropTimes.set(pKey, Date.now());
+		}
 	}
 
 	window.spkmodGetStagePositions = function () {
@@ -81321,8 +82020,9 @@ const spkmodProfileHub = (() => {
 			: tc.glitch
 				? "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;"
 				: `color:${tc.fg};font-weight:700;`;
+		const avCode = (typeof prof.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.avatar)) ? prof.avatar : CARD_AVATARS[0];
 		const avHtml = typeof renderSpkmodInlineEmojis === "function"
-			? renderSpkmodInlineEmojis(CARD_AVATARS.includes(prof.avatar) ? prof.avatar : CARD_AVATARS[0], "width:100%;height:100%;object-fit:cover;display:block;")
+			? renderSpkmodInlineEmojis(avCode, "width:100%;height:100%;object-fit:cover;display:block;")
 			: "👾";
 		const esc = s => String(s || "").replace(/[<>&]/g, "");
 		inspectModal.innerHTML = "";
@@ -81334,7 +82034,7 @@ const spkmodProfileHub = (() => {
 		const info = document.createElement("div");
 		info.style.cssText = "flex:1;min-width:0;";
 		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${STATUS_BADGES[prof.status]}</span>` : "";
-		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${prof.title ? `« ${esc(prof.title)} »` : "SpeakiMod+ Player"}${stBadge}</div>`;
+		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${prof.title ? `« ${esc(prof.title)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
 		const xBtn = document.createElement("button");
 		xBtn.type = "button"; xBtn.textContent = "✕";
 		xBtn.style.cssText = "background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;align-self:flex-start;";
@@ -81392,7 +82092,7 @@ const spkmodProfileHub = (() => {
 				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
 			}
 		}
-		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 });
+		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0, isVanilla: true });
 		return true;
 	}
 
@@ -81435,6 +82135,25 @@ const spkmodProfileHub = (() => {
 		broadcastMyProfile();
 	});
 
+	window.addEventListener("spkmod-avatar-changed", (e) => {
+		const code = e.detail && e.detail.code;
+		selectedAvatar = (typeof code === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(code)) ? code : CARD_AVATARS[0];
+		lsSet("spkmod-profile-avatar", selectedAvatar);
+		broadcastMyProfile();
+		if (!modal.classList.contains("hidden")) renderActiveTab();
+	});
+
+	window.spkmodGetRemoteAvatarByName = function (uname) {
+		const target = String(uname || "").trim().toLowerCase();
+		if (!target) return "";
+		for (const prof of remoteTitles.values()) {
+			if (prof && prof.username && prof.username.toLowerCase() === target && typeof prof.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.avatar)) {
+				return prof.avatar;
+			}
+		}
+		return "";
+	};
+
 	window.addEventListener("spkmod-jam-hello", (e) => {
 		const d = e.detail;
 		remoteTitles.clear();
@@ -81442,7 +82161,8 @@ const spkmodProfileHub = (() => {
 		if (d && Array.isArray(d.titles)) {
 			for (const t of d.titles) {
 				if (!t) continue;
-				const k = String(t.playerId || (t.username || "").toLowerCase()).trim();
+				const unameL = String(t.username || "").trim().toLowerCase();
+				const k = unameL || String(t.playerId || "").trim();
 				if (k) remoteTitles.set(k, {
 					playerId: t.playerId || "",
 					username: t.username || "",
@@ -81478,7 +82198,8 @@ const spkmodProfileHub = (() => {
 		if (!evt || !evt.social) return;
 		const mySession = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId) ? spkmodMusicJam.state.sessionId : "";
 		if (mySession && evt.sessionId === mySession) return;
-		const k = String(evt.playerId || (evt.username || "").toLowerCase()).trim();
+		const unameL = String(evt.username || "").trim().toLowerCase();
+		const k = unameL || String(evt.playerId || "").trim();
 		if (!k) return;
 		const { kind } = evt.social;
 		if (kind === "profile" || kind === "title") {
@@ -82087,7 +82808,7 @@ const spkmodProfileHub = (() => {
 		group.position.set(px, py, pz);
 		group.rotation.y = pyaw;
 		gs.scene.add(group);
-		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16) });
+		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16), placedAt: Date.now() });
 		activePropZone = gs.zoneId;
 		broadcastMyProps();
 		unlockAchievement("builder");
@@ -82100,6 +82821,23 @@ const spkmodProfileHub = (() => {
 		if (gs && activePropZone !== null && gs.zoneId !== activePropZone) {
 			clearProp();
 			clearAllRemoteProps();
+		}
+		const now = Date.now();
+		let localExpired = false;
+		for (let i = activeProps.length - 1; i >= 0; i--) {
+			const p = activeProps[i];
+			if (p && p.placedAt && now - p.placedAt >= PROP_TTL_MS) {
+				disposePropGroup(p.group);
+				activeProps.splice(i, 1);
+				localExpired = true;
+			}
+		}
+		if (localExpired) {
+			broadcastMyProps();
+			if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
+		}
+		for (const [k, ts] of [...remotePropTimes.entries()]) {
+			if (now - ts >= PROP_TTL_MS) clearRemotePropsFor(k);
 		}
 	}, 2000);
 
@@ -82156,8 +82894,19 @@ const spkmodProfileHub = (() => {
 			card.style.cssText = `background:${th.bg};border:1.5px solid ${th.border};border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;`;
 			const top = document.createElement("div");
 			top.style.cssText = "display:flex;align-items:center;gap:10px;";
+			const myAv = typeof window.spkmodGetMyAvatarEmoji === "function" ? window.spkmodGetMyAvatarEmoji() : null;
+			if (myAv && myAv.code) selectedAvatar = myAv.code;
 			const av = document.createElement("div");
-			av.style.cssText = `width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid ${th.border};background:#1e1620;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;`;
+			av.title = tPr("profAvatarLabel");
+			av.style.cssText = `width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid ${th.border};background:#1e1620;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer;transition:transform 0.12s,box-shadow 0.12s;`;
+			av.onmouseenter = () => { av.style.transform = "scale(1.06)"; av.style.boxShadow = `0 0 0 2px ${th.border}`; };
+			av.onmouseleave = () => { av.style.transform = ""; av.style.boxShadow = ""; };
+			av.onclick = () => {
+				if (typeof window.spkmodOpenAvatarPicker === "function") {
+					window.spkmodOpenAvatarPicker();
+					unlockAchievement("stylist");
+				}
+			};
 			av.innerHTML = typeof renderSpkmodInlineEmojis === "function"
 				? renderSpkmodInlineEmojis(selectedAvatar, "width:100%;height:100%;object-fit:cover;display:block;")
 				: "👾";
@@ -82209,7 +82958,7 @@ const spkmodProfileHub = (() => {
 			themeSel.style.cssText = "background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 5px;font-size:10.5px;";
 			for (const [tk, tv] of Object.entries(CARD_THEMES)) {
 				const o = document.createElement("option");
-				o.value = tk; o.textContent = tv.label;
+				o.value = tk; o.textContent = tPr("theme_" + tk) || tv.label;
 				themeSel.appendChild(o);
 			}
 			themeSel.value = selectedTheme;
@@ -82228,7 +82977,7 @@ const spkmodProfileHub = (() => {
 			tColorSel.style.cssText = "background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 5px;font-size:10.5px;";
 			for (const [ck, cv] of Object.entries(TITLE_COLORS)) {
 				const o = document.createElement("option");
-				o.value = ck; o.textContent = cv.label;
+				o.value = ck; o.textContent = tPr("tcol_" + ck) || cv.label;
 				tColorSel.appendChild(o);
 			}
 			tColorSel.value = titleColor;
@@ -82242,29 +82991,6 @@ const spkmodProfileHub = (() => {
 			};
 			tColorWrap.appendChild(tColorSel);
 			styleGrid.append(themeWrap, tColorWrap);
-
-			const avRow = document.createElement("div");
-			avRow.style.cssText = "display:flex;align-items:center;gap:4px;flex-wrap:wrap;";
-			const avLbl = document.createElement("span");
-			avLbl.style.cssText = "font-size:10px;color:#cbd5e1;margin-right:2px;";
-			avLbl.textContent = tPr("profAvatarLabel") + ":";
-			avRow.appendChild(avLbl);
-			for (const code of CARD_AVATARS) {
-				const ab = document.createElement("button");
-				ab.type = "button";
-				const isSel = code === selectedAvatar;
-				ab.style.cssText = `width:28px;height:28px;border-radius:50%;overflow:hidden;padding:0;cursor:pointer;background:#1f1622;border:2px solid ${isSel ? th.border : "#594156"};display:flex;align-items:center;justify-content:center;font-size:13px;`;
-				ab.innerHTML = typeof renderSpkmodInlineEmojis === "function"
-					? renderSpkmodInlineEmojis(code, "width:100%;height:100%;object-fit:cover;display:block;")
-					: "👾";
-				ab.onclick = () => {
-					selectedAvatar = code;
-					lsSet("spkmod-profile-avatar", selectedAvatar);
-					unlockAchievement("stylist");
-					renderActiveTab();
-				};
-				avRow.appendChild(ab);
-			}
 
 			const ohRow = document.createElement("label");
 			ohRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:10.5px;color:#e2e8f0;cursor:pointer;";
@@ -82296,27 +83022,41 @@ const spkmodProfileHub = (() => {
 			};
 			bioInput.onkeydown = e => e.stopPropagation();
 
-			card.append(top, titleRow, styleGrid, avRow, ohRow, bioInput);
+			card.append(top, titleRow, styleGrid, ohRow, bioInput);
 			body.appendChild(card);
 
 			if (remoteTitles.size > 0) {
-				const nbWrap = document.createElement("div");
-				nbWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;";
-				const nbLbl = document.createElement("div");
-				nbLbl.style.cssText = "font-size:10px;font-weight:700;color:#cbd5e1;";
-				nbLbl.textContent = "👥 " + tPr("profNearbyCards");
-				const nbRow = document.createElement("div");
-				nbRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+				const myNameL = String(pName || "").trim().toLowerCase();
+				const myPid = String((typeof gameState !== "undefined" ? gameState : window.gameState)?.myPlayerId || "").trim();
+				const dedup = new Map();
 				for (const prof of remoteTitles.values()) {
-					const pill = document.createElement("button");
-					pill.type = "button";
-					pill.textContent = prof.username || "Player";
-					pill.style.cssText = "background:#2e2432;border:1px solid #f494d4;color:#fbcfe8;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;";
-					pill.onclick = () => openInspectCard(prof);
-					nbRow.appendChild(pill);
+					if (!prof) continue;
+					const uL = String(prof.username || "").trim().toLowerCase();
+					const pId = String(prof.playerId || "").trim();
+					if ((myPid && pId && pId === myPid) || (myNameL && uL && uL === myNameL)) continue;
+					const dk = uL || pId;
+					if (dk) dedup.set(dk, prof);
 				}
-				nbWrap.append(nbLbl, nbRow);
-				body.appendChild(nbWrap);
+				const nearbyList = [...dedup.values()];
+				if (nearbyList.length > 0) {
+					const nbWrap = document.createElement("div");
+					nbWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+					const nbLbl = document.createElement("div");
+					nbLbl.style.cssText = "font-size:10px;font-weight:700;color:#cbd5e1;";
+					nbLbl.textContent = "👥 " + tPr("profNearbyCards");
+					const nbRow = document.createElement("div");
+					nbRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+					for (const prof of nearbyList) {
+						const pill = document.createElement("button");
+						pill.type = "button";
+						pill.textContent = prof.username || "Player";
+						pill.style.cssText = "background:#2e2432;border:1px solid #f494d4;color:#fbcfe8;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;";
+						pill.onclick = () => openInspectCard(prof);
+						nbRow.appendChild(pill);
+					}
+					nbWrap.append(nbLbl, nbRow);
+					body.appendChild(nbWrap);
+				}
 			}
 		} else if (activeTab === "outfits") {
 			for (let i = 0; i < 5; i++) {
@@ -82326,9 +83066,9 @@ const spkmodProfileHub = (() => {
 				const info = document.createElement("div");
 				info.style.cssText = "flex:1;min-width:0;";
 				const summary = slot
-					? [slot.skinId && "👕", slot.vehicleId && "🛹", slot.petId && "🐾", slot.auraTier && "✨", slot.title && `«${slot.title}»`].filter(Boolean).join(" ") || "Empty"
-					: "Empty";
-				info.innerHTML = `<div style="font-weight:800;font-size:11.5px;color:#fde68a;">Slot ${i + 1}</div><div style="font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${summary}</div>`;
+					? [slot.skinId && "👕", slot.vehicleId && "🛹", slot.petId && "🐾", slot.auraTier && "✨", slot.title && `«${slot.title}»`].filter(Boolean).join(" ") || tPr("profEmpty")
+					: tPr("profEmpty");
+				info.innerHTML = `<div style="font-weight:800;font-size:11.5px;color:#fde68a;">${tPr("profSlot")} ${i + 1}</div><div style="font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${summary}</div>`;
 				const saveBtn = document.createElement("button");
 				saveBtn.type = "button"; saveBtn.textContent = tPr("profSave");
 				saveBtn.style.cssText = "background:#0369a1;border:1px solid #38bdf8;color:#fff;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:700;cursor:pointer;";
@@ -82374,7 +83114,7 @@ const spkmodProfileHub = (() => {
 			if (typeof window.__spkmodAchFilter !== "string") window.__spkmodAchFilter = "all";
 			const fRow = document.createElement("div");
 			fRow.style.cssText = "display:flex;gap:4px;";
-			for (const [fid, flbl] of [["all", "All"], ["done", "Unlocked"], ["todo", "Locked"]]) {
+			for (const [fid, flbl] of [["all", tPr("profAchAll")], ["done", tPr("profAchDone")], ["todo", tPr("profAchLocked")]]) {
 				const fb = document.createElement("button");
 				fb.type = "button"; fb.textContent = flbl;
 				const act = window.__spkmodAchFilter === fid;
@@ -82447,32 +83187,11 @@ const spkmodProfileHub = (() => {
 		signInput.oninput = () => { lastSignText = signInput.value; };
 		const grid = document.createElement("div");
 		grid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;";
-		const PROPS_LIST = [
-			["campfire", "🔥 Campfire"],
-			["chair", "🪑 Chair"],
-			["picnic", "🧺 Picnic Table"],
-			["sign", "🪧 Signpost"],
-			["tent", "⛺ Cozy Tent"],
-			["sakura", "🌸 Sakura Tree"],
-			["lantern", "🏮 Paper Lantern"],
-			["bench", "🛋️ Park Bench"],
-			["arcade", "🕹️ DarkNet Arcade"],
-			["stage", "🎤 Mini Stage"],
-			["snowman", "⛄ Mini Snowman"],
-			["cake", "🎂 Party Cake"],
-			["fountain", "⛲ Fountain"],
-			["torii", "⛩️ Torii Gate"],
-			["vending", "🥤 Vending Machine"],
-			["parasol", "⛱️ Beach Parasol"],
-			["crystal", "💎 Giant Crystal"],
-			["mailbox", "📮 Cute Mailbox"],
-			["piano", "🎹 Mini Piano"],
-			["balloon", "🎈 Balloons"]
-		];
-		for (const [id, label] of PROPS_LIST) {
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon"];
+		for (const id of PROP_IDS) {
 			const b = document.createElement("button");
 			b.id = "spkmod-prop-" + id;
-			b.type = "button"; b.textContent = label;
+			b.type = "button"; b.textContent = tPr("prop_" + id);
 			b.style.cssText = "background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:7px;font-size:11.5px;font-weight:700;cursor:pointer;";
 			b.onclick = () => spawnProp(id, lastSignText);
 			grid.appendChild(b);
@@ -82558,6 +83277,56 @@ window.spkmodProfileHub = spkmodProfileHub;
 const spkmodSyncedSocialFx = (function () {
 	"use strict";
 
+	const FX_I18N = {
+		en: {
+			emote_sleep: "Sleep", emote_spin: "Spin", emote_cheer: "Cheer", emote_panic: "Panic",
+			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit",
+			fxEquipPetFirst: "Equip a custom pet first!",
+			fxGroupPhotoSaved: "Group Photo saved!",
+			fxJoinGroupPhoto: "Join Group Photo"
+		},
+		ja: {
+			emote_sleep: "睡眠", emote_spin: "回転", emote_cheer: "歓声", emote_panic: "パニック",
+			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る",
+			fxEquipPetFirst: "先にカスタムペットを装備してね！",
+			fxGroupPhotoSaved: "集合写真を保存しました！",
+			fxJoinGroupPhoto: "集合写真に参加"
+		},
+		ko: {
+			emote_sleep: "수면", emote_spin: "회전", emote_cheer: "환호", emote_panic: "당황",
+			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기",
+			fxEquipPetFirst: "먼저 커스텀 펫을 장착하세요!",
+			fxGroupPhotoSaved: "단체사진 저장 완료!",
+			fxJoinGroupPhoto: "단체사진 참여"
+		},
+		"zh-TW": {
+			emote_sleep: "睡覺", emote_spin: "旋轉", emote_cheer: "歡呼", emote_panic: "驚慌",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下",
+			fxEquipPetFirst: "請先裝備自訂寵物！",
+			fxGroupPhotoSaved: "合照已儲存！",
+			fxJoinGroupPhoto: "加入合照"
+		},
+		"zh-CN": {
+			emote_sleep: "睡觉", emote_spin: "旋转", emote_cheer: "欢呼", emote_panic: "惊慌",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下",
+			fxEquipPetFirst: "请先装备自定义宠物！",
+			fxGroupPhotoSaved: "合照已保存！",
+			fxJoinGroupPhoto: "加入合照"
+		},
+		"es-419": {
+			emote_sleep: "Dormir", emote_spin: "Girar", emote_cheer: "Celebrar", emote_panic: "Pánico",
+			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse",
+			fxEquipPetFirst: "¡Equipa una mascota primero!",
+			fxGroupPhotoSaved: "¡Foto grupal guardada!",
+			fxJoinGroupPhoto: "Unirse a foto"
+		}
+	};
+	function tFx(key) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		return (FX_I18N[lang] && FX_I18N[lang][key]) || FX_I18N.en[key] || key;
+	}
+	window.spkmodGetSyncedEmoteLabel = (id) => tFx("emote_" + id);
+
 	const EMOTES = [
 		{ id: "sleep", icon: "💤", label: "Sleep", loop: true },
 		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
@@ -82577,10 +83346,10 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "", icon: "✖", label: "None" },
 		{ id: "glowstick", icon: "🔦", label: "Glowstick" },
 		{ id: "lollipop", icon: "🍭", label: "Lollipop" },
-		{ id: "wand", icon: "🪄", label: "Magic Wand" },
+		{ id: "wand", icon: "✨", label: "Magic Wand" },
 		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
 		{ id: "mic", icon: "🎤", label: "Microphone" },
-		{ id: "signboard", icon: "🪧", label: "Signboard" }
+		{ id: "signboard", icon: "📌", label: "Signboard" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -82726,10 +83495,30 @@ const spkmodSyncedSocialFx = (function () {
 	const activePairs = []; // { born, dur, cA, cB, vA, vB, baseA, baseB, emote, burstDone }
 	const activeProjectiles = []; // { mesh, kind, from, to, born, dur, extra }
 	const activeSpotlights = new Map(); // key -> { cone, pos, expiresAt, noteAt }
+	const activeJamInstruments = new Map(); // key -> { group, inst, expiresAt, baseY, crank, bellPivot }
 	let toyBall = null; // { mesh, x, y, z, vx, vy, vz, lastKickBroadcast }
 	let heldToyId = lsGet("spkmod-held-toy", "");
 	const heldToyMeshes = new Map(); // ownerKey -> { group, toyId }
 	let activeGroupPhoto = null; // { photoId, x, y, z, yaw, endAt, joined: Set<string>, isLocalOwner }
+
+	const STAGE_HEIGHT = 0.48;
+	const STAGE_RADIUS = 1.12;
+	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
+	const stageLiftedVisuals = new Map(); // visual -> container
+
+	function getStageLiftForPos(pos) {
+		if (!pos || typeof window.spkmodGetStagePositions !== "function") return 0;
+		const stages = window.spkmodGetStagePositions();
+		if (!Array.isArray(stages) || stages.length === 0) return 0;
+		for (const s of stages) {
+			if (Math.hypot(pos.x - s.x, pos.z - s.z) <= STAGE_RADIUS) return STAGE_HEIGHT;
+		}
+		return 0;
+	}
+
+	function hasAnyStages() {
+		return typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
+	}
 
 	function hasActiveWork() {
 		return activeEmotes.size > 0
@@ -82740,6 +83529,9 @@ const spkmodSyncedSocialFx = (function () {
 			|| activePairs.length > 0
 			|| activeProjectiles.length > 0
 			|| activeSpotlights.size > 0
+			|| activeJamInstruments.size > 0
+			|| stageLiftedVisuals.size > 0
+			|| hasAnyStages()
 			|| !!toyBall
 			|| heldToyMeshes.size > 0
 			|| !!activeGroupPhoto;
@@ -82854,8 +83646,9 @@ const spkmodSyncedSocialFx = (function () {
 		const avatar = isLocal ? gs?.localAvatar : findRemotePlayer(playerId, username)?.rp?.avatar;
 		const visual = getPlayerVisual(container, avatar);
 		if (!visual) return;
+		const savedLift = stageLiftState.get(visual);
 		const base = {
-			py: visual.position.y,
+			py: savedLift ? savedLift.baseY : visual.position.y,
 			rx: visual.rotation.x,
 			ry: visual.rotation.y,
 			rz: visual.rotation.z,
@@ -82894,10 +83687,36 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 2. Synced Reaction Pings / Floating 3D Stickers
 	// =========================================================================
+	function resolveStickerImageUrl(val) {
+		if (typeof val !== "string") return "";
+		const s = val.trim();
+		if (/^https?:\/\//i.test(s)) return s;
+		const m = /^:([a-zA-Z0-9_+-]+):$/.exec(s);
+		if (!m) return "";
+		const key = m[1];
+		if (key === "t_280") return "https://i.imgur.com/tCrOOr5.png";
+		if (key === "SPK_88") return "https://i.imgur.com/6H1r2Vz.gif";
+		const catalogs = [
+			typeof lunCustomEmojis !== "undefined" ? lunCustomEmojis : null,
+			typeof lunTrickcalEmojis !== "undefined" ? lunTrickcalEmojis : null,
+			typeof lunTrickcal2Emojis !== "undefined" ? lunTrickcal2Emojis : null,
+			typeof lunTrickcal3Emojis !== "undefined" ? lunTrickcal3Emojis : null,
+			typeof lunTrickcal4Emojis !== "undefined" ? lunTrickcal4Emojis : null,
+			typeof lunTrickcal5Emojis !== "undefined" ? lunTrickcal5Emojis : null
+		];
+		for (const cat of catalogs) {
+			if (cat && typeof cat[key] === "string" && cat[key]) return cat[key];
+		}
+		return "";
+	}
+
 	function spawnStickerOn(container, val) {
 		const THREE = getThree();
 		if (!container || !THREE) return;
-		const makeFallback = () => makeTextSprite(THREE, String(val).slice(0, 4), {
+		const url = resolveStickerImageUrl(val);
+		const isUrl = typeof val === "string" && /^https?:\/\//i.test(val.trim());
+		const fallbackTxt = isUrl ? "✨" : String(val).slice(0, 4);
+		const makeFallback = () => makeTextSprite(THREE, fallbackTxt, {
 			size: 128,
 			bg: "rgba(24,16,32,0.82)",
 			border: "#f494d4",
@@ -82905,8 +83724,7 @@ const spkmodSyncedSocialFx = (function () {
 			scale: 0.9
 		});
 		let sp = null;
-		if (typeof val === "string" && /^:[a-zA-Z0-9_]{1,14}:$/.test(val) && typeof spkmodEmojiMap !== "undefined" && spkmodEmojiMap && spkmodEmojiMap[val]) {
-			const url = spkmodEmojiMap[val];
+		if (url) {
 			const img = new Image();
 			img.crossOrigin = "anonymous";
 			sp = makeFallback();
@@ -82939,6 +83757,20 @@ const spkmodSyncedSocialFx = (function () {
 		ensureAnimLoop();
 	}
 
+	const chatStickerCooldowns = new Map();
+	window.spkmodSpawnChatSticker = function (senderName, isMine, val) {
+		const s = String(val || "").trim();
+		if (!s || !resolveStickerImageUrl(s)) return;
+		const key = isMine ? "__local__" : String(senderName || "").trim().toLowerCase();
+		if (!key) return;
+		const now = performance.now();
+		if (now - (chatStickerCooldowns.get(key) || 0) < 750) return;
+		chatStickerCooldowns.set(key, now);
+		const gs = getGS();
+		const container = isMine ? gs?.playerContainer : findRemotePlayer("", senderName)?.rp?.container;
+		if (container) spawnStickerOn(container, s);
+	};
+
 	window.spkmodSendSticker = function (val) {
 		const s = String(val || "").trim();
 		if (!s) return;
@@ -82950,45 +83782,61 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 3. Custom Held Toy Props
 	// =========================================================================
+	function isHandBoneOccupied(handBone) {
+		if (!handBone || !Array.isArray(handBone.children)) return false;
+		for (const ch of handBone.children) {
+			if (!ch || ch.isBone || !ch.visible) continue;
+			if (ch.userData && ch.userData.__spkmodHeldToy) continue;
+			if (ch.userData && ch.userData.spkmodSkinHandProp) return true;
+			const nm = String(ch.name || "");
+			if (nm.startsWith("spkmod_skin_") || /weapon|staff|sword|shield|prop|mug|gun|rifle/i.test(nm)) return true;
+			let hasMesh = !!ch.isMesh;
+			if (!hasMesh && typeof ch.traverse === "function") {
+				ch.traverse(o => {
+					if (!hasMesh && o && o.isMesh && o.visible && !(o.userData && o.userData.__spkmodHeldToy)) hasMesh = true;
+				});
+			}
+			if (hasMesh) return true;
+		}
+		return false;
+	}
+
 	function buildHeldToyMesh(THREE, toyId) {
 		const g = new THREE.Group();
-		g.userData = { __spkmodFx: true };
+		g.userData = { __spkmodFx: true, __spkmodHeldToy: true };
 		if (toyId === "glowstick") {
 			const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+			handle.position.y = 0.04;
 			const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.42, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
-			rod.position.y = 0.28;
+			rod.position.y = 0.32;
 			const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.44, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.35, depthWrite: false }));
-			glow.position.y = 0.28;
+			glow.position.y = 0.32;
 			g.add(handle, rod, glow);
-			g.rotation.z = -0.35;
 		} else if (toyId === "lollipop") {
 			const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-			stick.position.y = 0.18;
+			stick.position.y = 0.22;
 			const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.055, 16), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
 			disc.rotation.x = Math.PI / 2;
-			disc.position.y = 0.46;
+			disc.position.y = 0.50;
 			const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.02, 6, 16), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-			swirl.position.set(0, 0.46, 0.03);
+			swirl.position.set(0, 0.50, 0.03);
 			g.add(stick, disc, swirl);
-			g.rotation.z = -0.25;
 		} else if (toyId === "wand") {
 			const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
-			shaft.position.y = 0.22;
+			shaft.position.y = 0.24;
 			const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-			star.position.y = 0.54;
+			star.position.y = 0.56;
 			const halo = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 16), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, transparent: true, opacity: 0.75 }));
-			halo.position.y = 0.54;
+			halo.position.y = 0.56;
 			g.add(shaft, star, halo);
-			g.rotation.z = -0.35;
 		} else if (toyId === "umbrella") {
 			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.98, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
-			pole.position.y = 0.45;
+			pole.position.y = 0.46;
 			const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, side: THREE.DoubleSide }));
-			canopy.position.y = 0.94;
+			canopy.position.y = 0.95;
 			const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
-			tip.position.y = 1.1;
+			tip.position.y = 1.11;
 			g.add(pole, canopy, tip);
-			g.rotation.z = -0.1;
 		} else if (toyId === "mic") {
 			const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.34, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
 			body.position.y = 0.14;
@@ -82998,7 +83846,6 @@ const spkmodSyncedSocialFx = (function () {
 			ring.rotation.x = Math.PI / 2;
 			ring.position.y = 0.34;
 			g.add(body, head, ring);
-			g.rotation.z = -0.45;
 		} else if (toyId === "signboard") {
 			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
 			pole.position.y = 0.24;
@@ -83011,7 +83858,6 @@ const spkmodSyncedSocialFx = (function () {
 		} else {
 			return null;
 		}
-		g.position.set(0.42, 0.52, 0.12);
 		return g;
 	}
 
@@ -83025,11 +83871,48 @@ const spkmodSyncedSocialFx = (function () {
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!container || !THREE) return;
-		const g = buildHeldToyMesh(THREE, toyId);
-		if (!g) return;
-		container.add(g);
-		heldToyMeshes.set(ownerKey, { group: g, toyId, isLocal, playerId, username, baseZ: g.rotation.z });
-		ensureAnimLoop();
+		const toy = buildHeldToyMesh(THREE, toyId);
+		if (!toy) return;
+
+		let handBone = null;
+		let bothOccupied = false;
+		let bones = null;
+		if (typeof spkmodSkinFindSkeletonBones === "function") {
+			bones = spkmodSkinFindSkeletonBones(container);
+			if (bones && (bones.leftHand || bones.rightHand)) {
+				const lOcc = isHandBoneOccupied(bones.leftHand);
+				const rOcc = isHandBoneOccupied(bones.rightHand);
+				if (bones.leftHand && !lOcc) handBone = bones.leftHand;
+				else if (bones.rightHand && !rOcc) handBone = bones.rightHand;
+				else {
+					handBone = bones.leftHand || bones.rightHand;
+					bothOccupied = true;
+				}
+			}
+		}
+
+		if (handBone) {
+			container.updateMatrixWorld(true);
+			const holder = new THREE.Group();
+			holder.name = "spkmod_held_toy_" + ownerKey;
+			holder.userData = { __spkmodFx: true, __spkmodHeldToy: true };
+			const scale = (typeof spkmodSkinGetBoneToMeterScale === "function")
+				? spkmodSkinGetBoneToMeterScale(container, handBone, bones?.head, bones?.reviveHat)
+				: 1;
+			holder.scale.setScalar(scale);
+			// In Bip001 hand space, +X is down and -X is up; map toy +Y to -X
+			toy.rotation.set(0, 0, Math.PI / 2);
+			toy.position.set(0.03, bothOccupied ? -0.09 : 0, bothOccupied ? -0.06 : -0.02);
+			holder.add(toy);
+			handBone.add(holder);
+			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
+		} else {
+			toy.position.set(0.42, 0.52, 0.12);
+			toy.rotation.z = -0.25;
+			container.add(toy);
+			heldToyMeshes.set(ownerKey, { group: toy, toyId, isLocal, playerId, username, baseZ: toy.rotation.z, attachedToBone: false, handBone: null });
+			ensureAnimLoop();
+		}
 	}
 
 	window.spkmodSetHeldToy = function (toyId) {
@@ -83059,11 +83942,21 @@ const spkmodSyncedSocialFx = (function () {
 		return null;
 	}
 
+	function showSocialToast(text) {
+		const el = document.createElement("div");
+		el.textContent = text;
+		el.style.cssText = "position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:2147483645;padding:7px 14px;border-radius:999px;background:rgba(24,18,32,0.95);border:1.5px solid #f472b6;color:#fbcfe8;font-size:12px;font-weight:800;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,0.65);";
+		document.body.appendChild(el);
+		setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.4s"; }, 2200);
+		setTimeout(() => el.remove(), 2700);
+	}
+
 	function runPetTrick(isLocal, playerId, username, trick) {
 		const inst = findPetInstance(isLocal, playerId, username);
 		const root = inst && (inst.root || inst.group || inst.mesh);
+		const animTarget = (inst && inst.modelHolder && inst.modelHolder.children && inst.modelHolder.children[0]) || root;
 		const THREE = getThree();
-		if (!inst || inst.disposed || !root || !THREE) return;
+		if (!inst || inst.disposed || !root || !THREE) return false;
 		const fxSprites = [];
 		if (trick === "hearts") {
 			for (let i = 0; i < 4; i++) {
@@ -83080,17 +83973,25 @@ const spkmodSyncedSocialFx = (function () {
 			sp.position.set(0, 1.15, 0);
 			root.add(sp);
 			fxSprites.push(sp);
+			if (typeof spkmodPlayPetSfx === "function" && inst.pet) {
+				try { spkmodPlayPetSfx(inst.pet, isLocal); } catch (_) {}
+			}
 		}
 		activePetTricks.push({
-			inst, root, trick, born: performance.now(), dur: 1400,
-			basePy: root.position.y, baseRx: root.rotation.x, baseRy: root.rotation.y,
+			inst, root, animTarget, trick, born: performance.now(), dur: 1400,
+			basePy: animTarget.position.y, baseRx: animTarget.rotation.x, baseRy: animTarget.rotation.y,
 			fxSprites
 		});
 		ensureAnimLoop();
+		return true;
 	}
 
 	window.spkmodTriggerPetTrick = function (trick) {
 		const t = ["backflip", "spin", "hearts", "bark"].includes(trick) ? trick : "backflip";
+		if (!findPetInstance(true)) {
+			showSocialToast("🐾 " + tFx("fxEquipPetFirst"));
+			return;
+		}
 		runPetTrick(true, "", "", t);
 		broadcastSocial("petTrick", t);
 	};
@@ -83291,7 +84192,7 @@ const spkmodSyncedSocialFx = (function () {
 	document.body.appendChild(photoFlash);
 	const photoJoinBtn = document.createElement("button");
 	photoJoinBtn.type = "button";
-	photoJoinBtn.textContent = "📸 Join Group Photo";
+	photoJoinBtn.textContent = "📸 " + tFx("fxJoinGroupPhoto");
 	photoJoinBtn.style.cssText = "display:none;position:fixed;bottom:186px;left:50%;transform:translateX(-50%);z-index:2147483640;padding:8px 16px;border-radius:999px;border:2px solid #fde047;background:linear-gradient(135deg,#854d0e,#eab308);color:#111827;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.65);";
 	document.body.appendChild(photoJoinBtn);
 
@@ -83347,11 +84248,153 @@ const spkmodSyncedSocialFx = (function () {
 		ensureAnimLoop();
 	}
 
+	function buildJamInstrumentMesh(THREE, inst) {
+		const g = new THREE.Group();
+		g.userData = { __spkmodFx: true };
+		let crank = null;
+		let bellPivot = null;
+		if (inst === "musicbox") {
+			const wood = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const darkWood = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+			const gold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), wood);
+			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), darkWood);
+			lid.position.set(0, 0.22, -0.14);
+			lid.rotation.x = -0.95;
+			const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.26, 12), gold);
+			cyl.rotation.z = Math.PI / 2;
+			cyl.position.set(0, 0.13, 0);
+			crank = new THREE.Group();
+			crank.position.set(0.24, 0.02, 0);
+			const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.025), gold);
+			arm.position.set(0.04, 0, 0);
+			const knob = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), darkWood);
+			knob.position.set(0.08, 0.05, 0);
+			crank.add(arm, knob);
+			g.add(box, lid, cyl, crank);
+			g.position.set(0, 0.50, 0.56);
+		} else if (inst === "chiptune") {
+			const bodyMat = new THREE.MeshBasicMaterial({ color: 0x581c87 });
+			const glowMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+			const keyMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.12), bodyMat);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.07), bodyMat);
+			neck.position.set(0.36, 0.02, 0);
+			const keys = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.03), keyMat);
+			keys.position.set(-0.02, -0.02, 0.07);
+			for (let i = 0; i < 4; i++) {
+				const pad = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.03), glowMat);
+				pad.position.set(-0.18 + i * 0.09, 0.055, 0.07);
+				g.add(pad);
+			}
+			g.add(body, neck, keys);
+			g.rotation.z = 0.28;
+			g.position.set(0, 0.54, 0.44);
+		} else if (inst === "bell") {
+			bellPivot = new THREE.Group();
+			const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.2, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+			handle.position.y = 0.18;
+			const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.16, 0.22, 14), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			cup.position.y = -0.02;
+			const rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 8, 16), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = -0.12;
+			bellPivot.add(handle, cup, rim);
+			g.add(bellPivot);
+			g.position.set(0.44, 0.56, 0.24);
+		} else if (inst === "synth") {
+			const frameMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const pinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+			const cyanMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const lower = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.34), frameMat);
+			const lowerKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.03, 0.14), whiteMat);
+			lowerKeys.position.set(0, 0.05, 0.08);
+			const upper = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.24), frameMat);
+			upper.position.set(0, 0.22, -0.08);
+			upper.rotation.x = 0.35;
+			const strip1 = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.025, 0.025), pinkMat);
+			strip1.position.set(0, 0.0, 0.175);
+			const strip2 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.025, 0.025), cyanMat);
+			strip2.position.set(0, 0.26, 0.04);
+			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.05), frameMat);
+			legL.position.set(-0.34, -0.26, 0);
+			const legR = legL.clone();
+			legR.position.x = 0.34;
+			g.add(lower, lowerKeys, upper, strip1, strip2, legL, legR);
+			g.position.set(0, 0.54, 0.64);
+		} else {
+			// piano
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.36), darkMat);
+			const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.035, 0.16), whiteMat);
+			whiteKeys.position.set(0, 0.07, 0.09);
+			for (const bx of [-0.32, -0.20, -0.06, 0.06, 0.18, 0.30]) {
+				const bk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.09), darkMat);
+				bk.position.set(bx, 0.09, 0.04);
+				g.add(bk);
+			}
+			const stand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.03), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			stand.position.set(0, 0.18, -0.11);
+			stand.rotation.x = -0.25;
+			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.54, 0.05), darkMat);
+			legL.position.set(-0.36, -0.26, 0);
+			const legR = legL.clone();
+			legR.position.x = 0.36;
+			g.add(body, whiteKeys, stand, legL, legR);
+			g.position.set(0, 0.52, 0.62);
+		}
+		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
+		beacon.position.set(0, 2.65 - g.position.y, -g.position.z);
+		g.add(beacon);
+		return { group: g, baseY: g.position.y, crank, bellPivot };
+	}
+
+	function showJamInstrument(key, isLocal, playerId, username, instId) {
+		const THREE = getThree();
+		const container = getPlayerContainer(isLocal, playerId, username);
+		if (!THREE || !container) return;
+		const inst = ["piano", "musicbox", "chiptune", "bell", "synth"].includes(instId) ? instId : "piano";
+		const existing = activeJamInstruments.get(key);
+		if (existing && existing.inst === inst && existing.group.parent === container) {
+			existing.expiresAt = performance.now() + 3800;
+			return;
+		}
+		if (existing) {
+			disposeObj3D(existing.group);
+			activeJamInstruments.delete(key);
+		}
+		const built = buildJamInstrumentMesh(THREE, inst);
+		container.add(built.group);
+		activeJamInstruments.set(key, {
+			group: built.group,
+			inst,
+			expiresAt: performance.now() + 3800,
+			baseY: built.baseY,
+			crank: built.crank,
+			bellPivot: built.bellPivot
+		});
+		ensureAnimLoop();
+	}
+
 	window.addEventListener("spkmod-jam-activity", (e) => {
 		const d = e.detail;
 		if (!d || !d.worldPos) return;
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
 		activateSpotlight(key, d.worldPos);
+		showJamInstrument(key, !!d.isLocal, d.playerId, d.username, d.instrument || "piano");
+	});
+
+	window.addEventListener("spkmod-jam-stop", (e) => {
+		const d = e.detail;
+		if (d && d.isLocal) {
+			const existing = activeJamInstruments.get("local");
+			if (existing) {
+				disposeObj3D(existing.group);
+				activeJamInstruments.delete("local");
+			}
+		}
 	});
 
 	// =========================================================================
@@ -83374,7 +84417,9 @@ const spkmodSyncedSocialFx = (function () {
 				if (st.isLocal && moved) broadcastSocial("emote", "");
 				continue;
 			}
-			const v = st.visual, b = st.base;
+			const v = st.visual;
+			const stageLift = getStageLiftForPos(st.container.position);
+			const b = stageLift > 0 ? { ...st.base, py: st.base.py + stageLift } : st.base;
 			if (st.id === "sleep") {
 				v.rotation.z = b.rz + Math.PI / 2 * 0.88;
 				v.position.y = b.py - 0.18;
@@ -83441,36 +84486,37 @@ const spkmodSyncedSocialFx = (function () {
 			s.sprite.material.opacity = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
 		}
 
-		// 3. Held toy idle sway
+		// 3. Held toy idle sway (fallback only; bone-attached toys animate with the hand bone)
 		for (const [k, ht] of [...heldToyMeshes.entries()]) {
 			if (!ht.group.parent) { heldToyMeshes.delete(k); continue; }
-			ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
+			if (!ht.attachedToBone) ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
 		}
 
-		// 4. Pet tricks
+		// 4. Pet tricks (animate inner visual child so pet runtime doesn't overwrite)
 		for (let i = activePetTricks.length - 1; i >= 0; i--) {
 			const pt = activePetTricks[i];
+			const tgt = pt.animTarget || pt.root;
 			const p = (now - pt.born) / pt.dur;
-			if (p >= 1 || pt.inst.disposed || !pt.root.parent) {
+			if (p >= 1 || pt.inst.disposed || !pt.root.parent || !tgt.parent) {
 				try {
-					pt.root.position.y = pt.basePy;
-					pt.root.rotation.x = pt.baseRx;
-					pt.root.rotation.y = pt.baseRy;
+					tgt.position.y = pt.basePy;
+					tgt.rotation.x = pt.baseRx;
+					tgt.rotation.y = pt.baseRy;
 				} catch (_) {}
 				for (const sp of pt.fxSprites) disposeObj3D(sp);
 				activePetTricks.splice(i, 1);
 				continue;
 			}
 			if (pt.trick === "backflip") {
-				pt.root.position.y = pt.basePy + Math.sin(p * Math.PI) * 1.15;
-				pt.root.rotation.x = pt.baseRx - p * Math.PI * 2;
+				tgt.position.y = pt.basePy + Math.sin(p * Math.PI) * 1.15;
+				tgt.rotation.x = pt.baseRx - p * Math.PI * 2;
 			} else if (pt.trick === "spin") {
-				pt.root.rotation.y = pt.baseRy + p * Math.PI * 4;
-				pt.root.position.y = pt.basePy + Math.sin(p * Math.PI) * 0.3;
+				tgt.rotation.y = pt.baseRy + p * Math.PI * 4;
+				tgt.position.y = pt.basePy + Math.sin(p * Math.PI) * 0.3;
 			} else if (pt.trick === "hearts") {
 				pt.fxSprites.forEach(sp => { sp.position.y += dt * 0.9; sp.material.opacity = 1 - p; });
 			} else if (pt.trick === "bark") {
-				pt.root.position.y = pt.basePy + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
+				tgt.position.y = pt.basePy + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
 				pt.fxSprites.forEach(sp => { sp.material.opacity = p > 0.7 ? (1 - p) / 0.3 : 1; });
 			}
 		}
@@ -83576,7 +84622,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (now < pr.born) continue;
 			const p = (now - pr.born) / pr.dur;
 			if (p >= 1) {
-				if (THREE) spawnBurstAt(THREE, pr.to, pr.kind === "bubble" ? ["🫧", "✨"] : ["❄️", "✨"], pr.kind === "bubble" ? 3 : 6, 1.9);
+				if (THREE) spawnBurstAt(THREE, pr.to, pr.kind === "bubble" ? ["💧", "✨"] : ["❄️", "✨"], pr.kind === "bubble" ? 3 : 6, 1.9);
 				disposeObj3D(pr.mesh);
 				activeProjectiles.splice(i, 1);
 				continue;
@@ -83602,13 +84648,21 @@ const spkmodSyncedSocialFx = (function () {
 					photoJoinBtn.style.display = "none";
 				}
 			} else {
-				photoBanner.textContent = "📸 CHEEESE!";
+				const joinedLocal = activeGroupPhoto.joined.has("local");
+				photoBanner.textContent = "📸 " + tFx("fxGroupPhotoSaved");
 				photoJoinBtn.style.display = "none";
 				photoFlash.style.display = "block";
 				photoFlash.style.opacity = "0.85";
 				setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
-				setTimeout(() => { photoBanner.style.display = "none"; }, 1200);
-				if (activeGroupPhoto.joined.has("local")) playLocalEmote("cheer");
+				setTimeout(() => { photoBanner.style.display = "none"; }, 1600);
+				if (joinedLocal) {
+					playLocalEmote("cheer");
+					setTimeout(() => {
+						if (typeof window.spkmodPhotoWeather?.capturePng === "function") {
+							window.spkmodPhotoWeather.capturePng({ fromTimer: true, filenamePrefix: "speakimod-group-photo" });
+						}
+					}, 180);
+				}
 				activeGroupPhoto = null;
 			}
 		}
@@ -83628,9 +84682,84 @@ const spkmodSyncedSocialFx = (function () {
 			}
 		}
 
+		// 12. 3D Jam Instruments
+		for (const [k, ji] of [...activeJamInstruments.entries()]) {
+			if (now >= ji.expiresAt || !ji.group.parent) {
+				disposeObj3D(ji.group);
+				activeJamInstruments.delete(k);
+				continue;
+			}
+			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position) : 0;
+			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
+			if (ji.crank) ji.crank.rotation.x += dt * 6;
+			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
+		}
+
+		// 13. Mini Stage Character Height Lift (local + remote players)
+		const emoteVisuals = new Set();
+		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
+		const stages = (typeof window.spkmodGetStagePositions === "function") ? window.spkmodGetStagePositions() : [];
+		const seenVisuals = new Set();
+		const updatePlayerLift = (container, avatar) => {
+			if (!container || !container.position) return;
+			const visual = getPlayerVisual(container, avatar);
+			if (!visual) return;
+			seenVisuals.add(visual);
+			if (emoteVisuals.has(visual)) return;
+			let targetLift = 0;
+			for (const s of stages) {
+				if (Math.hypot(container.position.x - s.x, container.position.z - s.z) <= STAGE_RADIUS) {
+					targetLift = STAGE_HEIGHT;
+					break;
+				}
+			}
+			let st = stageLiftState.get(visual);
+			if (!st && targetLift === 0) return;
+			if (!st) {
+				st = { baseY: visual.position.y, curLift: 0 };
+				stageLiftState.set(visual, st);
+			}
+			const alpha = Math.min(1, dt * 12);
+			st.curLift += (targetLift - st.curLift) * alpha;
+			if (targetLift === 0 && st.curLift < 0.002) {
+				visual.position.y = st.baseY;
+				stageLiftState.delete(visual);
+				stageLiftedVisuals.delete(visual);
+				return;
+			}
+			visual.position.y = st.baseY + st.curLift;
+			stageLiftedVisuals.set(visual, container);
+		};
+		if (stages.length > 0 || stageLiftedVisuals.size > 0) {
+			if (gs?.playerContainer) updatePlayerLift(gs.playerContainer, gs.localAvatar);
+			const rpMap = gs?.remotePlayers?.remotePlayers;
+			if (rpMap && typeof rpMap.forEach === "function") {
+				rpMap.forEach(rp => {
+					if (rp?.container) updatePlayerLift(rp.container, rp.avatar);
+				});
+			}
+			for (const [vis] of [...stageLiftedVisuals.entries()]) {
+				if (!seenVisuals.has(vis) || !vis.parent) {
+					const st = stageLiftState.get(vis);
+					if (st && vis.parent) {
+						try { vis.position.y = st.baseY; } catch (_) {}
+					}
+					stageLiftState.delete(vis);
+					stageLiftedVisuals.delete(vis);
+				}
+			}
+		}
+
 		if (hasActiveWork()) animRaf = requestAnimationFrame(stepAll);
 		else animRaf = 0;
 	}
+
+	// Idle watcher to wake animation loop when a Mini Stage is placed
+	setInterval(() => {
+		if (!animRaf && (hasAnyStages() || stageLiftedVisuals.size > 0)) {
+			ensureAnimLoop();
+		}
+	}, 600);
 
 	// =========================================================================
 	// SSE Event Handlers
@@ -83732,11 +84861,17 @@ const spkmodSyncedSocialFx = (function () {
 		}
 	});
 
-	// Periodically re-attach saved local held toy once playerContainer loads
+	// Periodically re-attach saved local held toy after load / skin rebuild / bone readiness
 	setInterval(() => {
 		if (!heldToyId) return;
 		const gs = getGS();
-		if (gs?.playerContainer && !heldToyMeshes.has("local")) {
+		if (!gs?.playerContainer) return;
+		const cur = heldToyMeshes.get("local");
+		const hasHand = typeof spkmodSkinFindSkeletonBones === "function" && (() => {
+			const b = spkmodSkinFindSkeletonBones(gs.playerContainer);
+			return !!(b && (b.leftHand || b.rightHand));
+		})();
+		if (!cur || !cur.group?.parent || (!cur.attachedToBone && hasHand)) {
 			applyHeldToy("local", true, "", "", heldToyId);
 		}
 	}, 4000);

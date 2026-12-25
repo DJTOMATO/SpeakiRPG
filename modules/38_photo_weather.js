@@ -25,7 +25,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "Tilt",
 			photoWeather: "Local Weather & Time",
-			photoSaved: "Photo saved!"
+			photoSaved: "Photo saved!",
+			wDefault: "Default",
+			wSunny: "☀️ Sunny",
+			wSunset: "🌅 Sunset",
+			wNight: "🌙 Night",
+			wRain: "🌧️ Rain",
+			wSakura: "🌸 Sakura",
+			wSnow: "❄️ Snow"
 		},
 		ja: {
 			photoBtnTooltip: "フォトモード＆天候変更",
@@ -37,7 +44,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "傾き",
 			photoWeather: "ローカル天候・時間",
-			photoSaved: "写真を保存しました！"
+			photoSaved: "写真を保存しました！",
+			wDefault: "デフォルト",
+			wSunny: "☀️ 晴れ",
+			wSunset: "🌅 夕暮れ",
+			wNight: "🌙 夜",
+			wRain: "🌧️ 雨",
+			wSakura: "🌸 桜",
+			wSnow: "❄️ 雪"
 		},
 		ko: {
 			photoBtnTooltip: "포토 모드 & 로컬 날씨",
@@ -49,7 +63,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "기울기",
 			photoWeather: "로컬 날씨 & 시간",
-			photoSaved: "사진 저장 완료!"
+			photoSaved: "사진 저장 완료!",
+			wDefault: "기본",
+			wSunny: "☀️ 맑음",
+			wSunset: "🌅 노을",
+			wNight: "🌙 밤",
+			wRain: "🌧️ 비",
+			wSakura: "🌸 벚꽃",
+			wSnow: "❄️ 눈"
 		},
 		"zh-TW": {
 			photoBtnTooltip: "拍照模式與本地天氣",
@@ -61,7 +82,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "傾斜",
 			photoWeather: "本地天氣與時間",
-			photoSaved: "已儲存照片！"
+			photoSaved: "已儲存照片！",
+			wDefault: "預設",
+			wSunny: "☀️ 晴天",
+			wSunset: "🌅 黃昏",
+			wNight: "🌙 夜晚",
+			wRain: "🌧️ 下雨",
+			wSakura: "🌸 櫻花",
+			wSnow: "❄️ 下雪"
 		},
 		"zh-CN": {
 			photoBtnTooltip: "拍照模式与本地天气",
@@ -73,7 +101,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "倾斜",
 			photoWeather: "本地天气与时间",
-			photoSaved: "已保存照片！"
+			photoSaved: "已保存照片！",
+			wDefault: "默认",
+			wSunny: "☀️ 晴天",
+			wSunset: "🌅 黄昏",
+			wNight: "🌙 夜晚",
+			wRain: "🌧️ 下雨",
+			wSakura: "🌸 樱花",
+			wSnow: "❄️ 下雪"
 		},
 		"es-419": {
 			photoBtnTooltip: "Modo Foto y Clima Local",
@@ -85,7 +120,14 @@ const spkmodPhotoWeather = (() => {
 			photoFov: "FOV",
 			photoRoll: "Inclinación",
 			photoWeather: "Clima y Hora Local",
-			photoSaved: "¡Foto guardada!"
+			photoSaved: "¡Foto guardada!",
+			wDefault: "Normal",
+			wSunny: "☀️ Soleado",
+			wSunset: "🌅 Atardecer",
+			wNight: "🌙 Noche",
+			wRain: "🌧️ Lluvia",
+			wSakura: "🌸 Sakura",
+			wSnow: "❄️ Nieve"
 		}
 	};
 
@@ -151,25 +193,113 @@ const spkmodPhotoWeather = (() => {
 		}
 	}
 
-	function capturePng() {
+	async function saveBlobWithPrompt(blob, filename, dataUrlFallback) {
+		if (!blob) return false;
+		if (typeof window.showSaveFilePicker === "function") {
+			try {
+				const handle = await window.showSaveFilePicker({
+					suggestedName: filename,
+					types: [{ description: "PNG Image", accept: { "image/png": [".png"] } }]
+				});
+				const writable = await handle.createWritable();
+				await writable.write(blob);
+				await writable.close();
+				window.spkmodUnlockAchievement?.("photographer");
+				if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+				return true;
+			} catch (err) {
+				if (err && err.name === "AbortError") return false;
+			}
+		}
+		try {
+			const url = dataUrlFallback || URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = filename;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			if (!dataUrlFallback) setTimeout(() => URL.revokeObjectURL(url), 1500);
+			window.spkmodUnlockAchievement?.("photographer");
+			if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+			return true;
+		} catch (_) {
+			return false;
+		}
+	}
+
+	function showPhotoPreviewModal(dataUrl, blob, filename) {
+		const prev = document.getElementById("spkmod-photo-preview-modal");
+		if (prev) prev.remove();
+		const box = document.createElement("div");
+		box.id = "spkmod-photo-preview-modal";
+		box.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483645;width:min(520px,94vw);background:rgba(15,20,32,0.97);border:2px solid #38bdf8;border-radius:14px;padding:12px;box-sizing:border-box;box-shadow:0 18px 48px rgba(0,0,0,0.82);display:flex;flex-direction:column;gap:10px;color:#f8fafc;";
+		const hdr = document.createElement("div");
+		hdr.style.cssText = "display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:13px;color:#bae6fd;";
+		const title = document.createElement("span");
+		title.textContent = "📸 " + filename;
+		const closeX = document.createElement("button");
+		closeX.type = "button"; closeX.textContent = "✕";
+		closeX.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;";
+		closeX.onclick = () => box.remove();
+		hdr.append(title, closeX);
+		const img = document.createElement("img");
+		img.src = dataUrl;
+		img.style.cssText = "width:100%;max-height:58vh;object-fit:contain;border-radius:8px;border:1px solid #334155;background:#000;";
+		const actions = document.createElement("div");
+		actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+		const copyBtn = document.createElement("button");
+		copyBtn.type = "button"; copyBtn.textContent = "📋 Copy";
+		copyBtn.style.cssText = "background:#334155;border:1px solid #64748b;color:#fff;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;";
+		copyBtn.onclick = async () => {
+			try {
+				if (navigator.clipboard && window.ClipboardItem) {
+					await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+					copyBtn.textContent = "✅ Copied!";
+					setTimeout(() => { copyBtn.textContent = "📋 Copy"; }, 1800);
+				}
+			} catch (_) {}
+		};
+		const saveBtn = document.createElement("button");
+		saveBtn.type = "button"; saveBtn.textContent = "💾 Save As...";
+		saveBtn.style.cssText = "background:#0284c7;border:1px solid #7dd3fc;color:#fff;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:800;cursor:pointer;";
+		saveBtn.onclick = async () => {
+			const ok = await saveBlobWithPrompt(blob, filename, dataUrl);
+			if (ok) box.remove();
+		};
+		actions.append(copyBtn, saveBtn);
+		box.append(hdr, img, actions);
+		document.body.appendChild(box);
+	}
+
+	function capturePng(opts) {
+		const fromTimer = !!(opts && typeof opts === "object" && opts.fromTimer);
+		const prefix = (opts && typeof opts === "object" && typeof opts.filenamePrefix === "string")
+			? opts.filenamePrefix
+			: "speakimod-photo";
 		const src = getGameCanvas();
 		if (!src) return;
 		try {
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			if (gs && gs.renderer && gs.scene && gs.camera && typeof gs.renderer.render === "function") {
+				try { gs.renderer.render(gs.scene, gs.camera); } catch (_) {}
+			}
 			const out = document.createElement("canvas");
 			out.width = src.width || window.innerWidth;
 			out.height = src.height || window.innerHeight;
 			const ctx = out.getContext("2d");
 			ctx.filter = FILTERS[activeFilter]?.css || "none";
 			ctx.drawImage(src, 0, 0, out.width, out.height);
-			const url = out.toDataURL("image/png");
-			const a = document.createElement("a");
-			a.href = url;
-			a.download = `speakimod-photo-${Date.now()}.png`;
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-			window.spkmodUnlockAchievement?.("photographer");
-			if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+			const dataUrl = out.toDataURL("image/png");
+			const filename = `${prefix}-${Date.now()}.png`;
+			out.toBlob((blob) => {
+				if (!blob) return;
+				if (fromTimer) {
+					showPhotoPreviewModal(dataUrl, blob, filename);
+				} else {
+					void saveBlobWithPrompt(blob, filename, dataUrl);
+				}
+			}, "image/png");
 		} catch (err) {
 			console.warn("[SpeakiMod+] Photo capture failed:", err);
 		}
@@ -382,10 +512,11 @@ const spkmodPhotoWeather = (() => {
 	const wGrid = document.createElement("div");
 	wGrid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:5px;";
 	const wBtns = {};
+	const weatherKey = (id) => "w" + id.charAt(0).toUpperCase() + id.slice(1);
 	for (const [id, w] of Object.entries(WEATHERS)) {
 		const b = document.createElement("button");
 		b.type = "button";
-		b.textContent = w.label;
+		b.textContent = tPw(weatherKey(id)) || w.label;
 		b.style.cssText = "background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:7px;padding:5px 6px;font-size:11px;font-weight:700;cursor:pointer;";
 		b.onclick = () => {
 			setWeather(id);
@@ -425,6 +556,11 @@ const spkmodPhotoWeather = (() => {
 		titleEl.textContent = "📸 " + tPw("photoTitle");
 		enterBtn.textContent = "📸 " + tPw("photoEnter");
 		wLabel.textContent = tPw("photoWeather");
+		for (const [id, btn] of Object.entries(wBtns)) {
+			btn.textContent = tPw(weatherKey(id)) || WEATHERS[id].label;
+			btn.style.borderColor = activeWeather === id ? "#38bdf8" : "#334155";
+			btn.style.background = activeWeather === id ? "#0c4a6e" : "#1e293b";
+		}
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.photoBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tPw("photoBtnTooltip"));
 			else lunPanelElements.photoBtn.title = tPw("photoBtnTooltip");

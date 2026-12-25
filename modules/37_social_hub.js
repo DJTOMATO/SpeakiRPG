@@ -73,6 +73,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "Trophies",
 			socialEventsDuels: "Duels",
 			socialEventsGames: "Games",
+			socialStickersLabel: "3D Reaction Stickers",
+			socialHeldToyLabel: "Held Toy",
+			socialToyNone: "None",
+			socialToyGlowstick: "🔦 Glowstick",
+			socialToyLollipop: "🍭 Lollipop",
+			socialToyWand: "✨ Magic Wand",
+			socialToyUmbrella: "☂️ Umbrella",
+			socialToyMic: "🎤 Microphone",
+			socialToySignboard: "📌 Signboard",
+			socialPairedLabel: "Paired Emotes (Walk-up)",
+			socialPairHighfive: "🙌 High-5",
+			socialPairHug: "🤗 Hug",
+			socialPairHeadpat: "👋 Pat",
+			socialGroupToysLabel: "Group Toys & Pet Tricks",
+			socialBallBtn: "⚽ Ball",
+			socialBubbleBtn: "💧 Bubble",
+			socialSnowballBtn: "❄️ Throw",
+			socialGroupPhotoBtn: "📸 Photo",
+			socialPetTrickBtn: "🐾 Trick",
+			socialPetBackflip: "🐾 Backflip",
+			socialPetSpin: "🌀 Spin",
+			socialPetHearts: "💗 Hearts",
+			socialPetBark: "💬 Bark",
+			socialEventRecord: "NEW RECORD! {0} scored {1} ({2}%) on {3}",
+			socialEventUnlocked: "{0} unlocked {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} is looking for a {1} duel!",
 			socialEventsClear: "Clear",
 			socialEventsEmpty: "No events yet.",
 			socialClose: "Close"
@@ -135,6 +161,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "実績",
 			socialEventsDuels: "デュエル",
 			socialEventsGames: "ゲーム",
+			socialStickersLabel: "3Dリアクションスタンプ",
+			socialHeldToyLabel: "手持ちトイ",
+			socialToyNone: "なし",
+			socialToyGlowstick: "🔦 ペンライト",
+			socialToyLollipop: "🍭 ペロペロキャンディ",
+			socialToyWand: "✨ 魔法の杖",
+			socialToyUmbrella: "☂️ 傘",
+			socialToyMic: "🎤 マイク",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "ペアエモート (近づいて参加)",
+			socialPairHighfive: "🙌 ハイタッチ",
+			socialPairHug: "🤗 ハグ",
+			socialPairHeadpat: "👋 なでなで",
+			socialGroupToysLabel: "みんなでトイ & ペット芸",
+			socialBallBtn: "⚽ ボール",
+			socialBubbleBtn: "💧 シャボン玉",
+			socialSnowballBtn: "❄️ 雪玉",
+			socialGroupPhotoBtn: "📸 集合写真",
+			socialPetTrickBtn: "🐾 芸",
+			socialPetBackflip: "🐾 バク宙",
+			socialPetSpin: "🌀 回転",
+			socialPetHearts: "💗 ハート",
+			socialPetBark: "💬 鳴く",
+			socialEventRecord: "新記録！ {0} が {3} で {1} ({2}%) を達成",
+			socialEventUnlocked: "{0} が {1} を解除 ({2}/{3})",
+			socialEventLookingDuel: "{0} が {1} の相手を募集中！",
 			socialEventsClear: "消去",
 			socialEventsEmpty: "イベントはまだありません。",
 			socialClose: "閉じる"
@@ -197,6 +249,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "업적",
 			socialEventsDuels: "듀얼",
 			socialEventsGames: "게임",
+			socialStickersLabel: "3D 리액션 스티커",
+			socialHeldToyLabel: "들고 있는 소품",
+			socialToyNone: "없음",
+			socialToyGlowstick: "🔦 응원봉",
+			socialToyLollipop: "🍭 막대사탕",
+			socialToyWand: "✨ 마법 지팡이",
+			socialToyUmbrella: "☂️ 우산",
+			socialToyMic: "🎤 마이크",
+			socialToySignboard: "📌 표지판",
+			socialPairedLabel: "페어 감정표현 (다가가서 참여)",
+			socialPairHighfive: "🙌 하이파이브",
+			socialPairHug: "🤗 포옹",
+			socialPairHeadpat: "👋 쓰담쓰담",
+			socialGroupToysLabel: "단체 장난감 & 펫 개인기",
+			socialBallBtn: "⚽ 공",
+			socialBubbleBtn: "💧 비눗방울",
+			socialSnowballBtn: "❄️ 눈던지기",
+			socialGroupPhotoBtn: "📸 단체사진",
+			socialPetTrickBtn: "🐾 개인기",
+			socialPetBackflip: "🐾 백플립",
+			socialPetSpin: "🌀 회전",
+			socialPetHearts: "💗 하트",
+			socialPetBark: "💬 짖기",
+			socialEventRecord: "신기록! {0}님이 {3}에서 {1} ({2}%) 달성",
+			socialEventUnlocked: "{0}님이 {1} 달성 ({2}/{3})",
+			socialEventLookingDuel: "{0}님이 {1} 듀얼 상대를 찾고 있습니다!",
 			socialEventsClear: "지우기",
 			socialEventsEmpty: "아직 이벤트가 없습니다.",
 			socialClose: "닫기"
@@ -259,6 +337,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "成就",
 			socialEventsDuels: "對決",
 			socialEventsGames: "遊戲",
+			socialStickersLabel: "3D 反應貼圖",
+			socialHeldToyLabel: "手持玩具",
+			socialToyNone: "無",
+			socialToyGlowstick: "🔦 螢光棒",
+			socialToyLollipop: "🍭 棒棒糖",
+			socialToyWand: "✨ 魔法棒",
+			socialToyUmbrella: "☂️ 雨傘",
+			socialToyMic: "🎤 麥克風",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "雙人動作 (靠近參加)",
+			socialPairHighfive: "🙌 擊掌",
+			socialPairHug: "🤗 擁抱",
+			socialPairHeadpat: "👋 摸頭",
+			socialGroupToysLabel: "團體玩具與寵物特技",
+			socialBallBtn: "⚽ 球",
+			socialBubbleBtn: "💧 泡泡",
+			socialSnowballBtn: "❄️ 雪球",
+			socialGroupPhotoBtn: "📸 合照",
+			socialPetTrickBtn: "🐾 特技",
+			socialPetBackflip: "🐾 後空翻",
+			socialPetSpin: "🌀 旋轉",
+			socialPetHearts: "💗 愛心",
+			socialPetBark: "💬 叫聲",
+			socialEventRecord: "新紀錄！{0} 在 {3} 獲得 {1} ({2}%)",
+			socialEventUnlocked: "{0} 解鎖了 {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} 正在尋找 {1} 對決！",
 			socialEventsClear: "清除",
 			socialEventsEmpty: "尚無動態。",
 			socialClose: "關閉"
@@ -321,6 +425,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "成就",
 			socialEventsDuels: "对决",
 			socialEventsGames: "游戏",
+			socialStickersLabel: "3D 反应贴图",
+			socialHeldToyLabel: "手持玩具",
+			socialToyNone: "无",
+			socialToyGlowstick: "🔦 荧光棒",
+			socialToyLollipop: "🍭 棒棒糖",
+			socialToyWand: "✨ 魔法棒",
+			socialToyUmbrella: "☂️ 雨伞",
+			socialToyMic: "🎤 麦克风",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "双人动作 (靠近参加)",
+			socialPairHighfive: "🙌 击掌",
+			socialPairHug: "🤗 拥抱",
+			socialPairHeadpat: "👋 摸头",
+			socialGroupToysLabel: "团体玩具与宠物特技",
+			socialBallBtn: "⚽ 球",
+			socialBubbleBtn: "💧 泡泡",
+			socialSnowballBtn: "❄️ 雪球",
+			socialGroupPhotoBtn: "📸 合照",
+			socialPetTrickBtn: "🐾 特技",
+			socialPetBackflip: "🐾 后空翻",
+			socialPetSpin: "🌀 旋转",
+			socialPetHearts: "💗 爱心",
+			socialPetBark: "💬 叫声",
+			socialEventRecord: "新纪录！{0} 在 {3} 获得 {1} ({2}%)",
+			socialEventUnlocked: "{0} 解锁了 {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} 正在寻找 {1} 对决！",
 			socialEventsClear: "清除",
 			socialEventsEmpty: "暂无动态。",
 			socialClose: "关闭"
@@ -383,6 +513,32 @@ const spkmodSocialHub = (() => {
 			socialEventsAch: "Logros",
 			socialEventsDuels: "Duelos",
 			socialEventsGames: "Juegos",
+			socialStickersLabel: "Stickers 3D",
+			socialHeldToyLabel: "Juguete",
+			socialToyNone: "Ninguno",
+			socialToyGlowstick: "🔦 Varita luz",
+			socialToyLollipop: "🍭 Paleta",
+			socialToyWand: "✨ Varita mágica",
+			socialToyUmbrella: "☂️ Paraguas",
+			socialToyMic: "🎤 Micrófono",
+			socialToySignboard: "📌 Cartel",
+			socialPairedLabel: "Emotes en pareja",
+			socialPairHighfive: "🙌 Chocar 5",
+			socialPairHug: "🤗 Abrazo",
+			socialPairHeadpat: "👋 Caricia",
+			socialGroupToysLabel: "Juguetes y trucos mascota",
+			socialBallBtn: "⚽ Pelota",
+			socialBubbleBtn: "💧 Burbuja",
+			socialSnowballBtn: "❄️ Nieve",
+			socialGroupPhotoBtn: "📸 Foto",
+			socialPetTrickBtn: "🐾 Truco",
+			socialPetBackflip: "🐾 Voltereta",
+			socialPetSpin: "🌀 Giro",
+			socialPetHearts: "💗 Corazones",
+			socialPetBark: "💬 Ladrar",
+			socialEventRecord: "¡RÉCORD! {0} logró {1} ({2}%) en {3}",
+			socialEventUnlocked: "{0} desbloqueó {1} ({2}/{3})",
+			socialEventLookingDuel: "¡{0} busca duelo de {1}!",
 			socialEventsClear: "Limpiar",
 			socialEventsEmpty: "Aún no hay eventos.",
 			socialClose: "Cerrar"
@@ -688,7 +844,8 @@ const spkmodSocialHub = (() => {
 		} else {
 			const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
 			activeDuel.myMove = mv;
-			setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+			setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 550);
+			resolveDuelIfReady();
 		}
 	};
 
@@ -930,7 +1087,8 @@ const spkmodSocialHub = (() => {
 			} else {
 				const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
 				activeDuel.myMove = mv;
-				setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+				setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 550);
+				resolveDuelIfReady();
 			}
 			toast.remove();
 		};
@@ -1037,6 +1195,18 @@ const spkmodSocialHub = (() => {
 	}
 
 	function triggerDance() {
+		window.spkmodStopWinterEmote?.();
+		window.spkmodStopSyncedEmote?.();
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs && typeof gs.sendEmoteNow === "function") {
+			const danceId = (typeof Emotes !== "undefined" && Emotes.Dance !== undefined) ? Emotes.Dance : 1;
+			gs.sendEmoteNow(danceId);
+			return true;
+		}
+		if (typeof togglePetDance === "function") {
+			togglePetDance();
+			return true;
+		}
 		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.danceBtn) || document.getElementById("spkmod-dance-btn");
 		if (btn && typeof btn.click === "function") {
 			btn.click();
@@ -1159,12 +1329,12 @@ const spkmodSocialHub = (() => {
 		if (kind === "record") {
 			const s = evt.social;
 			const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
-			pushEvent("record", "🏆", `NEW RECORD! ${name} scored ${s.score} (${s.acc}%) on ${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`);
+			pushEvent("record", "🏆", tSoc("socialEventRecord", name, s.score, s.acc, `${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`));
 			return;
 		}
 		if (kind === "ach") {
 			const s = evt.social;
-			pushEvent("ach", s.icon || "🏅", `${name} unlocked ${s.icon || "🏅"} ${value} (${s.count}/${s.total})`);
+			pushEvent("ach", s.icon || "🏅", tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${value}`, s.count, s.total));
 			return;
 		}
 		if (kind === "syncDance") {
@@ -1182,7 +1352,7 @@ const spkmodSocialHub = (() => {
 			const { duelId, game, move } = evt.social;
 			if (value === "challenge") {
 				registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
-				pushEvent("duel", "⚔️", `${name} is looking for a ${duelLabel(game)} duel!`);
+				pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
 			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
 				removePendingChallenge(duelId);
 				activeDuel.oppName = name;
@@ -1192,7 +1362,7 @@ const spkmodSocialHub = (() => {
 				} else {
 					const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
 					activeDuel.myMove = mv;
-					setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: name, move: mv }), 420);
+					setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: name, move: mv }), 550);
 					resolveDuelIfReady();
 				}
 			} else if (value === "pick" && activeDuel && activeDuel.duelId === duelId) {
@@ -1444,6 +1614,28 @@ const spkmodSocialHub = (() => {
 					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
 					chatHistory.push({ time, sender, text, isMention, isMine });
 					if (chatHistory.length > 400) chatHistory.shift();
+					if (sender) {
+						let stickerVal = "";
+						const scopeEl = bodyEl || node;
+						const imgs = scopeEl.querySelectorAll ? scopeEl.querySelectorAll("img") : [];
+						for (const img of imgs) {
+							const alt = String(img.alt || "").trim();
+							if (img.src && /^:[a-zA-Z0-9_+-]+:$/.test(alt) && !/^:m_/i.test(alt)) {
+								stickerVal = img.src;
+								break;
+							}
+						}
+						if (!stickerVal) {
+							const matches = text.match(/:[a-zA-Z0-9_+-]+:/g) || [];
+							for (const tok of matches) {
+								if (!/^:m_/i.test(tok)) {
+									stickerVal = tok;
+									break;
+								}
+							}
+						}
+						if (stickerVal) window.spkmodSpawnChatSticker?.(sender, isMine, stickerVal);
+					}
 				}
 			}
 			if (!chatModal.classList.contains("hidden")) renderChatHistory();
@@ -1546,20 +1738,15 @@ const spkmodSocialHub = (() => {
 
 	const stickerLabel = document.createElement("div");
 	stickerLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
-	stickerLabel.textContent = "💬 3D Reaction Stickers";
+	stickerLabel.textContent = "💬 " + tSoc("socialStickersLabel");
 	const stickerRow = document.createElement("div");
-	stickerRow.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:4px;";
-	for (const [sIdx, stk] of ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢", ":SPK_01:", ":SPK_33:"].entries()) {
-		const sb = mkBtn(stk.startsWith(":") ? "" : stk, "#1e293b", () => window.spkmodSendSticker?.(stk));
+	stickerRow.style.cssText = "display:grid;grid-template-columns:repeat(5,1fr);gap:4px;";
+	for (const [sIdx, stk] of ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢"].entries()) {
+		const sb = mkBtn(stk, "#1e293b", () => window.spkmodSendSticker?.(stk));
 		sb.id = "spkmod-soc-stk-" + sIdx;
 		sb.style.padding = "4px 2px";
 		sb.style.fontSize = "13px";
 		sb.title = stk;
-		if (stk.startsWith(":")) {
-			sb.innerHTML = typeof renderSpkmodInlineEmojis === "function"
-				? renderSpkmodInlineEmojis(stk, "width:18px;height:18px;object-fit:contain;vertical-align:middle;")
-				: "🙂";
-		}
 		stickerRow.appendChild(sb);
 	}
 
@@ -1567,16 +1754,17 @@ const spkmodSocialHub = (() => {
 	heldRow.style.cssText = "display:flex;align-items:center;gap:6px;";
 	const heldLbl = document.createElement("span");
 	heldLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;";
-	heldLbl.textContent = "🪄 Held Toy:";
+	heldLbl.textContent = "✨ " + tSoc("socialHeldToyLabel") + ":";
 	const heldSel = document.createElement("select");
 	heldSel.id = "spkmod-soc-held-toy";
 	heldSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
-	for (const [tid, tlbl] of [
-		["", "None"], ["glowstick", "🔦 Glowstick"], ["lollipop", "🍭 Lollipop"],
-		["wand", "🪄 Magic Wand"], ["umbrella", "☂️ Umbrella"], ["mic", "🎤 Microphone"], ["signboard", "🪧 Signboard"]
-	]) {
+	const HELD_TOY_OPTS = [
+		["", "socialToyNone"], ["glowstick", "socialToyGlowstick"], ["lollipop", "socialToyLollipop"],
+		["wand", "socialToyWand"], ["umbrella", "socialToyUmbrella"], ["mic", "socialToyMic"], ["signboard", "socialToySignboard"]
+	];
+	for (const [tid, tkey] of HELD_TOY_OPTS) {
 		const o = document.createElement("option");
-		o.value = tid; o.textContent = tlbl;
+		o.value = tid; o.textContent = tSoc(tkey);
 		heldSel.appendChild(o);
 	}
 	try { heldSel.value = localStorage.getItem("spkmod-held-toy") || ""; } catch (_) {}
@@ -1585,31 +1773,34 @@ const spkmodSocialHub = (() => {
 
 	const pairLabel = document.createElement("div");
 	pairLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
-	pairLabel.textContent = "🤝 Paired Emotes (Walk-up)";
+	pairLabel.textContent = "🤝 " + tSoc("socialPairedLabel");
 	const pairRow = document.createElement("div");
 	pairRow.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:4px;";
-	for (const [pk, plbl] of [["highfive", "🙌 High-5"], ["hug", "🤗 Hug"], ["headpat", "👋 Pat"]]) {
-		const pb = mkBtn(plbl, "#4c1d4a", () => window.spkmodOfferPairedEmote?.(pk));
+	const pairBtns = {};
+	const PAIR_OPTS = [["highfive", "socialPairHighfive"], ["hug", "socialPairHug"], ["headpat", "socialPairHeadpat"]];
+	for (const [pk, pkey] of PAIR_OPTS) {
+		const pb = mkBtn(tSoc(pkey), "#4c1d4a", () => window.spkmodOfferPairedEmote?.(pk));
 		pb.id = "spkmod-soc-pair-" + pk;
 		pb.style.padding = "5px 4px";
 		pb.style.fontSize = "11px";
+		pairBtns[pk] = pb;
 		pairRow.appendChild(pb);
 	}
 
 	const toyLabel = document.createElement("div");
 	toyLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
-	toyLabel.textContent = "⚽ Group Toys & Pet Tricks";
+	toyLabel.textContent = "⚽ " + tSoc("socialGroupToysLabel");
 	const toyRow = document.createElement("div");
 	toyRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
-	const ballBtn = mkBtn("⚽ Ball", "#065f46", () => window.spkmodSpawnToyBall?.());
+	const ballBtn = mkBtn(tSoc("socialBallBtn"), "#065f46", () => window.spkmodSpawnToyBall?.());
 	ballBtn.id = "spkmod-soc-ball"; ballBtn.style.padding = "5px 2px"; ballBtn.style.fontSize = "10.5px";
 	ballBtn.title = "Spawn kickable beach ball (Right-click to remove)";
 	ballBtn.oncontextmenu = (ev) => { ev.preventDefault(); window.spkmodRemoveToyBall?.(); };
-	const bubBtn = mkBtn("🫧 Bubble", "#0e7490", () => window.spkmodThrowToy?.("bubble"));
+	const bubBtn = mkBtn(tSoc("socialBubbleBtn"), "#0e7490", () => window.spkmodThrowToy?.("bubble"));
 	bubBtn.id = "spkmod-soc-bubble"; bubBtn.style.padding = "5px 2px"; bubBtn.style.fontSize = "10.5px";
-	const snowBtn = mkBtn("❄️ Throw", "#1d4ed8", () => window.spkmodThrowToy?.("snowball"));
+	const snowBtn = mkBtn(tSoc("socialSnowballBtn"), "#1d4ed8", () => window.spkmodThrowToy?.("snowball"));
 	snowBtn.id = "spkmod-soc-snowball"; snowBtn.style.padding = "5px 2px"; snowBtn.style.fontSize = "10.5px";
-	const grpBtn = mkBtn("📸 Photo", "#854d0e", () => window.spkmodStartGroupPhoto?.());
+	const grpBtn = mkBtn(tSoc("socialGroupPhotoBtn"), "#854d0e", () => window.spkmodStartGroupPhoto?.());
 	grpBtn.id = "spkmod-soc-grpphoto"; grpBtn.style.padding = "5px 2px"; grpBtn.style.fontSize = "10.5px";
 	toyRow.append(ballBtn, bubBtn, snowBtn, grpBtn);
 
@@ -1618,12 +1809,13 @@ const spkmodSocialHub = (() => {
 	const petSel = document.createElement("select");
 	petSel.id = "spkmod-soc-pet-sel";
 	petSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
-	for (const [pk, plbl] of [["backflip", "🐾 Backflip"], ["spin", "🌀 Spin"], ["hearts", "💗 Hearts"], ["bark", "💬 Bark"]]) {
+	const PET_TRICK_OPTS = [["backflip", "socialPetBackflip"], ["spin", "socialPetSpin"], ["hearts", "socialPetHearts"], ["bark", "socialPetBark"]];
+	for (const [pk, pkey] of PET_TRICK_OPTS) {
 		const o = document.createElement("option");
-		o.value = pk; o.textContent = plbl;
+		o.value = pk; o.textContent = tSoc(pkey);
 		petSel.appendChild(o);
 	}
-	const petBtn = mkBtn("🐾 Trick", "#6d28d9", () => window.spkmodTriggerPetTrick?.(petSel.value));
+	const petBtn = mkBtn(tSoc("socialPetTrickBtn"), "#6d28d9", () => window.spkmodTriggerPetTrick?.(petSel.value));
 	petBtn.id = "spkmod-soc-pet-trick";
 	petBtn.style.width = "auto";
 	petBtn.style.padding = "5px 12px";
@@ -1647,7 +1839,7 @@ const spkmodSocialHub = (() => {
 		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
 		registerPendingChallenge(duelId, game, getMyInfo().username, getMyInfo().playerId, true);
 		broadcastSocial("duel", "challenge", { duelId, game });
-		pushEvent("duel", "⚔️", `${getMyInfo().username} is looking for a ${duelLabel(game)} duel!`);
+		pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", getMyInfo().username, duelLabel(game)));
 		showDuelToast(`⚔️ Duel aura active! Wait for a player to enter.`, "#fbbf24");
 	});
 	duelBtn.id = "spkmod-soc-duel";
@@ -1846,6 +2038,18 @@ const spkmodSocialHub = (() => {
 		spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
 		statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
 		fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
+		stickerLabel.textContent = "💬 " + tSoc("socialStickersLabel");
+		heldLbl.textContent = "✨ " + tSoc("socialHeldToyLabel") + ":";
+		HELD_TOY_OPTS.forEach(([, tkey], i) => { if (heldSel.options[i]) heldSel.options[i].textContent = tSoc(tkey); });
+		pairLabel.textContent = "🤝 " + tSoc("socialPairedLabel");
+		for (const [pk, pkey] of PAIR_OPTS) { if (pairBtns[pk]) pairBtns[pk].textContent = tSoc(pkey); }
+		toyLabel.textContent = "⚽ " + tSoc("socialGroupToysLabel");
+		ballBtn.textContent = tSoc("socialBallBtn");
+		bubBtn.textContent = tSoc("socialBubbleBtn");
+		snowBtn.textContent = tSoc("socialSnowballBtn");
+		grpBtn.textContent = tSoc("socialGroupPhotoBtn");
+		PET_TRICK_OPTS.forEach(([, pkey], i) => { if (petSel.options[i]) petSel.options[i].textContent = tSoc(pkey); });
+		petBtn.textContent = tSoc("socialPetTrickBtn");
 		duelHeaderEl.textContent = "⚔️ " + tSoc("socialDuelLabel");
 		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
 		duelRanksBtn.title = tSoc("socialDuelRanks");

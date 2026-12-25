@@ -16,6 +16,56 @@
 const spkmodSyncedSocialFx = (function () {
 	"use strict";
 
+	const FX_I18N = {
+		en: {
+			emote_sleep: "Sleep", emote_spin: "Spin", emote_cheer: "Cheer", emote_panic: "Panic",
+			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit",
+			fxEquipPetFirst: "Equip a custom pet first!",
+			fxGroupPhotoSaved: "Group Photo saved!",
+			fxJoinGroupPhoto: "Join Group Photo"
+		},
+		ja: {
+			emote_sleep: "睡眠", emote_spin: "回転", emote_cheer: "歓声", emote_panic: "パニック",
+			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る",
+			fxEquipPetFirst: "先にカスタムペットを装備してね！",
+			fxGroupPhotoSaved: "集合写真を保存しました！",
+			fxJoinGroupPhoto: "集合写真に参加"
+		},
+		ko: {
+			emote_sleep: "수면", emote_spin: "회전", emote_cheer: "환호", emote_panic: "당황",
+			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기",
+			fxEquipPetFirst: "먼저 커스텀 펫을 장착하세요!",
+			fxGroupPhotoSaved: "단체사진 저장 완료!",
+			fxJoinGroupPhoto: "단체사진 참여"
+		},
+		"zh-TW": {
+			emote_sleep: "睡覺", emote_spin: "旋轉", emote_cheer: "歡呼", emote_panic: "驚慌",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下",
+			fxEquipPetFirst: "請先裝備自訂寵物！",
+			fxGroupPhotoSaved: "合照已儲存！",
+			fxJoinGroupPhoto: "加入合照"
+		},
+		"zh-CN": {
+			emote_sleep: "睡觉", emote_spin: "旋转", emote_cheer: "欢呼", emote_panic: "惊慌",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下",
+			fxEquipPetFirst: "请先装备自定义宠物！",
+			fxGroupPhotoSaved: "合照已保存！",
+			fxJoinGroupPhoto: "加入合照"
+		},
+		"es-419": {
+			emote_sleep: "Dormir", emote_spin: "Girar", emote_cheer: "Celebrar", emote_panic: "Pánico",
+			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse",
+			fxEquipPetFirst: "¡Equipa una mascota primero!",
+			fxGroupPhotoSaved: "¡Foto grupal guardada!",
+			fxJoinGroupPhoto: "Unirse a foto"
+		}
+	};
+	function tFx(key) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		return (FX_I18N[lang] && FX_I18N[lang][key]) || FX_I18N.en[key] || key;
+	}
+	window.spkmodGetSyncedEmoteLabel = (id) => tFx("emote_" + id);
+
 	const EMOTES = [
 		{ id: "sleep", icon: "💤", label: "Sleep", loop: true },
 		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
@@ -35,10 +85,10 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "", icon: "✖", label: "None" },
 		{ id: "glowstick", icon: "🔦", label: "Glowstick" },
 		{ id: "lollipop", icon: "🍭", label: "Lollipop" },
-		{ id: "wand", icon: "🪄", label: "Magic Wand" },
+		{ id: "wand", icon: "✨", label: "Magic Wand" },
 		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
 		{ id: "mic", icon: "🎤", label: "Microphone" },
-		{ id: "signboard", icon: "🪧", label: "Signboard" }
+		{ id: "signboard", icon: "📌", label: "Signboard" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -184,10 +234,30 @@ const spkmodSyncedSocialFx = (function () {
 	const activePairs = []; // { born, dur, cA, cB, vA, vB, baseA, baseB, emote, burstDone }
 	const activeProjectiles = []; // { mesh, kind, from, to, born, dur, extra }
 	const activeSpotlights = new Map(); // key -> { cone, pos, expiresAt, noteAt }
+	const activeJamInstruments = new Map(); // key -> { group, inst, expiresAt, baseY, crank, bellPivot }
 	let toyBall = null; // { mesh, x, y, z, vx, vy, vz, lastKickBroadcast }
 	let heldToyId = lsGet("spkmod-held-toy", "");
 	const heldToyMeshes = new Map(); // ownerKey -> { group, toyId }
 	let activeGroupPhoto = null; // { photoId, x, y, z, yaw, endAt, joined: Set<string>, isLocalOwner }
+
+	const STAGE_HEIGHT = 0.48;
+	const STAGE_RADIUS = 1.12;
+	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
+	const stageLiftedVisuals = new Map(); // visual -> container
+
+	function getStageLiftForPos(pos) {
+		if (!pos || typeof window.spkmodGetStagePositions !== "function") return 0;
+		const stages = window.spkmodGetStagePositions();
+		if (!Array.isArray(stages) || stages.length === 0) return 0;
+		for (const s of stages) {
+			if (Math.hypot(pos.x - s.x, pos.z - s.z) <= STAGE_RADIUS) return STAGE_HEIGHT;
+		}
+		return 0;
+	}
+
+	function hasAnyStages() {
+		return typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
+	}
 
 	function hasActiveWork() {
 		return activeEmotes.size > 0
@@ -198,6 +268,9 @@ const spkmodSyncedSocialFx = (function () {
 			|| activePairs.length > 0
 			|| activeProjectiles.length > 0
 			|| activeSpotlights.size > 0
+			|| activeJamInstruments.size > 0
+			|| stageLiftedVisuals.size > 0
+			|| hasAnyStages()
 			|| !!toyBall
 			|| heldToyMeshes.size > 0
 			|| !!activeGroupPhoto;
@@ -312,8 +385,9 @@ const spkmodSyncedSocialFx = (function () {
 		const avatar = isLocal ? gs?.localAvatar : findRemotePlayer(playerId, username)?.rp?.avatar;
 		const visual = getPlayerVisual(container, avatar);
 		if (!visual) return;
+		const savedLift = stageLiftState.get(visual);
 		const base = {
-			py: visual.position.y,
+			py: savedLift ? savedLift.baseY : visual.position.y,
 			rx: visual.rotation.x,
 			ry: visual.rotation.y,
 			rz: visual.rotation.z,
@@ -352,10 +426,36 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 2. Synced Reaction Pings / Floating 3D Stickers
 	// =========================================================================
+	function resolveStickerImageUrl(val) {
+		if (typeof val !== "string") return "";
+		const s = val.trim();
+		if (/^https?:\/\//i.test(s)) return s;
+		const m = /^:([a-zA-Z0-9_+-]+):$/.exec(s);
+		if (!m) return "";
+		const key = m[1];
+		if (key === "t_280") return "https://i.imgur.com/tCrOOr5.png";
+		if (key === "SPK_88") return "https://i.imgur.com/6H1r2Vz.gif";
+		const catalogs = [
+			typeof lunCustomEmojis !== "undefined" ? lunCustomEmojis : null,
+			typeof lunTrickcalEmojis !== "undefined" ? lunTrickcalEmojis : null,
+			typeof lunTrickcal2Emojis !== "undefined" ? lunTrickcal2Emojis : null,
+			typeof lunTrickcal3Emojis !== "undefined" ? lunTrickcal3Emojis : null,
+			typeof lunTrickcal4Emojis !== "undefined" ? lunTrickcal4Emojis : null,
+			typeof lunTrickcal5Emojis !== "undefined" ? lunTrickcal5Emojis : null
+		];
+		for (const cat of catalogs) {
+			if (cat && typeof cat[key] === "string" && cat[key]) return cat[key];
+		}
+		return "";
+	}
+
 	function spawnStickerOn(container, val) {
 		const THREE = getThree();
 		if (!container || !THREE) return;
-		const makeFallback = () => makeTextSprite(THREE, String(val).slice(0, 4), {
+		const url = resolveStickerImageUrl(val);
+		const isUrl = typeof val === "string" && /^https?:\/\//i.test(val.trim());
+		const fallbackTxt = isUrl ? "✨" : String(val).slice(0, 4);
+		const makeFallback = () => makeTextSprite(THREE, fallbackTxt, {
 			size: 128,
 			bg: "rgba(24,16,32,0.82)",
 			border: "#f494d4",
@@ -363,8 +463,7 @@ const spkmodSyncedSocialFx = (function () {
 			scale: 0.9
 		});
 		let sp = null;
-		if (typeof val === "string" && /^:[a-zA-Z0-9_]{1,14}:$/.test(val) && typeof spkmodEmojiMap !== "undefined" && spkmodEmojiMap && spkmodEmojiMap[val]) {
-			const url = spkmodEmojiMap[val];
+		if (url) {
 			const img = new Image();
 			img.crossOrigin = "anonymous";
 			sp = makeFallback();
@@ -397,6 +496,20 @@ const spkmodSyncedSocialFx = (function () {
 		ensureAnimLoop();
 	}
 
+	const chatStickerCooldowns = new Map();
+	window.spkmodSpawnChatSticker = function (senderName, isMine, val) {
+		const s = String(val || "").trim();
+		if (!s || !resolveStickerImageUrl(s)) return;
+		const key = isMine ? "__local__" : String(senderName || "").trim().toLowerCase();
+		if (!key) return;
+		const now = performance.now();
+		if (now - (chatStickerCooldowns.get(key) || 0) < 750) return;
+		chatStickerCooldowns.set(key, now);
+		const gs = getGS();
+		const container = isMine ? gs?.playerContainer : findRemotePlayer("", senderName)?.rp?.container;
+		if (container) spawnStickerOn(container, s);
+	};
+
 	window.spkmodSendSticker = function (val) {
 		const s = String(val || "").trim();
 		if (!s) return;
@@ -408,45 +521,61 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 3. Custom Held Toy Props
 	// =========================================================================
+	function isHandBoneOccupied(handBone) {
+		if (!handBone || !Array.isArray(handBone.children)) return false;
+		for (const ch of handBone.children) {
+			if (!ch || ch.isBone || !ch.visible) continue;
+			if (ch.userData && ch.userData.__spkmodHeldToy) continue;
+			if (ch.userData && ch.userData.spkmodSkinHandProp) return true;
+			const nm = String(ch.name || "");
+			if (nm.startsWith("spkmod_skin_") || /weapon|staff|sword|shield|prop|mug|gun|rifle/i.test(nm)) return true;
+			let hasMesh = !!ch.isMesh;
+			if (!hasMesh && typeof ch.traverse === "function") {
+				ch.traverse(o => {
+					if (!hasMesh && o && o.isMesh && o.visible && !(o.userData && o.userData.__spkmodHeldToy)) hasMesh = true;
+				});
+			}
+			if (hasMesh) return true;
+		}
+		return false;
+	}
+
 	function buildHeldToyMesh(THREE, toyId) {
 		const g = new THREE.Group();
-		g.userData = { __spkmodFx: true };
+		g.userData = { __spkmodFx: true, __spkmodHeldToy: true };
 		if (toyId === "glowstick") {
 			const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+			handle.position.y = 0.04;
 			const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.42, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
-			rod.position.y = 0.28;
+			rod.position.y = 0.32;
 			const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.44, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.35, depthWrite: false }));
-			glow.position.y = 0.28;
+			glow.position.y = 0.32;
 			g.add(handle, rod, glow);
-			g.rotation.z = -0.35;
 		} else if (toyId === "lollipop") {
 			const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
-			stick.position.y = 0.18;
+			stick.position.y = 0.22;
 			const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.055, 16), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
 			disc.rotation.x = Math.PI / 2;
-			disc.position.y = 0.46;
+			disc.position.y = 0.50;
 			const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.02, 6, 16), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-			swirl.position.set(0, 0.46, 0.03);
+			swirl.position.set(0, 0.50, 0.03);
 			g.add(stick, disc, swirl);
-			g.rotation.z = -0.25;
 		} else if (toyId === "wand") {
 			const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
-			shaft.position.y = 0.22;
+			shaft.position.y = 0.24;
 			const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-			star.position.y = 0.54;
+			star.position.y = 0.56;
 			const halo = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 16), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, transparent: true, opacity: 0.75 }));
-			halo.position.y = 0.54;
+			halo.position.y = 0.56;
 			g.add(shaft, star, halo);
-			g.rotation.z = -0.35;
 		} else if (toyId === "umbrella") {
 			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.98, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
-			pole.position.y = 0.45;
+			pole.position.y = 0.46;
 			const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, side: THREE.DoubleSide }));
-			canopy.position.y = 0.94;
+			canopy.position.y = 0.95;
 			const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
-			tip.position.y = 1.1;
+			tip.position.y = 1.11;
 			g.add(pole, canopy, tip);
-			g.rotation.z = -0.1;
 		} else if (toyId === "mic") {
 			const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.34, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
 			body.position.y = 0.14;
@@ -456,7 +585,6 @@ const spkmodSyncedSocialFx = (function () {
 			ring.rotation.x = Math.PI / 2;
 			ring.position.y = 0.34;
 			g.add(body, head, ring);
-			g.rotation.z = -0.45;
 		} else if (toyId === "signboard") {
 			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
 			pole.position.y = 0.24;
@@ -469,7 +597,6 @@ const spkmodSyncedSocialFx = (function () {
 		} else {
 			return null;
 		}
-		g.position.set(0.42, 0.52, 0.12);
 		return g;
 	}
 
@@ -483,11 +610,48 @@ const spkmodSyncedSocialFx = (function () {
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!container || !THREE) return;
-		const g = buildHeldToyMesh(THREE, toyId);
-		if (!g) return;
-		container.add(g);
-		heldToyMeshes.set(ownerKey, { group: g, toyId, isLocal, playerId, username, baseZ: g.rotation.z });
-		ensureAnimLoop();
+		const toy = buildHeldToyMesh(THREE, toyId);
+		if (!toy) return;
+
+		let handBone = null;
+		let bothOccupied = false;
+		let bones = null;
+		if (typeof spkmodSkinFindSkeletonBones === "function") {
+			bones = spkmodSkinFindSkeletonBones(container);
+			if (bones && (bones.leftHand || bones.rightHand)) {
+				const lOcc = isHandBoneOccupied(bones.leftHand);
+				const rOcc = isHandBoneOccupied(bones.rightHand);
+				if (bones.leftHand && !lOcc) handBone = bones.leftHand;
+				else if (bones.rightHand && !rOcc) handBone = bones.rightHand;
+				else {
+					handBone = bones.leftHand || bones.rightHand;
+					bothOccupied = true;
+				}
+			}
+		}
+
+		if (handBone) {
+			container.updateMatrixWorld(true);
+			const holder = new THREE.Group();
+			holder.name = "spkmod_held_toy_" + ownerKey;
+			holder.userData = { __spkmodFx: true, __spkmodHeldToy: true };
+			const scale = (typeof spkmodSkinGetBoneToMeterScale === "function")
+				? spkmodSkinGetBoneToMeterScale(container, handBone, bones?.head, bones?.reviveHat)
+				: 1;
+			holder.scale.setScalar(scale);
+			// In Bip001 hand space, +X is down and -X is up; map toy +Y to -X
+			toy.rotation.set(0, 0, Math.PI / 2);
+			toy.position.set(0.03, bothOccupied ? -0.09 : 0, bothOccupied ? -0.06 : -0.02);
+			holder.add(toy);
+			handBone.add(holder);
+			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
+		} else {
+			toy.position.set(0.42, 0.52, 0.12);
+			toy.rotation.z = -0.25;
+			container.add(toy);
+			heldToyMeshes.set(ownerKey, { group: toy, toyId, isLocal, playerId, username, baseZ: toy.rotation.z, attachedToBone: false, handBone: null });
+			ensureAnimLoop();
+		}
 	}
 
 	window.spkmodSetHeldToy = function (toyId) {
@@ -517,11 +681,21 @@ const spkmodSyncedSocialFx = (function () {
 		return null;
 	}
 
+	function showSocialToast(text) {
+		const el = document.createElement("div");
+		el.textContent = text;
+		el.style.cssText = "position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:2147483645;padding:7px 14px;border-radius:999px;background:rgba(24,18,32,0.95);border:1.5px solid #f472b6;color:#fbcfe8;font-size:12px;font-weight:800;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,0.65);";
+		document.body.appendChild(el);
+		setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.4s"; }, 2200);
+		setTimeout(() => el.remove(), 2700);
+	}
+
 	function runPetTrick(isLocal, playerId, username, trick) {
 		const inst = findPetInstance(isLocal, playerId, username);
 		const root = inst && (inst.root || inst.group || inst.mesh);
+		const animTarget = (inst && inst.modelHolder && inst.modelHolder.children && inst.modelHolder.children[0]) || root;
 		const THREE = getThree();
-		if (!inst || inst.disposed || !root || !THREE) return;
+		if (!inst || inst.disposed || !root || !THREE) return false;
 		const fxSprites = [];
 		if (trick === "hearts") {
 			for (let i = 0; i < 4; i++) {
@@ -538,17 +712,25 @@ const spkmodSyncedSocialFx = (function () {
 			sp.position.set(0, 1.15, 0);
 			root.add(sp);
 			fxSprites.push(sp);
+			if (typeof spkmodPlayPetSfx === "function" && inst.pet) {
+				try { spkmodPlayPetSfx(inst.pet, isLocal); } catch (_) {}
+			}
 		}
 		activePetTricks.push({
-			inst, root, trick, born: performance.now(), dur: 1400,
-			basePy: root.position.y, baseRx: root.rotation.x, baseRy: root.rotation.y,
+			inst, root, animTarget, trick, born: performance.now(), dur: 1400,
+			basePy: animTarget.position.y, baseRx: animTarget.rotation.x, baseRy: animTarget.rotation.y,
 			fxSprites
 		});
 		ensureAnimLoop();
+		return true;
 	}
 
 	window.spkmodTriggerPetTrick = function (trick) {
 		const t = ["backflip", "spin", "hearts", "bark"].includes(trick) ? trick : "backflip";
+		if (!findPetInstance(true)) {
+			showSocialToast("🐾 " + tFx("fxEquipPetFirst"));
+			return;
+		}
 		runPetTrick(true, "", "", t);
 		broadcastSocial("petTrick", t);
 	};
@@ -749,7 +931,7 @@ const spkmodSyncedSocialFx = (function () {
 	document.body.appendChild(photoFlash);
 	const photoJoinBtn = document.createElement("button");
 	photoJoinBtn.type = "button";
-	photoJoinBtn.textContent = "📸 Join Group Photo";
+	photoJoinBtn.textContent = "📸 " + tFx("fxJoinGroupPhoto");
 	photoJoinBtn.style.cssText = "display:none;position:fixed;bottom:186px;left:50%;transform:translateX(-50%);z-index:2147483640;padding:8px 16px;border-radius:999px;border:2px solid #fde047;background:linear-gradient(135deg,#854d0e,#eab308);color:#111827;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.65);";
 	document.body.appendChild(photoJoinBtn);
 
@@ -805,11 +987,153 @@ const spkmodSyncedSocialFx = (function () {
 		ensureAnimLoop();
 	}
 
+	function buildJamInstrumentMesh(THREE, inst) {
+		const g = new THREE.Group();
+		g.userData = { __spkmodFx: true };
+		let crank = null;
+		let bellPivot = null;
+		if (inst === "musicbox") {
+			const wood = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const darkWood = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+			const gold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), wood);
+			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), darkWood);
+			lid.position.set(0, 0.22, -0.14);
+			lid.rotation.x = -0.95;
+			const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.26, 12), gold);
+			cyl.rotation.z = Math.PI / 2;
+			cyl.position.set(0, 0.13, 0);
+			crank = new THREE.Group();
+			crank.position.set(0.24, 0.02, 0);
+			const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.025), gold);
+			arm.position.set(0.04, 0, 0);
+			const knob = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), darkWood);
+			knob.position.set(0.08, 0.05, 0);
+			crank.add(arm, knob);
+			g.add(box, lid, cyl, crank);
+			g.position.set(0, 0.50, 0.56);
+		} else if (inst === "chiptune") {
+			const bodyMat = new THREE.MeshBasicMaterial({ color: 0x581c87 });
+			const glowMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+			const keyMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.12), bodyMat);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.07), bodyMat);
+			neck.position.set(0.36, 0.02, 0);
+			const keys = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.03), keyMat);
+			keys.position.set(-0.02, -0.02, 0.07);
+			for (let i = 0; i < 4; i++) {
+				const pad = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.03), glowMat);
+				pad.position.set(-0.18 + i * 0.09, 0.055, 0.07);
+				g.add(pad);
+			}
+			g.add(body, neck, keys);
+			g.rotation.z = 0.28;
+			g.position.set(0, 0.54, 0.44);
+		} else if (inst === "bell") {
+			bellPivot = new THREE.Group();
+			const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.2, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+			handle.position.y = 0.18;
+			const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.16, 0.22, 14), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			cup.position.y = -0.02;
+			const rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 8, 16), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = -0.12;
+			bellPivot.add(handle, cup, rim);
+			g.add(bellPivot);
+			g.position.set(0.44, 0.56, 0.24);
+		} else if (inst === "synth") {
+			const frameMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const pinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+			const cyanMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const lower = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.34), frameMat);
+			const lowerKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.03, 0.14), whiteMat);
+			lowerKeys.position.set(0, 0.05, 0.08);
+			const upper = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.24), frameMat);
+			upper.position.set(0, 0.22, -0.08);
+			upper.rotation.x = 0.35;
+			const strip1 = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.025, 0.025), pinkMat);
+			strip1.position.set(0, 0.0, 0.175);
+			const strip2 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.025, 0.025), cyanMat);
+			strip2.position.set(0, 0.26, 0.04);
+			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.05), frameMat);
+			legL.position.set(-0.34, -0.26, 0);
+			const legR = legL.clone();
+			legR.position.x = 0.34;
+			g.add(lower, lowerKeys, upper, strip1, strip2, legL, legR);
+			g.position.set(0, 0.54, 0.64);
+		} else {
+			// piano
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.36), darkMat);
+			const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.035, 0.16), whiteMat);
+			whiteKeys.position.set(0, 0.07, 0.09);
+			for (const bx of [-0.32, -0.20, -0.06, 0.06, 0.18, 0.30]) {
+				const bk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.09), darkMat);
+				bk.position.set(bx, 0.09, 0.04);
+				g.add(bk);
+			}
+			const stand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.03), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			stand.position.set(0, 0.18, -0.11);
+			stand.rotation.x = -0.25;
+			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.54, 0.05), darkMat);
+			legL.position.set(-0.36, -0.26, 0);
+			const legR = legL.clone();
+			legR.position.x = 0.36;
+			g.add(body, whiteKeys, stand, legL, legR);
+			g.position.set(0, 0.52, 0.62);
+		}
+		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
+		beacon.position.set(0, 2.65 - g.position.y, -g.position.z);
+		g.add(beacon);
+		return { group: g, baseY: g.position.y, crank, bellPivot };
+	}
+
+	function showJamInstrument(key, isLocal, playerId, username, instId) {
+		const THREE = getThree();
+		const container = getPlayerContainer(isLocal, playerId, username);
+		if (!THREE || !container) return;
+		const inst = ["piano", "musicbox", "chiptune", "bell", "synth"].includes(instId) ? instId : "piano";
+		const existing = activeJamInstruments.get(key);
+		if (existing && existing.inst === inst && existing.group.parent === container) {
+			existing.expiresAt = performance.now() + 3800;
+			return;
+		}
+		if (existing) {
+			disposeObj3D(existing.group);
+			activeJamInstruments.delete(key);
+		}
+		const built = buildJamInstrumentMesh(THREE, inst);
+		container.add(built.group);
+		activeJamInstruments.set(key, {
+			group: built.group,
+			inst,
+			expiresAt: performance.now() + 3800,
+			baseY: built.baseY,
+			crank: built.crank,
+			bellPivot: built.bellPivot
+		});
+		ensureAnimLoop();
+	}
+
 	window.addEventListener("spkmod-jam-activity", (e) => {
 		const d = e.detail;
 		if (!d || !d.worldPos) return;
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
 		activateSpotlight(key, d.worldPos);
+		showJamInstrument(key, !!d.isLocal, d.playerId, d.username, d.instrument || "piano");
+	});
+
+	window.addEventListener("spkmod-jam-stop", (e) => {
+		const d = e.detail;
+		if (d && d.isLocal) {
+			const existing = activeJamInstruments.get("local");
+			if (existing) {
+				disposeObj3D(existing.group);
+				activeJamInstruments.delete("local");
+			}
+		}
 	});
 
 	// =========================================================================
@@ -832,7 +1156,9 @@ const spkmodSyncedSocialFx = (function () {
 				if (st.isLocal && moved) broadcastSocial("emote", "");
 				continue;
 			}
-			const v = st.visual, b = st.base;
+			const v = st.visual;
+			const stageLift = getStageLiftForPos(st.container.position);
+			const b = stageLift > 0 ? { ...st.base, py: st.base.py + stageLift } : st.base;
 			if (st.id === "sleep") {
 				v.rotation.z = b.rz + Math.PI / 2 * 0.88;
 				v.position.y = b.py - 0.18;
@@ -899,36 +1225,37 @@ const spkmodSyncedSocialFx = (function () {
 			s.sprite.material.opacity = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
 		}
 
-		// 3. Held toy idle sway
+		// 3. Held toy idle sway (fallback only; bone-attached toys animate with the hand bone)
 		for (const [k, ht] of [...heldToyMeshes.entries()]) {
 			if (!ht.group.parent) { heldToyMeshes.delete(k); continue; }
-			ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
+			if (!ht.attachedToBone) ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
 		}
 
-		// 4. Pet tricks
+		// 4. Pet tricks (animate inner visual child so pet runtime doesn't overwrite)
 		for (let i = activePetTricks.length - 1; i >= 0; i--) {
 			const pt = activePetTricks[i];
+			const tgt = pt.animTarget || pt.root;
 			const p = (now - pt.born) / pt.dur;
-			if (p >= 1 || pt.inst.disposed || !pt.root.parent) {
+			if (p >= 1 || pt.inst.disposed || !pt.root.parent || !tgt.parent) {
 				try {
-					pt.root.position.y = pt.basePy;
-					pt.root.rotation.x = pt.baseRx;
-					pt.root.rotation.y = pt.baseRy;
+					tgt.position.y = pt.basePy;
+					tgt.rotation.x = pt.baseRx;
+					tgt.rotation.y = pt.baseRy;
 				} catch (_) {}
 				for (const sp of pt.fxSprites) disposeObj3D(sp);
 				activePetTricks.splice(i, 1);
 				continue;
 			}
 			if (pt.trick === "backflip") {
-				pt.root.position.y = pt.basePy + Math.sin(p * Math.PI) * 1.15;
-				pt.root.rotation.x = pt.baseRx - p * Math.PI * 2;
+				tgt.position.y = pt.basePy + Math.sin(p * Math.PI) * 1.15;
+				tgt.rotation.x = pt.baseRx - p * Math.PI * 2;
 			} else if (pt.trick === "spin") {
-				pt.root.rotation.y = pt.baseRy + p * Math.PI * 4;
-				pt.root.position.y = pt.basePy + Math.sin(p * Math.PI) * 0.3;
+				tgt.rotation.y = pt.baseRy + p * Math.PI * 4;
+				tgt.position.y = pt.basePy + Math.sin(p * Math.PI) * 0.3;
 			} else if (pt.trick === "hearts") {
 				pt.fxSprites.forEach(sp => { sp.position.y += dt * 0.9; sp.material.opacity = 1 - p; });
 			} else if (pt.trick === "bark") {
-				pt.root.position.y = pt.basePy + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
+				tgt.position.y = pt.basePy + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
 				pt.fxSprites.forEach(sp => { sp.material.opacity = p > 0.7 ? (1 - p) / 0.3 : 1; });
 			}
 		}
@@ -1034,7 +1361,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (now < pr.born) continue;
 			const p = (now - pr.born) / pr.dur;
 			if (p >= 1) {
-				if (THREE) spawnBurstAt(THREE, pr.to, pr.kind === "bubble" ? ["🫧", "✨"] : ["❄️", "✨"], pr.kind === "bubble" ? 3 : 6, 1.9);
+				if (THREE) spawnBurstAt(THREE, pr.to, pr.kind === "bubble" ? ["💧", "✨"] : ["❄️", "✨"], pr.kind === "bubble" ? 3 : 6, 1.9);
 				disposeObj3D(pr.mesh);
 				activeProjectiles.splice(i, 1);
 				continue;
@@ -1060,13 +1387,21 @@ const spkmodSyncedSocialFx = (function () {
 					photoJoinBtn.style.display = "none";
 				}
 			} else {
-				photoBanner.textContent = "📸 CHEEESE!";
+				const joinedLocal = activeGroupPhoto.joined.has("local");
+				photoBanner.textContent = "📸 " + tFx("fxGroupPhotoSaved");
 				photoJoinBtn.style.display = "none";
 				photoFlash.style.display = "block";
 				photoFlash.style.opacity = "0.85";
 				setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
-				setTimeout(() => { photoBanner.style.display = "none"; }, 1200);
-				if (activeGroupPhoto.joined.has("local")) playLocalEmote("cheer");
+				setTimeout(() => { photoBanner.style.display = "none"; }, 1600);
+				if (joinedLocal) {
+					playLocalEmote("cheer");
+					setTimeout(() => {
+						if (typeof window.spkmodPhotoWeather?.capturePng === "function") {
+							window.spkmodPhotoWeather.capturePng({ fromTimer: true, filenamePrefix: "speakimod-group-photo" });
+						}
+					}, 180);
+				}
 				activeGroupPhoto = null;
 			}
 		}
@@ -1086,9 +1421,84 @@ const spkmodSyncedSocialFx = (function () {
 			}
 		}
 
+		// 12. 3D Jam Instruments
+		for (const [k, ji] of [...activeJamInstruments.entries()]) {
+			if (now >= ji.expiresAt || !ji.group.parent) {
+				disposeObj3D(ji.group);
+				activeJamInstruments.delete(k);
+				continue;
+			}
+			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position) : 0;
+			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
+			if (ji.crank) ji.crank.rotation.x += dt * 6;
+			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
+		}
+
+		// 13. Mini Stage Character Height Lift (local + remote players)
+		const emoteVisuals = new Set();
+		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
+		const stages = (typeof window.spkmodGetStagePositions === "function") ? window.spkmodGetStagePositions() : [];
+		const seenVisuals = new Set();
+		const updatePlayerLift = (container, avatar) => {
+			if (!container || !container.position) return;
+			const visual = getPlayerVisual(container, avatar);
+			if (!visual) return;
+			seenVisuals.add(visual);
+			if (emoteVisuals.has(visual)) return;
+			let targetLift = 0;
+			for (const s of stages) {
+				if (Math.hypot(container.position.x - s.x, container.position.z - s.z) <= STAGE_RADIUS) {
+					targetLift = STAGE_HEIGHT;
+					break;
+				}
+			}
+			let st = stageLiftState.get(visual);
+			if (!st && targetLift === 0) return;
+			if (!st) {
+				st = { baseY: visual.position.y, curLift: 0 };
+				stageLiftState.set(visual, st);
+			}
+			const alpha = Math.min(1, dt * 12);
+			st.curLift += (targetLift - st.curLift) * alpha;
+			if (targetLift === 0 && st.curLift < 0.002) {
+				visual.position.y = st.baseY;
+				stageLiftState.delete(visual);
+				stageLiftedVisuals.delete(visual);
+				return;
+			}
+			visual.position.y = st.baseY + st.curLift;
+			stageLiftedVisuals.set(visual, container);
+		};
+		if (stages.length > 0 || stageLiftedVisuals.size > 0) {
+			if (gs?.playerContainer) updatePlayerLift(gs.playerContainer, gs.localAvatar);
+			const rpMap = gs?.remotePlayers?.remotePlayers;
+			if (rpMap && typeof rpMap.forEach === "function") {
+				rpMap.forEach(rp => {
+					if (rp?.container) updatePlayerLift(rp.container, rp.avatar);
+				});
+			}
+			for (const [vis] of [...stageLiftedVisuals.entries()]) {
+				if (!seenVisuals.has(vis) || !vis.parent) {
+					const st = stageLiftState.get(vis);
+					if (st && vis.parent) {
+						try { vis.position.y = st.baseY; } catch (_) {}
+					}
+					stageLiftState.delete(vis);
+					stageLiftedVisuals.delete(vis);
+				}
+			}
+		}
+
 		if (hasActiveWork()) animRaf = requestAnimationFrame(stepAll);
 		else animRaf = 0;
 	}
+
+	// Idle watcher to wake animation loop when a Mini Stage is placed
+	setInterval(() => {
+		if (!animRaf && (hasAnyStages() || stageLiftedVisuals.size > 0)) {
+			ensureAnimLoop();
+		}
+	}, 600);
 
 	// =========================================================================
 	// SSE Event Handlers
@@ -1190,11 +1600,17 @@ const spkmodSyncedSocialFx = (function () {
 		}
 	});
 
-	// Periodically re-attach saved local held toy once playerContainer loads
+	// Periodically re-attach saved local held toy after load / skin rebuild / bone readiness
 	setInterval(() => {
 		if (!heldToyId) return;
 		const gs = getGS();
-		if (gs?.playerContainer && !heldToyMeshes.has("local")) {
+		if (!gs?.playerContainer) return;
+		const cur = heldToyMeshes.get("local");
+		const hasHand = typeof spkmodSkinFindSkeletonBones === "function" && (() => {
+			const b = spkmodSkinFindSkeletonBones(gs.playerContainer);
+			return !!(b && (b.leftHand || b.rightHand));
+		})();
+		if (!cur || !cur.group?.parent || (!cur.attachedToBone && hasHand)) {
 			applyHeldToy("local", true, "", "", heldToyId);
 		}
 	}, 4000);

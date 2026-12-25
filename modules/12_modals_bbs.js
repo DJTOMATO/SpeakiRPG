@@ -63,6 +63,11 @@ const lunBbsAvatarSalt = Math.floor(Math.random() * 2147483647);
 var lunBbsEmojiPoolCache = { count: -1, items: [] };
 
 function getDarknetRandomAvatarHtml(post) {
+	const makeAvatarHtml = (name, url) => {
+		const safeName = escapeBbsHtml(name);
+		const safeUrl = escapeBbsHtml(url);
+		return `<span class="spkmod-custom-emoji" data-name="${safeName}" data-url="${safeUrl}" title=":${safeName}:" style="width: 100%; height: 100%; display: block;"><img src="${safeUrl}" alt=":${safeName}:" style="width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.12); display: block; pointer-events: none;" loading="lazy"></span>`;
+	};
 	const sources = [
 		typeof lunCustomEmojis !== "undefined" ? lunCustomEmojis : null,
 		typeof lunTrickcalEmojis !== "undefined" ? lunTrickcalEmojis : null,
@@ -71,6 +76,29 @@ function getDarknetRandomAvatarHtml(post) {
 		typeof lunTrickcal4Emojis !== "undefined" ? lunTrickcal4Emojis : null,
 		typeof lunTrickcal5Emojis !== "undefined" ? lunTrickcal5Emojis : null
 	];
+	const lookupEmoji = (code) => {
+		const m = /^:([a-zA-Z0-9_+-]{1,32}):$/.exec(String(code || "").trim());
+		if (!m) return null;
+		const k = m[1];
+		for (const s of sources) {
+			if (s && typeof s[k] === "string" && s[k]) return [k, s[k]];
+		}
+		return null;
+	};
+	const postUser = String((post && post.username) || "").trim().toLowerCase();
+	if (postUser) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myName = String(gs?.myPlayerName || gs?.playerName || "").trim().toLowerCase();
+		if (myName && postUser === myName && typeof window.spkmodGetMyAvatarEmoji === "function") {
+			const myAv = window.spkmodGetMyAvatarEmoji();
+			if (myAv && myAv.name && myAv.url) return makeAvatarHtml(myAv.name, myAv.url);
+		}
+		if (typeof window.spkmodGetRemoteAvatarByName === "function") {
+			const remCode = window.spkmodGetRemoteAvatarByName(post.username);
+			const found = lookupEmoji(remCode);
+			if (found) return makeAvatarHtml(found[0], found[1]);
+		}
+	}
 	let totalKeys = 0;
 	for (const s of sources) {
 		if (s && typeof s === "object") totalKeys += Object.keys(s).length;
@@ -94,14 +122,19 @@ function getDarknetRandomAvatarHtml(post) {
 			h = Math.imul(h, 16777619);
 		}
 		const [name, url] = pool[(h >>> 0) % pool.length];
-		const safeName = escapeBbsHtml(name);
-		const safeUrl = escapeBbsHtml(url);
-		return `<span class="spkmod-custom-emoji" data-name="${safeName}" data-url="${safeUrl}" title=":${safeName}:" style="width: 100%; height: 100%; display: block;"><img src="${safeUrl}" alt=":${safeName}:" style="width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.12); display: block; pointer-events: none;" loading="lazy"></span>`;
+		return makeAvatarHtml(name, url);
 	}
 	return typeof renderSpkmodInlineEmojis === "function"
 		? renderSpkmodInlineEmojis(":t_280:", "width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;")
 		: "👾";
 }
+
+window.addEventListener("spkmod-avatar-changed", () => {
+	const m = document.getElementById("spkmod-bbs-modal");
+	if (m && !m.classList.contains("hidden") && typeof lunBbsTheme !== "undefined" && lunBbsTheme === "darknet" && typeof renderBbsPosts === "function") {
+		renderBbsPosts();
+	}
+});
 
 const SPKMOD_BBS_DN_I18N = {
 	en: {

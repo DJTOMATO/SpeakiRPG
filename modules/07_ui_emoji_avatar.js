@@ -928,6 +928,15 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 		try { return ["https:", "http:"].includes(new URL(url).protocol) ? url : null; }
 		catch { return null; }
 	}
+	function getSelection() {
+		if (!selection || !selection.name) return null;
+		return { pack: selection.pack, name: selection.name, code: ":" + selection.name + ":", url: imageUrl(selection) };
+	}
+	function notifyAvatarChanged() {
+		try {
+			window.dispatchEvent(new CustomEvent("spkmod-avatar-changed", { detail: getSelection() }));
+		} catch (_) {}
+	}
 	function close() {
 		if (!dialog) return;
 		dialog.close(); dialog.remove(); dialog = null;
@@ -1043,7 +1052,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 			try {
 				await store.set(owner, pending);
 				if (generation !== token || String(getPlayer()?.id) !== owner) { sync(); return; }
-				selection = pending; renderPortrait();
+				selection = pending; renderPortrait(); notifyAvatarChanged();
 				if (dialog === modal) close();
 			} catch {
 				if (dialog !== modal) return;
@@ -1092,7 +1101,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 					selection = validSpeakiAvatar(value) ? value : null;
 				}).catch(() => {}).finally(() => {
 					if (token !== generation) return;
-					loaded = true; renderPortrait();
+					loaded = true; renderPortrait(); notifyAvatarChanged();
 				});
 			}
 		} else if (player) player.name = current.name;
@@ -1109,7 +1118,7 @@ function createSpeakiAvatarController({ document, store, getPlayer, getCatalog, 
 		}
 		renderPortrait();
 	}
-	return { sync, open, refreshCatalog() { renderPortrait(); refreshDialog(); } };
+	return { sync, open, getSelection, refreshCatalog() { renderPortrait(); refreshDialog(); notifyAvatarChanged(); } };
 }
 
 const spkmodAvatarStore = createSpeakiAvatarStore({
@@ -1125,6 +1134,8 @@ const spkmodAvatarController = createSpeakiAvatarController({
 	getCatalog: () => ({ custom: lunCustomEmojis, trickcal: lunTrickcalEmojis, trickcal2: lunTrickcal2Emojis, trickcal3: lunTrickcal3Emojis, trickcal4: lunTrickcal4Emojis, trickcal5: lunTrickcal5Emojis }),
 	translate: key => t(key)
 });
+window.spkmodOpenAvatarPicker = () => spkmodAvatarController.open();
+window.spkmodGetMyAvatarEmoji = () => spkmodAvatarController.getSelection();
 
 function getSortedEmojis() {
     return [...LUN_EMOJIS].sort((a,b) => (lunEmojiFreq[b]||0) - (lunEmojiFreq[a]||0));

@@ -2589,12 +2589,13 @@ function findNativeBgmSlider() {
 
 var spkmodBgmSuppressSources = {
     jukebox: false,
-    cinema: false
+    cinema: false,
+    rhythm: false
 };
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
-    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema);
+    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm);
     suppressGameBgm(shouldMute);
 }
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;

@@ -952,7 +952,7 @@ const spkmodWinter = (function () {
 					for (const dk of Object.keys(lb.dataset)) delete lb.dataset[dk];
 					lb.className = LBL;
 					lb.dataset.spkmod = "emote-mod-" + me.id + "-label";
-					lb.textContent = `${me.icon} ${me.label}`;
+					lb.textContent = `${me.icon} ${typeof window.spkmodGetSyncedEmoteLabel === "function" ? window.spkmodGetSyncedEmoteLabel(me.id) : me.label}`;
 					box.appendChild(w); box.appendChild(lb);
 				}
 				w.style.display = "";

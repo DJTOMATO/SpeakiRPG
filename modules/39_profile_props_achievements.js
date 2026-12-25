@@ -16,9 +16,9 @@
 const spkmodProfileHub = (() => {
 	const PROF_I18N = {
 		en: {
-			profileBtnTooltip: "Speaki Card, Props & Achievements",
-			profTitle: "Profile · Props · Trophies",
-			profTabCard: "🪪 Card",
+			profileBtnTooltip: "Speaki Card & Achievements",
+			profTitle: "Profile · Trophies",
+			profTabCard: "👤 Card",
 			profTabProps: "🏕️ Props",
 			profTabAch: "🏆 Trophies",
 			profBioPlaceholder: "Write a short bio...",
@@ -35,14 +35,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "Show others' props",
 			profSave: "Save",
 			profApply: "Apply",
-			profNearbyCards: "Nearby Mod Cards (Alt+Click player)",
+			profNearbyCards: "Nearby Mod Cards (Right-Click player)",
 			profPropsTitle: "Placeable 3D Props",
-			profPropTooClose: "Too close to another prop!"
+			profPropTooClose: "Too close to another prop!",
+			profSlot: "Slot",
+			profEmpty: "Empty",
+			profAchAll: "All",
+			profAchDone: "Unlocked",
+			profAchLocked: "Locked",
+			theme_darknet: "DarkNet", theme_gold: "Royal Gold", theme_cyber: "Cyber", theme_sakura: "Sakura", theme_midnight: "Midnight", theme_emerald: "Emerald",
+			tcol_pink: "Pink", tcol_gold: "Gold", tcol_cyan: "Cyan", tcol_emerald: "Emerald", tcol_purple: "Purple", tcol_crimson: "Crimson", tcol_rainbow: "Rainbow", tcol_glitch: "Glitch",
+			prop_campfire: "🔥 Campfire", prop_chair: "🪑 Chair", prop_picnic: "🧺 Picnic Table", prop_sign: "📌 Signpost", prop_tent: "⛺ Cozy Tent",
+			prop_sakura: "🌸 Sakura Tree", prop_lantern: "🏮 Paper Lantern", prop_bench: "🛋️ Park Bench", prop_arcade: "🕹️ DarkNet Arcade", prop_stage: "🎤 Mini Stage",
+			prop_snowman: "⛄ Mini Snowman", prop_cake: "🎂 Party Cake", prop_fountain: "⛲ Fountain", prop_torii: "⛩️ Torii Gate", prop_vending: "🥤 Vending Machine",
+			prop_parasol: "⛱️ Beach Parasol", prop_crystal: "💎 Giant Crystal", prop_mailbox: "📮 Cute Mailbox", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Balloons"
 		},
 		ja: {
-			profileBtnTooltip: "プロフィール・小道具・実績",
-			profTitle: "カード・小道具・実績",
-			profTabCard: "🪪 カード",
+			profileBtnTooltip: "プロフィール・実績",
+			profTitle: "カード・実績",
+			profTabCard: "👤 カード",
 			profTabProps: "🏕️ 小道具",
 			profTabAch: "🏆 実績",
 			profBioPlaceholder: "自己紹介を書こう...",
@@ -59,14 +70,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "他人の小道具を表示",
 			profSave: "保存",
 			profApply: "適用",
-			profNearbyCards: "近くのカード (Alt+クリック)",
+			profNearbyCards: "近くのカード (右クリック)",
 			profPropsTitle: "配置できる3D小道具",
-			profPropTooClose: "他の小道具と近すぎます！"
+			profPropTooClose: "他の小道具と近すぎます！",
+			profSlot: "スロット",
+			profEmpty: "空き",
+			profAchAll: "すべて",
+			profAchDone: "達成済",
+			profAchLocked: "未達成",
+			theme_darknet: "DarkNet", theme_gold: "ロイヤルゴールド", theme_cyber: "サイバー", theme_sakura: "桜", theme_midnight: "ミッドナイト", theme_emerald: "エメラルド",
+			tcol_pink: "ピンク", tcol_gold: "ゴールド", tcol_cyan: "シアン", tcol_emerald: "エメラルド", tcol_purple: "パープル", tcol_crimson: "クリムゾン", tcol_rainbow: "レインボー", tcol_glitch: "グリッチ",
+			prop_campfire: "🔥 焚き火", prop_chair: "🪑 椅子", prop_picnic: "🧺 ピクニック机", prop_sign: "📌 看板", prop_tent: "⛺ テント",
+			prop_sakura: "🌸 桜の木", prop_lantern: "🏮 提灯", prop_bench: "🛋️ ベンチ", prop_arcade: "🕹️ アーケード", prop_stage: "🎤 ミニステージ",
+			prop_snowman: "⛄ 雪だるま", prop_cake: "🎂 ケーキ", prop_fountain: "⛲ 噴水", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 自販機",
+			prop_parasol: "⛱️ パラソル", prop_crystal: "💎 巨大結晶", prop_mailbox: "📮 ポスト", prop_piano: "🎹 ミニピアノ", prop_balloon: "🎈 風船"
 		},
 		ko: {
-			profileBtnTooltip: "프로필 · 소품 · 업적",
-			profTitle: "카드 · 소품 · 업적",
-			profTabCard: "🪪 카드",
+			profileBtnTooltip: "프로필 · 업적",
+			profTitle: "카드 · 업적",
+			profTabCard: "👤 카드",
 			profTabProps: "🏕️ 소품",
 			profTabAch: "🏆 업적",
 			profBioPlaceholder: "짧은 소개를 입력하세요...",
@@ -83,14 +105,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "다른 유저 소품 보기",
 			profSave: "저장",
 			profApply: "적용",
-			profNearbyCards: "주변 카드 (Alt+클릭)",
+			profNearbyCards: "주변 카드 (우클릭)",
 			profPropsTitle: "배치형 3D 소품",
-			profPropTooClose: "다른 소품과 너무 가깝습니다!"
+			profPropTooClose: "다른 소품과 너무 가깝습니다!",
+			profSlot: "슬롯",
+			profEmpty: "비어있음",
+			profAchAll: "전체",
+			profAchDone: "달성",
+			profAchLocked: "미달성",
+			theme_darknet: "DarkNet", theme_gold: "로얄 골드", theme_cyber: "사이버", theme_sakura: "벚꽃", theme_midnight: "미드나잇", theme_emerald: "에메랄드",
+			tcol_pink: "핑크", tcol_gold: "골드", tcol_cyan: "시안", tcol_emerald: "에메랄드", tcol_purple: "퍼플", tcol_crimson: "크림슨", tcol_rainbow: "레인보우", tcol_glitch: "글리치",
+			prop_campfire: "🔥 모닥불", prop_chair: "🪑 의자", prop_picnic: "🧺 피크닉 테이블", prop_sign: "📌 표지판", prop_tent: "⛺ 텐트",
+			prop_sakura: "🌸 벚꽃나무", prop_lantern: "🏮 종이 등불", prop_bench: "🛋️ 벤치", prop_arcade: "🕹️ 오락기", prop_stage: "🎤 미니 무대",
+			prop_snowman: "⛄ 미니 눈사람", prop_cake: "🎂 파티 케이크", prop_fountain: "⛲ 분수대", prop_torii: "⛩️ 도리이", prop_vending: "🥤 자판기",
+			prop_parasol: "⛱️ 파라솔", prop_crystal: "💎 거대 수정", prop_mailbox: "📮 우체통", prop_piano: "🎹 미니 피아노", prop_balloon: "🎈 풍선"
 		},
 		"zh-TW": {
-			profileBtnTooltip: "名片 · 擺飾 · 成就",
-			profTitle: "名片 · 擺飾 · 成就",
-			profTabCard: "🪪 名片",
+			profileBtnTooltip: "名片 · 成就",
+			profTitle: "名片 · 成就",
+			profTabCard: "👤 名片",
 			profTabProps: "🏕️ 擺飾",
 			profTabAch: "🏆 成就",
 			profBioPlaceholder: "輸入簡短自我介紹...",
@@ -107,14 +140,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "顯示其他玩家擺飾",
 			profSave: "儲存",
 			profApply: "套用",
-			profNearbyCards: "附近名片 (Alt+點擊玩家)",
+			profNearbyCards: "附近名片 (右鍵點擊玩家)",
 			profPropsTitle: "可放置 3D 擺飾",
-			profPropTooClose: "離其他擺飾太近了！"
+			profPropTooClose: "離其他擺飾太近了！",
+			profSlot: "欄位",
+			profEmpty: "空白",
+			profAchAll: "全部",
+			profAchDone: "已解鎖",
+			profAchLocked: "未解鎖",
+			theme_darknet: "DarkNet", theme_gold: "皇家金", theme_cyber: "賽博", theme_sakura: "櫻花", theme_midnight: "午夜", theme_emerald: "翡翠",
+			tcol_pink: "粉紅", tcol_gold: "金色", tcol_cyan: "青色", tcol_emerald: "翡翠", tcol_purple: "紫色", tcol_crimson: "緋紅", tcol_rainbow: "彩虹", tcol_glitch: "故障風",
+			prop_campfire: "🔥 營火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帳篷",
+			prop_sakura: "🌸 櫻花樹", prop_lantern: "🏮 燈籠", prop_bench: "🛋️ 長椅", prop_arcade: "🕹️ 街機", prop_stage: "🎤 迷你舞台",
+			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派對蛋糕", prop_fountain: "⛲ 噴水池", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 販賣機",
+			prop_parasol: "⛱️ 遮陽傘", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 郵筒", prop_piano: "🎹 迷你鋼琴", prop_balloon: "🎈 氣球"
 		},
 		"zh-CN": {
-			profileBtnTooltip: "名片 · 摆饰 · 成就",
-			profTitle: "名片 · 摆饰 · 成就",
-			profTabCard: "🪪 名片",
+			profileBtnTooltip: "名片 · 成就",
+			profTitle: "名片 · 成就",
+			profTabCard: "👤 名片",
 			profTabProps: "🏕️ 摆饰",
 			profTabAch: "🏆 成就",
 			profBioPlaceholder: "输入简短自我介绍...",
@@ -131,14 +175,25 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "显示其他玩家摆饰",
 			profSave: "保存",
 			profApply: "应用",
-			profNearbyCards: "附近名片 (Alt+点击玩家)",
+			profNearbyCards: "附近名片 (右键点击玩家)",
 			profPropsTitle: "可放置 3D 摆饰",
-			profPropTooClose: "离其他摆饰太近了！"
+			profPropTooClose: "离其他摆饰太近了！",
+			profSlot: "栏位",
+			profEmpty: "空白",
+			profAchAll: "全部",
+			profAchDone: "已解锁",
+			profAchLocked: "未解锁",
+			theme_darknet: "DarkNet", theme_gold: "皇家金", theme_cyber: "赛博", theme_sakura: "樱花", theme_midnight: "午夜", theme_emerald: "翡翠",
+			tcol_pink: "粉红", tcol_gold: "金色", tcol_cyan: "青色", tcol_emerald: "翡翠", tcol_purple: "紫色", tcol_crimson: "绯红", tcol_rainbow: "彩虹", tcol_glitch: "故障风",
+			prop_campfire: "🔥 营火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帐篷",
+			prop_sakura: "🌸 樱花树", prop_lantern: "🏮 灯笼", prop_bench: "🛋️ 长椅", prop_arcade: "🕹️ 街机", prop_stage: "🎤 迷你舞台",
+			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派对蛋糕", prop_fountain: "⛲ 喷水池", prop_torii: "⛩️ 鸟居", prop_vending: "🥤 贩卖机",
+			prop_parasol: "⛱️ 遮阳伞", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 邮筒", prop_piano: "🎹 迷你钢琴", prop_balloon: "🎈 气球"
 		},
 		"es-419": {
-			profileBtnTooltip: "Tarjeta, Props y Logros",
-			profTitle: "Tarjeta · Props · Logros",
-			profTabCard: "🪪 Tarjeta",
+			profileBtnTooltip: "Tarjeta y Logros",
+			profTitle: "Tarjeta · Logros",
+			profTabCard: "👤 Tarjeta",
 			profTabProps: "🏕️ Props",
 			profTabAch: "🏆 Logros",
 			profBioPlaceholder: "Escribe una bio corta...",
@@ -155,9 +210,20 @@ const spkmodProfileHub = (() => {
 			profPropsSync: "Ver props de otros",
 			profSave: "Guardar",
 			profApply: "Aplicar",
-			profNearbyCards: "Tarjetas cercanas (Alt+Clic)",
+			profNearbyCards: "Tarjetas cercanas (Clic derecho)",
 			profPropsTitle: "Props 3D Colocables",
-			profPropTooClose: "¡Demasiado cerca de otro prop!"
+			profPropTooClose: "¡Demasiado cerca de otro prop!",
+			profSlot: "Espacio",
+			profEmpty: "Vacío",
+			profAchAll: "Todos",
+			profAchDone: "Logrados",
+			profAchLocked: "Bloqueados",
+			theme_darknet: "DarkNet", theme_gold: "Oro Real", theme_cyber: "Cyber", theme_sakura: "Sakura", theme_midnight: "Medianoche", theme_emerald: "Esmeralda",
+			tcol_pink: "Rosa", tcol_gold: "Oro", tcol_cyan: "Cian", tcol_emerald: "Esmeralda", tcol_purple: "Púrpura", tcol_crimson: "Carmesí", tcol_rainbow: "Arcoíris", tcol_glitch: "Glitch",
+			prop_campfire: "🔥 Fogata", prop_chair: "🪑 Silla", prop_picnic: "🧺 Mesa Picnic", prop_sign: "📌 Cartel", prop_tent: "⛺ Carpa",
+			prop_sakura: "🌸 Árbol Sakura", prop_lantern: "🏮 Farol", prop_bench: "🛋️ Banca", prop_arcade: "🕹️ Arcade", prop_stage: "🎤 Mini Escenario",
+			prop_snowman: "⛄ Muñeco de Nieve", prop_cake: "🎂 Pastel", prop_fountain: "⛲ Fuente", prop_torii: "⛩️ Torii", prop_vending: "🥤 Expendedora",
+			prop_parasol: "⛱️ Parasol", prop_crystal: "💎 Cristal", prop_mailbox: "📮 Buzón", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Globos"
 		}
 	};
 
@@ -304,7 +370,7 @@ const spkmodProfileHub = (() => {
 	let titleColor = lsGet("spkmod-profile-tcolor", "pink");
 	if (!TITLE_COLORS[titleColor]) titleColor = "pink";
 	let selectedAvatar = lsGet("spkmod-profile-avatar", CARD_AVATARS[0]);
-	if (!CARD_AVATARS.includes(selectedAvatar)) selectedAvatar = CARD_AVATARS[0];
+	if (!/^:[a-zA-Z0-9_+-]{1,32}:$/.test(selectedAvatar)) selectedAvatar = CARD_AVATARS[0];
 	let showOverheadTitle = lsGet("spkmod-profile-show-title", "true") !== "false";
 	let showOthersProps = lsGet("spkmod-props-sync", "true") !== "false";
 	const MAX_PROPS = 5;
@@ -337,6 +403,8 @@ const spkmodProfileHub = (() => {
 		setTimeout(() => t.remove(), 4100);
 	}
 
+	let didTriggerQuestFetch = false;
+
 	function getEnemyKillCount() {
 		let stored = 0;
 		try { stored = Math.max(0, parseInt(lsGet("spkmod-enemy-kills", "0"), 10) || 0); } catch (_) {}
@@ -363,7 +431,32 @@ const spkmodProfileHub = (() => {
 				}
 			}
 		} catch (_) {}
-		return Math.max(stored, native);
+		let questKills = 0;
+		try {
+			const qCache = window.__spkmodCachedQuests;
+			if (qCache && typeof qCache === "object") {
+				const killRe = /kill|slay|defeat|hunt|monster|enemy|처치|몬스터|토벌|討伐|倒す|擊殺|击杀|derrota|enemigo/i;
+				const nonKillRe = /gold|coin|exp|level|chat|dance|emote|craft|gather|mine|fish|cook|minigame|claim|login|playtime|골드|레벨|채팅|미니게임/i;
+				for (const q of Object.values(qCache)) {
+					if (!q || typeof q !== "object") continue;
+					const hay = [
+						q.code, q.type, q.objectiveType, q.title, q.description,
+						typeof getQuestTitle === "function" ? getQuestTitle(q) : "",
+						typeof getQuestDescription === "function" ? getQuestDescription(q) : ""
+					].filter(Boolean).join(" ");
+					if (!hay || !killRe.test(hay) || nonKillRe.test(hay)) continue;
+					const cur = Number(q.currentAmount) || 0;
+					const tgt = (q.isCompleted || q.isClaimed) ? (Number(q.targetAmount) || 0) : 0;
+					const qCount = Math.max(cur, tgt);
+					if (qCount > questKills) questKills = qCount;
+				}
+			}
+		} catch (_) {}
+		const best = Math.max(stored, native, questKills);
+		if (best > stored) {
+			try { lsSet("spkmod-enemy-kills", String(best)); } catch (_) {}
+		}
+		return best;
 	}
 
 	function checkKillAchievements(count) {
@@ -383,6 +476,10 @@ const spkmodProfileHub = (() => {
 	};
 
 	function checkPassiveAchievements() {
+		if ((!window.__spkmodCachedQuests || Object.keys(window.__spkmodCachedQuests).length === 0) && !didTriggerQuestFetch && typeof fetchAllQuests === "function") {
+			didTriggerQuestFetch = true;
+			try { void fetchAllQuests(); } catch (_) {}
+		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const lv = (gs && gs.myStat && Number(gs.myStat.level)) || 0;
 		if (lv >= 5) unlockAchievement("lv5");
@@ -717,12 +814,16 @@ const spkmodProfileHub = (() => {
 		}).catch(() => {});
 	}
 
+	const PROP_TTL_MS = 5 * 60 * 1000;
+	const remotePropTimes = new Map();
+
 	function clearRemotePropsFor(pKey) {
 		const list = remoteProps.get(pKey);
 		if (list) {
 			for (const g of list) disposePropGroup(g);
 			remoteProps.delete(pKey);
 		}
+		remotePropTimes.delete(pKey);
 	}
 
 	function clearAllRemoteProps() {
@@ -747,7 +848,10 @@ const spkmodProfileHub = (() => {
 			gs.scene.add(g);
 			created.push(g);
 		}
-		if (created.length > 0) remoteProps.set(pKey, created);
+		if (created.length > 0) {
+			remoteProps.set(pKey, created);
+			remotePropTimes.set(pKey, Date.now());
+		}
 	}
 
 	window.spkmodGetStagePositions = function () {
@@ -785,8 +889,9 @@ const spkmodProfileHub = (() => {
 			: tc.glitch
 				? "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;"
 				: `color:${tc.fg};font-weight:700;`;
+		const avCode = (typeof prof.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.avatar)) ? prof.avatar : CARD_AVATARS[0];
 		const avHtml = typeof renderSpkmodInlineEmojis === "function"
-			? renderSpkmodInlineEmojis(CARD_AVATARS.includes(prof.avatar) ? prof.avatar : CARD_AVATARS[0], "width:100%;height:100%;object-fit:cover;display:block;")
+			? renderSpkmodInlineEmojis(avCode, "width:100%;height:100%;object-fit:cover;display:block;")
 			: "👾";
 		const esc = s => String(s || "").replace(/[<>&]/g, "");
 		inspectModal.innerHTML = "";
@@ -798,7 +903,7 @@ const spkmodProfileHub = (() => {
 		const info = document.createElement("div");
 		info.style.cssText = "flex:1;min-width:0;";
 		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${STATUS_BADGES[prof.status]}</span>` : "";
-		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${prof.title ? `« ${esc(prof.title)} »` : "SpeakiMod+ Player"}${stBadge}</div>`;
+		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${prof.title ? `« ${esc(prof.title)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
 		const xBtn = document.createElement("button");
 		xBtn.type = "button"; xBtn.textContent = "✕";
 		xBtn.style.cssText = "background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;align-self:flex-start;";
@@ -856,7 +961,7 @@ const spkmodProfileHub = (() => {
 				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
 			}
 		}
-		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 });
+		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0, isVanilla: true });
 		return true;
 	}
 
@@ -899,6 +1004,25 @@ const spkmodProfileHub = (() => {
 		broadcastMyProfile();
 	});
 
+	window.addEventListener("spkmod-avatar-changed", (e) => {
+		const code = e.detail && e.detail.code;
+		selectedAvatar = (typeof code === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(code)) ? code : CARD_AVATARS[0];
+		lsSet("spkmod-profile-avatar", selectedAvatar);
+		broadcastMyProfile();
+		if (!modal.classList.contains("hidden")) renderActiveTab();
+	});
+
+	window.spkmodGetRemoteAvatarByName = function (uname) {
+		const target = String(uname || "").trim().toLowerCase();
+		if (!target) return "";
+		for (const prof of remoteTitles.values()) {
+			if (prof && prof.username && prof.username.toLowerCase() === target && typeof prof.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.avatar)) {
+				return prof.avatar;
+			}
+		}
+		return "";
+	};
+
 	window.addEventListener("spkmod-jam-hello", (e) => {
 		const d = e.detail;
 		remoteTitles.clear();
@@ -906,7 +1030,8 @@ const spkmodProfileHub = (() => {
 		if (d && Array.isArray(d.titles)) {
 			for (const t of d.titles) {
 				if (!t) continue;
-				const k = String(t.playerId || (t.username || "").toLowerCase()).trim();
+				const unameL = String(t.username || "").trim().toLowerCase();
+				const k = unameL || String(t.playerId || "").trim();
 				if (k) remoteTitles.set(k, {
 					playerId: t.playerId || "",
 					username: t.username || "",
@@ -942,7 +1067,8 @@ const spkmodProfileHub = (() => {
 		if (!evt || !evt.social) return;
 		const mySession = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId) ? spkmodMusicJam.state.sessionId : "";
 		if (mySession && evt.sessionId === mySession) return;
-		const k = String(evt.playerId || (evt.username || "").toLowerCase()).trim();
+		const unameL = String(evt.username || "").trim().toLowerCase();
+		const k = unameL || String(evt.playerId || "").trim();
 		if (!k) return;
 		const { kind } = evt.social;
 		if (kind === "profile" || kind === "title") {
@@ -1551,7 +1677,7 @@ const spkmodProfileHub = (() => {
 		group.position.set(px, py, pz);
 		group.rotation.y = pyaw;
 		gs.scene.add(group);
-		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16) });
+		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16), placedAt: Date.now() });
 		activePropZone = gs.zoneId;
 		broadcastMyProps();
 		unlockAchievement("builder");
@@ -1564,6 +1690,23 @@ const spkmodProfileHub = (() => {
 		if (gs && activePropZone !== null && gs.zoneId !== activePropZone) {
 			clearProp();
 			clearAllRemoteProps();
+		}
+		const now = Date.now();
+		let localExpired = false;
+		for (let i = activeProps.length - 1; i >= 0; i--) {
+			const p = activeProps[i];
+			if (p && p.placedAt && now - p.placedAt >= PROP_TTL_MS) {
+				disposePropGroup(p.group);
+				activeProps.splice(i, 1);
+				localExpired = true;
+			}
+		}
+		if (localExpired) {
+			broadcastMyProps();
+			if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
+		}
+		for (const [k, ts] of [...remotePropTimes.entries()]) {
+			if (now - ts >= PROP_TTL_MS) clearRemotePropsFor(k);
 		}
 	}, 2000);
 
@@ -1620,8 +1763,19 @@ const spkmodProfileHub = (() => {
 			card.style.cssText = `background:${th.bg};border:1.5px solid ${th.border};border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;`;
 			const top = document.createElement("div");
 			top.style.cssText = "display:flex;align-items:center;gap:10px;";
+			const myAv = typeof window.spkmodGetMyAvatarEmoji === "function" ? window.spkmodGetMyAvatarEmoji() : null;
+			if (myAv && myAv.code) selectedAvatar = myAv.code;
 			const av = document.createElement("div");
-			av.style.cssText = `width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid ${th.border};background:#1e1620;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;`;
+			av.title = tPr("profAvatarLabel");
+			av.style.cssText = `width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid ${th.border};background:#1e1620;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer;transition:transform 0.12s,box-shadow 0.12s;`;
+			av.onmouseenter = () => { av.style.transform = "scale(1.06)"; av.style.boxShadow = `0 0 0 2px ${th.border}`; };
+			av.onmouseleave = () => { av.style.transform = ""; av.style.boxShadow = ""; };
+			av.onclick = () => {
+				if (typeof window.spkmodOpenAvatarPicker === "function") {
+					window.spkmodOpenAvatarPicker();
+					unlockAchievement("stylist");
+				}
+			};
 			av.innerHTML = typeof renderSpkmodInlineEmojis === "function"
 				? renderSpkmodInlineEmojis(selectedAvatar, "width:100%;height:100%;object-fit:cover;display:block;")
 				: "👾";
@@ -1673,7 +1827,7 @@ const spkmodProfileHub = (() => {
 			themeSel.style.cssText = "background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 5px;font-size:10.5px;";
 			for (const [tk, tv] of Object.entries(CARD_THEMES)) {
 				const o = document.createElement("option");
-				o.value = tk; o.textContent = tv.label;
+				o.value = tk; o.textContent = tPr("theme_" + tk) || tv.label;
 				themeSel.appendChild(o);
 			}
 			themeSel.value = selectedTheme;
@@ -1692,7 +1846,7 @@ const spkmodProfileHub = (() => {
 			tColorSel.style.cssText = "background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 5px;font-size:10.5px;";
 			for (const [ck, cv] of Object.entries(TITLE_COLORS)) {
 				const o = document.createElement("option");
-				o.value = ck; o.textContent = cv.label;
+				o.value = ck; o.textContent = tPr("tcol_" + ck) || cv.label;
 				tColorSel.appendChild(o);
 			}
 			tColorSel.value = titleColor;
@@ -1706,29 +1860,6 @@ const spkmodProfileHub = (() => {
 			};
 			tColorWrap.appendChild(tColorSel);
 			styleGrid.append(themeWrap, tColorWrap);
-
-			const avRow = document.createElement("div");
-			avRow.style.cssText = "display:flex;align-items:center;gap:4px;flex-wrap:wrap;";
-			const avLbl = document.createElement("span");
-			avLbl.style.cssText = "font-size:10px;color:#cbd5e1;margin-right:2px;";
-			avLbl.textContent = tPr("profAvatarLabel") + ":";
-			avRow.appendChild(avLbl);
-			for (const code of CARD_AVATARS) {
-				const ab = document.createElement("button");
-				ab.type = "button";
-				const isSel = code === selectedAvatar;
-				ab.style.cssText = `width:28px;height:28px;border-radius:50%;overflow:hidden;padding:0;cursor:pointer;background:#1f1622;border:2px solid ${isSel ? th.border : "#594156"};display:flex;align-items:center;justify-content:center;font-size:13px;`;
-				ab.innerHTML = typeof renderSpkmodInlineEmojis === "function"
-					? renderSpkmodInlineEmojis(code, "width:100%;height:100%;object-fit:cover;display:block;")
-					: "👾";
-				ab.onclick = () => {
-					selectedAvatar = code;
-					lsSet("spkmod-profile-avatar", selectedAvatar);
-					unlockAchievement("stylist");
-					renderActiveTab();
-				};
-				avRow.appendChild(ab);
-			}
 
 			const ohRow = document.createElement("label");
 			ohRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:10.5px;color:#e2e8f0;cursor:pointer;";
@@ -1760,27 +1891,41 @@ const spkmodProfileHub = (() => {
 			};
 			bioInput.onkeydown = e => e.stopPropagation();
 
-			card.append(top, titleRow, styleGrid, avRow, ohRow, bioInput);
+			card.append(top, titleRow, styleGrid, ohRow, bioInput);
 			body.appendChild(card);
 
 			if (remoteTitles.size > 0) {
-				const nbWrap = document.createElement("div");
-				nbWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;";
-				const nbLbl = document.createElement("div");
-				nbLbl.style.cssText = "font-size:10px;font-weight:700;color:#cbd5e1;";
-				nbLbl.textContent = "👥 " + tPr("profNearbyCards");
-				const nbRow = document.createElement("div");
-				nbRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+				const myNameL = String(pName || "").trim().toLowerCase();
+				const myPid = String((typeof gameState !== "undefined" ? gameState : window.gameState)?.myPlayerId || "").trim();
+				const dedup = new Map();
 				for (const prof of remoteTitles.values()) {
-					const pill = document.createElement("button");
-					pill.type = "button";
-					pill.textContent = prof.username || "Player";
-					pill.style.cssText = "background:#2e2432;border:1px solid #f494d4;color:#fbcfe8;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;";
-					pill.onclick = () => openInspectCard(prof);
-					nbRow.appendChild(pill);
+					if (!prof) continue;
+					const uL = String(prof.username || "").trim().toLowerCase();
+					const pId = String(prof.playerId || "").trim();
+					if ((myPid && pId && pId === myPid) || (myNameL && uL && uL === myNameL)) continue;
+					const dk = uL || pId;
+					if (dk) dedup.set(dk, prof);
 				}
-				nbWrap.append(nbLbl, nbRow);
-				body.appendChild(nbWrap);
+				const nearbyList = [...dedup.values()];
+				if (nearbyList.length > 0) {
+					const nbWrap = document.createElement("div");
+					nbWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+					const nbLbl = document.createElement("div");
+					nbLbl.style.cssText = "font-size:10px;font-weight:700;color:#cbd5e1;";
+					nbLbl.textContent = "👥 " + tPr("profNearbyCards");
+					const nbRow = document.createElement("div");
+					nbRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+					for (const prof of nearbyList) {
+						const pill = document.createElement("button");
+						pill.type = "button";
+						pill.textContent = prof.username || "Player";
+						pill.style.cssText = "background:#2e2432;border:1px solid #f494d4;color:#fbcfe8;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;";
+						pill.onclick = () => openInspectCard(prof);
+						nbRow.appendChild(pill);
+					}
+					nbWrap.append(nbLbl, nbRow);
+					body.appendChild(nbWrap);
+				}
 			}
 		} else if (activeTab === "outfits") {
 			for (let i = 0; i < 5; i++) {
@@ -1790,9 +1935,9 @@ const spkmodProfileHub = (() => {
 				const info = document.createElement("div");
 				info.style.cssText = "flex:1;min-width:0;";
 				const summary = slot
-					? [slot.skinId && "👕", slot.vehicleId && "🛹", slot.petId && "🐾", slot.auraTier && "✨", slot.title && `«${slot.title}»`].filter(Boolean).join(" ") || "Empty"
-					: "Empty";
-				info.innerHTML = `<div style="font-weight:800;font-size:11.5px;color:#fde68a;">Slot ${i + 1}</div><div style="font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${summary}</div>`;
+					? [slot.skinId && "👕", slot.vehicleId && "🛹", slot.petId && "🐾", slot.auraTier && "✨", slot.title && `«${slot.title}»`].filter(Boolean).join(" ") || tPr("profEmpty")
+					: tPr("profEmpty");
+				info.innerHTML = `<div style="font-weight:800;font-size:11.5px;color:#fde68a;">${tPr("profSlot")} ${i + 1}</div><div style="font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${summary}</div>`;
 				const saveBtn = document.createElement("button");
 				saveBtn.type = "button"; saveBtn.textContent = tPr("profSave");
 				saveBtn.style.cssText = "background:#0369a1;border:1px solid #38bdf8;color:#fff;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:700;cursor:pointer;";
@@ -1838,7 +1983,7 @@ const spkmodProfileHub = (() => {
 			if (typeof window.__spkmodAchFilter !== "string") window.__spkmodAchFilter = "all";
 			const fRow = document.createElement("div");
 			fRow.style.cssText = "display:flex;gap:4px;";
-			for (const [fid, flbl] of [["all", "All"], ["done", "Unlocked"], ["todo", "Locked"]]) {
+			for (const [fid, flbl] of [["all", tPr("profAchAll")], ["done", tPr("profAchDone")], ["todo", tPr("profAchLocked")]]) {
 				const fb = document.createElement("button");
 				fb.type = "button"; fb.textContent = flbl;
 				const act = window.__spkmodAchFilter === fid;
@@ -1911,32 +2056,11 @@ const spkmodProfileHub = (() => {
 		signInput.oninput = () => { lastSignText = signInput.value; };
 		const grid = document.createElement("div");
 		grid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;";
-		const PROPS_LIST = [
-			["campfire", "🔥 Campfire"],
-			["chair", "🪑 Chair"],
-			["picnic", "🧺 Picnic Table"],
-			["sign", "🪧 Signpost"],
-			["tent", "⛺ Cozy Tent"],
-			["sakura", "🌸 Sakura Tree"],
-			["lantern", "🏮 Paper Lantern"],
-			["bench", "🛋️ Park Bench"],
-			["arcade", "🕹️ DarkNet Arcade"],
-			["stage", "🎤 Mini Stage"],
-			["snowman", "⛄ Mini Snowman"],
-			["cake", "🎂 Party Cake"],
-			["fountain", "⛲ Fountain"],
-			["torii", "⛩️ Torii Gate"],
-			["vending", "🥤 Vending Machine"],
-			["parasol", "⛱️ Beach Parasol"],
-			["crystal", "💎 Giant Crystal"],
-			["mailbox", "📮 Cute Mailbox"],
-			["piano", "🎹 Mini Piano"],
-			["balloon", "🎈 Balloons"]
-		];
-		for (const [id, label] of PROPS_LIST) {
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon"];
+		for (const id of PROP_IDS) {
 			const b = document.createElement("button");
 			b.id = "spkmod-prop-" + id;
-			b.type = "button"; b.textContent = label;
+			b.type = "button"; b.textContent = tPr("prop_" + id);
 			b.style.cssText = "background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:7px;font-size:11.5px;font-weight:700;cursor:pointer;";
 			b.onclick = () => spawnProp(id, lastSignText);
 			grid.appendChild(b);
