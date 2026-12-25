@@ -235,13 +235,18 @@ const spkmodSyncedSocialFx = (function () {
 				}
 			}
 		}
+		if (typeof window.spkmodConcertStage?.getConcertStageLift === "function") {
+			const ch = window.spkmodConcertStage.getConcertStageLift(pos);
+			if (ch > best) best = ch;
+		}
 		return best;
 	}
 
 	function hasAnyStages() {
 		const hasStages = typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
 		const hasRamps = typeof window.spkmodGetRampPositions === "function" && window.spkmodGetRampPositions().length > 0;
-		return hasStages || hasRamps;
+		const hasConcert = !!window.spkmodConcertStage?.isInConcertZone?.();
+		return hasStages || hasRamps || hasConcert;
 	}
 
 	function hasActiveWork() {

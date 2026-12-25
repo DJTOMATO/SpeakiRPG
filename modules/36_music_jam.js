@@ -150,16 +150,42 @@ const spkmodMusicJam = (() => {
 		trickcal_theater: { label: "🎭 Theme Theater", file: "Theme Theater - [Trickcal _ Warak].mid" },
 		trickcal_goldthief: { label: "💰 Gold Thief", file: "Gold Thief Attack - [Trickcal _ Warak].mid" }
 	};
+	const STAGE_SPECIAL_SONGS = {
+		s_canon_rock: { label: "🎸 Canon Rock", file: "s_canon_rock.mid" },
+		s_beethoven5_rock: { label: "⚡ Beethoven 5th", file: "s_beethoven5_rock.mid" },
+		s_mountain_king: { label: "🏔️ Mountain King", file: "s_mountain_king.mid" },
+		s_ride_valkyries: { label: "🦅 Valkyries", file: "s_ride_valkyries.mid" },
+		s_toccata_fugue: { label: "🎹 Toccata & Fugue", file: "s_toccata_fugue.mid" },
+		s_turkish_march: { label: "🎺 Turkish March", file: "s_turkish_march.mid" },
+		s_william_tell: { label: "🐎 William Tell", file: "s_william_tell.mid" },
+		s_carmen_toreador: { label: "🌹 Toreador", file: "s_carmen_toreador.mid" },
+		s_cancan: { label: "💃 Can-Can", file: "s_cancan.mid" },
+		s_swan_lake: { label: "🦢 Swan Lake", file: "s_swan_lake.mid" },
+		s_spring_vivaldi: { label: "🌸 Vivaldi Spring", file: "s_spring_vivaldi.mid" },
+		s_winter_vivaldi: { label: "❄️ Vivaldi Winter", file: "s_winter_vivaldi.mid" },
+		s_bumblebee: { label: "🐝 Bumblebee", file: "s_bumblebee.mid" },
+		s_symphony40: { label: "🎻 Symphony 40", file: "s_symphony40.mid" },
+		s_entertainer: { label: "🎩 Entertainer", file: "s_entertainer.mid" },
+		s_maple_leaf_rag: { label: "🍁 Maple Leaf Rag", file: "s_maple_leaf_rag.mid" },
+		s_ode_rock: { label: "🔥 Ode Rock", file: "s_ode_rock.mid" },
+		s_habanera: { label: "💃 Habanera", file: "s_habanera.mid" },
+		s_radetzky_march: { label: "🥁 Radetzky March", file: "s_radetzky_march.mid" },
+		s_korobeiniki: { label: "🕹️ Korobeiniki", file: "s_korobeiniki.mid" }
+	};
 	const midiSongCache = new Map();
 
-	async function loadTrickcalSong(songId) {
-		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
-		const entry = TRICKCAL_MIDI_SONGS[songId];
-		if (!entry) return [];
+	function getMidiBaseUrl() {
 		const base = (typeof SPKMOD_REPO_ASSETS === "string" && SPKMOD_REPO_ASSETS)
 			? SPKMOD_REPO_ASSETS
 			: "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
-		const url = `${base}assets/midis/${encodeURIComponent(entry.file)}`;
+		return `${base}assets/midis/`;
+	}
+
+	async function loadTrickcalSong(songId) {
+		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
+		const entry = TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId];
+		if (!entry) return [];
+		const url = `${getMidiBaseUrl()}${encodeURIComponent(entry.file)}`;
 		try {
 			const safeFetch = window.spkmodSafeFetch || window.fetch;
 			const res = await safeFetch(url, {}, 12000);
@@ -171,6 +197,27 @@ const spkmodMusicJam = (() => {
 			return [];
 		}
 	}
+
+	(async function loadStageSongManifest() {
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${getMidiBaseUrl()}stage-songs.json?t=${Date.now()}`, {}, 8000);
+			if (!res || !res.ok) return;
+			const list = await res.json();
+			if (!Array.isArray(list)) return;
+			let added = false;
+			for (const item of list) {
+				if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
+				if (!STAGE_SPECIAL_SONGS[item.id]) {
+					STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
+					added = true;
+				} else if (item.label) {
+					STAGE_SPECIAL_SONGS[item.id].label = item.label;
+				}
+			}
+			if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
+		} catch (_) {}
+	})();
 
 	function parseMidiFile(buf) {
 		const d = new DataView(buf);
@@ -571,7 +618,7 @@ const spkmodMusicJam = (() => {
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = 20;
+		const maxDist = window.spkmodConcertStage?.isOnConcertStage?.(targetPos) ? 30 : 20;
 		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
 		const nearDist = 2.5;
 		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.0);
@@ -941,12 +988,16 @@ const spkmodMusicJam = (() => {
 				return;
 			}
 		}
+		const gsConcert = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (broadcast && window.spkmodConcertStage?.isOnConcertStage?.(gsConcert?.playerContainer?.position)) {
+			window.spkmodSocialHub?.broadcastConcertPlaying?.();
+		}
 		if (SONGS[songId]) {
 			playNoteSequence(SONGS[songId].notes, { isLeaderBroadcast: !!broadcast, songId });
 			if (broadcast) broadcastSong(songId);
 			return;
 		}
-		if (TRICKCAL_MIDI_SONGS[songId]) {
+		if (TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId]) {
 			const token = ++state.loadingToken;
 			const cached = midiSongCache.has(songId);
 			if (!cached && statusEl) {
@@ -968,7 +1019,7 @@ const spkmodMusicJam = (() => {
 				}
 				playNoteSequence(notes, { isLeaderBroadcast: !!broadcast, songId });
 				if (broadcast) broadcastSong(songId);
-				window.spkmodUnlockAchievement?.("trickcal_fan");
+				if (TRICKCAL_MIDI_SONGS[songId]) window.spkmodUnlockAchievement?.("trickcal_fan");
 			});
 		}
 	}
@@ -1173,7 +1224,7 @@ const spkmodMusicJam = (() => {
 		const isJoinSync = typeof evt.songId === "string" && evt.songId.startsWith("join_");
 		const realSongId = isJoinSync ? evt.songId.slice(5) : evt.songId;
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
-		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId]));
+		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
 		if (isSong) {
 			const isLocalHostingSong = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
@@ -1236,7 +1287,7 @@ const spkmodMusicJam = (() => {
 			}
 			return;
 		}
-		if (realSongId && TRICKCAL_MIDI_SONGS[realSongId]) {
+		if (realSongId && (TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId])) {
 			loadTrickcalSong(realSongId).then((notes) => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
 				const sharedStart = resolveJoinStart(realSongId);
@@ -1646,6 +1697,11 @@ const spkmodMusicJam = (() => {
 		rhythmSongSel.appendChild(o);
 	}
 	for (const [id] of Object.entries(SONGS)) {
+		const o = document.createElement("option");
+		o.value = id; o.textContent = getSongLabel(id);
+		rhythmSongSel.appendChild(o);
+	}
+	for (const [id] of Object.entries(STAGE_SPECIAL_SONGS)) {
 		const o = document.createElement("option");
 		o.value = id; o.textContent = getSongLabel(id);
 		rhythmSongSel.appendChild(o);
@@ -2184,7 +2240,7 @@ const spkmodMusicJam = (() => {
 		let notes = [];
 		if (SONGS[songId]) {
 			notes = SONGS[songId].notes;
-		} else if (TRICKCAL_MIDI_SONGS[songId]) {
+		} else if (TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId]) {
 			rhythmHud.textContent = "⏳ Loading...";
 			notes = await loadTrickcalSong(songId);
 			if (token !== rhythmState.token) return;
@@ -2412,6 +2468,38 @@ const spkmodMusicJam = (() => {
 	midiBtn.onclick = (e) => { e.stopPropagation(); midiInput.click(); };
 	songsBar.append(midiBtn, midiInput);
 
+	const stageSpecialsBar = document.createElement("div");
+	stageSpecialsBar.className = "spkmod-jam-songs";
+	stageSpecialsBar.style.cssText = "max-height:76px;overflow-y:auto;";
+	const stageSpecialsLabel = document.createElement("span");
+	stageSpecialsLabel.style.cssText = "color:#fde047;font-weight:700;margin-right:2px;";
+	function rebuildStageSpecialButtons() {
+		stageSpecialsBar.innerHTML = "";
+		stageSpecialsLabel.textContent = "🎸 " + (typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials") + ":";
+		stageSpecialsBar.appendChild(stageSpecialsLabel);
+		for (const [id] of Object.entries(STAGE_SPECIAL_SONGS)) {
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.className = "spkmod-jam-ctrl";
+			btn.style.borderColor = "rgba(253,224,71,0.5)";
+			btn.textContent = getSongLabel(id);
+			btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+			songBtnMap.set(id, btn);
+			stageSpecialsBar.appendChild(btn);
+		}
+		if (typeof rhythmSongSel !== "undefined") {
+			const existing = new Set([...rhythmSongSel.options].map(o => o.value));
+			for (const [id] of Object.entries(STAGE_SPECIAL_SONGS)) {
+				if (!existing.has(id)) {
+					const o = document.createElement("option");
+					o.value = id; o.textContent = getSongLabel(id);
+					rhythmSongSel.appendChild(o);
+				}
+			}
+		}
+	}
+	rebuildStageSpecialButtons();
+
 	const stopBtn = document.createElement("button");
 	stopBtn.type = "button";
 	stopBtn.className = "spkmod-jam-ctrl";
@@ -2494,11 +2582,13 @@ const spkmodMusicJam = (() => {
 			joinedBanner.style.display = "flex";
 			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "none";
 			if (typeof songsBar !== "undefined") songsBar.style.display = "none";
+			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = "none";
 			modal.classList.add("spkmod-jam-joined");
 		} else {
 			joinedBanner.style.display = "none";
 			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "";
 			if (typeof songsBar !== "undefined") songsBar.style.display = "";
+			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = "";
 			modal.classList.remove("spkmod-jam-joined");
 		}
 	}
@@ -2511,7 +2601,7 @@ const spkmodMusicJam = (() => {
 	midiReminderEl.style.cssText = "color:#94a3b8;font-size:10px;text-align:center;line-height:1.3;padding:2px 4px;";
 	midiReminderEl.textContent = tJam("jamMidiReminder");
 
-	modal.append(head, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, playersBar, statusEl, midiReminderEl);
+	modal.append(head, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, stageSpecialsBar, playersBar, statusEl, midiReminderEl);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -2617,7 +2707,7 @@ const spkmodMusicJam = (() => {
 	}
 
 	function getSongLabel(songId) {
-		const fallback = (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
+		const fallback = (TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId] || SONGS[songId])?.label || songId;
 		return typeof tCustom === "function" ? tCustom("jamSong_" + songId, fallback) : fallback;
 	}
 
@@ -2677,6 +2767,7 @@ const spkmodMusicJam = (() => {
 		syncLabel.textContent = tJam("jamLiveSync");
 		trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
 		songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
+		stageSpecialsLabel.textContent = "🎸 " + (typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials") + ":";
 		for (const [id, btn] of songBtnMap) btn.textContent = getSongLabel(id);
 		for (const o of rhythmSongSel.options) o.textContent = getSongLabel(o.value);
 		for (const o of instSel.options) o.textContent = getInstrumentLabel(o.value);

@@ -3354,6 +3354,7 @@ const spkmodProfileHub = (() => {
 			activePropZone = null;
 			clearAllRemoteProps();
 		}
+		window.spkmodConcertStage?.syncVisibility?.();
 	};
 	setTimeout(() => {
 		if (window.spkmodPropsSystemEnabled === false && typeof lunPanelElements !== "undefined" && lunPanelElements.propsBtn) {

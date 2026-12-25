@@ -1844,6 +1844,16 @@ const spkmodSocialHub = (() => {
 			pushEvent("ach", s.icon || "🏅", () => tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${window.spkmodLocalizeAchName?.(value) || window.spkmodLocalizeTitle?.(value) || value}`, s.count, s.total));
 			return;
 		}
+		if (kind === "concert") {
+			pushEvent("concert", "🎸", () => tSoc("socialEventBandMonatium"));
+			return;
+		}
+		if (kind === "announce") {
+			const txtFn = () => tSoc("socialEventAnnounce", value);
+			pushEvent("announce", "📣", txtFn);
+			showAnnouncementBanner(txtFn());
+			return;
+		}
 		if (kind === "syncDance") {
 			const SYNC_DANCE_NEARBY_DIST = 14;
 			const pos = findWorldPos(evt.playerId, name);
@@ -2553,8 +2563,44 @@ const spkmodSocialHub = (() => {
 		record: { bg: "rgba(251,191,36,0.16)", bd: "#fbbf24" },
 		ach: { bg: "rgba(52,211,153,0.14)", bd: "#34d399" },
 		duel: { bg: "rgba(244,63,94,0.14)", bd: "#fb7185" },
-		games: { bg: "rgba(56,189,248,0.12)", bd: "#38bdf8" }
+		games: { bg: "rgba(56,189,248,0.12)", bd: "#38bdf8" },
+		concert: { bg: "rgba(236,72,153,0.22)", bd: "#f472b6" },
+		announce: { bg: "rgba(250,204,21,0.22)", bd: "#fde047" }
 	};
+
+	let lastConcertBroadcastAt = 0;
+	function showAnnouncementBanner(text) {
+		if (!text) return;
+		const old = document.getElementById("spkmod-announce-banner");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-announce-banner";
+		el.textContent = "📣 " + text;
+		el.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:2147483645;max-width:90vw;padding:8px 18px;border-radius:999px;background:rgba(30,22,12,0.96);border:2px solid #fde047;color:#fef08a;font-size:13px;font-weight:900;box-shadow:0 8px 26px rgba(0,0,0,0.72);cursor:pointer;text-align:center;";
+		el.onclick = () => el.remove();
+		document.body.appendChild(el);
+		setTimeout(() => { if (el.isConnected) el.remove(); }, 7000);
+	}
+
+	function broadcastConcertPlaying() {
+		const now = Date.now();
+		if (now - lastConcertBroadcastAt < 60000) return;
+		lastConcertBroadcastAt = now;
+		broadcastSocial("concert", "playing");
+		pushEvent("concert", "🎸", () => tSoc("socialEventBandMonatium"));
+	}
+
+	function broadcastGlasAnnouncement(msg) {
+		const me = getMyInfo();
+		if (!me.username || me.username.toLowerCase() !== "glas") return false;
+		const clean = String(msg || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 180);
+		if (!clean) return false;
+		broadcastSocial("announce", clean);
+		const txtFn = () => tSoc("socialEventAnnounce", clean);
+		pushEvent("announce", "📣", txtFn);
+		showAnnouncementBanner(txtFn());
+		return true;
+	}
 
 	function updateEventsBadge() {
 		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
@@ -2755,6 +2801,6 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEmoteWheel = toggleWheel;
 	window.spkmodToggleChatHistory = toggleChatHistory;
 	window.spkmodToggleEventsModal = toggleEventsModal;
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement };
 })();
 window.spkmodSocialHub = spkmodSocialHub;

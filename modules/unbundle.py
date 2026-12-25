@@ -381,6 +381,10 @@ MODULE_SPECS = [
     {
         "name": "40_synced_social_fx.js",
         "anchors": ["const spkmodSyncedSocialFx = (function () {"]
+    },
+    {
+        "name": "41_concert_stage.js",
+        "anchors": ["const spkmodConcertStage = (() => {"]
     }
 ]
 

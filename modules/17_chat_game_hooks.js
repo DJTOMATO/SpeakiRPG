@@ -548,6 +548,22 @@ function hookGameStateOnce() {
 					case "gather":
 						if (window.spkmodPlayGather) window.spkmodPlayGather();
 						break;
+					case "announce":
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const announceMsg = trimmedMsg.slice(cmd[0].length + 1).trim();
+						if (!announceMsg) {
+							chatLog("Usage: /announce <message>");
+							return;
+						}
+						if (window.spkmodSocialHub?.broadcastGlasAnnouncement?.(announceMsg)) {
+							chatLog("📣 Announcement sent!");
+						} else {
+							chatLog("Failed to send announcement.");
+						}
+						break;
 					case "uiscale":
 						const newScale = parseFloat(cmd[1]);
 						if (!isNaN(newScale) && newScale >= 0.5 && newScale <= 2) {

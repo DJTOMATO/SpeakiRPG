@@ -1,0 +1,102 @@
+[
+  {
+    "id": "s_canon_rock",
+    "label": "🎸 Canon Rock",
+    "file": "s_canon_rock.mid"
+  },
+  {
+    "id": "s_beethoven5_rock",
+    "label": "⚡ Beethoven 5th",
+    "file": "s_beethoven5_rock.mid"
+  },
+  {
+    "id": "s_mountain_king",
+    "label": "🏔️ Mountain King",
+    "file": "s_mountain_king.mid"
+  },
+  {
+    "id": "s_ride_valkyries",
+    "label": "🦅 Valkyries",
+    "file": "s_ride_valkyries.mid"
+  },
+  {
+    "id": "s_toccata_fugue",
+    "label": "🎹 Toccata & Fugue",
+    "file": "s_toccata_fugue.mid"
+  },
+  {
+    "id": "s_turkish_march",
+    "label": "🎺 Turkish March",
+    "file": "s_turkish_march.mid"
+  },
+  {
+    "id": "s_william_tell",
+    "label": "🐎 William Tell",
+    "file": "s_william_tell.mid"
+  },
+  {
+    "id": "s_carmen_toreador",
+    "label": "🌹 Toreador",
+    "file": "s_carmen_toreador.mid"
+  },
+  {
+    "id": "s_cancan",
+    "label": "💃 Can-Can",
+    "file": "s_cancan.mid"
+  },
+  {
+    "id": "s_swan_lake",
+    "label": "🦢 Swan Lake",
+    "file": "s_swan_lake.mid"
+  },
+  {
+    "id": "s_spring_vivaldi",
+    "label": "🌸 Vivaldi Spring",
+    "file": "s_spring_vivaldi.mid"
+  },
+  {
+    "id": "s_winter_vivaldi",
+    "label": "❄️ Vivaldi Winter",
+    "file": "s_winter_vivaldi.mid"
+  },
+  {
+    "id": "s_bumblebee",
+    "label": "🐝 Bumblebee",
+    "file": "s_bumblebee.mid"
+  },
+  {
+    "id": "s_symphony40",
+    "label": "🎻 Symphony 40",
+    "file": "s_symphony40.mid"
+  },
+  {
+    "id": "s_entertainer",
+    "label": "🎩 Entertainer",
+    "file": "s_entertainer.mid"
+  },
+  {
+    "id": "s_maple_leaf_rag",
+    "label": "🍁 Maple Leaf Rag",
+    "file": "s_maple_leaf_rag.mid"
+  },
+  {
+    "id": "s_ode_rock",
+    "label": "🔥 Ode Rock",
+    "file": "s_ode_rock.mid"
+  },
+  {
+    "id": "s_habanera",
+    "label": "💃 Habanera",
+    "file": "s_habanera.mid"
+  },
+  {
+    "id": "s_radetzky_march",
+    "label": "🥁 Radetzky March",
+    "file": "s_radetzky_march.mid"
+  },
+  {
+    "id": "s_korobeiniki",
+    "label": "🕹️ Korobeiniki",
+    "file": "s_korobeiniki.mid"
+  }
+]
