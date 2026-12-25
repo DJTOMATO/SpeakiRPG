@@ -2632,6 +2632,7 @@
     "socialEventAnnounce": "[Announcement] {0}",
     "jamStageSpecialsLabel": "Stage Specials",
     "jamStageLockedTip": "Leave the concert stage to close",
+    "jamStageOnlyMsg": "Stage Specials can only be played on the Monatium Concert Stage!",
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!"
   },
   "ja": {
@@ -5297,6 +5298,7 @@
     "socialEventAnnounce": "[お知らせ] {0}",
     "jamStageSpecialsLabel": "ステージ特別曲",
     "jamStageLockedTip": "閉じるにはステージから降りてください",
+    "jamStageOnlyMsg": "ステージ特別曲はモナティウムのコンサートステージでのみ演奏できます！",
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！"
   },
   "ko": {
@@ -7932,6 +7934,7 @@
     "socialEventAnnounce": "[공지] {0}",
     "jamStageSpecialsLabel": "스테이지 스페셜",
     "jamStageLockedTip": "닫으려면 무대에서 내려오세요",
+    "jamStageOnlyMsg": "스테이지 스페셜 곡은 모나티움 콘서트 무대에서만 연주할 수 있어요!",
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!"
   },
   "zh-TW": {
@@ -10202,12 +10205,6 @@
     "socialHeads": "正面",
     "socialTails": "反面",
     "socialRock": "石頭",
-    "socialPaper": "布",
-    "socialScissors": "剪刀",
-    "socialSlots": "拉霸機",
-    "socialBall8": "神奇8號球",
-    "socialCard": "抽撲克牌",
-    "socialRoll100": "百面骰",
     "socialFortune": "抽籤運勢",
     "socialSpectate": "顯示附近小遊戲",
     "social8_0": "絕對是！",
@@ -10567,6 +10564,7 @@
     "socialEventAnnounce": "[公告] {0}",
     "jamStageSpecialsLabel": "舞台特別曲",
     "jamStageLockedTip": "離開舞台即可關閉",
+    "jamStageOnlyMsg": "舞台特別曲只能在蒙納提姆演唱會舞台上演奏！",
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！"
   },
   "zh-CN": {
@@ -13155,6 +13153,7 @@
     "socialEventAnnounce": "[公告] {0}",
     "jamStageSpecialsLabel": "舞台特别曲",
     "jamStageLockedTip": "离开舞台即可关闭",
+    "jamStageOnlyMsg": "舞台特别曲只能在蒙纳提姆演唱会舞台上演奏！",
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！"
   },
   "es-419": {
@@ -15788,6 +15787,7 @@
     "socialEventAnnounce": "[Anuncio] {0}",
     "jamStageSpecialsLabel": "Especiales del Escenario",
     "jamStageLockedTip": "Sal del escenario para cerrar",
+    "jamStageOnlyMsg": "¡Los Especiales del Escenario solo se pueden tocar en el escenario de Monatium!",
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!"
   }
 }

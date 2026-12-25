@@ -1,6 +1,14 @@
 {
   "releases": [
       {
+        "id": "3.5.4",
+        "version": "SpeakiMod+ 3.5.4",
+        "notes": [
+          "Monatium FEST bug fixes",
+          "Submit songs in our support discord server! Requirements 2-3 minutes, > 200kb"
+        ]
+      },
+      {
         "id": "3.5.3",
         "version": "SpeakiMod+ 3.5.3",
         "notes": [

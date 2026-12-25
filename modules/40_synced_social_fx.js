@@ -207,7 +207,7 @@ const spkmodSyncedSocialFx = (function () {
 	const stageLiftedVisuals = new Map(); // visual -> container
 	const liftedSpriteBaseY = new WeakMap();
 	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet"]);
-	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotZ }
+	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotY, baseRotZ, baseSx, baseSy, baseSz }
 	const jamRockedVisuals = new Set();
 
 	function getStageLiftForPos(pos, isLocal = false) {
@@ -1520,6 +1520,7 @@ const spkmodSyncedSocialFx = (function () {
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
 			existing.expiresAt = performance.now() + 3800;
+			existing.isJoined = !!isJoined;
 			if (existing.jamAura && existing.auraOrigin && container.position) {
 				if (Math.hypot(container.position.x - existing.auraOrigin.x, container.position.z - existing.auraOrigin.z) > 3.0) {
 					disposeObj3D(existing.jamAura);
@@ -1562,6 +1563,7 @@ const spkmodSyncedSocialFx = (function () {
 		activeJamInstruments.set(key, {
 			group: built.group,
 			inst,
+			isJoined: !!isJoined,
 			expiresAt: performance.now() + 3800,
 			baseY: built.baseY,
 			crank: built.crank,
@@ -2032,6 +2034,7 @@ const spkmodSyncedSocialFx = (function () {
 
 		// 12. 3D Jam Instruments
 		const jammingContainers = new Map();
+		const jammingHostContainers = new Set();
 		for (const [k, ji] of [...activeJamInstruments.entries()]) {
 			if (now >= ji.expiresAt || !ji.group.parent) {
 				if (ji.jamAura) disposeObj3D(ji.jamAura);
@@ -2040,6 +2043,7 @@ const spkmodSyncedSocialFx = (function () {
 				continue;
 			}
 			jammingContainers.set(ji.group.parent, ji.inst || "piano");
+			if (!ji.isJoined) jammingHostContainers.add(ji.group.parent);
 			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position, k === "local") : 0;
 			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
@@ -2093,7 +2097,9 @@ const spkmodSyncedSocialFx = (function () {
 			if (rSt && vis.parent) {
 				try {
 					vis.rotation.x = rSt.baseRotX;
+					vis.rotation.y = rSt.baseRotY;
 					vis.rotation.z = rSt.baseRotZ;
+					vis.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
 					if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
 				} catch (_) {}
 			}
@@ -2119,23 +2125,44 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			const baseY = getTrueBaseY(visual);
 			const onConcertStage = concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
+			const isStageSecondary = onConcertStage && !jammingHostContainers.has(container);
 			const jamInst = jammingContainers.get(container) || (onConcertStage ? "guitar" : "");
 			let rockBounce = 0;
-			if (jamInst) {
+			if (isStageSecondary || jamInst) {
 				let rSt = jamRockState.get(visual);
 				if (!rSt) {
-					rSt = { baseRotX: visual.rotation.x, baseRotZ: visual.rotation.z };
+					rSt = {
+						baseRotX: visual.rotation.x,
+						baseRotY: visual.rotation.y,
+						baseRotZ: visual.rotation.z,
+						baseSx: visual.scale.x,
+						baseSy: visual.scale.y,
+						baseSz: visual.scale.z
+					};
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
 				}
-				if (ROCK_INSTRUMENTS.has(jamInst)) {
-					visual.rotation.x = rSt.baseRotX + Math.sin(t * 7.5) * 0.16;
-					visual.rotation.z = rSt.baseRotZ + Math.sin(t * 3.75) * 0.14;
-					rockBounce = Math.abs(Math.sin(t * 7.5)) * 0.08;
+				if (isStageSecondary) {
+					const ph = ((container.id || 0) % 7) * 0.7;
+					const beat = t * 6.8 + ph;
+					visual.rotation.x = rSt.baseRotX + Math.sin(beat) * 0.14;
+					visual.rotation.y = rSt.baseRotY + Math.sin(beat * 0.5) * 0.28;
+					visual.rotation.z = rSt.baseRotZ + Math.sin(beat * 0.5) * 0.22;
+					const sc = 1 + Math.sin(beat * 2) * 0.055;
+					visual.scale.set(rSt.baseSx * sc, rSt.baseSy * (2 - sc), rSt.baseSz * sc);
+					rockBounce = Math.abs(Math.sin(beat)) * 0.24;
 				} else {
-					visual.rotation.x = rSt.baseRotX + Math.sin(t * 8.0) * 0.06;
-					visual.rotation.z = rSt.baseRotZ + Math.sin(t * 4.2) * 0.11;
-					rockBounce = Math.abs(Math.sin(t * 4.2)) * 0.045;
+					visual.rotation.y = rSt.baseRotY;
+					visual.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
+					if (ROCK_INSTRUMENTS.has(jamInst)) {
+						visual.rotation.x = rSt.baseRotX + Math.sin(t * 7.5) * 0.16;
+						visual.rotation.z = rSt.baseRotZ + Math.sin(t * 3.75) * 0.14;
+						rockBounce = Math.abs(Math.sin(t * 7.5)) * 0.08;
+					} else {
+						visual.rotation.x = rSt.baseRotX + Math.sin(t * 8.0) * 0.06;
+						visual.rotation.z = rSt.baseRotZ + Math.sin(t * 4.2) * 0.11;
+						rockBounce = Math.abs(Math.sin(t * 4.2)) * 0.045;
+					}
 				}
 			} else if (jamRockedVisuals.has(visual)) {
 				restoreJamRock(visual);

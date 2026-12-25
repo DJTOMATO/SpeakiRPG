@@ -530,7 +530,7 @@ const spkmodMusicJam = (() => {
 						}
 					}, delay);
 					state.songTimers.add(tid);
-				} else if (curWorldPos && curGain > 0.01) {
+				} else if (curWorldPos && (curGain > 0.01 || window.spkmodConcertStage?.isOnConcertStage?.(curWorldPos))) {
 					const now = performance.now();
 					if (now - lastFloatAt >= 500) {
 						lastFloatAt = now;
@@ -957,11 +957,16 @@ const spkmodMusicJam = (() => {
 		}
 	}
 
-	function broadcastSong(songId) {
+	let songRetryTimer = null;
+	function broadcastSong(songId, isRetry = false) {
 		const info = getMyInfo();
 		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		if (!baseUrl) return;
+		if (!String(songId || "").startsWith("sync_") && songRetryTimer) {
+			clearTimeout(songRetryTimer);
+			songRetryTimer = null;
+		}
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
 		safeFetch(`${baseUrl}/api/jam/play`, {
 			method: "POST",
@@ -976,6 +981,21 @@ const spkmodMusicJam = (() => {
 				instrument: state.instrument,
 				songId
 			})
+		}).then((res) => {
+			if (!res || res.status !== 429 || isRetry) return;
+			const sid = String(songId || "");
+			if (songRetryTimer) clearTimeout(songRetryTimer);
+			songRetryTimer = setTimeout(() => {
+				songRetryTimer = null;
+				if (sid === "__stop__") {
+					if (state.songIntervals.size === 0) broadcastSong("__stop__", true);
+				} else if (!sid.startsWith("sync_") && !sid.startsWith("join_")) {
+					if (state.localSongId === sid && state.localSongBroadcasting) {
+						const sec = Math.max(0, Math.floor((performance.now() - state.localSongStartTime) / 1000));
+						broadcastSong(sec > 0 ? `sync_${sec}_${sid}` : sid, true);
+					}
+				}
+			}, 4200);
 		}).catch(() => {});
 	}
 
@@ -1022,7 +1042,29 @@ const spkmodMusicJam = (() => {
 		return null;
 	}
 
+	function isLocalOnConcertStage() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		return !!window.spkmodConcertStage?.isOnConcertStage?.(gs?.playerContainer?.position);
+	}
+
+	function updateStageSpecialsVisibility() {
+		if (typeof stageSpecialsBar !== "undefined") {
+			stageSpecialsBar.style.display = (!state.joinedLeaderKey && isLocalOnConcertStage()) ? "" : "none";
+		}
+	}
+
 	function playSong(songId, broadcast = true) {
+		if (STAGE_SPECIAL_SONGS[songId] && !isLocalOnConcertStage()) {
+			if (statusEl) {
+				statusEl.style.color = "#fde047";
+				statusEl.textContent = "🎸 " + (typeof tCustom === "function"
+					? tCustom("jamStageOnlyMsg", "Stage Specials can only be played on the Monatium Concert Stage!")
+					: "Stage Specials can only be played on the Monatium Concert Stage!");
+				statusEl.style.display = "block";
+				setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+			}
+			return;
+		}
 		if (broadcast) {
 			const blocker = findBlockingJamHost();
 			if (blocker) {
@@ -2656,7 +2698,7 @@ const spkmodMusicJam = (() => {
 			joinedBanner.style.display = "none";
 			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "";
 			if (typeof songsBar !== "undefined") songsBar.style.display = "";
-			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = "";
+			updateStageSpecialsVisibility();
 			modal.classList.remove("spkmod-jam-joined");
 		}
 	}
@@ -2799,6 +2841,7 @@ const spkmodMusicJam = (() => {
 			closeBtn.style.cursor = "";
 			closeBtn.title = "";
 		}
+		updateStageSpecialsVisibility();
 	}
 
 	function toggleModal(force) {
@@ -2820,6 +2863,7 @@ const spkmodMusicJam = (() => {
 			if (state.songIntervals.size > 0 || state.localSongBroadcasting) stopLocalSongs(true);
 		}
 		if (willShow) {
+			updateStageSpecialsVisibility();
 			if (typeof bringToFront === "function") bringToFront(modal);
 			if (!modal.dataset.userDragged) {
 				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";
@@ -2933,6 +2977,6 @@ const spkmodMusicJam = (() => {
 
 	window.spkmodToggleMusicJamModal = toggleModal;
 	window.spkmodToggleRhythmModal = toggleRhythmModal;
-	return { toggleModal, toggleRhythmModal, setStageLock, getSongLabel, playSong, stopSongs, state };
+	return { toggleModal, toggleRhythmModal, setStageLock, syncStageUi: updateStageSpecialsVisibility, getSongLabel, playSong, stopSongs, state };
 })();
 window.spkmodMusicJam = spkmodMusicJam;

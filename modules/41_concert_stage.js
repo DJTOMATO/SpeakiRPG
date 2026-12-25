@@ -34,6 +34,12 @@ const spkmodConcertStage = (() => {
 	const STAIR_LEN = 1.8;
 	const STAIR_MIN_Z = 269.8;
 	const STAIR_MAX_Z = 272.2;
+	const STAGE_RISERS = [
+		{ x: -2.45, z: -1.15, color: 0x38bdf8 }, // front-left (cyan)
+		{ x: -0.95, z: -0.75, color: 0xf472b6 }, // mid-left (pink)
+		{ x: 0.95, z: -0.75, color: 0xa855f7 },  // mid-right (purple)
+		{ x: 2.45, z: -1.15, color: 0xfde047 }   // front-right (gold)
+	];
 
 	let stageGroup = null;
 	let stageScene = null;
@@ -76,6 +82,28 @@ const spkmodConcertStage = (() => {
 		if (typeof document === "undefined") return false;
 		const partyEls = document.querySelectorAll(".sr-party__name");
 		return !!(partyEls && partyEls.length > 0);
+	}
+
+	function getLocalPartyMemberNames() {
+		if (typeof document === "undefined") return [];
+		let els = document.querySelectorAll(".sr-party .sr-party__member .sr-party__name");
+		if (!els || els.length === 0) els = document.querySelectorAll(".sr-party__name");
+		const out = [];
+		const seen = new Set();
+		for (const el of els) {
+			const n = String(el?.textContent || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28);
+			if (!n) continue;
+			const key = n.toLowerCase();
+			if (seen.has(key)) continue;
+			seen.add(key);
+			out.push(n);
+			if (out.length >= 4) break;
+		}
+		if (out.length === 0) {
+			const me = String(getGS()?.myPlayerName || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28);
+			if (me) out.push(me);
+		}
+		return out;
 	}
 
 	function isLocalPartyLeader() {
@@ -146,10 +174,11 @@ const spkmodConcertStage = (() => {
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
 		if (x >= DECK_MIN_X && x <= DECK_MAX_X && z >= DECK_MIN_Z && z <= DECK_MAX_Z) {
-			// Climbable performer standing riser boxes at local (-2.35, -1.15) and (+2.35, -1.15)
-			if ((Math.abs(x - (STAGE_X - 2.35)) <= 0.62 || Math.abs(x - (STAGE_X + 2.35)) <= 0.62) &&
-				Math.abs(z - (STAGE_Z - 1.15)) <= 0.50) {
-				return STAGE_H + 0.34;
+			// Climbable performer standing riser boxes (4 spots for party band members)
+			for (const r of STAGE_RISERS) {
+				if (Math.abs(x - (STAGE_X + r.x)) <= 0.62 && Math.abs(z - (STAGE_Z + r.z)) <= 0.50) {
+					return STAGE_H + 0.34;
+				}
 			}
 			return STAGE_H;
 		}
@@ -510,13 +539,14 @@ const spkmodConcertStage = (() => {
 			g.add(ampFace);
 		}
 
-		// Climbable performer standing riser boxes (front-left & front-right)
+		// Climbable performer standing riser boxes (4 spots for party band members)
 		const cyanTrimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-		for (const side of [-1, 1]) {
+		for (const r of STAGE_RISERS) {
 			const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.90), spkMat);
-			box.position.set(side * 2.35, STAGE_H + 0.17, -1.15);
-			const boxTrim = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.05, 0.94), side < 0 ? cyanTrimMat : trimGoldMat);
-			boxTrim.position.set(side * 2.35, STAGE_H + 0.33, -1.15);
+			box.position.set(r.x, STAGE_H + 0.17, r.z);
+			const trimMat = r.color === 0x38bdf8 ? cyanTrimMat : new THREE.MeshBasicMaterial({ color: r.color });
+			const boxTrim = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.05, 0.94), trimMat);
+			boxTrim.position.set(r.x, STAGE_H + 0.33, r.z);
 			g.add(box, boxTrim);
 		}
 
@@ -834,6 +864,7 @@ const spkmodConcertStage = (() => {
 		lastLeaderCheckAt = 0;
 		cachedIsLeader = false;
 		syncStageLeaderLock(false);
+		window.spkmodMusicJam?.syncStageUi?.();
 	}
 
 	function tickConcertStage() {
@@ -846,6 +877,7 @@ const spkmodConcertStage = (() => {
 		const active = now < bandActiveUntil;
 		const inParty = isLocalInParty();
 
+		const prevOnStageDeck = wasOnStageDeck;
 		// Show VIP rope barriers when local player is not in a party
 		for (const vr of vipRopes) vr.visible = !inParty;
 		if (!inParty) {
@@ -887,6 +919,9 @@ const spkmodConcertStage = (() => {
 				cachedIsLeader = false;
 				syncStageLeaderLock(false);
 			}
+		}
+		if (wasOnStageDeck !== prevOnStageDeck) {
+			window.spkmodMusicJam?.syncStageUi?.();
 		}
 
 		// Bob floating balloons gently at all times
@@ -1026,6 +1061,7 @@ const spkmodConcertStage = (() => {
 		isInConcertZone,
 		isOnConcertStage,
 		isLocalInParty,
+		getLocalPartyMemberNames,
 		isLocalPartyLeader,
 		getConcertStageLift,
 		notifyBandActivity,

@@ -1845,7 +1845,10 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 		if (kind === "concert") {
-			pushEvent("concert", "🎸", () => tSoc("socialEventBandMonatium"));
+			const members = Array.isArray(evt.social?.members)
+				? evt.social.members.map(m => String(m || "").trim()).filter(Boolean).slice(0, 4)
+				: (name ? [name] : []);
+			pushEvent("concert", "🎸", () => formatConcertEventText(members));
 			return;
 		}
 		if (kind === "announce") {
@@ -2582,12 +2585,24 @@ const spkmodSocialHub = (() => {
 		setTimeout(() => { if (el.isConnected) el.remove(); }, 7000);
 	}
 
-	function broadcastConcertPlaying() {
+	function formatConcertEventText(members) {
+		const base = tSoc("socialEventBandMonatium");
+		return Array.isArray(members) && members.length ? `${base} (${members.join(", ")})` : base;
+	}
+
+	function broadcastConcertPlaying(membersOverride) {
 		const now = Date.now();
 		if (now - lastConcertBroadcastAt < 60000) return;
 		lastConcertBroadcastAt = now;
-		broadcastSocial("concert", "playing");
-		pushEvent("concert", "🎸", () => tSoc("socialEventBandMonatium"));
+		const rawMembers = Array.isArray(membersOverride)
+			? membersOverride
+			: (window.spkmodConcertStage?.getLocalPartyMemberNames?.() || []);
+		const members = rawMembers
+			.map(m => String(m || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28))
+			.filter(Boolean)
+			.slice(0, 4);
+		broadcastSocial("concert", "playing", members.length ? { members } : null);
+		pushEvent("concert", "🎸", () => formatConcertEventText(members));
 	}
 
 	function broadcastGlasAnnouncement(msg) {
