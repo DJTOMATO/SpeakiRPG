@@ -849,13 +849,17 @@ function applyPlayerNametagVisibility(player, partyNames = null) {
 function refreshAllNametags() {
     const players = gameState?.remotePlayers?.remotePlayers;
 
-    if (!players) return;
+    if (players) {
+        const partyNames = lunNametagMode === 1 ? getPartyNametagNames() : null;
 
-    const partyNames = lunNametagMode === 1 ? getPartyNametagNames() : null;
+        players.forEach(player => {
+            applyPlayerNametagVisibility(player, partyNames);
+        });
+    }
 
-    players.forEach(player => {
-        applyPlayerNametagVisibility(player, partyNames);
-    });
+    if (typeof window.spkmodSyncOverheadTitles === "function") {
+        window.spkmodSyncOverheadTitles();
+    }
 }
 
 function hookAvatarLabel(entity, explicitContainer) {

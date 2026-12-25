@@ -831,7 +831,8 @@ const spkmodProfileHub = (() => {
 	}
 
 	function syncOverheadTitles() {
-		if (window.spkmodSocialFxEnabled === false) {
+		const ntMode = typeof lunNametagMode === "number" ? lunNametagMode : 0;
+		if (window.spkmodSocialFxEnabled === false || ntMode === 3) {
 			for (const [, entry] of attachedSprites) disposeSprite(entry.sprite);
 			attachedSprites.clear();
 			return;
@@ -855,12 +856,21 @@ const spkmodProfileHub = (() => {
 		}
 
 		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		const partyNames = (ntMode === 1 && typeof getPartyNametagNames === "function") ? getPartyNametagNames() : null;
 		if (rpMap && typeof rpMap.forEach === "function" && remoteTitles.size > 0) {
 			rpMap.forEach((rp, key) => {
 				const container = rp && rp.container;
 				if (!container) return;
+				const pName = String(rp.info?.name ?? rp.name ?? "").trim().toLowerCase();
+				const origName = String(rp.info?.__spkmodOrigName ?? "").trim().toLowerCase();
+				if (ntMode === 1 && partyNames && !partyNames.has(pName) && !(origName && partyNames.has(origName))) {
+					return;
+				}
+				if (ntMode === 2 && typeof lunFriendNicknames !== "undefined" && !lunFriendNicknames.has(pName) && !(origName && lunFriendNicknames.has(origName))) {
+					return;
+				}
 				const pid = String(rp.info?.id || rp.id || key || "").trim();
-				const uname = String(rp.info?.name || rp.name || "").trim().toLowerCase();
+				const uname = pName;
 				let entry = pid ? remoteTitles.get(pid) : null;
 				if (!entry && uname) {
 					for (const v of remoteTitles.values()) {
@@ -884,6 +894,7 @@ const spkmodProfileHub = (() => {
 			}
 		}
 	}
+	window.spkmodSyncOverheadTitles = syncOverheadTitles;
 
 	function getRoomCtx() {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -1427,34 +1438,34 @@ const spkmodProfileHub = (() => {
 			group.add(board);
 		} else if (kind === "tent") {
 			const fabric = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.85 });
-			const body = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.35, 4), fabric);
-			body.position.y = 0.675;
+			const body = new THREE.Mesh(new THREE.ConeGeometry(1.95, 2.35, 4), fabric);
+			body.position.y = 1.175;
 			body.rotation.y = Math.PI / 4;
 			group.add(body);
 			const peakCap = new THREE.Mesh(
-				new THREE.ConeGeometry(0.28, 0.3, 4),
+				new THREE.ConeGeometry(0.46, 0.50, 4),
 				new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
 			);
-			peakCap.position.y = 1.22;
+			peakCap.position.y = 2.12;
 			peakCap.rotation.y = Math.PI / 4;
 			group.add(peakCap);
 			const finial = new THREE.Mesh(
-				new THREE.SphereGeometry(0.07, 8, 8),
+				new THREE.SphereGeometry(0.11, 8, 8),
 				new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
 			);
-			finial.position.y = 1.38;
+			finial.position.y = 2.40;
 			group.add(finial);
 			const flap = new THREE.Mesh(
-				new THREE.BoxGeometry(0.5, 0.62, 0.06),
+				new THREE.BoxGeometry(0.95, 1.25, 0.08),
 				new THREE.MeshBasicMaterial({ color: 0x111827 })
 			);
-			flap.position.set(0, 0.31, 0.66);
+			flap.position.set(0, 0.625, 1.12);
 			group.add(flap);
 			const lamp = new THREE.Mesh(
-				new THREE.SphereGeometry(0.1, 8, 8),
+				new THREE.SphereGeometry(0.14, 8, 8),
 				new THREE.MeshBasicMaterial({ color: 0xfde047 })
 			);
-			lamp.position.set(0, 0.72, 0.72);
+			lamp.position.set(0, 1.40, 1.20);
 			group.add(lamp);
 		} else if (kind === "sakura") {
 			const trunk = new THREE.Mesh(
@@ -2939,7 +2950,7 @@ const spkmodProfileHub = (() => {
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
 		const p = gs.playerContainer.position;
 		const yaw = gs.playerContainer.rotation?.y || 0;
-		const dist = (kind === "tent" || kind === "sakura" || kind === "stage" || kind === "fountain" || kind === "torii" || kind === "parasol") ? 2.0 : 1.55;
+		const dist = kind === "tent" ? 2.6 : ((kind === "sakura" || kind === "stage" || kind === "fountain" || kind === "torii" || kind === "parasol") ? 2.0 : 1.55);
 		const px = Math.round((p.x + Math.sin(yaw) * dist) * 100) / 100;
 		const py = Math.round(p.y * 100) / 100;
 		const pz = Math.round((p.z + Math.cos(yaw) * dist) * 100) / 100;

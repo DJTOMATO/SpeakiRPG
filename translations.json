@@ -2645,7 +2645,8 @@
     "rightClickCardToggleDesc": "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki",
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!",
     "jamJoinJam": "Join Jam",
-    "jamConcertMemberWaitHint": "Only the party leader on stage can pick songs — you'll auto-join when they play!"
+    "jamConcertMemberWaitHint": "Only the party leader on stage can pick songs — you'll auto-join when they play!",
+    "emote_wota": "Wota Dance"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -5323,7 +5324,8 @@
     "rightClickCardToggleDesc": "他のスピーキーを右クリック（またはAlt+クリック）した時のプロフィールカード表示をオン/オフします",
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！",
     "jamJoinJam": "セッションに参加",
-    "jamConcertMemberWaitHint": "曲を選べるのはステージ上のパーティーリーダーのみです。演奏が始まると自動で参加します！"
+    "jamConcertMemberWaitHint": "曲を選べるのはステージ上のパーティーリーダーのみです。演奏が始まると自動で参加します！",
+    "emote_wota": "ヲタ芸"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -7971,7 +7973,8 @@
     "rightClickCardToggleDesc": "다른 스피키를 우클릭(또는 Alt+클릭)할 때 나오는 프로필 카드 팝업을 켜거나 끕니다",
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!",
     "jamJoinJam": "합주 참여",
-    "jamConcertMemberWaitHint": "무대 위의 파티 리더만 곡을 선택할 수 있어요 — 연주가 시작되면 자동으로 참여됩니다!"
+    "jamConcertMemberWaitHint": "무대 위의 파티 리더만 곡을 선택할 수 있어요 — 연주가 시작되면 자동으로 참여됩니다!",
+    "emote_wota": "오타게"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -10564,7 +10567,8 @@
     "rightClickCardToggleDesc": "開啟或關閉右鍵（或 Alt+左鍵）點擊其他玩家時彈出的個人檔案卡",
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！",
     "jamJoinJam": "加入合奏",
-    "jamConcertMemberWaitHint": "只有舞台上的隊長可以選歌——開始演奏時你會自動加入！"
+    "jamConcertMemberWaitHint": "只有舞台上的隊長可以選歌——開始演奏時你會自動加入！",
+    "emote_wota": "打Call螢光棒"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -13165,7 +13169,8 @@
     "rightClickCardToggleDesc": "开启或关闭右键（或 Alt+左键）点击其他玩家时弹出的个人档案卡",
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！",
     "jamJoinJam": "加入合奏",
-    "jamConcertMemberWaitHint": "只有舞台上的队长可以选歌——开始演奏时你会自动加入！"
+    "jamConcertMemberWaitHint": "只有舞台上的队长可以选歌——开始演奏时你会自动加入！",
+    "emote_wota": "打Call荧光棒"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -15811,6 +15816,7 @@
     "rightClickCardToggleDesc": "Muestra u oculta la tarjeta de perfil al hacer clic derecho (o Alt+clic) en otro Speaki",
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!",
     "jamJoinJam": "Unirse al Jam",
-    "jamConcertMemberWaitHint": "Solo el líder del grupo en el escenario puede elegir canciones: ¡te unirás automáticamente al empezar!"
+    "jamConcertMemberWaitHint": "Solo el líder del grupo en el escenario puede elegir canciones: ¡te unirás automáticamente al empezar!",
+    "emote_wota": "Baile Wota"
   }
 }
