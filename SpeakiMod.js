@@ -76879,12 +76879,18 @@ const spkmodMusicJam = (() => {
 			clearInterval(prevId);
 			state.remoteSongIntervals.delete(prevId);
 			state.remoteSongByPlayer.delete(remoteKey);
+			state.activeRemoteSongs.delete(remoteKey);
 		}
 		const LOOKAHEAD_MS = 220;
-		const startTime = performance.now();
+		const startOffsetMs = Math.max(0, Number(opts.startOffsetMs) || 0);
+		const startTime = performance.now() - startOffsetMs;
 		let idx = 0;
+		while (idx < notes.length && notes[idx][1] < startOffsetMs) idx++;
 		let lastFloatAt = 0;
 		let intervalId = null;
+		if (isRemote && remoteKey && opts.songId) {
+			state.activeRemoteSongs.set(remoteKey, { key: remoteKey, name: opts.username || "Player", songId: opts.songId, startedAt: startTime, notes });
+		}
 
 		const tick = () => {
 			if (isRemote && (!state.hearOthers || window.spkmodCinemaActive || (remoteKey && state.mutedPlayers.has(remoteKey)))) {
@@ -76893,6 +76899,7 @@ const spkmodMusicJam = (() => {
 					targetSet.delete(intervalId);
 					if (remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
 						state.remoteSongByPlayer.delete(remoteKey);
+						state.activeRemoteSongs.delete(remoteKey);
 					}
 				}
 				return;
@@ -76913,6 +76920,7 @@ const spkmodMusicJam = (() => {
 					const tid = setTimeout(() => {
 						state.songTimers.delete(tid);
 						flashKey(shifted, Math.min(260, durMs));
+						if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
 						const now = performance.now();
 						if (now - lastFloatAt >= 350) {
 							lastFloatAt = now;
@@ -76943,6 +76951,7 @@ const spkmodMusicJam = (() => {
 				targetSet.delete(intervalId);
 				if (isRemote && remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
 					state.remoteSongByPlayer.delete(remoteKey);
+					state.activeRemoteSongs.delete(remoteKey);
 				}
 			}
 		};
@@ -76973,6 +76982,7 @@ const spkmodMusicJam = (() => {
 		songIntervals: new Set(),
 		remoteSongIntervals: new Set(),
 		remoteSongByPlayer: new Map(),
+		activeRemoteSongs: new Map(),
 		loadingToken: 0,
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
@@ -77051,7 +77061,7 @@ const spkmodMusicJam = (() => {
 				const fwd = (dx * (-e[8]) + dz * (-e[10])) / fLen;
 				const ang = Math.atan2(right, fwd);
 				const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
-				dir = ["⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️", "⬅️", "↖️"][idx];
+				dir = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][idx];
 			}
 		}
 		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist, dir };
@@ -77334,6 +77344,11 @@ const spkmodMusicJam = (() => {
 			state.hearOthers = true;
 			syncChk.checked = true;
 			toggleModal(true);
+			const activeSong = state.activeRemoteSongs.get(key);
+			if (activeSong && Array.isArray(activeSong.notes) && activeSong.notes.length > 0) {
+				const offsetMs = Math.max(0, performance.now() - activeSong.startedAt);
+				playNoteSequence(activeSong.notes, { isRemote: false, startOffsetMs: offsetMs, broadcastNotes: true });
+			}
 		};
 		const muteBtn = document.createElement("button");
 		muteBtn.type = "button";
@@ -77373,6 +77388,7 @@ const spkmodMusicJam = (() => {
 			playNoteSequence(SONGS[evt.songId].notes, {
 				isRemote: true,
 				key,
+				songId: evt.songId,
 				inst,
 				gain: spatial.gain * 0.85,
 				pan: spatial.pan,
@@ -77388,6 +77404,7 @@ const spkmodMusicJam = (() => {
 				playNoteSequence(notes, {
 					isRemote: true,
 					key,
+					songId: evt.songId,
 					inst,
 					gain: spatial.gain * 0.85,
 					pan: spatial.pan,
