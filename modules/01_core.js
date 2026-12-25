@@ -627,18 +627,22 @@ window.spkmodShowSyncBlockedBanner = function(info = {}) {
 			copyBtn.textContent = "✓ " + tr("syncBlockedCopied", "Copied!");
 			setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = "📋 " + tr("syncBlockedCopy", "Copy Report Info"); }, 2000);
 		};
-		if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-			navigator.clipboard.writeText(reportText).then(done).catch(() => {});
-		} else {
+		const fallbackCopy = () => {
 			try {
 				const ta = document.createElement("textarea");
 				ta.value = reportText;
+				ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
 				document.body.appendChild(ta);
 				ta.select();
 				document.execCommand("copy");
 				ta.remove();
 				done();
 			} catch (_) {}
+		};
+		if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+			navigator.clipboard.writeText(reportText).then(done).catch(fallbackCopy);
+		} else {
+			fallbackCopy();
 		}
 	};
 	actions.appendChild(copyBtn);

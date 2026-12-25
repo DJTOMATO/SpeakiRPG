@@ -2646,7 +2646,9 @@
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!",
     "jamJoinJam": "Join Jam",
     "jamConcertMemberWaitHint": "Only the party leader on stage can pick songs — you'll auto-join when they play!",
-    "emote_wota": "Wota Dance"
+    "emote_wota": "Wota Dance",
+    "concertNpcCrowdToggleLabel": "Fill Concert Seats with NPC Speakis",
+    "concertNpcCrowdToggleDesc": "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -5325,7 +5327,9 @@
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！",
     "jamJoinJam": "セッションに参加",
     "jamConcertMemberWaitHint": "曲を選べるのはステージ上のパーティーリーダーのみです。演奏が始まると自動で参加します！",
-    "emote_wota": "ヲタ芸"
+    "emote_wota": "ヲタ芸",
+    "concertNpcCrowdToggleLabel": "コンサート客席をNPCスピキで埋める",
+    "concertNpcCrowdToggleDesc": "モナティウム・コンサートホールの空席にペンライトを振るNPCスピキ観客を配置します"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -7974,7 +7978,9 @@
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!",
     "jamJoinJam": "합주 참여",
     "jamConcertMemberWaitHint": "무대 위의 파티 리더만 곡을 선택할 수 있어요 — 연주가 시작되면 자동으로 참여됩니다!",
-    "emote_wota": "오타게"
+    "emote_wota": "오타게",
+    "concertNpcCrowdToggleLabel": "콘서트 객석을 NPC 스피키로 채우기",
+    "concertNpcCrowdToggleDesc": "모나티움 콘서트홀의 빈 좌석을 응원봉을 흔드는 NPC 스피키 관객으로 채웁니다"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -10568,7 +10574,9 @@
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！",
     "jamJoinJam": "加入合奏",
     "jamConcertMemberWaitHint": "只有舞台上的隊長可以選歌——開始演奏時你會自動加入！",
-    "emote_wota": "打Call螢光棒"
+    "emote_wota": "打Call螢光棒",
+    "concertNpcCrowdToggleLabel": "用 NPC 斯皮基填滿演唱會座位",
+    "concertNpcCrowdToggleDesc": "在莫納蒂姆演唱會大廳的空位放入揮舞螢光棒的 NPC 斯皮基觀眾"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -13170,7 +13178,9 @@
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！",
     "jamJoinJam": "加入合奏",
     "jamConcertMemberWaitHint": "只有舞台上的队长可以选歌——开始演奏时你会自动加入！",
-    "emote_wota": "打Call荧光棒"
+    "emote_wota": "打Call荧光棒",
+    "concertNpcCrowdToggleLabel": "用 NPC 斯皮基填满演唱会座位",
+    "concertNpcCrowdToggleDesc": "在莫纳蒂姆演唱会大厅的空位放入挥舞荧光棒的 NPC 斯皮基观众"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -15817,6 +15827,8 @@
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!",
     "jamJoinJam": "Unirse al Jam",
     "jamConcertMemberWaitHint": "Solo el líder del grupo en el escenario puede elegir canciones: ¡te unirás automáticamente al empezar!",
-    "emote_wota": "Baile Wota"
+    "emote_wota": "Baile Wota",
+    "concertNpcCrowdToggleLabel": "Llenar asientos del concierto con NPCs Speaki",
+    "concertNpcCrowdToggleDesc": "Llena los asientos vacíos del Salón de Conciertos de Monatium con fans NPC Speaki animando con varitas luminosas"
   }
 }

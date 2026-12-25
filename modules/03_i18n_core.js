@@ -767,6 +767,7 @@ try {
 	if (typeof window.spkmodSocialHubEnabled === "undefined") window.spkmodSocialHubEnabled = localStorage.getItem("spkmod-social-hub-enabled") !== "false";
 	if (typeof window.spkmodLiveEventsEnabled === "undefined") window.spkmodLiveEventsEnabled = localStorage.getItem("spkmod-live-events-enabled") !== "false";
 	if (typeof window.spkmodRightClickCardEnabled === "undefined") window.spkmodRightClickCardEnabled = localStorage.getItem("spkmod-right-click-card-enabled") !== "false";
+	if (typeof window.spkmodConcertNpcCrowdEnabled === "undefined") window.spkmodConcertNpcCrowdEnabled = localStorage.getItem("spkmod-concert-npc-crowd") === "true";
 } catch (_) {}
 
 

@@ -926,6 +926,27 @@ document.body.appendChild(
 						}
 					})
 				]),
+				// Fill Concert Seats with NPC Speakis Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.concertNpcCrowdToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎤 " + tCustom("concertNpcCrowdToggleLabel", "Fill Concert Seats with NPC Speakis"),
+						title: tCustom("concertNpcCrowdToggleDesc", "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks")
+					}),
+					lunPanelElements.concertNpcCrowdToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: !!window.spkmodConcertNpcCrowdEnabled,
+						title: tCustom("concertNpcCrowdToggleDesc", "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks"),
+						onchange: e => {
+							if (typeof window.spkmodSetConcertNpcCrowdEnabled === "function") {
+								window.spkmodSetConcertNpcCrowdEnabled(e.target.checked);
+							} else {
+								window.spkmodConcertNpcCrowdEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-concert-npc-crowd", e.target.checked ? "true" : "false");
+							}
+						}
+					})
+				]),
 
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
@@ -1456,7 +1477,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];

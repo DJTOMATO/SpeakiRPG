@@ -1215,6 +1215,13 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.rightClickCardToggleInput) {
 		lunPanelElements.rightClickCardToggleInput.title = tCustom("rightClickCardToggleDesc", "Show or hide the Profile Card popup when right-clicking (or Alt+clicking) another Speaki");
 	}
+	if (lunPanelElements.concertNpcCrowdToggleLabel) {
+		setText(lunPanelElements.concertNpcCrowdToggleLabel, "🎤 " + tCustom("concertNpcCrowdToggleLabel", "Fill Concert Seats with NPC Speakis"));
+		lunPanelElements.concertNpcCrowdToggleLabel.title = tCustom("concertNpcCrowdToggleDesc", "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks");
+	}
+	if (lunPanelElements.concertNpcCrowdToggleInput) {
+		lunPanelElements.concertNpcCrowdToggleInput.title = tCustom("concertNpcCrowdToggleDesc", "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks");
+	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
 	if (lunPanelElements.resetPositionsBtn) setText(lunPanelElements.resetPositionsBtn, "🔄 " + (t("resetPositionsBtn") || "Reset Window Positions (F3)"));
