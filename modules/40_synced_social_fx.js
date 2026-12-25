@@ -2034,6 +2034,14 @@ const spkmodSyncedSocialFx = (function () {
 		}
 
 		// 13. Mini Stage Character Height Lift (local + remote players)
+		const applyVehicleLift = (container, lift) => {
+			if (!container || !Array.isArray(container.children)) return;
+			for (const ch of container.children) {
+				if (ch && typeof ch.name === "string" && (ch.name === "spkmod_local_vehicle" || ch.name.startsWith("spkmod_remote_vehicle_") || ch.name.startsWith("spkmod_remote_car_"))) {
+					ch.position.y = lift;
+				}
+			}
+		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
 		const seenVisuals = new Set();
@@ -2042,10 +2050,16 @@ const spkmodSyncedSocialFx = (function () {
 			const visual = getPlayerVisual(container, avatar);
 			if (!visual) return;
 			seenVisuals.add(visual);
-			if (emoteVisuals.has(visual)) return;
 			const targetLift = getStageLiftForPos(container.position);
+			if (emoteVisuals.has(visual)) {
+				applyVehicleLift(container, targetLift);
+				return;
+			}
 			let st = stageLiftState.get(visual);
-			if (!st && targetLift === 0) return;
+			if (!st && targetLift === 0) {
+				applyVehicleLift(container, 0);
+				return;
+			}
 			if (!st) {
 				st = { baseY: visual.position.y, curLift: 0 };
 				stageLiftState.set(visual, st);
@@ -2054,11 +2068,13 @@ const spkmodSyncedSocialFx = (function () {
 			st.curLift += (targetLift - st.curLift) * alpha;
 			if (targetLift === 0 && st.curLift < 0.002) {
 				visual.position.y = st.baseY;
+				applyVehicleLift(container, 0);
 				stageLiftState.delete(visual);
 				stageLiftedVisuals.delete(visual);
 				return;
 			}
 			visual.position.y = st.baseY + st.curLift;
+			applyVehicleLift(container, st.curLift);
 			stageLiftedVisuals.set(visual, container);
 		};
 		if (hasAnyStages() || stageLiftedVisuals.size > 0) {
@@ -2069,12 +2085,13 @@ const spkmodSyncedSocialFx = (function () {
 					if (rp?.container) updatePlayerLift(rp.container, rp.avatar);
 				});
 			}
-			for (const [vis] of [...stageLiftedVisuals.entries()]) {
+			for (const [vis, cont] of [...stageLiftedVisuals.entries()]) {
 				if (!seenVisuals.has(vis) || !vis.parent) {
 					const st = stageLiftState.get(vis);
 					if (st && vis.parent) {
 						try { vis.position.y = st.baseY; } catch (_) {}
 					}
+					applyVehicleLift(cont, 0);
 					stageLiftState.delete(vis);
 					stageLiftedVisuals.delete(vis);
 				}

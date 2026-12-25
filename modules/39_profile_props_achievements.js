@@ -149,8 +149,15 @@ const spkmodProfileHub = (() => {
 		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
 		return (tr[lang] && tr[lang].playerTitles && tr[lang].playerTitles[clean]) || clean;
 	}
+	function localizeAchName(rawName) {
+		const clean = rawName ? String(rawName).trim() : "";
+		if (!clean) return "";
+		const ach = ACHIEVEMENTS.find(a => a.name === clean || a.title === clean);
+		return localizeTitle(ach ? (ach.title || clean) : clean);
+	}
 	window.spkmodLocalizeStatus = localizeStatus;
 	window.spkmodLocalizeTitle = localizeTitle;
+	window.spkmodLocalizeAchName = localizeAchName;
 
 	const CARD_THEMES = {
 		darknet: { label: "DarkNet", bg: "linear-gradient(135deg,#2d1f30 0%,#442a42 100%)", border: "#f494d4", name: "#fbcfe8" },
@@ -458,8 +465,10 @@ const spkmodProfileHub = (() => {
 		const broadcastAch = (aObj) => {
 			try {
 				const ctx = getRoomCtx();
-				const label = `${ctx.username || "Player"} unlocked ${aObj.icon} ${aObj.name} (${unlocked.size}/${ACHIEVEMENTS.length})`;
-				window.spkmodPushEvent?.("ach", aObj.icon, label);
+				const countNow = unlocked.size;
+				const totalNow = ACHIEVEMENTS.length;
+				const uname = ctx.username || "Player";
+				window.spkmodPushEvent?.("ach", aObj.icon, () => t("socialEventUnlocked", uname, `${aObj.icon} ${localizeAchName(aObj.name)}`, countNow, totalNow));
 				if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3 && ctx.baseUrl) {
 					const safeFetch = window.spkmodSafeFetch || window.fetch;
 					safeFetch(`${ctx.baseUrl}/api/jam/play`, {

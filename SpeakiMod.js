@@ -77703,7 +77703,7 @@ const spkmodMusicJam = (() => {
 			for (const inst of INSTRUMENTS) {
 				const opt = document.createElement("option");
 				opt.value = inst.id;
-				opt.textContent = inst.label;
+				opt.textContent = getInstrumentLabel(inst.id);
 				opt.style.cssText = "background:#1e293b;color:#f8fafc;";
 				nearbyPillInstSel.appendChild(opt);
 			}
@@ -78130,7 +78130,7 @@ const spkmodMusicJam = (() => {
 	for (const inst of INSTRUMENTS) {
 		const opt = document.createElement("option");
 		opt.value = inst.id;
-		opt.textContent = inst.label;
+		opt.textContent = getInstrumentLabel(inst.id);
 		instSel.appendChild(opt);
 	}
 	instSel.value = state.instrument;
@@ -78271,14 +78271,14 @@ const spkmodMusicJam = (() => {
 	rhythmHead.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:11px;background:#0b1020;border:1px solid #334155;border-radius:8px;padding:6px;box-sizing:border-box;";
 	const rhythmSongSel = document.createElement("select");
 	rhythmSongSel.className = "spkmod-jam-ctrl";
-	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
+	for (const [id] of Object.entries(TRICKCAL_MIDI_SONGS)) {
 		const o = document.createElement("option");
-		o.value = id; o.textContent = s.label;
+		o.value = id; o.textContent = getSongLabel(id);
 		rhythmSongSel.appendChild(o);
 	}
-	for (const [id, s] of Object.entries(SONGS)) {
+	for (const [id] of Object.entries(SONGS)) {
 		const o = document.createElement("option");
-		o.value = id; o.textContent = s.label;
+		o.value = id; o.textContent = getSongLabel(id);
 		rhythmSongSel.appendChild(o);
 	}
 	const rhythmKeysSel = document.createElement("select");
@@ -78979,19 +78979,21 @@ const spkmodMusicJam = (() => {
 	}
 	buildKeys();
 
+	const songBtnMap = new Map();
 	const trickcalBar = document.createElement("div");
 	trickcalBar.className = "spkmod-jam-songs";
 	const trickcalLabel = document.createElement("span");
 	trickcalLabel.style.cssText = "color:#f9a8d4;font-weight:700;margin-right:2px;";
-	trickcalLabel.textContent = "🎀 Trickcal OST:";
+	trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
 	trickcalBar.appendChild(trickcalLabel);
-	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
+	for (const [id] of Object.entries(TRICKCAL_MIDI_SONGS)) {
 		const btn = document.createElement("button");
 		btn.type = "button";
 		btn.className = "spkmod-jam-ctrl";
 		btn.style.borderColor = "rgba(244,148,212,0.55)";
-		btn.textContent = s.label;
+		btn.textContent = getSongLabel(id);
 		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+		songBtnMap.set(id, btn);
 		trickcalBar.appendChild(btn);
 	}
 
@@ -79001,12 +79003,13 @@ const spkmodMusicJam = (() => {
 	songsLabel.style.cssText = "color:#fbcfe8;font-weight:700;margin-right:2px;";
 	songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
 	songsBar.appendChild(songsLabel);
-	for (const [id, s] of Object.entries(SONGS)) {
+	for (const [id] of Object.entries(SONGS)) {
 		const btn = document.createElement("button");
 		btn.type = "button";
 		btn.className = "spkmod-jam-ctrl";
-		btn.textContent = s.label;
+		btn.textContent = getSongLabel(id);
 		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+		songBtnMap.set(id, btn);
 		songsBar.appendChild(btn);
 	}
 	const midiInput = document.createElement("input");
@@ -79091,7 +79094,7 @@ const spkmodMusicJam = (() => {
 	for (const inst of INSTRUMENTS) {
 		const b = document.createElement("button");
 		b.type = "button";
-		b.textContent = inst.label;
+		b.textContent = getInstrumentLabel(inst.id);
 		b.style.cssText = "border:1px solid #475569;border-radius:6px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;transition:transform 0.08s;";
 		b.onclick = (e) => { e.stopPropagation(); setInstrument(inst.id); };
 		joinedInstBtns.push({ id: inst.id, btn: b });
@@ -79228,8 +79231,15 @@ const spkmodMusicJam = (() => {
 		state.heldKeys.clear();
 	});
 
+	function getInstrumentLabel(instId) {
+		const inst = INSTRUMENTS.find(i => i.id === instId);
+		const fallback = inst ? inst.label : instId;
+		return typeof tCustom === "function" ? tCustom("jamInst_" + instId, fallback) : fallback;
+	}
+
 	function getSongLabel(songId) {
-		return (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
+		const fallback = (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
+		return typeof tCustom === "function" ? tCustom("jamSong_" + songId, fallback) : fallback;
 	}
 
 	function toggleModal(force) {
@@ -79286,7 +79296,16 @@ const spkmodMusicJam = (() => {
 		updateOctLabel();
 		updateKeysBtn();
 		syncLabel.textContent = tJam("jamLiveSync");
+		trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
 		songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
+		for (const [id, btn] of songBtnMap) btn.textContent = getSongLabel(id);
+		for (const o of rhythmSongSel.options) o.textContent = getSongLabel(o.value);
+		for (const o of instSel.options) o.textContent = getInstrumentLabel(o.value);
+		if (nearbyPillInstSel) {
+			nearbyPillInstSel.title = tJam("jamInstrument");
+			for (const o of nearbyPillInstSel.options) o.textContent = getInstrumentLabel(o.value);
+		}
+		for (const item of joinedInstBtns) item.btn.textContent = getInstrumentLabel(item.id);
 		stopBtn.textContent = "⏹ " + tJam("jamStop");
 		rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
 		rhythmPlayBtn.textContent = rhythmState.playing ? ("⏹ " + tJam("jamRhythmStop")) : ("▶ " + tJam("jamRhythmPlay"));
@@ -81166,13 +81185,17 @@ const spkmodSocialHub = (() => {
 		const name = evt.username || "Player";
 		if (kind === "record") {
 			const s = evt.social;
-			const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
-			pushEvent("record", "🏆", tSoc("socialEventRecord", name, s.score, s.acc, `${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`));
+			pushEvent("record", "🏆", () => {
+				const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
+				const diffKey = "jamDiff" + String(s.diff || "").charAt(0).toUpperCase() + String(s.diff || "").slice(1);
+				const diffLbl = typeof tCustom === "function" ? tCustom(diffKey, s.diff) : s.diff;
+				return tSoc("socialEventRecord", name, s.score, s.acc, `${sName} [${s.keys}K · ${diffLbl} · ${s.speed || 1}x]`);
+			});
 			return;
 		}
 		if (kind === "ach") {
 			const s = evt.social;
-			pushEvent("ach", s.icon || "🏅", tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${value}`, s.count, s.total));
+			pushEvent("ach", s.icon || "🏅", () => tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${window.spkmodLocalizeAchName?.(value) || window.spkmodLocalizeTitle?.(value) || value}`, s.count, s.total));
 			return;
 		}
 		if (kind === "syncDance") {
@@ -81199,7 +81222,7 @@ const spkmodSocialHub = (() => {
 				const myPos = gs?.playerContainer?.position;
 				if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
 					registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
-					pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
+					pushEvent("duel", "⚔️", () => tSoc("socialEventLookingDuel", name, duelLabel(game)));
 				}
 			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
 				removePendingChallenge(duelId);
@@ -81783,7 +81806,8 @@ const spkmodSocialHub = (() => {
 		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
 		registerPendingChallenge(duelId, game, getMyInfo().username, getMyInfo().playerId, true);
 		broadcastSocial("duel", "challenge", { duelId, game });
-		pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", getMyInfo().username, duelLabel(game)));
+		const challengerName = getMyInfo().username;
+		pushEvent("duel", "⚔️", () => tSoc("socialEventLookingDuel", challengerName, duelLabel(game)));
 		showDuelToast(`⚔️ Duel aura active! Wait for a player to enter.`, "#fbbf24");
 	});
 	duelBtn.id = "spkmod-soc-duel";
@@ -81921,7 +81945,8 @@ const spkmodSocialHub = (() => {
 			tSpan.style.cssText = "color:#94a3b8;font-size:10px;flex-shrink:0;";
 			tSpan.textContent = ev.time;
 			const msgSpan = document.createElement("span");
-			msgSpan.textContent = `${ev.icon} ${ev.text}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
+			const displayText = typeof ev.render === "function" ? ev.render() : ev.text;
+			msgSpan.textContent = `${ev.icon} ${displayText}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
 			row.append(tSpan, msgSpan);
 			evList.appendChild(row);
 		}
@@ -81933,13 +81958,14 @@ const spkmodSocialHub = (() => {
 		}
 	}
 
-	function pushEvent(cat, icon, text) {
-		if (!text) return;
+	function pushEvent(cat, icon, textOrFn) {
+		const render = typeof textOrFn === "function" ? textOrFn : null;
+		const txt = render ? String(render() || "") : String(textOrFn || "");
+		if (!txt) return;
 		const ts = Date.now();
 		const now = new Date(ts);
 		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 		const c = cat || "games";
-		const txt = String(text);
 		const last = eventFeed[eventFeed.length - 1];
 		if (last && last.cat === c && last.text === txt && (ts - (last.ts || 0)) < 30000) {
 			last.count = (last.count || 1) + 1;
@@ -81948,7 +81974,7 @@ const spkmodSocialHub = (() => {
 			if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
 			return;
 		}
-		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
+		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, render, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
 			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel") {
@@ -82024,6 +82050,7 @@ const spkmodSocialHub = (() => {
 		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
 		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
 		if (evFilterBtns.games) evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
+		if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tSoc("socialBtnTooltip"));
 			else lunPanelElements.socialBtn.title = tSoc("socialBtnTooltip");
@@ -82748,8 +82775,15 @@ const spkmodProfileHub = (() => {
 		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
 		return (tr[lang] && tr[lang].playerTitles && tr[lang].playerTitles[clean]) || clean;
 	}
+	function localizeAchName(rawName) {
+		const clean = rawName ? String(rawName).trim() : "";
+		if (!clean) return "";
+		const ach = ACHIEVEMENTS.find(a => a.name === clean || a.title === clean);
+		return localizeTitle(ach ? (ach.title || clean) : clean);
+	}
 	window.spkmodLocalizeStatus = localizeStatus;
 	window.spkmodLocalizeTitle = localizeTitle;
+	window.spkmodLocalizeAchName = localizeAchName;
 
 	const CARD_THEMES = {
 		darknet: { label: "DarkNet", bg: "linear-gradient(135deg,#2d1f30 0%,#442a42 100%)", border: "#f494d4", name: "#fbcfe8" },
@@ -83057,8 +83091,10 @@ const spkmodProfileHub = (() => {
 		const broadcastAch = (aObj) => {
 			try {
 				const ctx = getRoomCtx();
-				const label = `${ctx.username || "Player"} unlocked ${aObj.icon} ${aObj.name} (${unlocked.size}/${ACHIEVEMENTS.length})`;
-				window.spkmodPushEvent?.("ach", aObj.icon, label);
+				const countNow = unlocked.size;
+				const totalNow = ACHIEVEMENTS.length;
+				const uname = ctx.username || "Player";
+				window.spkmodPushEvent?.("ach", aObj.icon, () => t("socialEventUnlocked", uname, `${aObj.icon} ${localizeAchName(aObj.name)}`, countNow, totalNow));
 				if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3 && ctx.baseUrl) {
 					const safeFetch = window.spkmodSafeFetch || window.fetch;
 					safeFetch(`${ctx.baseUrl}/api/jam/play`, {
@@ -87979,6 +88015,14 @@ const spkmodSyncedSocialFx = (function () {
 		}
 
 		// 13. Mini Stage Character Height Lift (local + remote players)
+		const applyVehicleLift = (container, lift) => {
+			if (!container || !Array.isArray(container.children)) return;
+			for (const ch of container.children) {
+				if (ch && typeof ch.name === "string" && (ch.name === "spkmod_local_vehicle" || ch.name.startsWith("spkmod_remote_vehicle_") || ch.name.startsWith("spkmod_remote_car_"))) {
+					ch.position.y = lift;
+				}
+			}
+		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
 		const seenVisuals = new Set();
@@ -87987,10 +88031,16 @@ const spkmodSyncedSocialFx = (function () {
 			const visual = getPlayerVisual(container, avatar);
 			if (!visual) return;
 			seenVisuals.add(visual);
-			if (emoteVisuals.has(visual)) return;
 			const targetLift = getStageLiftForPos(container.position);
+			if (emoteVisuals.has(visual)) {
+				applyVehicleLift(container, targetLift);
+				return;
+			}
 			let st = stageLiftState.get(visual);
-			if (!st && targetLift === 0) return;
+			if (!st && targetLift === 0) {
+				applyVehicleLift(container, 0);
+				return;
+			}
 			if (!st) {
 				st = { baseY: visual.position.y, curLift: 0 };
 				stageLiftState.set(visual, st);
@@ -87999,11 +88049,13 @@ const spkmodSyncedSocialFx = (function () {
 			st.curLift += (targetLift - st.curLift) * alpha;
 			if (targetLift === 0 && st.curLift < 0.002) {
 				visual.position.y = st.baseY;
+				applyVehicleLift(container, 0);
 				stageLiftState.delete(visual);
 				stageLiftedVisuals.delete(visual);
 				return;
 			}
 			visual.position.y = st.baseY + st.curLift;
+			applyVehicleLift(container, st.curLift);
 			stageLiftedVisuals.set(visual, container);
 		};
 		if (hasAnyStages() || stageLiftedVisuals.size > 0) {
@@ -88014,12 +88066,13 @@ const spkmodSyncedSocialFx = (function () {
 					if (rp?.container) updatePlayerLift(rp.container, rp.avatar);
 				});
 			}
-			for (const [vis] of [...stageLiftedVisuals.entries()]) {
+			for (const [vis, cont] of [...stageLiftedVisuals.entries()]) {
 				if (!seenVisuals.has(vis) || !vis.parent) {
 					const st = stageLiftState.get(vis);
 					if (st && vis.parent) {
 						try { vis.position.y = st.baseY; } catch (_) {}
 					}
+					applyVehicleLift(cont, 0);
 					stageLiftState.delete(vis);
 					stageLiftedVisuals.delete(vis);
 				}

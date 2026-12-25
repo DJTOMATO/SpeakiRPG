@@ -1056,7 +1056,7 @@ const spkmodMusicJam = (() => {
 			for (const inst of INSTRUMENTS) {
 				const opt = document.createElement("option");
 				opt.value = inst.id;
-				opt.textContent = inst.label;
+				opt.textContent = getInstrumentLabel(inst.id);
 				opt.style.cssText = "background:#1e293b;color:#f8fafc;";
 				nearbyPillInstSel.appendChild(opt);
 			}
@@ -1483,7 +1483,7 @@ const spkmodMusicJam = (() => {
 	for (const inst of INSTRUMENTS) {
 		const opt = document.createElement("option");
 		opt.value = inst.id;
-		opt.textContent = inst.label;
+		opt.textContent = getInstrumentLabel(inst.id);
 		instSel.appendChild(opt);
 	}
 	instSel.value = state.instrument;
@@ -1624,14 +1624,14 @@ const spkmodMusicJam = (() => {
 	rhythmHead.style.cssText = "display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:11px;background:#0b1020;border:1px solid #334155;border-radius:8px;padding:6px;box-sizing:border-box;";
 	const rhythmSongSel = document.createElement("select");
 	rhythmSongSel.className = "spkmod-jam-ctrl";
-	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
+	for (const [id] of Object.entries(TRICKCAL_MIDI_SONGS)) {
 		const o = document.createElement("option");
-		o.value = id; o.textContent = s.label;
+		o.value = id; o.textContent = getSongLabel(id);
 		rhythmSongSel.appendChild(o);
 	}
-	for (const [id, s] of Object.entries(SONGS)) {
+	for (const [id] of Object.entries(SONGS)) {
 		const o = document.createElement("option");
-		o.value = id; o.textContent = s.label;
+		o.value = id; o.textContent = getSongLabel(id);
 		rhythmSongSel.appendChild(o);
 	}
 	const rhythmKeysSel = document.createElement("select");
@@ -2332,19 +2332,21 @@ const spkmodMusicJam = (() => {
 	}
 	buildKeys();
 
+	const songBtnMap = new Map();
 	const trickcalBar = document.createElement("div");
 	trickcalBar.className = "spkmod-jam-songs";
 	const trickcalLabel = document.createElement("span");
 	trickcalLabel.style.cssText = "color:#f9a8d4;font-weight:700;margin-right:2px;";
-	trickcalLabel.textContent = "🎀 Trickcal OST:";
+	trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
 	trickcalBar.appendChild(trickcalLabel);
-	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
+	for (const [id] of Object.entries(TRICKCAL_MIDI_SONGS)) {
 		const btn = document.createElement("button");
 		btn.type = "button";
 		btn.className = "spkmod-jam-ctrl";
 		btn.style.borderColor = "rgba(244,148,212,0.55)";
-		btn.textContent = s.label;
+		btn.textContent = getSongLabel(id);
 		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+		songBtnMap.set(id, btn);
 		trickcalBar.appendChild(btn);
 	}
 
@@ -2354,12 +2356,13 @@ const spkmodMusicJam = (() => {
 	songsLabel.style.cssText = "color:#fbcfe8;font-weight:700;margin-right:2px;";
 	songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
 	songsBar.appendChild(songsLabel);
-	for (const [id, s] of Object.entries(SONGS)) {
+	for (const [id] of Object.entries(SONGS)) {
 		const btn = document.createElement("button");
 		btn.type = "button";
 		btn.className = "spkmod-jam-ctrl";
-		btn.textContent = s.label;
+		btn.textContent = getSongLabel(id);
 		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+		songBtnMap.set(id, btn);
 		songsBar.appendChild(btn);
 	}
 	const midiInput = document.createElement("input");
@@ -2444,7 +2447,7 @@ const spkmodMusicJam = (() => {
 	for (const inst of INSTRUMENTS) {
 		const b = document.createElement("button");
 		b.type = "button";
-		b.textContent = inst.label;
+		b.textContent = getInstrumentLabel(inst.id);
 		b.style.cssText = "border:1px solid #475569;border-radius:6px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;transition:transform 0.08s;";
 		b.onclick = (e) => { e.stopPropagation(); setInstrument(inst.id); };
 		joinedInstBtns.push({ id: inst.id, btn: b });
@@ -2581,8 +2584,15 @@ const spkmodMusicJam = (() => {
 		state.heldKeys.clear();
 	});
 
+	function getInstrumentLabel(instId) {
+		const inst = INSTRUMENTS.find(i => i.id === instId);
+		const fallback = inst ? inst.label : instId;
+		return typeof tCustom === "function" ? tCustom("jamInst_" + instId, fallback) : fallback;
+	}
+
 	function getSongLabel(songId) {
-		return (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
+		const fallback = (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
+		return typeof tCustom === "function" ? tCustom("jamSong_" + songId, fallback) : fallback;
 	}
 
 	function toggleModal(force) {
@@ -2639,7 +2649,16 @@ const spkmodMusicJam = (() => {
 		updateOctLabel();
 		updateKeysBtn();
 		syncLabel.textContent = tJam("jamLiveSync");
+		trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
 		songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
+		for (const [id, btn] of songBtnMap) btn.textContent = getSongLabel(id);
+		for (const o of rhythmSongSel.options) o.textContent = getSongLabel(o.value);
+		for (const o of instSel.options) o.textContent = getInstrumentLabel(o.value);
+		if (nearbyPillInstSel) {
+			nearbyPillInstSel.title = tJam("jamInstrument");
+			for (const o of nearbyPillInstSel.options) o.textContent = getInstrumentLabel(o.value);
+		}
+		for (const item of joinedInstBtns) item.btn.textContent = getInstrumentLabel(item.id);
 		stopBtn.textContent = "⏹ " + tJam("jamStop");
 		rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
 		rhythmPlayBtn.textContent = rhythmState.playing ? ("⏹ " + tJam("jamRhythmStop")) : ("▶ " + tJam("jamRhythmPlay"));

@@ -1831,13 +1831,17 @@ const spkmodSocialHub = (() => {
 		const name = evt.username || "Player";
 		if (kind === "record") {
 			const s = evt.social;
-			const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
-			pushEvent("record", "🏆", tSoc("socialEventRecord", name, s.score, s.acc, `${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`));
+			pushEvent("record", "🏆", () => {
+				const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
+				const diffKey = "jamDiff" + String(s.diff || "").charAt(0).toUpperCase() + String(s.diff || "").slice(1);
+				const diffLbl = typeof tCustom === "function" ? tCustom(diffKey, s.diff) : s.diff;
+				return tSoc("socialEventRecord", name, s.score, s.acc, `${sName} [${s.keys}K · ${diffLbl} · ${s.speed || 1}x]`);
+			});
 			return;
 		}
 		if (kind === "ach") {
 			const s = evt.social;
-			pushEvent("ach", s.icon || "🏅", tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${value}`, s.count, s.total));
+			pushEvent("ach", s.icon || "🏅", () => tSoc("socialEventUnlocked", name, `${s.icon || "🏅"} ${window.spkmodLocalizeAchName?.(value) || window.spkmodLocalizeTitle?.(value) || value}`, s.count, s.total));
 			return;
 		}
 		if (kind === "syncDance") {
@@ -1864,7 +1868,7 @@ const spkmodSocialHub = (() => {
 				const myPos = gs?.playerContainer?.position;
 				if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
 					registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
-					pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", name, duelLabel(game)));
+					pushEvent("duel", "⚔️", () => tSoc("socialEventLookingDuel", name, duelLabel(game)));
 				}
 			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
 				removePendingChallenge(duelId);
@@ -2448,7 +2452,8 @@ const spkmodSocialHub = (() => {
 		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
 		registerPendingChallenge(duelId, game, getMyInfo().username, getMyInfo().playerId, true);
 		broadcastSocial("duel", "challenge", { duelId, game });
-		pushEvent("duel", "⚔️", tSoc("socialEventLookingDuel", getMyInfo().username, duelLabel(game)));
+		const challengerName = getMyInfo().username;
+		pushEvent("duel", "⚔️", () => tSoc("socialEventLookingDuel", challengerName, duelLabel(game)));
 		showDuelToast(`⚔️ Duel aura active! Wait for a player to enter.`, "#fbbf24");
 	});
 	duelBtn.id = "spkmod-soc-duel";
@@ -2586,7 +2591,8 @@ const spkmodSocialHub = (() => {
 			tSpan.style.cssText = "color:#94a3b8;font-size:10px;flex-shrink:0;";
 			tSpan.textContent = ev.time;
 			const msgSpan = document.createElement("span");
-			msgSpan.textContent = `${ev.icon} ${ev.text}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
+			const displayText = typeof ev.render === "function" ? ev.render() : ev.text;
+			msgSpan.textContent = `${ev.icon} ${displayText}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
 			row.append(tSpan, msgSpan);
 			evList.appendChild(row);
 		}
@@ -2598,13 +2604,14 @@ const spkmodSocialHub = (() => {
 		}
 	}
 
-	function pushEvent(cat, icon, text) {
-		if (!text) return;
+	function pushEvent(cat, icon, textOrFn) {
+		const render = typeof textOrFn === "function" ? textOrFn : null;
+		const txt = render ? String(render() || "") : String(textOrFn || "");
+		if (!txt) return;
 		const ts = Date.now();
 		const now = new Date(ts);
 		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 		const c = cat || "games";
-		const txt = String(text);
 		const last = eventFeed[eventFeed.length - 1];
 		if (last && last.cat === c && last.text === txt && (ts - (last.ts || 0)) < 30000) {
 			last.count = (last.count || 1) + 1;
@@ -2613,7 +2620,7 @@ const spkmodSocialHub = (() => {
 			if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
 			return;
 		}
-		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
+		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, render, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
 			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel") {
@@ -2689,6 +2696,7 @@ const spkmodSocialHub = (() => {
 		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
 		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
 		if (evFilterBtns.games) evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
+		if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tSoc("socialBtnTooltip"));
 			else lunPanelElements.socialBtn.title = tSoc("socialBtnTooltip");
