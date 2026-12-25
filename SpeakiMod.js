@@ -83825,6 +83825,9 @@ const spkmodProfileHub = (() => {
 	}
 
 	const PROP_TTL_MS = 5 * 60 * 1000;
+	const PROP_NEARBY_DIST = 12;
+	const PROP_KEEPALIVE_MS = 150000;
+	let lastPropKeepaliveAt = 0;
 	const remotePropTimes = new Map();
 
 	function clearRemotePropsFor(pKey) {
@@ -85819,6 +85822,7 @@ const spkmodProfileHub = (() => {
 		gs.scene.add(group);
 		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16), placedAt: Date.now() });
 		activePropZone = gs.zoneId;
+		lastPropKeepaliveAt = Date.now();
 		broadcastMyProps();
 		unlockAchievement("builder");
 		if (activeProps.length >= MAX_PROPS) unlockAchievement("camp_master");
@@ -85832,21 +85836,58 @@ const spkmodProfileHub = (() => {
 			clearAllRemoteProps();
 		}
 		const now = Date.now();
+		const myPos = gs?.playerContainer?.position;
 		let localExpired = false;
+		let anyLocalKeptAlive = false;
 		for (let i = activeProps.length - 1; i >= 0; i--) {
 			const p = activeProps[i];
-			if (p && p.placedAt && now - p.placedAt >= PROP_TTL_MS) {
+			if (p && myPos && Math.hypot(myPos.x - p.x, myPos.z - p.z) <= PROP_NEARBY_DIST) {
+				p.placedAt = now;
+				anyLocalKeptAlive = true;
+			} else if (p && p.placedAt && now - p.placedAt >= PROP_TTL_MS) {
 				disposePropGroup(p.group);
 				activeProps.splice(i, 1);
 				localExpired = true;
 			}
 		}
 		if (localExpired) {
+			lastPropKeepaliveAt = now;
 			broadcastMyProps();
 			if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
+		} else if (anyLocalKeptAlive && activeProps.length > 0 && now - lastPropKeepaliveAt >= PROP_KEEPALIVE_MS) {
+			lastPropKeepaliveAt = now;
+			broadcastMyProps();
 		}
+		const rps = gs?.remotePlayers?.remotePlayers;
+		const rpEntries = rps instanceof Map ? [...rps.entries()] : (rps && typeof rps === "object" ? Object.entries(rps) : []);
 		for (const [k, ts] of [...remotePropTimes.entries()]) {
-			if (now - ts >= PROP_TTL_MS) clearRemotePropsFor(k);
+			if (now - ts < PROP_TTL_MS) continue;
+			const kStr = String(k);
+			const kLower = kStr.toLowerCase();
+			let ownerNearby = false;
+			if (rpEntries.length > 0) {
+				const list = remoteProps.get(k);
+				if (list && list.length > 0) {
+					for (const [rk, rp] of rpEntries) {
+						if (!rp) continue;
+						const match =
+							String(rk) === kStr ||
+							String(rp?.playerId ?? rp?.id ?? "") === kStr ||
+							String(rp?.username || rp?.name || "").toLowerCase() === kLower;
+						if (!match) continue;
+						const rpPos = rp?.container?.position || rp?.mesh?.position || rp?.position;
+						if (rpPos && list.some(g => g?.position && Math.hypot(rpPos.x - g.position.x, rpPos.z - g.position.z) <= PROP_NEARBY_DIST)) {
+							ownerNearby = true;
+						}
+						break;
+					}
+				}
+			}
+			if (ownerNearby) {
+				remotePropTimes.set(k, now);
+			} else {
+				clearRemotePropsFor(k);
+			}
 		}
 	}, 2000);
 
