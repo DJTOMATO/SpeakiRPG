@@ -1374,13 +1374,13 @@ const spkmodProfileHub = (() => {
 			group.add(rim);
 			const metal = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.7, roughness: 0.25 });
 			const micPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.15, 8), metal);
-			micPole.position.set(0, 1.05, 0.25);
+			micPole.position.set(0, 1.05, 0.78);
 			group.add(micPole);
 			const micHead = new THREE.Mesh(
 				new THREE.SphereGeometry(0.08, 10, 8),
 				new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.4, metalness: 0.5 })
 			);
-			micHead.position.set(0, 1.66, 0.25);
+			micHead.position.set(0, 1.66, 0.78);
 			group.add(micHead);
 		} else if (kind === "snowman") {
 			const snow = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });

@@ -77562,20 +77562,30 @@ const spkmodMusicJam = (() => {
 		state.activeRemoteSongs.clear();
 	}
 
+	function findBlockingJamHost() {
+		if (state.joinedLeaderKey) {
+			const leader = state.activeRemoteSongs.get(state.joinedLeaderKey);
+			return leader?.name || "Jam";
+		}
+		for (const [k, s] of state.activeRemoteSongs.entries()) {
+			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
+			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			if (sp.dist < 10) return s.name || "Player";
+		}
+		return null;
+	}
+
 	function playSong(songId, broadcast = true) {
 		if (broadcast) {
-			for (const [k, s] of state.activeRemoteSongs.entries()) {
-				if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-				const sp = getSpatialGainAndPan(s.playerId, s.name);
-				if (sp.dist < 10) {
-					if (statusEl) {
-						statusEl.style.color = "#fde047";
-						statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
-						statusEl.style.display = "block";
-						setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
-					}
-					return;
+			const blocker = findBlockingJamHost();
+			if (blocker) {
+				if (statusEl) {
+					statusEl.style.color = "#fde047";
+					statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${blocker})`;
+					statusEl.style.display = "block";
+					setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
 				}
+				return;
 			}
 		}
 		if (SONGS[songId]) {
@@ -77812,6 +77822,12 @@ const spkmodMusicJam = (() => {
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
+		if (isSong) {
+			const isLocalHostingSong = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
+			const isLocalJoinedSong = !!state.joinedLeaderKey && !!state.joinedSongId;
+			if (isLocalHostingSong && (!isJoinSync || realSongId !== state.localSongId)) return;
+			if (isLocalJoinedSong && key !== state.joinedLeaderKey && (!isJoinSync || realSongId !== state.joinedSongId)) return;
+		}
 		if (spatial.gain > 0.01) {
 			state.recentPlayers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", lastAt: Date.now() });
 			if (state.recentPlayers.size > 16) {
@@ -79020,6 +79036,16 @@ const spkmodMusicJam = (() => {
 		const file = midiInput.files && midiInput.files[0];
 		midiInput.value = "";
 		if (!file) return;
+		const blocker = findBlockingJamHost();
+		if (blocker) {
+			if (statusEl) {
+				statusEl.style.color = "#fde047";
+				statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${blocker})`;
+				statusEl.style.display = "block";
+				setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+			}
+			return;
+		}
 		try {
 			const notes = parseMidiFile(await file.arrayBuffer());
 			if (notes.length > 0) playNoteSequence(notes);
@@ -84000,13 +84026,13 @@ const spkmodProfileHub = (() => {
 			group.add(rim);
 			const metal = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.7, roughness: 0.25 });
 			const micPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.15, 8), metal);
-			micPole.position.set(0, 1.05, 0.25);
+			micPole.position.set(0, 1.05, 0.78);
 			group.add(micPole);
 			const micHead = new THREE.Mesh(
 				new THREE.SphereGeometry(0.08, 10, 8),
 				new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.4, metalness: 0.5 })
 			);
-			micHead.position.set(0, 1.66, 0.25);
+			micHead.position.set(0, 1.66, 0.78);
 			group.add(micHead);
 		} else if (kind === "snowman") {
 			const snow = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
@@ -87070,15 +87096,25 @@ const spkmodSyncedSocialFx = (function () {
 		const gs = getGS();
 		if (!THREE || !gs?.scene || !pos) return;
 		const stages = typeof window.spkmodGetStagePositions === "function" ? window.spkmodGetStagePositions() : [];
-		let onStage = false;
+		let matchedStage = null;
+		let bestDist = Infinity;
 		for (const s of stages) {
-			if (Math.hypot(pos.x - s.x, pos.z - s.z) <= 2.4) { onStage = true; break; }
+			const d = Math.hypot(pos.x - s.x, pos.z - s.z);
+			if (d <= 2.4 && d < bestDist) {
+				bestDist = d;
+				matchedStage = s;
+			}
 		}
-		if (!onStage) return;
-		const existing = activeSpotlights.get(key);
+		if (!matchedStage) return;
+		const sx = Number(matchedStage.x) || 0;
+		const sy = (Number(matchedStage.y) || 0) + 0.48;
+		const sz = Number(matchedStage.z) || 0;
+		const spotKey = `stage_${Math.round(sx * 10)}_${Math.round(sz * 10)}`;
+		const existing = activeSpotlights.get(spotKey);
 		if (existing) {
 			existing.expiresAt = performance.now() + 5000;
-			existing.pos = { x: pos.x, y: pos.y, z: pos.z };
+			existing.pos = { x: sx, y: sy, z: sz };
+			existing.cone.position.set(sx, sy + 2.6, sz);
 			return;
 		}
 		const cone = new THREE.Mesh(
@@ -87088,9 +87124,9 @@ const spkmodSyncedSocialFx = (function () {
 				side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
 			})
 		);
-		cone.position.set(pos.x, pos.y + 2.6, pos.z);
+		cone.position.set(sx, sy + 2.6, sz);
 		gs.scene.add(cone);
-		activeSpotlights.set(key, { cone, pos: { x: pos.x, y: pos.y, z: pos.z }, expiresAt: performance.now() + 5000, noteAt: 0 });
+		activeSpotlights.set(spotKey, { cone, pos: { x: sx, y: sy, z: sz }, expiresAt: performance.now() + 5000, noteAt: 0 });
 		ensureAnimLoop();
 	}
 

@@ -1089,15 +1089,25 @@ const spkmodSyncedSocialFx = (function () {
 		const gs = getGS();
 		if (!THREE || !gs?.scene || !pos) return;
 		const stages = typeof window.spkmodGetStagePositions === "function" ? window.spkmodGetStagePositions() : [];
-		let onStage = false;
+		let matchedStage = null;
+		let bestDist = Infinity;
 		for (const s of stages) {
-			if (Math.hypot(pos.x - s.x, pos.z - s.z) <= 2.4) { onStage = true; break; }
+			const d = Math.hypot(pos.x - s.x, pos.z - s.z);
+			if (d <= 2.4 && d < bestDist) {
+				bestDist = d;
+				matchedStage = s;
+			}
 		}
-		if (!onStage) return;
-		const existing = activeSpotlights.get(key);
+		if (!matchedStage) return;
+		const sx = Number(matchedStage.x) || 0;
+		const sy = (Number(matchedStage.y) || 0) + 0.48;
+		const sz = Number(matchedStage.z) || 0;
+		const spotKey = `stage_${Math.round(sx * 10)}_${Math.round(sz * 10)}`;
+		const existing = activeSpotlights.get(spotKey);
 		if (existing) {
 			existing.expiresAt = performance.now() + 5000;
-			existing.pos = { x: pos.x, y: pos.y, z: pos.z };
+			existing.pos = { x: sx, y: sy, z: sz };
+			existing.cone.position.set(sx, sy + 2.6, sz);
 			return;
 		}
 		const cone = new THREE.Mesh(
@@ -1107,9 +1117,9 @@ const spkmodSyncedSocialFx = (function () {
 				side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
 			})
 		);
-		cone.position.set(pos.x, pos.y + 2.6, pos.z);
+		cone.position.set(sx, sy + 2.6, sz);
 		gs.scene.add(cone);
-		activeSpotlights.set(key, { cone, pos: { x: pos.x, y: pos.y, z: pos.z }, expiresAt: performance.now() + 5000, noteAt: 0 });
+		activeSpotlights.set(spotKey, { cone, pos: { x: sx, y: sy, z: sz }, expiresAt: performance.now() + 5000, noteAt: 0 });
 		ensureAnimLoop();
 	}
 

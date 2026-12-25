@@ -915,20 +915,30 @@ const spkmodMusicJam = (() => {
 		state.activeRemoteSongs.clear();
 	}
 
+	function findBlockingJamHost() {
+		if (state.joinedLeaderKey) {
+			const leader = state.activeRemoteSongs.get(state.joinedLeaderKey);
+			return leader?.name || "Jam";
+		}
+		for (const [k, s] of state.activeRemoteSongs.entries()) {
+			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
+			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			if (sp.dist < 10) return s.name || "Player";
+		}
+		return null;
+	}
+
 	function playSong(songId, broadcast = true) {
 		if (broadcast) {
-			for (const [k, s] of state.activeRemoteSongs.entries()) {
-				if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
-				const sp = getSpatialGainAndPan(s.playerId, s.name);
-				if (sp.dist < 10) {
-					if (statusEl) {
-						statusEl.style.color = "#fde047";
-						statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
-						statusEl.style.display = "block";
-						setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
-					}
-					return;
+			const blocker = findBlockingJamHost();
+			if (blocker) {
+				if (statusEl) {
+					statusEl.style.color = "#fde047";
+					statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${blocker})`;
+					statusEl.style.display = "block";
+					setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
 				}
+				return;
 			}
 		}
 		if (SONGS[songId]) {
@@ -1165,6 +1175,12 @@ const spkmodMusicJam = (() => {
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
+		if (isSong) {
+			const isLocalHostingSong = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
+			const isLocalJoinedSong = !!state.joinedLeaderKey && !!state.joinedSongId;
+			if (isLocalHostingSong && (!isJoinSync || realSongId !== state.localSongId)) return;
+			if (isLocalJoinedSong && key !== state.joinedLeaderKey && (!isJoinSync || realSongId !== state.joinedSongId)) return;
+		}
 		if (spatial.gain > 0.01) {
 			state.recentPlayers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", lastAt: Date.now() });
 			if (state.recentPlayers.size > 16) {
@@ -2373,6 +2389,16 @@ const spkmodMusicJam = (() => {
 		const file = midiInput.files && midiInput.files[0];
 		midiInput.value = "";
 		if (!file) return;
+		const blocker = findBlockingJamHost();
+		if (blocker) {
+			if (statusEl) {
+				statusEl.style.color = "#fde047";
+				statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${blocker})`;
+				statusEl.style.display = "block";
+				setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+			}
+			return;
+		}
 		try {
 			const notes = parseMidiFile(await file.arrayBuffer());
 			if (notes.length > 0) playNoteSequence(notes);
