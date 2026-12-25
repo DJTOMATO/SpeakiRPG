@@ -16095,7 +16095,7 @@ function updateHudIconTooltips() {
         setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tip);
     }
     if (lunPanelElements.profileBtn) {
-        const tip = (typeof tCustom === "function" ? tCustom("profileBtnTooltip", "Speaki Card, Props & Achievements") : "Speaki Card, Props & Achievements");
+        const tip = (typeof tCustom === "function" ? tCustom("profileBtnTooltip", "Speaki Card & Achievements") : "Speaki Card & Achievements");
         setSpkmodRichTooltip(lunPanelElements.profileBtn, "🏆 " + tip);
     }
 
@@ -81337,7 +81337,8 @@ const spkmodProfileHub = (() => {
 			prop_campfire: "🔥 Campfire", prop_chair: "🪑 Chair", prop_picnic: "🧺 Picnic Table", prop_sign: "📌 Signpost", prop_tent: "⛺ Cozy Tent",
 			prop_sakura: "🌸 Sakura Tree", prop_lantern: "🏮 Paper Lantern", prop_bench: "🛋️ Park Bench", prop_arcade: "🕹️ DarkNet Arcade", prop_stage: "🎤 Mini Stage",
 			prop_snowman: "⛄ Mini Snowman", prop_cake: "🎂 Party Cake", prop_fountain: "⛲ Fountain", prop_torii: "⛩️ Torii Gate", prop_vending: "🥤 Vending Machine",
-			prop_parasol: "⛱️ Beach Parasol", prop_crystal: "💎 Giant Crystal", prop_mailbox: "📮 Cute Mailbox", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Balloons"
+			prop_parasol: "⛱️ Beach Parasol", prop_crystal: "💎 Giant Crystal", prop_mailbox: "📮 Cute Mailbox", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Balloons",
+			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Neon Heart", prop_telescope: "🔭 Telescope", prop_plush_pile: "🧸 Plush Stack", prop_ramen_stand: "🍜 Ramen Stall", prop_swing: "🎠 Swing Set"
 		},
 		ja: {
 			profileBtnTooltip: "プロフィール・実績",
@@ -81372,7 +81373,8 @@ const spkmodProfileHub = (() => {
 			prop_campfire: "🔥 焚き火", prop_chair: "🪑 椅子", prop_picnic: "🧺 ピクニック机", prop_sign: "📌 看板", prop_tent: "⛺ テント",
 			prop_sakura: "🌸 桜の木", prop_lantern: "🏮 提灯", prop_bench: "🛋️ ベンチ", prop_arcade: "🕹️ アーケード", prop_stage: "🎤 ミニステージ",
 			prop_snowman: "⛄ 雪だるま", prop_cake: "🎂 ケーキ", prop_fountain: "⛲ 噴水", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 自販機",
-			prop_parasol: "⛱️ パラソル", prop_crystal: "💎 巨大結晶", prop_mailbox: "📮 ポスト", prop_piano: "🎹 ミニピアノ", prop_balloon: "🎈 風船"
+			prop_parasol: "⛱️ パラソル", prop_crystal: "💎 巨大結晶", prop_mailbox: "📮 ポスト", prop_piano: "🎹 ミニピアノ", prop_balloon: "🎈 風船",
+			prop_kotatsu: "🍵 こたつ", prop_neon_heart: "💖 ネオンハート", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 ぬいぐるみ山", prop_ramen_stand: "🍜 ラーメン屋台", prop_swing: "🎠 ブランコ"
 		},
 		ko: {
 			profileBtnTooltip: "프로필 · 업적",
@@ -81407,7 +81409,8 @@ const spkmodProfileHub = (() => {
 			prop_campfire: "🔥 모닥불", prop_chair: "🪑 의자", prop_picnic: "🧺 피크닉 테이블", prop_sign: "📌 표지판", prop_tent: "⛺ 텐트",
 			prop_sakura: "🌸 벚꽃나무", prop_lantern: "🏮 종이 등불", prop_bench: "🛋️ 벤치", prop_arcade: "🕹️ 오락기", prop_stage: "🎤 미니 무대",
 			prop_snowman: "⛄ 미니 눈사람", prop_cake: "🎂 파티 케이크", prop_fountain: "⛲ 분수대", prop_torii: "⛩️ 도리이", prop_vending: "🥤 자판기",
-			prop_parasol: "⛱️ 파라솔", prop_crystal: "💎 거대 수정", prop_mailbox: "📮 우체통", prop_piano: "🎹 미니 피아노", prop_balloon: "🎈 풍선"
+			prop_parasol: "⛱️ 파라솔", prop_crystal: "💎 거대 수정", prop_mailbox: "📮 우체통", prop_piano: "🎹 미니 피아노", prop_balloon: "🎈 풍선",
+			prop_kotatsu: "🍵 코타츠", prop_neon_heart: "💖 네온 하트", prop_telescope: "🔭 망원경", prop_plush_pile: "🧸 인형 더미", prop_ramen_stand: "🍜 라멘 포장마차", prop_swing: "🎠 그네"
 		},
 		"zh-TW": {
 			profileBtnTooltip: "名片 · 成就",
@@ -81442,7 +81445,8 @@ const spkmodProfileHub = (() => {
 			prop_campfire: "🔥 營火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帳篷",
 			prop_sakura: "🌸 櫻花樹", prop_lantern: "🏮 燈籠", prop_bench: "🛋️ 長椅", prop_arcade: "🕹️ 街機", prop_stage: "🎤 迷你舞台",
 			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派對蛋糕", prop_fountain: "⛲ 噴水池", prop_torii: "⛩️ 鳥居", prop_vending: "🥤 販賣機",
-			prop_parasol: "⛱️ 遮陽傘", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 郵筒", prop_piano: "🎹 迷你鋼琴", prop_balloon: "🎈 氣球"
+			prop_parasol: "⛱️ 遮陽傘", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 郵筒", prop_piano: "🎹 迷你鋼琴", prop_balloon: "🎈 氣球",
+			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹愛心", prop_telescope: "🔭 望遠鏡", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉麵攤", prop_swing: "🎠 鞦韆"
 		},
 		"zh-CN": {
 			profileBtnTooltip: "名片 · 成就",
@@ -81477,7 +81481,8 @@ const spkmodProfileHub = (() => {
 			prop_campfire: "🔥 营火", prop_chair: "🪑 椅子", prop_picnic: "🧺 野餐桌", prop_sign: "📌 告示牌", prop_tent: "⛺ 帐篷",
 			prop_sakura: "🌸 樱花树", prop_lantern: "🏮 灯笼", prop_bench: "🛋️ 长椅", prop_arcade: "🕹️ 街机", prop_stage: "🎤 迷你舞台",
 			prop_snowman: "⛄ 雪人", prop_cake: "🎂 派对蛋糕", prop_fountain: "⛲ 喷水池", prop_torii: "⛩️ 鸟居", prop_vending: "🥤 贩卖机",
-			prop_parasol: "⛱️ 遮阳伞", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 邮筒", prop_piano: "🎹 迷你钢琴", prop_balloon: "🎈 气球"
+			prop_parasol: "⛱️ 遮阳伞", prop_crystal: "💎 巨型水晶", prop_mailbox: "📮 邮筒", prop_piano: "🎹 迷你钢琴", prop_balloon: "🎈 气球",
+			prop_kotatsu: "🍵 暖桌", prop_neon_heart: "💖 霓虹爱心", prop_telescope: "🔭 望远镜", prop_plush_pile: "🧸 玩偶堆", prop_ramen_stand: "🍜 拉面摊", prop_swing: "🎠 秋千"
 		},
 		"es-419": {
 			profileBtnTooltip: "Tarjeta y Logros",
@@ -81512,7 +81517,8 @@ const spkmodProfileHub = (() => {
 			prop_campfire: "🔥 Fogata", prop_chair: "🪑 Silla", prop_picnic: "🧺 Mesa Picnic", prop_sign: "📌 Cartel", prop_tent: "⛺ Carpa",
 			prop_sakura: "🌸 Árbol Sakura", prop_lantern: "🏮 Farol", prop_bench: "🛋️ Banca", prop_arcade: "🕹️ Arcade", prop_stage: "🎤 Mini Escenario",
 			prop_snowman: "⛄ Muñeco de Nieve", prop_cake: "🎂 Pastel", prop_fountain: "⛲ Fuente", prop_torii: "⛩️ Torii", prop_vending: "🥤 Expendedora",
-			prop_parasol: "⛱️ Parasol", prop_crystal: "💎 Cristal", prop_mailbox: "📮 Buzón", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Globos"
+			prop_parasol: "⛱️ Parasol", prop_crystal: "💎 Cristal", prop_mailbox: "📮 Buzón", prop_piano: "🎹 Mini Piano", prop_balloon: "🎈 Globos",
+			prop_kotatsu: "🍵 Kotatsu", prop_neon_heart: "💖 Corazón Neón", prop_telescope: "🔭 Telescopio", prop_plush_pile: "🧸 Pila Peluches", prop_ramen_stand: "🍜 Puesto Ramen", prop_swing: "🎠 Columpio"
 		}
 	};
 
@@ -82920,6 +82926,202 @@ const spkmodProfileHub = (() => {
 				bal.position.set(bx, by, bz);
 				group.add(bal);
 			}
+		} else if (kind === "kotatsu") {
+			const blanket = new THREE.Mesh(
+				new THREE.BoxGeometry(1.38, 0.34, 1.38),
+				new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.9 })
+			);
+			blanket.position.y = 0.17;
+			group.add(blanket);
+			const trim = new THREE.Mesh(
+				new THREE.BoxGeometry(1.42, 0.08, 1.42),
+				new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.9 })
+			);
+			trim.position.y = 0.05;
+			group.add(trim);
+			const top = new THREE.Mesh(
+				new THREE.BoxGeometry(1.06, 0.07, 1.06),
+				new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 })
+			);
+			top.position.y = 0.38;
+			group.add(top);
+			const potMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.4 });
+			const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), potMat);
+			teapot.position.set(-0.22, 0.50, -0.18);
+			group.add(teapot);
+			const lid = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+			lid.position.set(-0.22, 0.61, -0.18);
+			group.add(lid);
+			const bowl = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.18, 0.12, 0.07, 12),
+				new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.5 })
+			);
+			bowl.position.set(0.18, 0.45, 0.14);
+			group.add(bowl);
+			const mikanMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+			for (const [mx, my, mz] of [[0.13, 0.52, 0.11], [0.23, 0.52, 0.12], [0.18, 0.52, 0.21]]) {
+				const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), mikanMat);
+				m.position.set(mx, my, mz);
+				group.add(m);
+			}
+		} else if (kind === "neon_heart") {
+			const base = new THREE.Mesh(
+				new THREE.BoxGeometry(1.75, 0.12, 0.55),
+				new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 })
+			);
+			base.position.y = 0.06;
+			group.add(base);
+			const trim = new THREE.Mesh(
+				new THREE.BoxGeometry(1.80, 0.04, 0.58),
+				new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+			);
+			trim.position.y = 0.12;
+			group.add(trim);
+			const neonPink = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+			const neonGlow = new THREE.MeshBasicMaterial({ color: 0xec4899, transparent: true, opacity: 0.45 });
+			// Build heart arch outline with glowing beads so photo ops frame the player nicely
+			for (let i = 0; i < 28; i++) {
+				const a = (i / 28) * Math.PI * 2;
+				const hx = 0.052 * (16 * Math.pow(Math.sin(a), 3));
+				const hy = 0.052 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) + 1.08;
+				const dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), neonPink);
+				dot.position.set(hx, hy, 0);
+				group.add(dot);
+				if (i % 2 === 0) {
+					const halo = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), neonGlow);
+					halo.position.set(hx, hy, 0);
+					group.add(halo);
+				}
+			}
+		} else if (kind === "telescope") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+			for (let i = 0; i < 3; i++) {
+				const ang = (i / 3) * Math.PI * 2;
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.96, 6), wood);
+				leg.position.set(Math.cos(ang) * 0.24, 0.44, Math.sin(ang) * 0.24);
+				leg.rotation.z = Math.cos(ang) * 0.28;
+				leg.rotation.x = -Math.sin(ang) * 0.28;
+				group.add(leg);
+			}
+			const mount = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.08, 0.09, 0.14, 10),
+				new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 })
+			);
+			mount.position.y = 0.92;
+			group.add(mount);
+			const tubeGrp = new THREE.Group();
+			tubeGrp.position.y = 1.0;
+			tubeGrp.rotation.x = -0.45;
+			const tube = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.11, 0.065, 0.92, 12),
+				new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.45, roughness: 0.35 })
+			);
+			tube.rotation.x = Math.PI / 2;
+			const lensRing = new THREE.Mesh(
+				new THREE.TorusGeometry(0.115, 0.02, 6, 14),
+				new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 })
+			);
+			lensRing.position.z = 0.46;
+			const lens = new THREE.Mesh(
+				new THREE.CircleGeometry(0.1, 12),
+				new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+			);
+			lens.position.z = 0.465;
+			const eye = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.04, 0.05, 0.14, 8),
+				new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.3 })
+			);
+			eye.rotation.x = Math.PI / 2;
+			eye.position.z = -0.50;
+			tubeGrp.add(tube, lensRing, lens, eye);
+			group.add(tubeGrp);
+		} else if (kind === "plush_pile") {
+			const rug = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.74, 0.76, 0.04, 20),
+				new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.9 })
+			);
+			rug.position.y = 0.02;
+			group.add(rug);
+			const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1b24 });
+			const addPlush = (px, py, pz, r, col) => {
+				const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 });
+				const body = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+				body.scale.set(1.08, 0.92, 1.0);
+				body.position.set(px, py, pz);
+				group.add(body);
+				for (const ex of [-r * 0.52, r * 0.52]) {
+					const ear = new THREE.Mesh(new THREE.SphereGeometry(r * 0.28, 8, 8), mat);
+					ear.position.set(px + ex, py + r * 0.72, pz);
+					group.add(ear);
+				}
+				for (const fx of [-r * 0.3, r * 0.3]) {
+					const eye = new THREE.Mesh(new THREE.SphereGeometry(r * 0.11, 6, 6), eyeMat);
+					eye.position.set(px + fx, py + r * 0.08, pz + r * 0.92);
+					group.add(eye);
+				}
+			};
+			addPlush(-0.26, 0.28, 0.08, 0.28, 0xf9a8d4);
+			addPlush(0.26, 0.26, 0.04, 0.26, 0x7dd3fc);
+			addPlush(0.0, 0.66, 0.02, 0.24, 0xfef3c7);
+		} else if (kind === "ramen_stand") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+			const darkWood = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+			const counter = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.68, 0.82), wood);
+			counter.position.set(0, 0.34, 0);
+			group.add(counter);
+			const top = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.08, 0.94), darkWood);
+			top.position.set(0, 0.72, 0);
+			group.add(top);
+			for (const [px, pz] of [[-0.8, -0.36], [0.8, -0.36], [-0.8, 0.36], [0.8, 0.36]]) {
+				const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.56, 0.09), darkWood);
+				post.position.set(px, 0.78, pz);
+				group.add(post);
+			}
+			const roof = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.12, 1.24), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.65 }));
+			roof.position.set(0, 1.62, 0);
+			roof.rotation.x = 0.12;
+			group.add(roof);
+			const norenMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.85, side: THREE.DoubleSide });
+			for (const nx of [-0.48, 0, 0.48]) {
+				const drape = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.03), norenMat);
+				drape.position.set(nx, 1.38, 0.42);
+				group.add(drape);
+			}
+			const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			lantern.scale.set(0.9, 1.25, 0.9);
+			lantern.position.set(0.88, 1.32, 0.42);
+			group.add(lantern);
+			const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+			bowl.position.set(-0.22, 0.82, 0.14);
+			group.add(bowl);
+			const broth = new THREE.Mesh(new THREE.CircleGeometry(0.145, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+			broth.rotation.x = -Math.PI / 2;
+			broth.position.set(-0.22, 0.885, 0.14);
+			group.add(broth);
+		} else if (kind === "swing") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+			for (const sx of [-0.88, 0.88]) {
+				const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.85, 8), wood);
+				legF.position.set(sx, 0.88, 0.36);
+				legF.rotation.x = -0.22;
+				const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.85, 8), wood);
+				legB.position.set(sx, 0.88, -0.36);
+				legB.rotation.x = 0.22;
+				group.add(legF, legB);
+			}
+			const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.98, 8), wood);
+			bar.rotation.z = Math.PI / 2;
+			bar.position.y = 1.76;
+			group.add(bar);
+			for (const rx of [-0.36, 0.36]) {
+				const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.24, 5), ropeMat);
+				rope.position.set(rx, 1.14, 0);
+				group.add(rope);
+			}
+			const seat = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.07, 0.36), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 }));
+			seat.position.set(0, 0.50, 0);
+			group.add(seat);
 		}
 		return group;
 	}
@@ -83300,7 +83502,7 @@ const spkmodProfileHub = (() => {
 	const propsModal = document.createElement("div");
 	propsModal.id = "spkmod-props-modal";
 	propsModal.className = "hidden";
-	propsModal.style.cssText = "position:fixed;top:20%;left:50%;width:340px;max-width:95vw;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	propsModal.style.cssText = "position:fixed;top:20%;left:50%;width:360px;height:420px;min-width:290px;min-height:260px;max-width:92vw;max-height:85vh;resize:both;overflow:hidden;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
 	propsModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
 	const pHead = document.createElement("div");
 	pHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
@@ -83313,7 +83515,7 @@ const spkmodProfileHub = (() => {
 	pCloseBtn.onclick = () => togglePropsModal(false);
 	pHead.append(pTitleEl, pCloseBtn);
 	const pBody = document.createElement("div");
-	pBody.style.cssText = "display:flex;flex-direction:column;gap:7px;max-height:360px;overflow-y:auto;";
+	pBody.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;";
 	propsModal.append(pHead, pBody);
 	document.body.appendChild(propsModal);
 	let lastSignText = "";
@@ -83344,8 +83546,8 @@ const spkmodProfileHub = (() => {
 		signInput.onkeydown = e => e.stopPropagation();
 		signInput.oninput = () => { lastSignText = signInput.value; };
 		const grid = document.createElement("div");
-		grid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;";
-		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon"];
+		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));align-content:start;gap:6px;padding-right:2px;";
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing"];
 		for (const id of PROP_IDS) {
 			const b = document.createElement("button");
 			b.id = "spkmod-prop-" + id;
@@ -84057,12 +84259,20 @@ const spkmodSyncedSocialFx = (function () {
 				? spkmodSkinGetBoneToMeterScale(container, handBone, bones?.head, bones?.reviveHat)
 				: 1;
 			holder.scale.setScalar(scale);
-			// In Bip001 hand space (+X=down, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
+			// In Bip001 hand space (+X=down, -X=up, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
 			const isLeft = !!(bones && handBone === bones.leftHand);
-			const tiltOut = toyId === "umbrella" ? 0.22 : (toyId === "signboard" ? 0.42 : 0.36);
-			toy.rotation.set(0, 0, Math.PI / 2 + tiltOut);
-			const outY = bothOccupied ? -0.18 : -0.12;
-			const fwdZ = (isLeft ? -1 : 1) * (bothOccupied ? 0.12 : 0.08);
+			const fSign = isLeft ? -1 : 1;
+			let dirVec;
+			if (toyId === "umbrella") {
+				dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
+			} else if (toyId === "signboard") {
+				dirVec = new THREE.Vector3(-0.78, -0.52, fSign * 0.35).normalize();
+			} else {
+				dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
+			}
+			toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+			const outY = bothOccupied ? -0.18 : -0.14;
+			const fwdZ = fSign * (bothOccupied ? 0.18 : 0.14);
 			toy.position.set(0.02, outY, fwdZ);
 			holder.add(toy);
 			handBone.add(holder);

@@ -638,12 +638,20 @@ const spkmodSyncedSocialFx = (function () {
 				? spkmodSkinGetBoneToMeterScale(container, handBone, bones?.head, bones?.reviveHat)
 				: 1;
 			holder.scale.setScalar(scale);
-			// In Bip001 hand space (+X=down, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
+			// In Bip001 hand space (+X=down, -X=up, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
 			const isLeft = !!(bones && handBone === bones.leftHand);
-			const tiltOut = toyId === "umbrella" ? 0.22 : (toyId === "signboard" ? 0.42 : 0.36);
-			toy.rotation.set(0, 0, Math.PI / 2 + tiltOut);
-			const outY = bothOccupied ? -0.18 : -0.12;
-			const fwdZ = (isLeft ? -1 : 1) * (bothOccupied ? 0.12 : 0.08);
+			const fSign = isLeft ? -1 : 1;
+			let dirVec;
+			if (toyId === "umbrella") {
+				dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
+			} else if (toyId === "signboard") {
+				dirVec = new THREE.Vector3(-0.78, -0.52, fSign * 0.35).normalize();
+			} else {
+				dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
+			}
+			toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+			const outY = bothOccupied ? -0.18 : -0.14;
+			const fwdZ = fSign * (bothOccupied ? 0.18 : 0.14);
 			toy.position.set(0.02, outY, fwdZ);
 			holder.add(toy);
 			handBone.add(holder);

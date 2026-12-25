@@ -780,7 +780,7 @@ function updateHudIconTooltips() {
         setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tip);
     }
     if (lunPanelElements.profileBtn) {
-        const tip = (typeof tCustom === "function" ? tCustom("profileBtnTooltip", "Speaki Card, Props & Achievements") : "Speaki Card, Props & Achievements");
+        const tip = (typeof tCustom === "function" ? tCustom("profileBtnTooltip", "Speaki Card & Achievements") : "Speaki Card & Achievements");
         setSpkmodRichTooltip(lunPanelElements.profileBtn, "🏆 " + tip);
     }
 
