@@ -173,10 +173,17 @@ const spkmodPhotoWeather = (() => {
 	let particles = [];
 	let hiddenHudEls = [];
 
+	function getKnownRenderer(gs) {
+		let shaderR = null;
+		try { shaderR = (typeof spkmodShaderRuntime !== "undefined" && spkmodShaderRuntime && spkmodShaderRuntime.renderer) || null; } catch (_) {}
+		return window.__spkmodCapturedRenderer || shaderR || (gs && gs.renderer) || null;
+	}
+
 	function getGameCanvas() {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-		if (gs?.renderer?.domElement && gs.renderer.domElement.width > 0 && gs.renderer.domElement.height > 0) {
-			return gs.renderer.domElement;
+		const r = getKnownRenderer(gs);
+		if (r?.domElement && r.domElement.width > 0 && r.domElement.height > 0) {
+			return r.domElement;
 		}
 		const byCls = document.querySelector(".sr-game-canvas");
 		if (byCls && byCls.width > 0 && byCls.height > 0) return byCls;
@@ -318,8 +325,8 @@ const spkmodPhotoWeather = (() => {
 			}
 		};
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-		if (gs?.renderer && typeof gs.renderer.render === "function") {
-			const renderer = gs.renderer;
+		const captureWithRenderer = (renderer) => {
+			try { window.__spkmodCapturedRenderer = renderer; } catch (_) {}
 			const origRender = renderer.render;
 			let done = false;
 			const finish = (canvasEl) => {
@@ -339,13 +346,47 @@ const spkmodPhotoWeather = (() => {
 			setTimeout(() => {
 				if (done) return;
 				if (renderer.render === hookedRender) renderer.render = origRender;
-				const cam = gs.camera || gs.cameraController?.camera;
+				const cam = gs?.camera || gs?.cameraController?.camera;
 				try {
 					if (typeof renderer.setRenderTarget === "function") renderer.setRenderTarget(null);
-					if (gs.scene && cam) origRender.call(renderer, gs.scene, cam);
+					if (gs?.scene && cam) origRender.call(renderer, gs.scene, cam);
 				} catch (_) {}
 				finish(renderer.domElement || getGameCanvas());
-			}, 400);
+			}, 450);
+		};
+		const knownR = getKnownRenderer(gs);
+		if (knownR && typeof knownR.render === "function") {
+			captureWithRenderer(knownR);
+			return;
+		}
+		if (gs?.scene) {
+			const sc = gs.scene;
+			const prevAfter = sc.onAfterRender;
+			let done = false;
+			const timer = setTimeout(() => {
+				if (done) return;
+				done = true;
+				if (sc.onAfterRender === photoCaptureAfter) sc.onAfterRender = prevAfter;
+				finalizeCapture(getGameCanvas());
+			}, 600);
+			const photoCaptureAfter = function (r) {
+				if (typeof prevAfter === "function") {
+					try { prevAfter.apply(this, arguments); } catch (_) {}
+				}
+				if (done) return;
+				if (r && typeof r.render === "function") {
+					done = true;
+					clearTimeout(timer);
+					if (sc.onAfterRender === photoCaptureAfter) sc.onAfterRender = prevAfter;
+					try { window.__spkmodCapturedRenderer = r; } catch (_) {}
+					if (!r.getRenderTarget || r.getRenderTarget() === null) {
+						finalizeCapture(r.domElement || getGameCanvas());
+					} else {
+						captureWithRenderer(r);
+					}
+				}
+			};
+			sc.onAfterRender = photoCaptureAfter;
 			return;
 		}
 		finalizeCapture(getGameCanvas());

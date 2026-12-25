@@ -81251,10 +81251,17 @@ const spkmodPhotoWeather = (() => {
 	let particles = [];
 	let hiddenHudEls = [];
 
+	function getKnownRenderer(gs) {
+		let shaderR = null;
+		try { shaderR = (typeof spkmodShaderRuntime !== "undefined" && spkmodShaderRuntime && spkmodShaderRuntime.renderer) || null; } catch (_) {}
+		return window.__spkmodCapturedRenderer || shaderR || (gs && gs.renderer) || null;
+	}
+
 	function getGameCanvas() {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-		if (gs?.renderer?.domElement && gs.renderer.domElement.width > 0 && gs.renderer.domElement.height > 0) {
-			return gs.renderer.domElement;
+		const r = getKnownRenderer(gs);
+		if (r?.domElement && r.domElement.width > 0 && r.domElement.height > 0) {
+			return r.domElement;
 		}
 		const byCls = document.querySelector(".sr-game-canvas");
 		if (byCls && byCls.width > 0 && byCls.height > 0) return byCls;
@@ -81396,8 +81403,8 @@ const spkmodPhotoWeather = (() => {
 			}
 		};
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-		if (gs?.renderer && typeof gs.renderer.render === "function") {
-			const renderer = gs.renderer;
+		const captureWithRenderer = (renderer) => {
+			try { window.__spkmodCapturedRenderer = renderer; } catch (_) {}
 			const origRender = renderer.render;
 			let done = false;
 			const finish = (canvasEl) => {
@@ -81417,13 +81424,47 @@ const spkmodPhotoWeather = (() => {
 			setTimeout(() => {
 				if (done) return;
 				if (renderer.render === hookedRender) renderer.render = origRender;
-				const cam = gs.camera || gs.cameraController?.camera;
+				const cam = gs?.camera || gs?.cameraController?.camera;
 				try {
 					if (typeof renderer.setRenderTarget === "function") renderer.setRenderTarget(null);
-					if (gs.scene && cam) origRender.call(renderer, gs.scene, cam);
+					if (gs?.scene && cam) origRender.call(renderer, gs.scene, cam);
 				} catch (_) {}
 				finish(renderer.domElement || getGameCanvas());
-			}, 400);
+			}, 450);
+		};
+		const knownR = getKnownRenderer(gs);
+		if (knownR && typeof knownR.render === "function") {
+			captureWithRenderer(knownR);
+			return;
+		}
+		if (gs?.scene) {
+			const sc = gs.scene;
+			const prevAfter = sc.onAfterRender;
+			let done = false;
+			const timer = setTimeout(() => {
+				if (done) return;
+				done = true;
+				if (sc.onAfterRender === photoCaptureAfter) sc.onAfterRender = prevAfter;
+				finalizeCapture(getGameCanvas());
+			}, 600);
+			const photoCaptureAfter = function (r) {
+				if (typeof prevAfter === "function") {
+					try { prevAfter.apply(this, arguments); } catch (_) {}
+				}
+				if (done) return;
+				if (r && typeof r.render === "function") {
+					done = true;
+					clearTimeout(timer);
+					if (sc.onAfterRender === photoCaptureAfter) sc.onAfterRender = prevAfter;
+					try { window.__spkmodCapturedRenderer = r; } catch (_) {}
+					if (!r.getRenderTarget || r.getRenderTarget() === null) {
+						finalizeCapture(r.domElement || getGameCanvas());
+					} else {
+						captureWithRenderer(r);
+					}
+				}
+			};
+			sc.onAfterRender = photoCaptureAfter;
 			return;
 		}
 		finalizeCapture(getGameCanvas());
@@ -86070,8 +86111,11 @@ const spkmodSyncedSocialFx = (function () {
 			knob.position.set(0.08, 0.05, 0);
 			crank.add(arm, knob);
 			g.add(box, lid, cyl, crank);
-			g.position.set(0, 0.50, 0.56);
+			g.position.set(0, 0.50, 0.60);
 		} else if (inst === "chiptune") {
+			swayPivot = new THREE.Group();
+			const tilt = new THREE.Group();
+			tilt.rotation.z = 0.28;
 			const bodyMat = new THREE.MeshBasicMaterial({ color: 0x581c87 });
 			const glowMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
 			const keyMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
@@ -86083,11 +86127,12 @@ const spkmodSyncedSocialFx = (function () {
 			for (let i = 0; i < 4; i++) {
 				const pad = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.03), glowMat);
 				pad.position.set(-0.18 + i * 0.09, 0.055, 0.07);
-				g.add(pad);
+				tilt.add(pad);
 			}
-			g.add(body, neck, keys);
-			g.rotation.z = 0.28;
-			g.position.set(0, 0.54, 0.44);
+			tilt.add(body, neck, keys);
+			swayPivot.add(tilt);
+			g.add(swayPivot);
+			g.position.set(0, 0.50, 0.54);
 		} else if (inst === "bell") {
 			bellPivot = new THREE.Group();
 			const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.2, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
@@ -86099,7 +86144,7 @@ const spkmodSyncedSocialFx = (function () {
 			rim.position.y = -0.12;
 			bellPivot.add(handle, cup, rim);
 			g.add(bellPivot);
-			g.position.set(0.44, 0.56, 0.24);
+			g.position.set(0.48, 0.54, 0.42);
 		} else if (inst === "synth") {
 			const frameMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
 			const pinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
@@ -86120,11 +86165,11 @@ const spkmodSyncedSocialFx = (function () {
 			const legR = legL.clone();
 			legR.position.x = 0.34;
 			g.add(lower, lowerKeys, upper, strip1, strip2, legL, legR);
-			g.position.set(0, 0.54, 0.64);
+			g.position.set(0, 0.54, 0.68);
 		} else if (inst === "guitar") {
 			swayPivot = new THREE.Group();
 			const tilt = new THREE.Group();
-			tilt.rotation.z = 0.32;
+			tilt.rotation.z = 0.28;
 			const bodyMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
 			const neckMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
 			const holeMat = new THREE.MeshBasicMaterial({ color: 0x1c1917 });
@@ -86157,11 +86202,11 @@ const spkmodSyncedSocialFx = (function () {
 			tilt.add(lowerBout, upperBout, hole, bridge, neck, headstock, strings);
 			swayPivot.add(tilt);
 			g.add(swayPivot);
-			g.position.set(0.02, 0.54, 0.44);
+			g.position.set(0.0, 0.48, 0.54);
 		} else if (inst === "eguitar") {
 			swayPivot = new THREE.Group();
 			const tilt = new THREE.Group();
-			tilt.rotation.z = 0.36;
+			tilt.rotation.z = 0.32;
 			const bodyMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
 			const guardMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 			const neckMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
@@ -86192,11 +86237,11 @@ const spkmodSyncedSocialFx = (function () {
 			tilt.add(bodyCore, hornTop, hornBot, pickguard, stripe, neck, headstock);
 			swayPivot.add(tilt);
 			g.add(swayPivot);
-			g.position.set(0.02, 0.54, 0.45);
+			g.position.set(0.0, 0.48, 0.55);
 		} else if (inst === "bass") {
 			swayPivot = new THREE.Group();
 			const tilt = new THREE.Group();
-			tilt.rotation.z = 0.28;
+			tilt.rotation.z = 0.26;
 			const bodyMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
 			const guardMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 			const neckMat = new THREE.MeshBasicMaterial({ color: 0x92400e });
@@ -86220,14 +86265,14 @@ const spkmodSyncedSocialFx = (function () {
 			tilt.add(body, hornTop, pickguard, neck, headstock);
 			swayPivot.add(tilt);
 			g.add(swayPivot);
-			g.position.set(0.02, 0.55, 0.45);
+			g.position.set(0.0, 0.49, 0.55);
 		} else if (inst === "violin") {
 			const woodMat = new THREE.MeshBasicMaterial({ color: 0x9a3412 });
 			const darkMat = new THREE.MeshBasicMaterial({ color: 0x431407 });
 			const hairMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 			const bodyGroup = new THREE.Group();
-			bodyGroup.rotation.z = -0.25;
-			bodyGroup.rotation.y = 0.25;
+			bodyGroup.rotation.z = 0.12;
+			bodyGroup.rotation.y = -0.55;
 			const lowerBout = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.07, 14), woodMat);
 			lowerBout.rotation.x = Math.PI / 2;
 			lowerBout.position.set(-0.09, 0, 0);
@@ -86247,11 +86292,11 @@ const spkmodSyncedSocialFx = (function () {
 			const hair = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.50, 0.012), hairMat);
 			hair.position.z = -0.02;
 			bowPivot.add(stick, hair);
-			bowPivot.position.set(0.0, 0.02, 0.075);
-			bowPivot.rotation.z = 0.22;
+			bowPivot.position.set(0.02, 0.0, 0.085);
+			bowPivot.rotation.z = 0.18;
 			bodyGroup.add(lowerBout, upperBout, chinrest, bridge, neck, scroll, bowPivot);
 			g.add(bodyGroup);
-			g.position.set(0.18, 0.68, 0.38);
+			g.position.set(0.16, 0.56, 0.56);
 		} else if (inst === "sax") {
 			swayPivot = new THREE.Group();
 			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
@@ -86282,7 +86327,7 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			swayPivot.add(mainTube, uBend, bellTube, bellRim, neck, mouth);
 			g.add(swayPivot);
-			g.position.set(0.06, 0.56, 0.44);
+			g.position.set(0.04, 0.54, 0.58);
 		} else if (inst === "trumpet") {
 			swayPivot = new THREE.Group();
 			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
@@ -86308,7 +86353,7 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			swayPivot.add(mainTube, lowerLoop, bell, mouth);
 			g.add(swayPivot);
-			g.position.set(0, 0.74, 0.48);
+			g.position.set(0, 0.70, 0.74);
 		} else if (inst === "flute") {
 			swayPivot = new THREE.Group();
 			const silverMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
@@ -86326,8 +86371,10 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			swayPivot.add(tube, endCap);
 			g.add(swayPivot);
-			g.position.set(0.14, 0.76, 0.40);
+			g.position.set(0.22, 0.70, 0.52);
 		} else if (inst === "harp") {
+			const harpBody = new THREE.Group();
+			harpBody.rotation.y = -0.35;
 			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
 			const woodMat = new THREE.MeshBasicMaterial({ color: 0xb45309 });
 			const strMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
@@ -86345,10 +86392,11 @@ const spkmodSyncedSocialFx = (function () {
 				const h = 0.34 + i * 0.075;
 				const str = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, h, 6), strMat);
 				str.position.set(-0.14 + i * 0.06, -0.30 + h / 2 + i * 0.025, 0);
-				g.add(str);
+				harpBody.add(str);
 			}
-			g.add(base, pillar, soundboard, neck);
-			g.position.set(0.12, 0.54, 0.50);
+			harpBody.add(base, pillar, soundboard, neck);
+			g.add(harpBody);
+			g.position.set(0.26, 0.52, 0.60);
 		} else {
 			// piano
 			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
@@ -86369,7 +86417,7 @@ const spkmodSyncedSocialFx = (function () {
 			const legR = legL.clone();
 			legR.position.x = 0.36;
 			g.add(body, whiteKeys, stand, legL, legR);
-			g.position.set(0, 0.52, 0.62);
+			g.position.set(0, 0.52, 0.66);
 		}
 		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
 		beacon.position.set(-g.position.x, 2.65 - g.position.y, -g.position.z);
@@ -86459,6 +86507,11 @@ const spkmodSyncedSocialFx = (function () {
 		if (existing) {
 			disposeObj3D(existing.group);
 			activeJamInstruments.delete(key);
+		}
+		for (const [hk, ht] of heldToyMeshes.entries()) {
+			if (hk === key || (ht.playerId && String(ht.playerId) === key) || (ht.username && String(ht.username) === key)) {
+				if (ht.group) ht.group.visible = true;
+			}
 		}
 	});
 
@@ -86551,9 +86604,14 @@ const spkmodSyncedSocialFx = (function () {
 			s.sprite.material.opacity = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
 		}
 
-		// 3. Held toy idle sway (fallback only; bone-attached toys animate with the hand bone)
+		// 3. Held toy idle sway (hidden while jamming; bone-attached toys animate with the hand bone)
 		for (const [k, ht] of [...heldToyMeshes.entries()]) {
 			if (!ht.group.parent) { heldToyMeshes.delete(k); continue; }
+			const isJamming = activeJamInstruments.has(k)
+				|| (ht.playerId && activeJamInstruments.has(String(ht.playerId)))
+				|| (ht.username && activeJamInstruments.has(String(ht.username)));
+			ht.group.visible = !isJamming;
+			if (isJamming) continue;
 			if (!ht.attachedToBone) ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
 		}
 
@@ -86760,7 +86818,7 @@ const spkmodSyncedSocialFx = (function () {
 			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
-			if (ji.bowPivot) ji.bowPivot.position.x = Math.sin(t * 9) * 0.14;
+			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9) * 0.14;
 			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7) * 0.08;
 			if (ji.jamAura) {
 				const pulse = 1 + Math.sin(t * 3.5) * 0.04;
