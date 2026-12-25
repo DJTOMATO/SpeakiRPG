@@ -520,7 +520,7 @@ function spkmodShowEmoteChatBubble(chatBubblesObj, origShow, entityId, container
 
     const nonEmptyTokens = parsed.tokens.filter(tk => tk.type === "emote" || (tk.type === "text" && tk.text && tk.text.trim()));
     if (nonEmptyTokens.length === 1 && nonEmptyTokens[0].type === "emote" && typeof window.spkmodSpawnChatSticker === "function") {
-        if (typeof chatBubblesObj?.remove === "function") chatBubblesObj.remove(entityId);
+        if (typeof chatBubblesObj?.remove === "function") { try { chatBubblesObj.remove([entityId]); } catch (_) {} }
         return;
     }
 

@@ -279,14 +279,37 @@ try {
 			return true;
 		};
 		window.spkmodInstallPartsCompat = spkmodInstallPartsCompat;
+		const spkmodInstallEmoteCompat = (gs) => {
+			if (!gs || typeof gs.sendEmoteNow === "function") return false;
+			if (typeof gs.tryEmote === "function") {
+				gs.sendEmoteNow = function (...args) {
+					return gs.tryEmote(...args);
+				};
+				return true;
+			}
+			if (typeof gs.sendMinigameButtonEmote === "function") {
+				gs.sendEmoteNow = function (...args) {
+					return gs.sendMinigameButtonEmote(...args);
+				};
+				return true;
+			}
+			return false;
+		};
+		window.spkmodInstallEmoteCompat = spkmodInstallEmoteCompat;
 		setInterval(() => {
 			const gs = window.gameState;
 			if (gs && gs.parts && !gs.__spkmodPartsCompat) {
 				spkmodInstallPartsCompat(gs);
 			}
+			if (gs && typeof gs.sendEmoteNow !== "function") {
+				spkmodInstallEmoteCompat(gs);
+			}
 		}, 1000);
 		if (window.gameState && window.gameState.parts) {
 			spkmodInstallPartsCompat(window.gameState);
+		}
+		if (window.gameState) {
+			spkmodInstallEmoteCompat(window.gameState);
 		}
 	}
 	if (typeof GPU !== 'undefined' && GPU.prototype && typeof GPU.prototype.requestAdapter === 'function' && /Win/i.test(navigator.platform || navigator.userAgent || '')) {
