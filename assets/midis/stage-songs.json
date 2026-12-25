@@ -1,5 +1,20 @@
 [
   {
+    "id": "s_battle_champion_cynthia",
+    "label": "🎵 Battle! (Champion Cynthia)",
+    "file": "Battle! (Champion Cynthia).mid"
+  },
+  {
+    "id": "s_beethoven_virus_re",
+    "label": "🎵 Beethoven Virus re",
+    "file": "Beethoven Virus_re.mid"
+  },
+  {
+    "id": "s_mezasepokemonmaster",
+    "label": "🎵 Mezase PKMN",
+    "file": "MezasePokemonMaster.mid"
+  },
+  {
     "id": "s_black_parade",
     "label": "🖤 Welcome to the Black Parade",
     "file": "My Chemical Romance - Welcome To The Black Parade.mid"
@@ -50,9 +65,9 @@
     "file": "Rata Blanca - Mujer Amante___WWW.MIDISFREE.COM.mid"
   },
   {
-	"id": "s_chopin",
+    "id": "s_chopin",
     "label": "🎸 Chopin Ballade No.1s, Op.23",
-    "file": "s_chopin.mid"  
+    "file": "s_chopin.mid"
   },
   {
     "id": "s_canon_rock",
