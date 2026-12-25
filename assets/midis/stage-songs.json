@@ -1,5 +1,15 @@
 [
   {
+    "id": "s_ladysmell",
+    "label": "🎵 Ladysmell",
+    "file": "ladysmell.mid"
+  },
+  {
+    "id": "s_stardust_crusaders_volume_boost_v2",
+    "label": "🎵 Stardust Crusaders",
+    "file": "Stardust_Crusaders_Volume_Boost_V2.mid"
+  },
+  {
     "id": "s_mid",
     "label": "🎵 ナイト・オブ・ナイツ",
     "file": "ナイト・オブ・ナイツ.mid.mid"
