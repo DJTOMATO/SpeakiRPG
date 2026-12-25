@@ -1194,6 +1194,20 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.socialFxToggleInput) {
 		lunPanelElements.socialFxToggleInput.title = tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles");
 	}
+	if (lunPanelElements.socialHubToggleLabel) {
+		setText(lunPanelElements.socialHubToggleLabel, "🎲 " + tCustom("socialHubToggleLabel", "Enable Social Hub & Emote Wheel"));
+		lunPanelElements.socialHubToggleLabel.title = tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)");
+	}
+	if (lunPanelElements.socialHubToggleInput) {
+		lunPanelElements.socialHubToggleInput.title = tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)");
+	}
+	if (lunPanelElements.liveEventsToggleLabel) {
+		setText(lunPanelElements.liveEventsToggleLabel, "📢 " + tCustom("liveEventsToggleLabel", "Enable Live Events Hub"));
+		lunPanelElements.liveEventsToggleLabel.title = tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge");
+	}
+	if (lunPanelElements.liveEventsToggleInput) {
+		lunPanelElements.liveEventsToggleInput.title = tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge");
+	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
 	if (lunPanelElements.resetPositionsBtn) setText(lunPanelElements.resetPositionsBtn, "🔄 " + (t("resetPositionsBtn") || "Reset Window Positions (F3)"));

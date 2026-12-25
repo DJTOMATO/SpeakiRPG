@@ -860,6 +860,52 @@ document.body.appendChild(
 					})
 				]),
 
+				// Social Hub & Emote Wheel Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.socialHubToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎲 " + tCustom("socialHubToggleLabel", "Enable Social Hub & Emote Wheel"),
+						title: tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)")
+					}),
+					lunPanelElements.socialHubToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodSocialHubEnabled !== false),
+						title: tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)"),
+						onchange: e => {
+							if (typeof window.spkmodSetSocialHubEnabled === "function") {
+								window.spkmodSetSocialHubEnabled(e.target.checked);
+							} else {
+								window.spkmodSocialHubEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-social-hub-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.socialBtn) lunPanelElements.socialBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
+				// Live Events Hub Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.liveEventsToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "📢 " + tCustom("liveEventsToggleLabel", "Enable Live Events Hub"),
+						title: tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge")
+					}),
+					lunPanelElements.liveEventsToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodLiveEventsEnabled !== false),
+						title: tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge"),
+						onchange: e => {
+							if (typeof window.spkmodSetLiveEventsEnabled === "function") {
+								window.spkmodSetLiveEventsEnabled(e.target.checked);
+							} else {
+								window.spkmodLiveEventsEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-live-events-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.eventsBtn) lunPanelElements.eventsBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
 					lunPanelElements.reviveHotkeyLabel = buildElement("span", {
@@ -1389,7 +1435,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];

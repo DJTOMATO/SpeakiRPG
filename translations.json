@@ -2595,7 +2595,11 @@
       "Marathoner": "Marathoner",
       "Mythic": "Mythic",
       "Speaki Legend": "Speaki Legend"
-    }
+    },
+    "socialHubToggleLabel": "Enable Social Hub & Emote Wheel",
+    "socialHubToggleDesc": "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)",
+    "liveEventsToggleLabel": "Enable Live Events Hub",
+    "liveEventsToggleDesc": "Show or hide the Live Events Hub button (📢) and its unread badge"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -5223,7 +5227,11 @@
       "Marathoner": "マラソン勢",
       "Mythic": "神話級",
       "Speaki Legend": "スピーキーの伝説"
-    }
+    },
+    "socialHubToggleLabel": "ソーシャル＆エモートホイールを有効化",
+    "socialHubToggleDesc": "ソーシャルハブボタン(🎲)とエモートホイール(Alt+E)の表示・無効化を切り替えます",
+    "liveEventsToggleLabel": "ライブイベントハブを有効化",
+    "liveEventsToggleDesc": "ライブイベントハブボタン(📢)と未読バッジの表示を切り替えます"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -7821,7 +7829,11 @@
       "Marathoner": "마라토너",
       "Mythic": "신화급",
       "Speaki Legend": "스피키 전설"
-    }
+    },
+    "socialHubToggleLabel": "소셜 허브 & 이모트 휠 활성화",
+    "socialHubToggleDesc": "소셜 허브 버튼(🎲)과 이모트 휠 단축키(Alt+E) 표시 여부를 설정합니다",
+    "liveEventsToggleLabel": "라이브 이벤트 허브 활성화",
+    "liveEventsToggleDesc": "라이브 이벤트 허브 버튼(📢)과 읽지 않음 배지 표시 여부를 설정합니다"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -10419,7 +10431,11 @@
       "Marathoner": "馬拉松玩家",
       "Mythic": "神話",
       "Speaki Legend": "史皮基傳說"
-    }
+    },
+    "socialHubToggleLabel": "啟用社交中心與動作轉盤",
+    "socialHubToggleDesc": "顯示或隱藏社交中心按鈕(🎲)與動作轉盤快捷鍵(Alt+E)",
+    "liveEventsToggleLabel": "啟用即時活動中心",
+    "liveEventsToggleDesc": "顯示或隱藏即時活動中心按鈕(📢)與未讀提示"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -12970,7 +12986,11 @@
       "Marathoner": "马拉松玩家",
       "Mythic": "神话",
       "Speaki Legend": "史皮基传说"
-    }
+    },
+    "socialHubToggleLabel": "启用社交中心与动作转盘",
+    "socialHubToggleDesc": "显示或隐藏社交中心按钮(🎲)与动作转盘快捷键(Alt+E)",
+    "liveEventsToggleLabel": "启用实时活动中心",
+    "liveEventsToggleDesc": "显示或隐藏实时活动中心按钮(📢)与未读提示"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -15566,6 +15586,10 @@
       "Marathoner": "Maratonista",
       "Mythic": "Mítico",
       "Speaki Legend": "Leyenda Speaki"
-    }
+    },
+    "socialHubToggleLabel": "Activar Centro Social y Rueda de Emotes",
+    "socialHubToggleDesc": "Muestra u oculta el botón del Centro Social (🎲) y la tecla de Rueda de Emotes (Alt+E)",
+    "liveEventsToggleLabel": "Activar Centro de Eventos en Vivo",
+    "liveEventsToggleDesc": "Muestra u oculta el botón de Eventos en Vivo (📢) y su contador de no leídos"
   }
 }

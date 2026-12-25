@@ -1986,6 +1986,7 @@ const spkmodSocialHub = (() => {
 	document.body.appendChild(wheel);
 
 	function toggleWheel(force) {
+		if (window.spkmodSocialHubEnabled === false && force !== false) return;
 		const isHidden = wheel.classList.contains("hidden");
 		const show = typeof force === "boolean" ? force : isHidden;
 		wheel.classList.toggle("hidden", !show);
@@ -1995,6 +1996,7 @@ const spkmodSocialHub = (() => {
 	window.addEventListener("keydown", (e) => {
 		const k = (e.key || "").toLowerCase();
 		if (e.altKey && (e.code === "KeyE" || k === "e")) {
+			if (window.spkmodSocialHubEnabled === false) return;
 			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
 			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 			e.preventDefault();
@@ -2490,6 +2492,7 @@ const spkmodSocialHub = (() => {
 	}, 100);
 
 	function toggleModal(force) {
+		if (window.spkmodSocialHubEnabled === false && force !== false) return;
 		const show = typeof force === "boolean" ? force : modal.classList.contains("hidden");
 		modal.classList.toggle("hidden", !show);
 		if (show) {
@@ -2624,7 +2627,7 @@ const spkmodSocialHub = (() => {
 		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
-			if (c !== "games" && c !== "duel") {
+			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel") {
 				eventsUnread = Math.min(999, eventsUnread + 1);
 				updateEventsBadge();
 			}
@@ -2635,6 +2638,7 @@ const spkmodSocialHub = (() => {
 	window.spkmodPushEvent = pushEvent;
 
 	function toggleEventsModal(force) {
+		if (window.spkmodLiveEventsEnabled === false && force !== false) return;
 		const show = typeof force === "boolean" ? force : eventsModal.classList.contains("hidden");
 		eventsModal.classList.toggle("hidden", !show);
 		if (show) {
@@ -2706,6 +2710,49 @@ const spkmodSocialHub = (() => {
 		}
 	}
 	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.spkmodSetSocialHubEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodSocialHubEnabled = on;
+		try { localStorage.setItem("spkmod-social-hub-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialHubToggleInput) {
+			lunPanelElements.socialHubToggleInput.checked = on;
+		}
+		const socialBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) || document.getElementById("spkmod-social-btn");
+		if (socialBtn) socialBtn.classList.toggle("hidden", !on);
+		if (!on) {
+			toggleModal(false);
+			toggleWheel(false);
+			const sdToast = document.getElementById("spkmod-syncdance-toast");
+			if (sdToast) sdToast.remove();
+			if (duelEnterBtn) duelEnterBtn.style.display = "none";
+		}
+	};
+
+	window.spkmodSetLiveEventsEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodLiveEventsEnabled = on;
+		try { localStorage.setItem("spkmod-live-events-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.liveEventsToggleInput) {
+			lunPanelElements.liveEventsToggleInput.checked = on;
+		}
+		const eventsBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
+		if (eventsBtn) eventsBtn.classList.toggle("hidden", !on);
+		if (!on) {
+			toggleEventsModal(false);
+			eventsUnread = 0;
+			updateEventsBadge();
+		}
+	};
+
+	if (window.spkmodSocialHubEnabled === false) {
+		const socialBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) || document.getElementById("spkmod-social-btn");
+		if (socialBtn) socialBtn.classList.add("hidden");
+	}
+	if (window.spkmodLiveEventsEnabled === false) {
+		const eventsBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
+		if (eventsBtn) eventsBtn.classList.add("hidden");
+	}
 
 	window.spkmodToggleSocialHubModal = toggleModal;
 	window.spkmodToggleEmoteWheel = toggleWheel;

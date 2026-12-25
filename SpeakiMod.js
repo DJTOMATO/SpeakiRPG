@@ -2584,6 +2584,10 @@ var lunPanelElements = {
 	musicJamToggleInput: null,
 	socialFxToggleLabel: null,
 	socialFxToggleInput: null,
+	socialHubToggleLabel: null,
+	socialHubToggleInput: null,
+	liveEventsToggleLabel: null,
+	liveEventsToggleInput: null,
 	separatePanelLabel: null,
 	separatePanelToggleInput: null,
 	hidePlayerLevelsLabel: null,
@@ -2633,6 +2637,8 @@ try {
 	if (typeof window.spkmodPropsSystemEnabled === "undefined") window.spkmodPropsSystemEnabled = localStorage.getItem("spkmod-props-system-enabled") !== "false";
 	if (typeof window.spkmodMusicJamEnabled === "undefined") window.spkmodMusicJamEnabled = localStorage.getItem("spkmod-music-jam-enabled") !== "false";
 	if (typeof window.spkmodSocialFxEnabled === "undefined") window.spkmodSocialFxEnabled = localStorage.getItem("spkmod-social-fx-enabled") !== "false";
+	if (typeof window.spkmodSocialHubEnabled === "undefined") window.spkmodSocialHubEnabled = localStorage.getItem("spkmod-social-hub-enabled") !== "false";
+	if (typeof window.spkmodLiveEventsEnabled === "undefined") window.spkmodLiveEventsEnabled = localStorage.getItem("spkmod-live-events-enabled") !== "false";
 } catch (_) {}
 
 
@@ -12988,6 +12994,52 @@ document.body.appendChild(
 					})
 				]),
 
+				// Social Hub & Emote Wheel Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.socialHubToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🎲 " + tCustom("socialHubToggleLabel", "Enable Social Hub & Emote Wheel"),
+						title: tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)")
+					}),
+					lunPanelElements.socialHubToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodSocialHubEnabled !== false),
+						title: tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)"),
+						onchange: e => {
+							if (typeof window.spkmodSetSocialHubEnabled === "function") {
+								window.spkmodSetSocialHubEnabled(e.target.checked);
+							} else {
+								window.spkmodSocialHubEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-social-hub-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.socialBtn) lunPanelElements.socialBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
+				// Live Events Hub Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.liveEventsToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "📢 " + tCustom("liveEventsToggleLabel", "Enable Live Events Hub"),
+						title: tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge")
+					}),
+					lunPanelElements.liveEventsToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodLiveEventsEnabled !== false),
+						title: tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge"),
+						onchange: e => {
+							if (typeof window.spkmodSetLiveEventsEnabled === "function") {
+								window.spkmodSetLiveEventsEnabled(e.target.checked);
+							} else {
+								window.spkmodLiveEventsEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-live-events-enabled", e.target.checked ? "true" : "false");
+								if (lunPanelElements.eventsBtn) lunPanelElements.eventsBtn.classList.toggle("hidden", !e.target.checked);
+							}
+						}
+					})
+				]),
+
 				// Revival Capsule Fast Hotkey (Click to rebind, Backspace/Delete to unbind, Default: 7)
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px; gap: 4px;" }, [
 					lunPanelElements.reviveHotkeyLabel = buildElement("span", {
@@ -13517,7 +13569,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];
@@ -26489,6 +26541,12 @@ function updateBbsRadioIndicators() {
 		el.innerText = isActive ? "● " : "◯ ";
 		el.style.color = isActive ? "#38bdf8" : "#64748b";
 	});
+	const dnReplyBtns = bbsModalElements.postsContainer.querySelectorAll(".spkmod-bbs-dn-reply-btn");
+	dnReplyBtns.forEach(el => {
+		const pId = parseInt(el.getAttribute("data-post-id"), 10);
+		const isActive = Boolean(lunBbsReplyTarget && lunBbsReplyTarget.id === pId);
+		el.classList.toggle("active", isActive);
+	});
 }
 
 function updateBbsReplyBar() {
@@ -27126,11 +27184,15 @@ function renderBbsPosts() {
 			disBtn.onclick = (e) => { e.stopPropagation(); toggleBbsDislike(post.id, disBtn); };
 			footLine.appendChild(disBtn);
 
+			const isRepActive = Boolean(lunBbsReplyTarget && lunBbsReplyTarget.id === post.id);
+			const replyLbl = t("bbsReply") || "Reply";
 			const repBtn = document.createElement("button");
 			repBtn.type = "button";
-			repBtn.className = "spkmod-bbs-dn-act";
-			repBtn.innerText = `💬 ${totalReplies}`;
-			repBtn.title = `Reply to #${post.id}`;
+			repBtn.className = "spkmod-bbs-dn-act spkmod-bbs-dn-reply-btn" + (isRepActive ? " active" : "");
+			repBtn.setAttribute("data-post-id", String(post.id));
+			repBtn.innerText = totalReplies > 0 ? `↩ ${replyLbl} (${totalReplies})` : `↩ ${replyLbl}`;
+			repBtn.title = `${replyLbl} #${post.id}`;
+			repBtn.onmousedown = (e) => e.stopPropagation();
 			repBtn.onclick = (e) => { e.stopPropagation(); setBbsReplyTarget(post.id, post.username); };
 			footLine.appendChild(repBtn);
 
@@ -30722,6 +30784,20 @@ spkmodI18nRenderers.push(() => {
 	}
 	if (lunPanelElements.socialFxToggleInput) {
 		lunPanelElements.socialFxToggleInput.title = tCustom("socialFxToggleDesc", "Enable or disable 3D fireworks, solo chat stickers, held toys, soccer ball, paired emotes, and overhead titles");
+	}
+	if (lunPanelElements.socialHubToggleLabel) {
+		setText(lunPanelElements.socialHubToggleLabel, "🎲 " + tCustom("socialHubToggleLabel", "Enable Social Hub & Emote Wheel"));
+		lunPanelElements.socialHubToggleLabel.title = tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)");
+	}
+	if (lunPanelElements.socialHubToggleInput) {
+		lunPanelElements.socialHubToggleInput.title = tCustom("socialHubToggleDesc", "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)");
+	}
+	if (lunPanelElements.liveEventsToggleLabel) {
+		setText(lunPanelElements.liveEventsToggleLabel, "📢 " + tCustom("liveEventsToggleLabel", "Enable Live Events Hub"));
+		lunPanelElements.liveEventsToggleLabel.title = tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge");
+	}
+	if (lunPanelElements.liveEventsToggleInput) {
+		lunPanelElements.liveEventsToggleInput.title = tCustom("liveEventsToggleDesc", "Show or hide the Live Events Hub button (📢) and its unread badge");
 	}
 	if (lunPanelElements.exportSettingsBtn) setText(lunPanelElements.exportSettingsBtn, t("exportSettingsBtn"));
 	if (lunPanelElements.importSettingsBtn) setText(lunPanelElements.importSettingsBtn, t("importSettingsBtn"));
@@ -79264,8 +79340,547 @@ window.spkmodMusicJam = spkmodMusicJam;
 
 
 const spkmodSocialHub = (() => {
+	const SOCIAL_I18N = {
+		en: {
+			socialBtnTooltip: "Social Hub & Emote Wheel (Alt+E)",
+			socialTitle: "Social Hub",
+			socialEmoteWheel: "Open Emote Wheel (Alt+E)",
+			socialSyncDance: "Start Sync Dance",
+			socialSyncJoin: "Join",
+			socialSyncStarted: "{0} started Sync Dance!",
+			socialGames: "Quick Minigames",
+			socialRps: "RPS",
+			socialDice: "Dice (1-6)",
+			socialCoin: "Coin Flip",
+			socialHeads: "Heads",
+			socialTails: "Tails",
+			socialRock: "Rock",
+			socialPaper: "Paper",
+			socialScissors: "Scissors",
+			socialSlots: "Slots",
+			socialBall8: "8-Ball",
+			socialCard: "High Card",
+			socialRoll100: "Roll 100",
+			socialFortune: "Fortune",
+			socialSpectate: "See nearby games",
+			social8_0: "Yes, definitely!",
+			social8_1: "Ask again later",
+			social8_2: "Not likely...",
+			social8_3: "Stars say YES",
+			social8_4: "No way!",
+			social8_5: "Most likely",
+			social8_6: "Hard to tell",
+			social8_7: "100%!",
+			socialFort_0: "Terrible Luck",
+			socialFort_1: "Bad Luck",
+			socialFort_2: "Normal Luck",
+			socialFort_3: "Good Luck",
+			socialFort_4: "Great Blessing!",
+			socialStatusLabel: "Status",
+			socialStatusNone: "None",
+			socialFwLabel: "FX Burst",
+			socialDuelLabel: "1v1 Duel",
+			socialDuelBtn: "Challenge",
+			socialDuelAccept: "Accept",
+			socialDuelChallenge: "{0} challenges to {1}!",
+			socialDuelWin: "You won vs {0}!",
+			socialDuelLose: "{0} won the duel!",
+			socialDuelDraw: "Draw vs {0}!",
+			socialDuelRanks: "Duel Rankings",
+			socialChatBtn: "Chat Search (Alt+H)",
+			socialChatTitle: "Chat History & Search",
+			socialChatSearch: "Search messages...",
+			socialChatAll: "All",
+			socialChatMentions: "@Mentions",
+			socialChatMine: "Mine",
+			socialEventsTitle: "Live Events Hub",
+			socialEventsAll: "All",
+			socialEventsRecords: "Records",
+			socialEventsAch: "Trophies",
+			socialEventsDuels: "Duels",
+			socialEventsGames: "Games",
+			socialStickersLabel: "3D Reaction Stickers",
+			socialHeldToyLabel: "Held Toy",
+			socialToyNone: "None",
+			socialToyGlowstick: "🔦 Glowstick",
+			socialToyLollipop: "🍭 Lollipop",
+			socialToyWand: "✨ Magic Wand",
+			socialToyUmbrella: "☂️ Umbrella",
+			socialToyMic: "🎤 Microphone",
+			socialToySignboard: "📌 Signboard",
+			socialPairedLabel: "Paired Emotes (Walk-up)",
+			socialPairHighfive: "🙌 High-5",
+			socialPairHug: "🤗 Hug",
+			socialPairHeadpat: "👋 Pat",
+			socialGroupToysLabel: "Group Toys & Pet Tricks",
+			socialBallBtn: "⚽ Ball",
+			socialBubbleBtn: "💧 Bubble",
+			socialSnowballBtn: "❄️ Throw",
+			socialGroupPhotoBtn: "📸 Photo",
+			socialPetTrickBtn: "🐾 Trick",
+			socialPetBackflip: "🐾 Backflip",
+			socialPetSpin: "🌀 Spin",
+			socialPetHearts: "💗 Hearts",
+			socialPetBark: "💬 Bark",
+			socialEventRecord: "NEW RECORD! {0} scored {1} ({2}%) on {3}",
+			socialEventUnlocked: "{0} unlocked {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} is looking for a {1} duel!",
+			socialEventsClear: "Clear",
+			socialEventsEmpty: "No events yet.",
+			socialClose: "Close"
+		},
+		ja: {
+			socialBtnTooltip: "ソーシャル＆エモートホイール (Alt+E)",
+			socialTitle: "ソーシャルハブ",
+			socialEmoteWheel: "エモートホイール (Alt+E)",
+			socialSyncDance: "シンクロダンス開始",
+			socialSyncJoin: "参加",
+			socialSyncStarted: "{0} がシンクロダンスを開始！",
+			socialGames: "ミニゲーム",
+			socialRps: "じゃんけん",
+			socialDice: "サイコロ (1-6)",
+			socialCoin: "コイントス",
+			socialHeads: "表",
+			socialTails: "裏",
+			socialRock: "グー",
+			socialPaper: "パー",
+			socialScissors: "チョキ",
+			socialSlots: "スロット",
+			socialBall8: "マジック8",
+			socialCard: "カード",
+			socialRoll100: "100ダイス",
+			socialFortune: "おみくじ",
+			socialSpectate: "周囲のゲームを見る",
+			social8_0: "間違いなくYES!",
+			social8_1: "後でまた聞いて",
+			social8_2: "微妙かも…",
+			social8_3: "星はYESと言ってる",
+			social8_4: "絶対ムリ！",
+			social8_5: "たぶんYES",
+			social8_6: "今はわからない",
+			social8_7: "100%確定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "中吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "ステータス",
+			socialStatusNone: "なし",
+			socialFwLabel: "エフェクト",
+			socialDuelLabel: "1v1デュエル",
+			socialDuelBtn: "挑戦",
+			socialDuelAccept: "承諾",
+			socialDuelChallenge: "{0} が {1} を挑んできた！",
+			socialDuelWin: "{0} に勝利！",
+			socialDuelLose: "{0} の勝利！",
+			socialDuelDraw: "{0} と引き分け！",
+			socialDuelRanks: "デュエル順位",
+			socialChatBtn: "チャット検索 (Alt+H)",
+			socialChatTitle: "チャット履歴・検索",
+			socialChatSearch: "メッセージを検索...",
+			socialChatAll: "すべて",
+			socialChatMentions: "@メンション",
+			socialChatMine: "自分",
+			socialEventsTitle: "ライブイベントハブ",
+			socialEventsAll: "すべて",
+			socialEventsRecords: "新記録",
+			socialEventsAch: "実績",
+			socialEventsDuels: "デュエル",
+			socialEventsGames: "ゲーム",
+			socialStickersLabel: "3Dリアクションスタンプ",
+			socialHeldToyLabel: "手持ちトイ",
+			socialToyNone: "なし",
+			socialToyGlowstick: "🔦 ペンライト",
+			socialToyLollipop: "🍭 ペロペロキャンディ",
+			socialToyWand: "✨ 魔法の杖",
+			socialToyUmbrella: "☂️ 傘",
+			socialToyMic: "🎤 マイク",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "ペアエモート (近づいて参加)",
+			socialPairHighfive: "🙌 ハイタッチ",
+			socialPairHug: "🤗 ハグ",
+			socialPairHeadpat: "👋 なでなで",
+			socialGroupToysLabel: "みんなでトイ & ペット芸",
+			socialBallBtn: "⚽ ボール",
+			socialBubbleBtn: "💧 シャボン玉",
+			socialSnowballBtn: "❄️ 雪玉",
+			socialGroupPhotoBtn: "📸 集合写真",
+			socialPetTrickBtn: "🐾 芸",
+			socialPetBackflip: "🐾 バク宙",
+			socialPetSpin: "🌀 回転",
+			socialPetHearts: "💗 ハート",
+			socialPetBark: "💬 鳴く",
+			socialEventRecord: "新記録！ {0} が {3} で {1} ({2}%) を達成",
+			socialEventUnlocked: "{0} が {1} を解除 ({2}/{3})",
+			socialEventLookingDuel: "{0} が {1} の相手を募集中！",
+			socialEventsClear: "消去",
+			socialEventsEmpty: "イベントはまだありません。",
+			socialClose: "閉じる"
+		},
+		ko: {
+			socialBtnTooltip: "소셜 & 이모트 휠 (Alt+E)",
+			socialTitle: "소셜 허브",
+			socialEmoteWheel: "이모트 휠 열기 (Alt+E)",
+			socialSyncDance: "싱크 댄스 시작",
+			socialSyncJoin: "참여",
+			socialSyncStarted: "{0} 님이 싱크 댄스를 시작했어요!",
+			socialGames: "미니게임",
+			socialRps: "가위바위보",
+			socialDice: "주사위 (1-6)",
+			socialCoin: "동전 던지기",
+			socialHeads: "앞면",
+			socialTails: "뒷면",
+			socialRock: "바위",
+			socialPaper: "보",
+			socialScissors: "가위",
+			socialSlots: "슬롯",
+			socialBall8: "매직 8볼",
+			socialCard: "카드 뽑기",
+			socialRoll100: "주사위 100",
+			socialFortune: "운세",
+			socialSpectate: "주변 게임 보기",
+			social8_0: "확실히 YES!",
+			social8_1: "나중에 다시 물어봐",
+			social8_2: "글쎄...",
+			social8_3: "운명은 YES",
+			social8_4: "절대 아니야!",
+			social8_5: "아마도 YES",
+			social8_6: "알 수 없어",
+			social8_7: "100% 맞아!",
+			socialFort_0: "대흉",
+			socialFort_1: "흉",
+			socialFort_2: "보통",
+			socialFort_3: "길",
+			socialFort_4: "대길!",
+			socialStatusLabel: "상태",
+			socialStatusNone: "없음",
+			socialFwLabel: "이펙트",
+			socialDuelLabel: "1v1 듀얼",
+			socialDuelBtn: "도전",
+			socialDuelAccept: "수락",
+			socialDuelChallenge: "{0} 님의 {1} 도전!",
+			socialDuelWin: "{0} 님에게 승리!",
+			socialDuelLose: "{0} 님 승리!",
+			socialDuelDraw: "{0} 님과 무승부!",
+			socialDuelRanks: "듀얼 랭킹",
+			socialChatBtn: "채팅 검색 (Alt+H)",
+			socialChatTitle: "채팅 기록 & 검색",
+			socialChatSearch: "메시지 검색...",
+			socialChatAll: "전체",
+			socialChatMentions: "@멘션",
+			socialChatMine: "내 글",
+			socialEventsTitle: "실시간 이벤트 허브",
+			socialEventsAll: "전체",
+			socialEventsRecords: "신기록",
+			socialEventsAch: "업적",
+			socialEventsDuels: "듀얼",
+			socialEventsGames: "게임",
+			socialStickersLabel: "3D 리액션 스티커",
+			socialHeldToyLabel: "들고 있는 소품",
+			socialToyNone: "없음",
+			socialToyGlowstick: "🔦 응원봉",
+			socialToyLollipop: "🍭 막대사탕",
+			socialToyWand: "✨ 마법 지팡이",
+			socialToyUmbrella: "☂️ 우산",
+			socialToyMic: "🎤 마이크",
+			socialToySignboard: "📌 표지판",
+			socialPairedLabel: "페어 감정표현 (다가가서 참여)",
+			socialPairHighfive: "🙌 하이파이브",
+			socialPairHug: "🤗 포옹",
+			socialPairHeadpat: "👋 쓰담쓰담",
+			socialGroupToysLabel: "단체 장난감 & 펫 개인기",
+			socialBallBtn: "⚽ 공",
+			socialBubbleBtn: "💧 비눗방울",
+			socialSnowballBtn: "❄️ 눈던지기",
+			socialGroupPhotoBtn: "📸 단체사진",
+			socialPetTrickBtn: "🐾 개인기",
+			socialPetBackflip: "🐾 백플립",
+			socialPetSpin: "🌀 회전",
+			socialPetHearts: "💗 하트",
+			socialPetBark: "💬 짖기",
+			socialEventRecord: "신기록! {0}님이 {3}에서 {1} ({2}%) 달성",
+			socialEventUnlocked: "{0}님이 {1} 달성 ({2}/{3})",
+			socialEventLookingDuel: "{0}님이 {1} 듀얼 상대를 찾고 있습니다!",
+			socialEventsClear: "지우기",
+			socialEventsEmpty: "아직 이벤트가 없습니다.",
+			socialClose: "닫기"
+		},
+		"zh-TW": {
+			socialBtnTooltip: "社交與動作轉盤 (Alt+E)",
+			socialTitle: "社交中心",
+			socialEmoteWheel: "開啟動作轉盤 (Alt+E)",
+			socialSyncDance: "發起同步熱舞",
+			socialSyncJoin: "加入",
+			socialSyncStarted: "{0} 發起了同步熱舞！",
+			socialGames: "小遊戲",
+			socialRps: "猜拳",
+			socialDice: "骰子 (1-6)",
+			socialCoin: "擲硬幣",
+			socialHeads: "正面",
+			socialTails: "反面",
+			socialRock: "石頭",
+			socialPaper: "布",
+			socialScissors: "剪刀",
+			socialSlots: "拉霸機",
+			socialBall8: "神奇8號球",
+			socialCard: "抽撲克牌",
+			socialRoll100: "百面骰",
+			socialFortune: "抽籤運勢",
+			socialSpectate: "顯示附近小遊戲",
+			social8_0: "絕對是！",
+			social8_1: "晚點再問一次",
+			social8_2: "不太可能…",
+			social8_3: "星象說是！",
+			social8_4: "想都別想！",
+			social8_5: "很有可能",
+			social8_6: "很難說",
+			social8_7: "100%確定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "平吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "狀態",
+			socialStatusNone: "無",
+			socialFwLabel: "特效",
+			socialDuelLabel: "1v1 對決",
+			socialDuelBtn: "發起挑戰",
+			socialDuelAccept: "接受",
+			socialDuelChallenge: "{0} 發起了 {1} 挑戰！",
+			socialDuelWin: "你擊敗了 {0}！",
+			socialDuelLose: "{0} 贏得了對決！",
+			socialDuelDraw: "與 {0} 平手！",
+			socialDuelRanks: "對決排行",
+			socialChatBtn: "聊天搜尋 (Alt+H)",
+			socialChatTitle: "聊天紀錄與搜尋",
+			socialChatSearch: "搜尋訊息...",
+			socialChatAll: "全部",
+			socialChatMentions: "@提及",
+			socialChatMine: "我",
+			socialEventsTitle: "即時動態中心",
+			socialEventsAll: "全部",
+			socialEventsRecords: "新紀錄",
+			socialEventsAch: "成就",
+			socialEventsDuels: "對決",
+			socialEventsGames: "遊戲",
+			socialStickersLabel: "3D 反應貼圖",
+			socialHeldToyLabel: "手持玩具",
+			socialToyNone: "無",
+			socialToyGlowstick: "🔦 螢光棒",
+			socialToyLollipop: "🍭 棒棒糖",
+			socialToyWand: "✨ 魔法棒",
+			socialToyUmbrella: "☂️ 雨傘",
+			socialToyMic: "🎤 麥克風",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "雙人動作 (靠近參加)",
+			socialPairHighfive: "🙌 擊掌",
+			socialPairHug: "🤗 擁抱",
+			socialPairHeadpat: "👋 摸頭",
+			socialGroupToysLabel: "團體玩具與寵物特技",
+			socialBallBtn: "⚽ 球",
+			socialBubbleBtn: "💧 泡泡",
+			socialSnowballBtn: "❄️ 雪球",
+			socialGroupPhotoBtn: "📸 合照",
+			socialPetTrickBtn: "🐾 特技",
+			socialPetBackflip: "🐾 後空翻",
+			socialPetSpin: "🌀 旋轉",
+			socialPetHearts: "💗 愛心",
+			socialPetBark: "💬 叫聲",
+			socialEventRecord: "新紀錄！{0} 在 {3} 獲得 {1} ({2}%)",
+			socialEventUnlocked: "{0} 解鎖了 {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} 正在尋找 {1} 對決！",
+			socialEventsClear: "清除",
+			socialEventsEmpty: "尚無動態。",
+			socialClose: "關閉"
+		},
+		"zh-CN": {
+			socialBtnTooltip: "社交与动作转盘 (Alt+E)",
+			socialTitle: "社交中心",
+			socialEmoteWheel: "打开动作转盘 (Alt+E)",
+			socialSyncDance: "发起同步热舞",
+			socialSyncJoin: "加入",
+			socialSyncStarted: "{0} 发起了同步热舞！",
+			socialGames: "小游戏",
+			socialRps: "猜拳",
+			socialDice: "骰子 (1-6)",
+			socialCoin: "抛硬币",
+			socialHeads: "正面",
+			socialTails: "反面",
+			socialRock: "石头",
+			socialPaper: "布",
+			socialScissors: "剪刀",
+			socialSlots: "老虎机",
+			socialBall8: "神奇8号球",
+			socialCard: "抽扑克牌",
+			socialRoll100: "百面骰",
+			socialFortune: "抽签运势",
+			socialSpectate: "显示附近小游戏",
+			social8_0: "绝对是！",
+			social8_1: "晚点再问一次",
+			social8_2: "不太可能…",
+			social8_3: "星象说是！",
+			social8_4: "想都别想！",
+			social8_5: "很有可能",
+			social8_6: "很难说",
+			social8_7: "100%确定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "平吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "状态",
+			socialStatusNone: "无",
+			socialFwLabel: "特效",
+			socialDuelLabel: "1v1 对决",
+			socialDuelBtn: "发起挑战",
+			socialDuelAccept: "接受",
+			socialDuelChallenge: "{0} 发起了 {1} 挑战！",
+			socialDuelWin: "你击败了 {0}！",
+			socialDuelLose: "{0} 赢得了对决！",
+			socialDuelDraw: "与 {0} 平局！",
+			socialDuelRanks: "对决排行",
+			socialChatBtn: "聊天搜索 (Alt+H)",
+			socialChatTitle: "聊天记录与搜索",
+			socialChatSearch: "搜索消息...",
+			socialChatAll: "全部",
+			socialChatMentions: "@提及",
+			socialChatMine: "我",
+			socialEventsTitle: "实时动态中心",
+			socialEventsAll: "全部",
+			socialEventsRecords: "新纪录",
+			socialEventsAch: "成就",
+			socialEventsDuels: "对决",
+			socialEventsGames: "游戏",
+			socialStickersLabel: "3D 反应贴图",
+			socialHeldToyLabel: "手持玩具",
+			socialToyNone: "无",
+			socialToyGlowstick: "🔦 荧光棒",
+			socialToyLollipop: "🍭 棒棒糖",
+			socialToyWand: "✨ 魔法棒",
+			socialToyUmbrella: "☂️ 雨伞",
+			socialToyMic: "🎤 麦克风",
+			socialToySignboard: "📌 看板",
+			socialPairedLabel: "双人动作 (靠近参加)",
+			socialPairHighfive: "🙌 击掌",
+			socialPairHug: "🤗 拥抱",
+			socialPairHeadpat: "👋 摸头",
+			socialGroupToysLabel: "团体玩具与宠物特技",
+			socialBallBtn: "⚽ 球",
+			socialBubbleBtn: "💧 泡泡",
+			socialSnowballBtn: "❄️ 雪球",
+			socialGroupPhotoBtn: "📸 合照",
+			socialPetTrickBtn: "🐾 特技",
+			socialPetBackflip: "🐾 后空翻",
+			socialPetSpin: "🌀 旋转",
+			socialPetHearts: "💗 爱心",
+			socialPetBark: "💬 叫声",
+			socialEventRecord: "新纪录！{0} 在 {3} 获得 {1} ({2}%)",
+			socialEventUnlocked: "{0} 解锁了 {1} ({2}/{3})",
+			socialEventLookingDuel: "{0} 正在寻找 {1} 对决！",
+			socialEventsClear: "清除",
+			socialEventsEmpty: "暂无动态。",
+			socialClose: "关闭"
+		},
+		"es-419": {
+			socialBtnTooltip: "Social y Rueda de Emotes (Alt+E)",
+			socialTitle: "Centro Social",
+			socialEmoteWheel: "Rueda de Emotes (Alt+E)",
+			socialSyncDance: "Iniciar Sync Dance",
+			socialSyncJoin: "Unirse",
+			socialSyncStarted: "¡{0} inició Sync Dance!",
+			socialGames: "Minijuegos rápidos",
+			socialRps: "PPT",
+			socialDice: "Dado (1-6)",
+			socialCoin: "Moneda",
+			socialHeads: "Cara",
+			socialTails: "Cruz",
+			socialRock: "Piedra",
+			socialPaper: "Papel",
+			socialScissors: "Tijera",
+			socialSlots: "Tragamonedas",
+			socialBall8: "Bola 8",
+			socialCard: "Carta Alta",
+			socialRoll100: "Dado 100",
+			socialFortune: "Fortuna",
+			socialSpectate: "Ver juegos cercanos",
+			social8_0: "¡Sí, seguro!",
+			social8_1: "Pregunta luego",
+			social8_2: "Poco probable...",
+			social8_3: "Las estrellas dicen SÍ",
+			social8_4: "¡Ni de broma!",
+			social8_5: "Muy probable",
+			social8_6: "Difícil saberlo",
+			social8_7: "¡100%!",
+			socialFort_0: "Mala suerte total",
+			socialFort_1: "Mala suerte",
+			socialFort_2: "Suerte normal",
+			socialFort_3: "Buena suerte",
+			socialFort_4: "¡Gran bendición!",
+			socialStatusLabel: "Estado",
+			socialStatusNone: "Ninguno",
+			socialFwLabel: "Efectos",
+			socialDuelLabel: "Duelo 1v1",
+			socialDuelBtn: "Retar",
+			socialDuelAccept: "Aceptar",
+			socialDuelChallenge: "¡{0} reta a {1}!",
+			socialDuelWin: "¡Ganaste vs {0}!",
+			socialDuelLose: "¡{0} ganó el duelo!",
+			socialDuelDraw: "¡Empate vs {0}!",
+			socialDuelRanks: "Ranking de Duelos",
+			socialChatBtn: "Buscar Chat (Alt+H)",
+			socialChatTitle: "Historial y Búsqueda",
+			socialChatSearch: "Buscar mensajes...",
+			socialChatAll: "Todo",
+			socialChatMentions: "@Menciones",
+			socialChatMine: "Míos",
+			socialEventsTitle: "Centro de Eventos en Vivo",
+			socialEventsAll: "Todo",
+			socialEventsRecords: "Récords",
+			socialEventsAch: "Logros",
+			socialEventsDuels: "Duelos",
+			socialEventsGames: "Juegos",
+			socialStickersLabel: "Stickers 3D",
+			socialHeldToyLabel: "Juguete",
+			socialToyNone: "Ninguno",
+			socialToyGlowstick: "🔦 Varita luz",
+			socialToyLollipop: "🍭 Paleta",
+			socialToyWand: "✨ Varita mágica",
+			socialToyUmbrella: "☂️ Paraguas",
+			socialToyMic: "🎤 Micrófono",
+			socialToySignboard: "📌 Cartel",
+			socialPairedLabel: "Emotes en pareja",
+			socialPairHighfive: "🙌 Chocar 5",
+			socialPairHug: "🤗 Abrazo",
+			socialPairHeadpat: "👋 Caricia",
+			socialGroupToysLabel: "Juguetes y trucos mascota",
+			socialBallBtn: "⚽ Pelota",
+			socialBubbleBtn: "💧 Burbuja",
+			socialSnowballBtn: "❄️ Nieve",
+			socialGroupPhotoBtn: "📸 Foto",
+			socialPetTrickBtn: "🐾 Truco",
+			socialPetBackflip: "🐾 Voltereta",
+			socialPetSpin: "🌀 Giro",
+			socialPetHearts: "💗 Corazones",
+			socialPetBark: "💬 Ladrar",
+			socialEventRecord: "¡RÉCORD! {0} logró {1} ({2}%) en {3}",
+			socialEventUnlocked: "{0} desbloqueó {1} ({2}/{3})",
+			socialEventLookingDuel: "¡{0} busca duelo de {1}!",
+			socialEventsClear: "Limpiar",
+			socialEventsEmpty: "Aún no hay eventos.",
+			socialClose: "Cerrar"
+		}
+	};
+
 	function tSoc(key, ...args) {
-		return typeof t === "function" ? t(key, ...args) : key;
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		let str = (tr[lang] && tr[lang][key])
+			|| (SOCIAL_I18N[lang] && SOCIAL_I18N[lang][key])
+			|| (tr.en && tr.en[key])
+			|| (SOCIAL_I18N.en && SOCIAL_I18N.en[key])
+			|| key;
+		args.forEach((a, i) => { str = str.split(`{${i}}`).join(a); });
+		return str;
 	}
 
 	const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)
@@ -80697,6 +81312,7 @@ const spkmodSocialHub = (() => {
 	document.body.appendChild(wheel);
 
 	function toggleWheel(force) {
+		if (window.spkmodSocialHubEnabled === false && force !== false) return;
 		const isHidden = wheel.classList.contains("hidden");
 		const show = typeof force === "boolean" ? force : isHidden;
 		wheel.classList.toggle("hidden", !show);
@@ -80706,6 +81322,7 @@ const spkmodSocialHub = (() => {
 	window.addEventListener("keydown", (e) => {
 		const k = (e.key || "").toLowerCase();
 		if (e.altKey && (e.code === "KeyE" || k === "e")) {
+			if (window.spkmodSocialHubEnabled === false) return;
 			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
 			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 			e.preventDefault();
@@ -81201,6 +81818,7 @@ const spkmodSocialHub = (() => {
 	}, 100);
 
 	function toggleModal(force) {
+		if (window.spkmodSocialHubEnabled === false && force !== false) return;
 		const show = typeof force === "boolean" ? force : modal.classList.contains("hidden");
 		modal.classList.toggle("hidden", !show);
 		if (show) {
@@ -81335,7 +81953,7 @@ const spkmodSocialHub = (() => {
 		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
-			if (c !== "games" && c !== "duel") {
+			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel") {
 				eventsUnread = Math.min(999, eventsUnread + 1);
 				updateEventsBadge();
 			}
@@ -81346,6 +81964,7 @@ const spkmodSocialHub = (() => {
 	window.spkmodPushEvent = pushEvent;
 
 	function toggleEventsModal(force) {
+		if (window.spkmodLiveEventsEnabled === false && force !== false) return;
 		const show = typeof force === "boolean" ? force : eventsModal.classList.contains("hidden");
 		eventsModal.classList.toggle("hidden", !show);
 		if (show) {
@@ -81417,6 +82036,49 @@ const spkmodSocialHub = (() => {
 		}
 	}
 	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.spkmodSetSocialHubEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodSocialHubEnabled = on;
+		try { localStorage.setItem("spkmod-social-hub-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialHubToggleInput) {
+			lunPanelElements.socialHubToggleInput.checked = on;
+		}
+		const socialBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) || document.getElementById("spkmod-social-btn");
+		if (socialBtn) socialBtn.classList.toggle("hidden", !on);
+		if (!on) {
+			toggleModal(false);
+			toggleWheel(false);
+			const sdToast = document.getElementById("spkmod-syncdance-toast");
+			if (sdToast) sdToast.remove();
+			if (duelEnterBtn) duelEnterBtn.style.display = "none";
+		}
+	};
+
+	window.spkmodSetLiveEventsEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodLiveEventsEnabled = on;
+		try { localStorage.setItem("spkmod-live-events-enabled", on ? "true" : "false"); } catch (_) {}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.liveEventsToggleInput) {
+			lunPanelElements.liveEventsToggleInput.checked = on;
+		}
+		const eventsBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
+		if (eventsBtn) eventsBtn.classList.toggle("hidden", !on);
+		if (!on) {
+			toggleEventsModal(false);
+			eventsUnread = 0;
+			updateEventsBadge();
+		}
+	};
+
+	if (window.spkmodSocialHubEnabled === false) {
+		const socialBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) || document.getElementById("spkmod-social-btn");
+		if (socialBtn) socialBtn.classList.add("hidden");
+	}
+	if (window.spkmodLiveEventsEnabled === false) {
+		const eventsBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
+		if (eventsBtn) eventsBtn.classList.add("hidden");
+	}
 
 	window.spkmodToggleSocialHubModal = toggleModal;
 	window.spkmodToggleEmoteWheel = toggleWheel;

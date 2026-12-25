@@ -815,6 +815,12 @@ function updateBbsRadioIndicators() {
 		el.innerText = isActive ? "● " : "◯ ";
 		el.style.color = isActive ? "#38bdf8" : "#64748b";
 	});
+	const dnReplyBtns = bbsModalElements.postsContainer.querySelectorAll(".spkmod-bbs-dn-reply-btn");
+	dnReplyBtns.forEach(el => {
+		const pId = parseInt(el.getAttribute("data-post-id"), 10);
+		const isActive = Boolean(lunBbsReplyTarget && lunBbsReplyTarget.id === pId);
+		el.classList.toggle("active", isActive);
+	});
 }
 
 function updateBbsReplyBar() {
@@ -1452,11 +1458,15 @@ function renderBbsPosts() {
 			disBtn.onclick = (e) => { e.stopPropagation(); toggleBbsDislike(post.id, disBtn); };
 			footLine.appendChild(disBtn);
 
+			const isRepActive = Boolean(lunBbsReplyTarget && lunBbsReplyTarget.id === post.id);
+			const replyLbl = t("bbsReply") || "Reply";
 			const repBtn = document.createElement("button");
 			repBtn.type = "button";
-			repBtn.className = "spkmod-bbs-dn-act";
-			repBtn.innerText = `💬 ${totalReplies}`;
-			repBtn.title = `Reply to #${post.id}`;
+			repBtn.className = "spkmod-bbs-dn-act spkmod-bbs-dn-reply-btn" + (isRepActive ? " active" : "");
+			repBtn.setAttribute("data-post-id", String(post.id));
+			repBtn.innerText = totalReplies > 0 ? `↩ ${replyLbl} (${totalReplies})` : `↩ ${replyLbl}`;
+			repBtn.title = `${replyLbl} #${post.id}`;
+			repBtn.onmousedown = (e) => e.stopPropagation();
 			repBtn.onclick = (e) => { e.stopPropagation(); setBbsReplyTarget(post.id, post.username); };
 			footLine.appendChild(repBtn);
 

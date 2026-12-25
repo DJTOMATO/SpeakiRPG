@@ -709,6 +709,10 @@ var lunPanelElements = {
 	musicJamToggleInput: null,
 	socialFxToggleLabel: null,
 	socialFxToggleInput: null,
+	socialHubToggleLabel: null,
+	socialHubToggleInput: null,
+	liveEventsToggleLabel: null,
+	liveEventsToggleInput: null,
 	separatePanelLabel: null,
 	separatePanelToggleInput: null,
 	hidePlayerLevelsLabel: null,
@@ -758,6 +762,8 @@ try {
 	if (typeof window.spkmodPropsSystemEnabled === "undefined") window.spkmodPropsSystemEnabled = localStorage.getItem("spkmod-props-system-enabled") !== "false";
 	if (typeof window.spkmodMusicJamEnabled === "undefined") window.spkmodMusicJamEnabled = localStorage.getItem("spkmod-music-jam-enabled") !== "false";
 	if (typeof window.spkmodSocialFxEnabled === "undefined") window.spkmodSocialFxEnabled = localStorage.getItem("spkmod-social-fx-enabled") !== "false";
+	if (typeof window.spkmodSocialHubEnabled === "undefined") window.spkmodSocialHubEnabled = localStorage.getItem("spkmod-social-hub-enabled") !== "false";
+	if (typeof window.spkmodLiveEventsEnabled === "undefined") window.spkmodLiveEventsEnabled = localStorage.getItem("spkmod-live-events-enabled") !== "false";
 } catch (_) {}
 
 
