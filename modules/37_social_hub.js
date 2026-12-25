@@ -692,6 +692,80 @@ const spkmodSocialHub = (() => {
 		return tex;
 	}
 
+	let _fwAudioCtx = null;
+	function getFwAudioCtx() {
+		try {
+			if (!_fwAudioCtx) {
+				const AC = window.AudioContext || window.webkitAudioContext;
+				if (!AC) return null;
+				_fwAudioCtx = new AC();
+			}
+			if (_fwAudioCtx.state === "suspended") _fwAudioCtx.resume().catch(() => {});
+			return _fwAudioCtx;
+		} catch (_) { return null; }
+	}
+	function playFwSound(kind, worldPos) {
+		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myPos = gs?.playerContainer?.position;
+		let gainScale = 1;
+		if (myPos && worldPos) {
+			const dist = Math.hypot(worldPos.x - myPos.x, worldPos.z - myPos.z);
+			if (dist >= 24) return;
+			gainScale = dist <= 4 ? 1 : Math.pow(1 - (dist - 4) / 20, 2);
+		}
+		if (gainScale <= 0.01) return;
+		const ac = getFwAudioCtx();
+		if (!ac) return;
+		const now = ac.currentTime;
+		const master = ac.createGain();
+		master.gain.setValueAtTime(0.24 * gainScale, now);
+		master.connect(ac.destination);
+		const playTone = (type, f0, f1, tOff, dur, vol) => {
+			const o = ac.createOscillator();
+			const g = ac.createGain();
+			o.type = type;
+			o.frequency.setValueAtTime(f0, now + tOff);
+			if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + tOff + dur);
+			g.gain.setValueAtTime(0.0001, now + tOff);
+			g.gain.linearRampToValueAtTime(vol, now + tOff + 0.012);
+			g.gain.exponentialRampToValueAtTime(0.0001, now + tOff + dur);
+			o.connect(g); g.connect(master);
+			o.start(now + tOff); o.stop(now + tOff + dur + 0.03);
+		};
+		const playNoise = (tOff, dur, filterType, freq, q, vol) => {
+			const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+			const buf = ac.createBuffer(1, len, ac.sampleRate);
+			const data = buf.getChannelData(0);
+			for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+			const src = ac.createBufferSource();
+			src.buffer = buf;
+			const flt = ac.createBiquadFilter();
+			flt.type = filterType;
+			flt.frequency.setValueAtTime(freq, now + tOff);
+			flt.Q.setValueAtTime(q, now + tOff);
+			const g = ac.createGain();
+			g.gain.setValueAtTime(vol, now + tOff);
+			g.gain.exponentialRampToValueAtTime(0.0001, now + tOff + dur);
+			src.connect(flt); flt.connect(g); g.connect(master);
+			src.start(now + tOff); src.stop(now + tOff + dur + 0.02);
+		};
+		if (kind === "confetti") {
+			playTone("triangle", 260, 65, 0, 0.14, 0.9);
+			playNoise(0, 0.22, "highpass", 1800, 0.8, 0.45);
+		} else if (kind === "sakura") {
+			[1318, 1661, 1976, 2637].forEach((f, i) => playTone("sine", f, f, i * 0.08, 0.65, 0.28));
+		} else if (kind === "hearts") {
+			[523, 659, 784, 1046].forEach((f, i) => playTone(i % 2 ? "sine" : "triangle", f, f * 1.04, i * 0.075, 0.35, 0.32));
+		} else {
+			// firework: rising whistle -> apex boom + crackle
+			playTone("sine", 420, 1350, 0, 0.48, 0.26);
+			playTone("sine", 140, 38, 0.52, 0.55, 0.95);
+			playNoise(0.52, 0.65, "bandpass", 950, 1.2, 0.65);
+			playNoise(0.72, 0.48, "highpass", 2400, 0.9, 0.28);
+		}
+	}
+
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
@@ -699,6 +773,7 @@ const spkmodSocialHub = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
+		playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
 		const baseX = worldPos.x, baseY = worldPos.y, baseZ = worldPos.z;
@@ -1588,7 +1663,31 @@ const spkmodSocialHub = (() => {
 		setTimeout(() => { if (toast.isConnected) toast.remove(); }, 9000);
 	}
 
+	let gameCooldownUntil = 0;
+	let gameCooldownTimer = null;
+	const GAME_COOLDOWN_MS = 4000;
+	function startGamesCooldown() {
+		gameCooldownUntil = Date.now() + GAME_COOLDOWN_MS;
+		if (gameCooldownTimer) clearInterval(gameCooldownTimer);
+		const update = () => {
+			const rem = Math.ceil((gameCooldownUntil - Date.now()) / 1000);
+			const btns = typeof gamesRow !== "undefined" ? gamesRow.querySelectorAll("button") : [];
+			if (rem <= 0) {
+				clearInterval(gameCooldownTimer);
+				gameCooldownTimer = null;
+				if (typeof gamesLabel !== "undefined") gamesLabel.textContent = tSoc("socialGames");
+				btns.forEach(b => { b.disabled = false; b.style.opacity = ""; b.style.cursor = "pointer"; });
+				return;
+			}
+			if (typeof gamesLabel !== "undefined") gamesLabel.textContent = `${tSoc("socialGames")} (${rem}s)`;
+			btns.forEach(b => { b.disabled = true; b.style.opacity = "0.5"; b.style.cursor = "not-allowed"; });
+		};
+		update();
+		gameCooldownTimer = setInterval(update, 250);
+	}
+
 	function playMinigame(kind) {
+		if (Date.now() < gameCooldownUntil) return;
 		let label = "";
 		let val = "";
 		let accent = "#fde047";
@@ -1661,6 +1760,7 @@ const spkmodSocialHub = (() => {
 		recordPlayedGame(kind);
 		pushEvent("games", "🎲", `${getMyInfo().username}: ${label}`);
 		window.spkmodUnlockAchievement?.("lucky");
+		startGamesCooldown();
 	}
 
 	window.addEventListener("spkmod-social-event", (e) => {
@@ -2119,14 +2219,47 @@ const spkmodSocialHub = (() => {
 	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
 	const fwRow = document.createElement("div");
 	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	let fwCooldownUntil = 0;
+	let fwCooldownTimer = null;
+	const FW_COOLDOWN_MS = 4000;
+	const fwBtns = [];
+	const startFwCooldown = () => {
+		fwCooldownUntil = Date.now() + FW_COOLDOWN_MS;
+		if (fwCooldownTimer) clearInterval(fwCooldownTimer);
+		const update = () => {
+			const rem = Math.ceil((fwCooldownUntil - Date.now()) / 1000);
+			if (rem <= 0) {
+				clearInterval(fwCooldownTimer);
+				fwCooldownTimer = null;
+				for (const item of fwBtns) {
+					item.btn.disabled = false;
+					item.btn.style.opacity = "";
+					item.btn.style.cursor = "pointer";
+					item.btn.textContent = item.icon;
+				}
+				return;
+			}
+			for (const item of fwBtns) {
+				item.btn.disabled = true;
+				item.btn.style.opacity = "0.5";
+				item.btn.style.cursor = "not-allowed";
+				item.btn.textContent = `${rem}s`;
+			}
+		};
+		update();
+		fwCooldownTimer = setInterval(update, 250);
+	};
 	for (const [fk, icon] of [["firework", "🎆"], ["confetti", "🎉"], ["sakura", "🌸"], ["hearts", "💖"]]) {
 		const fb = mkBtn(icon, "#3b273c", () => {
+			if (Date.now() < fwCooldownUntil) return;
 			spawnFireworkBurst(findWorldPos(null, null), fk);
 			broadcastSocial("firework", fk);
 			window.spkmodUnlockAchievement?.("firestarter");
+			startFwCooldown();
 		});
 		fb.id = "spkmod-soc-fw-" + fk;
 		fb.title = fk;
+		fwBtns.push({ btn: fb, icon });
 		fwRow.appendChild(fb);
 	}
 

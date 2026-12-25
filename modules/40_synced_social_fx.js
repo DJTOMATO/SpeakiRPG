@@ -19,42 +19,42 @@ const spkmodSyncedSocialFx = (function () {
 	const FX_I18N = {
 		en: {
 			emote_sleep: "Sleep", emote_spin: "Spin", emote_cheer: "Cheer", emote_panic: "Panic",
-			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit",
+			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit", emote_squash: "Squash",
 			fxEquipPetFirst: "Equip a custom pet first!",
 			fxGroupPhotoSaved: "Group Photo saved!",
 			fxJoinGroupPhoto: "Join Group Photo"
 		},
 		ja: {
 			emote_sleep: "睡眠", emote_spin: "回転", emote_cheer: "歓声", emote_panic: "パニック",
-			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る",
+			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る", emote_squash: "ぷにっ",
 			fxEquipPetFirst: "先にカスタムペットを装備してね！",
 			fxGroupPhotoSaved: "集合写真を保存しました！",
 			fxJoinGroupPhoto: "集合写真に参加"
 		},
 		ko: {
 			emote_sleep: "수면", emote_spin: "회전", emote_cheer: "환호", emote_panic: "당황",
-			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기",
+			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기", emote_squash: "납작",
 			fxEquipPetFirst: "먼저 커스텀 펫을 장착하세요!",
 			fxGroupPhotoSaved: "단체사진 저장 완료!",
 			fxJoinGroupPhoto: "단체사진 참여"
 		},
 		"zh-TW": {
 			emote_sleep: "睡覺", emote_spin: "旋轉", emote_cheer: "歡呼", emote_panic: "驚慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下", emote_squash: "壓扁",
 			fxEquipPetFirst: "請先裝備自訂寵物！",
 			fxGroupPhotoSaved: "合照已儲存！",
 			fxJoinGroupPhoto: "加入合照"
 		},
 		"zh-CN": {
 			emote_sleep: "睡觉", emote_spin: "旋转", emote_cheer: "欢呼", emote_panic: "惊慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下", emote_squash: "压扁",
 			fxEquipPetFirst: "请先装备自定义宠物！",
 			fxGroupPhotoSaved: "合照已保存！",
 			fxJoinGroupPhoto: "加入合照"
 		},
 		"es-419": {
 			emote_sleep: "Dormir", emote_spin: "Girar", emote_cheer: "Celebrar", emote_panic: "Pánico",
-			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse",
+			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse", emote_squash: "Aplastar",
 			fxEquipPetFirst: "¡Equipa una mascota primero!",
 			fxGroupPhotoSaved: "¡Foto grupal guardada!",
 			fxJoinGroupPhoto: "Unirse a foto"
@@ -75,7 +75,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "faint", icon: "💀", label: "Faint", loop: true },
 		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
 		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
-		{ id: "sit", icon: "🪑", label: "Sit", loop: true }
+		{ id: "sit", icon: "🪑", label: "Sit", loop: true },
+		{ id: "squash", icon: "🍮", label: "Squash", loop: true }
 	];
 	const EMOTE_SET = new Set(EMOTES.map(e => e.id));
 	window.spkmodSyncedEmotesList = EMOTES;
@@ -374,6 +375,24 @@ const spkmodSyncedSocialFx = (function () {
 				sp.userData.phase = i * Math.PI;
 				fx.add(sp);
 			}
+		} else if (id === "sit") {
+			const cushion = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.46, 0.50, 0.13, 18),
+				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+			);
+			cushion.position.y = 0.065;
+			const topPad = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.38, 0.42, 0.04, 18),
+				new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+			);
+			topPad.position.y = 0.13;
+			const trim = new THREE.Mesh(
+				new THREE.TorusGeometry(0.46, 0.02, 8, 24),
+				new THREE.MeshBasicMaterial({ color: 0xfde047 })
+			);
+			trim.rotation.x = Math.PI / 2;
+			trim.position.y = 0.08;
+			fx.add(cushion, topPad, trim);
 		} else {
 			return null;
 		}
@@ -381,10 +400,36 @@ const spkmodSyncedSocialFx = (function () {
 		return fx;
 	}
 
+	function findLegBones(root) {
+		const out = [];
+		if (!root || typeof root.traverse !== "function") return out;
+		const seen = new Set();
+		root.traverse(o => {
+			if (!o || !o.isBone || !o.name) return;
+			const n = String(o.name).toLowerCase();
+			if (/calf|shin|foot|toe|lower|knee|ankle/.test(n)) return;
+			const isLeft = /left.*(thigh|upleg)|l_?thigh|l_?upleg|leftleg|l_?leg/.test(n);
+			const isRight = /right.*(thigh|upleg)|r_?thigh|r_?upleg|rightleg|r_?leg/.test(n);
+			if (isLeft && !seen.has("L")) {
+				seen.add("L");
+				out.push({ bone: o, side: -1, rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z });
+			} else if (isRight && !seen.has("R")) {
+				seen.add("R");
+				out.push({ bone: o, side: 1, rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z });
+			}
+		});
+		return out;
+	}
+
 	function stopEmoteForKey(ownerKey) {
 		const st = activeEmotes.get(ownerKey);
 		if (!st) return;
 		activeEmotes.delete(ownerKey);
+		if (st.legBases && st.legBases.length > 0) {
+			for (const lb of st.legBases) {
+				try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
+			}
+		}
 		if (st.visual && st.base) {
 			try {
 				st.visual.position.y = st.base.py;
@@ -425,8 +470,9 @@ const spkmodSyncedSocialFx = (function () {
 			sz: visual.scale.z
 		};
 		const fx = buildEmoteFx(THREE, id, container);
+		const legBases = id === "sit" ? findLegBones(visual) : null;
 		activeEmotes.set(ownerKey, {
-			ownerKey, isLocal, playerId, username, id, container, visual, base, fx,
+			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases,
 			t0: performance.now(),
 			x0: container.position.x,
 			z0: container.position.z,
@@ -1593,8 +1639,21 @@ const spkmodSyncedSocialFx = (function () {
 					sp.material.opacity = 1 - ph;
 				});
 			} else if (st.id === "sit") {
+				v.position.y = b.py - 0.12;
+				v.scale.set(b.sx, b.sy, b.sz);
+				v.rotation.x = b.rx - 0.08;
+				v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
+				if (st.fx) st.fx.position.y = stageLift;
+				if (st.legBases && st.legBases.length > 0) {
+					for (const lb of st.legBases) {
+						lb.bone.rotation.x = lb.rx - 1.35;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.18;
+					}
+				}
+			} else if (st.id === "squash") {
 				v.position.y = b.py - 0.24;
-				v.scale.set(b.sx * 1.04, b.sy * 0.86, b.sz * 1.04);
+				const wob = Math.sin(t * 4) * 0.03;
+				v.scale.set(b.sx * (1.16 + wob), b.sy * (0.72 - wob), b.sz * (1.16 + wob));
 			}
 		}
 

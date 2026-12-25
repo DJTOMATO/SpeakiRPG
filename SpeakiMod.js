@@ -80060,6 +80060,80 @@ const spkmodSocialHub = (() => {
 		return tex;
 	}
 
+	let _fwAudioCtx = null;
+	function getFwAudioCtx() {
+		try {
+			if (!_fwAudioCtx) {
+				const AC = window.AudioContext || window.webkitAudioContext;
+				if (!AC) return null;
+				_fwAudioCtx = new AC();
+			}
+			if (_fwAudioCtx.state === "suspended") _fwAudioCtx.resume().catch(() => {});
+			return _fwAudioCtx;
+		} catch (_) { return null; }
+	}
+	function playFwSound(kind, worldPos) {
+		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myPos = gs?.playerContainer?.position;
+		let gainScale = 1;
+		if (myPos && worldPos) {
+			const dist = Math.hypot(worldPos.x - myPos.x, worldPos.z - myPos.z);
+			if (dist >= 24) return;
+			gainScale = dist <= 4 ? 1 : Math.pow(1 - (dist - 4) / 20, 2);
+		}
+		if (gainScale <= 0.01) return;
+		const ac = getFwAudioCtx();
+		if (!ac) return;
+		const now = ac.currentTime;
+		const master = ac.createGain();
+		master.gain.setValueAtTime(0.24 * gainScale, now);
+		master.connect(ac.destination);
+		const playTone = (type, f0, f1, tOff, dur, vol) => {
+			const o = ac.createOscillator();
+			const g = ac.createGain();
+			o.type = type;
+			o.frequency.setValueAtTime(f0, now + tOff);
+			if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + tOff + dur);
+			g.gain.setValueAtTime(0.0001, now + tOff);
+			g.gain.linearRampToValueAtTime(vol, now + tOff + 0.012);
+			g.gain.exponentialRampToValueAtTime(0.0001, now + tOff + dur);
+			o.connect(g); g.connect(master);
+			o.start(now + tOff); o.stop(now + tOff + dur + 0.03);
+		};
+		const playNoise = (tOff, dur, filterType, freq, q, vol) => {
+			const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+			const buf = ac.createBuffer(1, len, ac.sampleRate);
+			const data = buf.getChannelData(0);
+			for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+			const src = ac.createBufferSource();
+			src.buffer = buf;
+			const flt = ac.createBiquadFilter();
+			flt.type = filterType;
+			flt.frequency.setValueAtTime(freq, now + tOff);
+			flt.Q.setValueAtTime(q, now + tOff);
+			const g = ac.createGain();
+			g.gain.setValueAtTime(vol, now + tOff);
+			g.gain.exponentialRampToValueAtTime(0.0001, now + tOff + dur);
+			src.connect(flt); flt.connect(g); g.connect(master);
+			src.start(now + tOff); src.stop(now + tOff + dur + 0.02);
+		};
+		if (kind === "confetti") {
+			playTone("triangle", 260, 65, 0, 0.14, 0.9);
+			playNoise(0, 0.22, "highpass", 1800, 0.8, 0.45);
+		} else if (kind === "sakura") {
+			[1318, 1661, 1976, 2637].forEach((f, i) => playTone("sine", f, f, i * 0.08, 0.65, 0.28));
+		} else if (kind === "hearts") {
+			[523, 659, 784, 1046].forEach((f, i) => playTone(i % 2 ? "sine" : "triangle", f, f * 1.04, i * 0.075, 0.35, 0.32));
+		} else {
+			// firework: rising whistle -> apex boom + crackle
+			playTone("sine", 420, 1350, 0, 0.48, 0.26);
+			playTone("sine", 140, 38, 0.52, 0.55, 0.95);
+			playNoise(0.52, 0.65, "bandpass", 950, 1.2, 0.65);
+			playNoise(0.72, 0.48, "highpass", 2400, 0.9, 0.28);
+		}
+	}
+
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
@@ -80067,6 +80141,7 @@ const spkmodSocialHub = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
+		playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
 		const baseX = worldPos.x, baseY = worldPos.y, baseZ = worldPos.z;
@@ -80956,7 +81031,31 @@ const spkmodSocialHub = (() => {
 		setTimeout(() => { if (toast.isConnected) toast.remove(); }, 9000);
 	}
 
+	let gameCooldownUntil = 0;
+	let gameCooldownTimer = null;
+	const GAME_COOLDOWN_MS = 4000;
+	function startGamesCooldown() {
+		gameCooldownUntil = Date.now() + GAME_COOLDOWN_MS;
+		if (gameCooldownTimer) clearInterval(gameCooldownTimer);
+		const update = () => {
+			const rem = Math.ceil((gameCooldownUntil - Date.now()) / 1000);
+			const btns = typeof gamesRow !== "undefined" ? gamesRow.querySelectorAll("button") : [];
+			if (rem <= 0) {
+				clearInterval(gameCooldownTimer);
+				gameCooldownTimer = null;
+				if (typeof gamesLabel !== "undefined") gamesLabel.textContent = tSoc("socialGames");
+				btns.forEach(b => { b.disabled = false; b.style.opacity = ""; b.style.cursor = "pointer"; });
+				return;
+			}
+			if (typeof gamesLabel !== "undefined") gamesLabel.textContent = `${tSoc("socialGames")} (${rem}s)`;
+			btns.forEach(b => { b.disabled = true; b.style.opacity = "0.5"; b.style.cursor = "not-allowed"; });
+		};
+		update();
+		gameCooldownTimer = setInterval(update, 250);
+	}
+
 	function playMinigame(kind) {
+		if (Date.now() < gameCooldownUntil) return;
 		let label = "";
 		let val = "";
 		let accent = "#fde047";
@@ -81029,6 +81128,7 @@ const spkmodSocialHub = (() => {
 		recordPlayedGame(kind);
 		pushEvent("games", "🎲", `${getMyInfo().username}: ${label}`);
 		window.spkmodUnlockAchievement?.("lucky");
+		startGamesCooldown();
 	}
 
 	window.addEventListener("spkmod-social-event", (e) => {
@@ -81487,14 +81587,47 @@ const spkmodSocialHub = (() => {
 	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
 	const fwRow = document.createElement("div");
 	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	let fwCooldownUntil = 0;
+	let fwCooldownTimer = null;
+	const FW_COOLDOWN_MS = 4000;
+	const fwBtns = [];
+	const startFwCooldown = () => {
+		fwCooldownUntil = Date.now() + FW_COOLDOWN_MS;
+		if (fwCooldownTimer) clearInterval(fwCooldownTimer);
+		const update = () => {
+			const rem = Math.ceil((fwCooldownUntil - Date.now()) / 1000);
+			if (rem <= 0) {
+				clearInterval(fwCooldownTimer);
+				fwCooldownTimer = null;
+				for (const item of fwBtns) {
+					item.btn.disabled = false;
+					item.btn.style.opacity = "";
+					item.btn.style.cursor = "pointer";
+					item.btn.textContent = item.icon;
+				}
+				return;
+			}
+			for (const item of fwBtns) {
+				item.btn.disabled = true;
+				item.btn.style.opacity = "0.5";
+				item.btn.style.cursor = "not-allowed";
+				item.btn.textContent = `${rem}s`;
+			}
+		};
+		update();
+		fwCooldownTimer = setInterval(update, 250);
+	};
 	for (const [fk, icon] of [["firework", "🎆"], ["confetti", "🎉"], ["sakura", "🌸"], ["hearts", "💖"]]) {
 		const fb = mkBtn(icon, "#3b273c", () => {
+			if (Date.now() < fwCooldownUntil) return;
 			spawnFireworkBurst(findWorldPos(null, null), fk);
 			broadcastSocial("firework", fk);
 			window.spkmodUnlockAchievement?.("firestarter");
+			startFwCooldown();
 		});
 		fb.id = "spkmod-soc-fw-" + fk;
 		fb.title = fk;
+		fwBtns.push({ btn: fb, icon });
 		fwRow.appendChild(fb);
 	}
 
@@ -85867,42 +86000,42 @@ const spkmodSyncedSocialFx = (function () {
 	const FX_I18N = {
 		en: {
 			emote_sleep: "Sleep", emote_spin: "Spin", emote_cheer: "Cheer", emote_panic: "Panic",
-			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit",
+			emote_levitate: "Levitate", emote_faint: "Faint", emote_bow: "Bow", emote_vibe: "Vibe", emote_sit: "Sit", emote_squash: "Squash",
 			fxEquipPetFirst: "Equip a custom pet first!",
 			fxGroupPhotoSaved: "Group Photo saved!",
 			fxJoinGroupPhoto: "Join Group Photo"
 		},
 		ja: {
 			emote_sleep: "睡眠", emote_spin: "回転", emote_cheer: "歓声", emote_panic: "パニック",
-			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る",
+			emote_levitate: "浮遊", emote_faint: "気絶", emote_bow: "お辞儀", emote_vibe: "ノリノリ", emote_sit: "座る", emote_squash: "ぷにっ",
 			fxEquipPetFirst: "先にカスタムペットを装備してね！",
 			fxGroupPhotoSaved: "集合写真を保存しました！",
 			fxJoinGroupPhoto: "集合写真に参加"
 		},
 		ko: {
 			emote_sleep: "수면", emote_spin: "회전", emote_cheer: "환호", emote_panic: "당황",
-			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기",
+			emote_levitate: "공중부양", emote_faint: "기절", emote_bow: "인사", emote_vibe: "리듬타기", emote_sit: "앉기", emote_squash: "납작",
 			fxEquipPetFirst: "먼저 커스텀 펫을 장착하세요!",
 			fxGroupPhotoSaved: "단체사진 저장 완료!",
 			fxJoinGroupPhoto: "단체사진 참여"
 		},
 		"zh-TW": {
 			emote_sleep: "睡覺", emote_spin: "旋轉", emote_cheer: "歡呼", emote_panic: "驚慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "搖擺", emote_sit: "坐下", emote_squash: "壓扁",
 			fxEquipPetFirst: "請先裝備自訂寵物！",
 			fxGroupPhotoSaved: "合照已儲存！",
 			fxJoinGroupPhoto: "加入合照"
 		},
 		"zh-CN": {
 			emote_sleep: "睡觉", emote_spin: "旋转", emote_cheer: "欢呼", emote_panic: "惊慌",
-			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下",
+			emote_levitate: "漂浮", emote_faint: "昏倒", emote_bow: "鞠躬", emote_vibe: "摇摆", emote_sit: "坐下", emote_squash: "压扁",
 			fxEquipPetFirst: "请先装备自定义宠物！",
 			fxGroupPhotoSaved: "合照已保存！",
 			fxJoinGroupPhoto: "加入合照"
 		},
 		"es-419": {
 			emote_sleep: "Dormir", emote_spin: "Girar", emote_cheer: "Celebrar", emote_panic: "Pánico",
-			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse",
+			emote_levitate: "Levitar", emote_faint: "Desmayo", emote_bow: "Reverencia", emote_vibe: "Ritmo", emote_sit: "Sentarse", emote_squash: "Aplastar",
 			fxEquipPetFirst: "¡Equipa una mascota primero!",
 			fxGroupPhotoSaved: "¡Foto grupal guardada!",
 			fxJoinGroupPhoto: "Unirse a foto"
@@ -85923,7 +86056,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "faint", icon: "💀", label: "Faint", loop: true },
 		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
 		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
-		{ id: "sit", icon: "🪑", label: "Sit", loop: true }
+		{ id: "sit", icon: "🪑", label: "Sit", loop: true },
+		{ id: "squash", icon: "🍮", label: "Squash", loop: true }
 	];
 	const EMOTE_SET = new Set(EMOTES.map(e => e.id));
 	window.spkmodSyncedEmotesList = EMOTES;
@@ -86222,6 +86356,24 @@ const spkmodSyncedSocialFx = (function () {
 				sp.userData.phase = i * Math.PI;
 				fx.add(sp);
 			}
+		} else if (id === "sit") {
+			const cushion = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.46, 0.50, 0.13, 18),
+				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+			);
+			cushion.position.y = 0.065;
+			const topPad = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.38, 0.42, 0.04, 18),
+				new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+			);
+			topPad.position.y = 0.13;
+			const trim = new THREE.Mesh(
+				new THREE.TorusGeometry(0.46, 0.02, 8, 24),
+				new THREE.MeshBasicMaterial({ color: 0xfde047 })
+			);
+			trim.rotation.x = Math.PI / 2;
+			trim.position.y = 0.08;
+			fx.add(cushion, topPad, trim);
 		} else {
 			return null;
 		}
@@ -86229,10 +86381,36 @@ const spkmodSyncedSocialFx = (function () {
 		return fx;
 	}
 
+	function findLegBones(root) {
+		const out = [];
+		if (!root || typeof root.traverse !== "function") return out;
+		const seen = new Set();
+		root.traverse(o => {
+			if (!o || !o.isBone || !o.name) return;
+			const n = String(o.name).toLowerCase();
+			if (/calf|shin|foot|toe|lower|knee|ankle/.test(n)) return;
+			const isLeft = /left.*(thigh|upleg)|l_?thigh|l_?upleg|leftleg|l_?leg/.test(n);
+			const isRight = /right.*(thigh|upleg)|r_?thigh|r_?upleg|rightleg|r_?leg/.test(n);
+			if (isLeft && !seen.has("L")) {
+				seen.add("L");
+				out.push({ bone: o, side: -1, rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z });
+			} else if (isRight && !seen.has("R")) {
+				seen.add("R");
+				out.push({ bone: o, side: 1, rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z });
+			}
+		});
+		return out;
+	}
+
 	function stopEmoteForKey(ownerKey) {
 		const st = activeEmotes.get(ownerKey);
 		if (!st) return;
 		activeEmotes.delete(ownerKey);
+		if (st.legBases && st.legBases.length > 0) {
+			for (const lb of st.legBases) {
+				try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
+			}
+		}
 		if (st.visual && st.base) {
 			try {
 				st.visual.position.y = st.base.py;
@@ -86273,8 +86451,9 @@ const spkmodSyncedSocialFx = (function () {
 			sz: visual.scale.z
 		};
 		const fx = buildEmoteFx(THREE, id, container);
+		const legBases = id === "sit" ? findLegBones(visual) : null;
 		activeEmotes.set(ownerKey, {
-			ownerKey, isLocal, playerId, username, id, container, visual, base, fx,
+			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases,
 			t0: performance.now(),
 			x0: container.position.x,
 			z0: container.position.z,
@@ -87441,8 +87620,21 @@ const spkmodSyncedSocialFx = (function () {
 					sp.material.opacity = 1 - ph;
 				});
 			} else if (st.id === "sit") {
+				v.position.y = b.py - 0.12;
+				v.scale.set(b.sx, b.sy, b.sz);
+				v.rotation.x = b.rx - 0.08;
+				v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
+				if (st.fx) st.fx.position.y = stageLift;
+				if (st.legBases && st.legBases.length > 0) {
+					for (const lb of st.legBases) {
+						lb.bone.rotation.x = lb.rx - 1.35;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.18;
+					}
+				}
+			} else if (st.id === "squash") {
 				v.position.y = b.py - 0.24;
-				v.scale.set(b.sx * 1.04, b.sy * 0.86, b.sz * 1.04);
+				const wob = Math.sin(t * 4) * 0.03;
+				v.scale.set(b.sx * (1.16 + wob), b.sy * (0.72 - wob), b.sz * (1.16 + wob));
 			}
 		}
 
