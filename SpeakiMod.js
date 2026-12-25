@@ -79965,6 +79965,7 @@ const spkmodSocialHub = (() => {
 	const STATUS_OPTS = [
 		["", "—"],
 		["afk", "☕ AFK"],
+		["sleeping", "💤 Sleeping"],
 		["lfp", "⚔️ LFP"],
 		["photo", "📸 Photo"],
 		["music", "🎧 Music"],
@@ -81446,6 +81447,41 @@ const spkmodSocialHub = (() => {
 	statusSel.onchange = () => setMyStatus(statusSel.value);
 	statusRow.append(statusLbl, statusSel);
 
+	function ensureHudStatusDropdown() {
+		const card = document.querySelector(".sr-dock .sr-player-card") || document.querySelector(".sr-player-card");
+		if (!card || card.querySelector("#spkmod-hud-status-sel")) return;
+		if (getComputedStyle(card).position === "static") card.style.position = "relative";
+		const sel = document.createElement("select");
+		sel.id = "spkmod-hud-status-sel";
+		sel.title = tSoc("socialStatusLabel");
+		sel.style.cssText = "position:absolute;top:5px;right:10px;z-index:5;background:rgba(20,16,24,0.82);border:1px solid rgba(251,191,36,0.55);color:#fef08a;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;cursor:pointer;outline:none;max-width:118px;";
+		for (const [val, lbl] of STATUS_OPTS) {
+			const o = document.createElement("option");
+			o.value = val;
+			o.textContent = val === "" ? ("💬 " + tSoc("socialStatusLabel")) : lbl;
+			o.style.cssText = "background:#1e293b;color:#f8fafc;";
+			sel.appendChild(o);
+		}
+		sel.value = myStatus;
+		sel.addEventListener("pointerdown", (e) => e.stopPropagation());
+		sel.addEventListener("mousedown", (e) => e.stopPropagation());
+		sel.addEventListener("click", (e) => e.stopPropagation());
+		sel.onchange = (e) => {
+			e.stopPropagation();
+			setMyStatus(sel.value);
+			sel.blur();
+		};
+		card.appendChild(sel);
+	}
+	window.addEventListener("spkmod-status-changed", (e) => {
+		const v = e?.detail?.status ?? myStatus;
+		if (statusSel.value !== v) statusSel.value = v;
+		const hudSel = document.getElementById("spkmod-hud-status-sel");
+		if (hudSel && hudSel.value !== v) hudSel.value = v;
+	});
+	setTimeout(ensureHudStatusDropdown, 600);
+	setInterval(ensureHudStatusDropdown, 2500);
+
 	const fwLabel = document.createElement("div");
 	fwLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
 	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
@@ -82811,6 +82847,7 @@ const spkmodProfileHub = (() => {
 
 	const STATUS_BADGES = {
 		afk: "☕ AFK",
+		sleeping: "💤 Sleeping",
 		lfp: "⚔️ LFP",
 		photo: "📸 Photo",
 		music: "🎧 Music",

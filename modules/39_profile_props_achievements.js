@@ -354,6 +354,7 @@ const spkmodProfileHub = (() => {
 
 	const STATUS_BADGES = {
 		afk: "☕ AFK",
+		sleeping: "💤 Sleeping",
 		lfp: "⚔️ LFP",
 		photo: "📸 Photo",
 		music: "🎧 Music",
