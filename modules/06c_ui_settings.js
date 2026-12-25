@@ -935,7 +935,7 @@ document.body.appendChild(
 					}),
 					lunPanelElements.concertNpcCrowdToggleInput = buildElement("input", {
 						type: "checkbox",
-						checked: !!window.spkmodConcertNpcCrowdEnabled,
+						checked: (window.spkmodConcertNpcCrowdEnabled !== false),
 						title: tCustom("concertNpcCrowdToggleDesc", "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks"),
 						onchange: e => {
 							if (typeof window.spkmodSetConcertNpcCrowdEnabled === "function") {

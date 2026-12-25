@@ -2743,7 +2743,7 @@ try {
 	if (typeof window.spkmodSocialHubEnabled === "undefined") window.spkmodSocialHubEnabled = localStorage.getItem("spkmod-social-hub-enabled") !== "false";
 	if (typeof window.spkmodLiveEventsEnabled === "undefined") window.spkmodLiveEventsEnabled = localStorage.getItem("spkmod-live-events-enabled") !== "false";
 	if (typeof window.spkmodRightClickCardEnabled === "undefined") window.spkmodRightClickCardEnabled = localStorage.getItem("spkmod-right-click-card-enabled") !== "false";
-	if (typeof window.spkmodConcertNpcCrowdEnabled === "undefined") window.spkmodConcertNpcCrowdEnabled = localStorage.getItem("spkmod-concert-npc-crowd") === "true";
+	if (typeof window.spkmodConcertNpcCrowdEnabled === "undefined") window.spkmodConcertNpcCrowdEnabled = localStorage.getItem("spkmod-concert-npc-crowd") !== "false";
 } catch (_) {}
 
 
@@ -13206,7 +13206,7 @@ document.body.appendChild(
 					}),
 					lunPanelElements.concertNpcCrowdToggleInput = buildElement("input", {
 						type: "checkbox",
-						checked: !!window.spkmodConcertNpcCrowdEnabled,
+						checked: (window.spkmodConcertNpcCrowdEnabled !== false),
 						title: tCustom("concertNpcCrowdToggleDesc", "Fill empty seats in the Monatium Concert Hall with animated NPC Speaki fans waving glowsticks"),
 						onchange: e => {
 							if (typeof window.spkmodSetConcertNpcCrowdEnabled === "function") {
@@ -77394,8 +77394,17 @@ const spkmodMusicJam = (() => {
 			const curGain = isRemote ? (liveSpatial.gain * 0.85) : gain;
 			const curPan = isRemote ? liveSpatial.pan : pan;
 			const curWorldPos = isRemote ? liveSpatial.worldPos : null;
+			const isLocalHosting = !state.joinedLeaderKey && !!state.localSongId && state.songIntervals.size > 0;
 			const primaryKey = isRemote ? getPrimaryRemoteSongKey() : "";
-			const allowAudio = !isRemote || (curGain > 0.005 && (!primaryKey || primaryKey === remoteKey || !!opts.isJoinedMember));
+			const primarySong = primaryKey ? state.activeRemoteSongs.get(primaryKey) : null;
+			const targetSongId = isLocalHosting ? state.localSongId : (primarySong ? primarySong.songId : "");
+			const allowAudio = !isRemote || (
+				curGain > 0.005 && (
+					isLocalHosting
+						? (!!opts.isJoinedMember && opts.songId === state.localSongId)
+						: (!primaryKey || primaryKey === remoteKey || (!!opts.isJoinedMember && (!targetSongId || opts.songId === targetSongId)))
+				)
+			);
 			const elapsed = performance.now() - startTime;
 			if (!isRemote && opts.isLeaderBroadcast && opts.songId && !state.joinedLeaderKey) {
 				const nowMs = performance.now();
@@ -78083,6 +78092,23 @@ const spkmodMusicJam = (() => {
 		}
 	}
 
+	function pruneMismatchedStageJoinedStreams(newSongId) {
+		if (!newSongId) return;
+		for (const [k, s] of [...state.activeRemoteSongs.entries()]) {
+			if (!s || !s.isJoinedMember || s.songId === newSongId) continue;
+			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
+			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
+				const prevId = state.remoteSongByPlayer.get(k);
+				if (prevId !== undefined) {
+					clearInterval(prevId);
+					state.remoteSongIntervals.delete(prevId);
+					state.remoteSongByPlayer.delete(k);
+				}
+				state.activeRemoteSongs.delete(k);
+			}
+		}
+	}
+
 	function playSong(songId, broadcast = true) {
 		if (broadcast && isBlockedByConcertHall()) {
 			showConcertHallBlockedWarning();
@@ -78113,6 +78139,7 @@ const spkmodMusicJam = (() => {
 		}
 		const gsConcert = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (broadcast && window.spkmodConcertStage?.isOnConcertStage?.(gsConcert?.playerContainer?.position)) {
+			pruneMismatchedStageJoinedStreams(songId);
 			window.spkmodSocialHub?.broadcastConcertPlaying?.();
 		}
 		if (SONGS[songId]) {
@@ -78569,6 +78596,9 @@ const spkmodMusicJam = (() => {
 		};
 
 		if (realSongId && SONGS[realSongId]) {
+			if (!isJoinSync && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
+				pruneMismatchedStageJoinedStreams(realSongId);
+			}
 			const sharedStart = resolveJoinStart(realSongId);
 			playNoteSequence(SONGS[realSongId].notes, {
 				isRemote: true,
@@ -78603,6 +78633,9 @@ const spkmodMusicJam = (() => {
 		if (realSongId && (TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId])) {
 			loadTrickcalSong(realSongId).then((notes) => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
+				if (!isJoinSync && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
+					pruneMismatchedStageJoinedStreams(realSongId);
+				}
 				const sharedStart = resolveJoinStart(realSongId);
 				playNoteSequence(notes, {
 					isRemote: true,
@@ -89951,6 +89984,7 @@ const spkmodConcertStage = (() => {
 	let stageBuiltAt = 0;
 	let npcCrowdGroup = null;
 	let npcCrowdList = [];
+	let npcCrowdOwnedResources = [];
 	let lastNpcOccCheckAt = 0;
 
 	function getCurrentChannel() {
@@ -90829,152 +90863,196 @@ const spkmodConcertStage = (() => {
 	}
 
 	function disposeNpcCrowd() {
-		if (npcCrowdGroup) {
-			if (npcCrowdGroup.parent) npcCrowdGroup.parent.remove(npcCrowdGroup);
-			const disposedGeos = new Set();
-			const disposedMats = new Set();
-			npcCrowdGroup.traverse(obj => {
-				if (obj.geometry && typeof obj.geometry.dispose === "function" && !disposedGeos.has(obj.geometry)) {
-					disposedGeos.add(obj.geometry);
-					obj.geometry.dispose();
-				}
-				const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
-				for (const m of mats) {
-					if (m && typeof m.dispose === "function" && !disposedMats.has(m)) {
-						disposedMats.add(m);
-						m.dispose();
-					}
-				}
-			});
+		if (npcCrowdGroup && npcCrowdGroup.parent) {
+			npcCrowdGroup.parent.remove(npcCrowdGroup);
 		}
+		for (const res of npcCrowdOwnedResources) {
+			try {
+				if (res && typeof res.dispose === "function") res.dispose();
+			} catch (_) {}
+		}
+		npcCrowdOwnedResources = [];
 		npcCrowdGroup = null;
 		npcCrowdList = [];
 		lastNpcOccCheckAt = 0;
 	}
 
+	function findVanillaSpeakiSource(gs) {
+		let fallback = null;
+		const inspect = (root) => {
+			if (!root) return null;
+			let hasSkinned = false;
+			let hasSkinAttachment = false;
+			try {
+				root.traverse(o => {
+					if (!o) return;
+					if (o.isSkinnedMesh) hasSkinned = true;
+					if (o.userData?.spkmodSkinAttachment) hasSkinAttachment = true;
+				});
+			} catch (_) {}
+			if (!hasSkinned) return null;
+			if (!hasSkinAttachment) return root;
+			if (!fallback) fallback = root;
+			return null;
+		};
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (rpMap && typeof rpMap.values === "function") {
+			for (const rp of rpMap.values()) {
+				const found = inspect(rp?.avatar?.root);
+				if (found) return found;
+			}
+		}
+		const localFound = inspect(gs?.localAvatar?.root);
+		if (localFound) return localFound;
+		return fallback;
+	}
+
 	function buildNpcCrowd(THREE) {
+		if (typeof spkmodCloneSceneWithSkins !== "function") return null;
+		const gs = getGS();
+		const srcRoot = findVanillaSpeakiSource(gs);
+		if (!srcRoot) return null;
+
 		const grp = new THREE.Group();
 		grp.name = "spkmod_concert_npc_crowd";
 
-		const bodyGeo = new THREE.CylinderGeometry(0.18, 0.25, 0.44, 10);
-		const headGeo = new THREE.SphereGeometry(0.25, 12, 10);
-		const eyeGeo = new THREE.SphereGeometry(0.032, 6, 6);
-		const cheekGeo = new THREE.SphereGeometry(0.038, 6, 6);
-		const veilGeo = new THREE.ConeGeometry(0.28, 0.36, 10);
-		const hatConeGeo = new THREE.ConeGeometry(0.26, 0.38, 10);
-		const pomGeo = new THREE.SphereGeometry(0.065, 8, 8);
-		const earGeo = new THREE.ConeGeometry(0.09, 0.22, 8);
-		const stickHandleGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.11, 6);
-		const stickBladeGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.34, 8);
-
-		const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b });
-		const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfda4af });
+		const stickHandleGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.12, 6);
+		const stickBladeGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.36, 8);
 		const handleMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-		const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-
-		const outfits = [0x94a3b8, 0xdc2626, 0xfef3c7, 0xf472b6, 0x38bdf8, 0x34d399, 0xfbbf24, 0xc084fc];
 		const stickCols = [0x22d3ee, 0xf472b6, 0xfde047, 0x4ade80, 0xc084fc, 0xfb923c];
-		const outfitMats = outfits.map(c => new THREE.MeshLambertMaterial({ color: c }));
 		const stickMats = stickCols.map(c => new THREE.MeshBasicMaterial({ color: c }));
+		npcCrowdOwnedResources = [stickHandleGeo, stickBladeGeo, handleMat, ...stickMats];
 
-		const seats = [];
-		const rowZ = [-4.4, -6.5, -8.6, -10.8, -13.0];
-		const colX = [-3.6, -1.8, 1.8, 3.6];
-		rowZ.forEach((rz, ri) => {
-			for (const rx of colX) {
-				seats.push({ x: rx - 0.34, z: rz, row: ri });
-				seats.push({ x: rx + 0.34, z: rz, row: ri });
-			}
-		});
-		seats.push({ x: -1.2, z: -3.1, row: 0 }, { x: 1.2, z: -3.1, row: 0 });
+		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
+		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
+		// 16 scattered NPC seats (leaving 26+ seats open for the public, including both VIP stools and center front row)
+		const seats = [
+			// Row 0 (front): only 2 outer seats
+			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
+			// Row 1: 3 scattered seats
+			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 3 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 },
+			// Row 3: 4 scattered seats
+			{ x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
+			// Row 4 (back): 4 scattered seats
+			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }
+		];
+
+		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
 		const list = [];
 		const now = performance.now();
+
 		seats.forEach((seat, idx) => {
-			const npc = new THREE.Group();
-			npc.position.set(seat.x, 0.42, seat.z);
+			const cloned = spkmodCloneSceneWithSkins(srcRoot);
+			if (!cloned) return;
+			cloned.visible = true;
+			cloned.position.set(0, 0, 0);
+			cloned.rotation.set(0, 0, 0);
 
-			const inner = new THREE.Group();
-			npc.add(inner);
-
-			const oMat = outfitMats[(idx * 3 + seat.row) % outfitMats.length];
-			const body = new THREE.Mesh(bodyGeo, oMat);
-			body.position.y = 0.22;
-			inner.add(body);
-
-			const headPivot = new THREE.Group();
-			headPivot.position.y = 0.56;
-			inner.add(headPivot);
-
-			const head = new THREE.Mesh(headGeo, whiteMat);
-			headPivot.add(head);
-
-			const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
-			eyeL.position.set(-0.085, 0.02, 0.225);
-			const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
-			eyeR.position.set(0.085, 0.02, 0.225);
-			const cheekL = new THREE.Mesh(cheekGeo, cheekMat);
-			cheekL.position.set(-0.145, -0.04, 0.2);
-			const cheekR = new THREE.Mesh(cheekGeo, cheekMat);
-			cheekR.position.set(0.145, -0.04, 0.2);
-			headPivot.add(eyeL, eyeR, cheekL, cheekR);
-
-			const hatKind = idx % 4;
-			if (hatKind === 0) {
-				// Classic veil/hood
-				const veil = new THREE.Mesh(veilGeo, oMat);
-				veil.position.set(0, 0.2, -0.05);
-				veil.rotation.x = -0.25;
-				headPivot.add(veil);
-			} else if (hatKind === 1) {
-				// Santa hat with pom-pom
-				const sHat = new THREE.Mesh(hatConeGeo, outfitMats[1]);
-				sHat.position.set(0, 0.28, -0.04);
-				sHat.rotation.x = -0.18;
-				const pom = new THREE.Mesh(pomGeo, whiteMat);
-				pom.position.set(0, 0.46, -0.1);
-				headPivot.add(sHat, pom);
-			} else if (hatKind === 2) {
-				// Cute cat/bunny ears
-				const earL = new THREE.Mesh(earGeo, oMat);
-				earL.position.set(-0.14, 0.26, 0);
-				earL.rotation.z = 0.28;
-				const earR = new THREE.Mesh(earGeo, oMat);
-				earR.position.set(0.14, 0.26, 0);
-				earR.rotation.z = -0.28;
-				headPivot.add(earL, earR);
-			} else {
-				// Cozy beanie
-				const beanie = new THREE.Mesh(veilGeo, stickMats[(idx + 2) % stickMats.length]);
-				beanie.scale.set(1.02, 0.72, 1.02);
-				beanie.position.set(0, 0.16, 0);
-				const pom = new THREE.Mesh(pomGeo, whiteMat);
-				pom.position.set(0, 0.31, 0);
-				headPivot.add(beanie, pom);
+			// Strip sprites, skin attachments, weapons/staves, ground rings, mod FX, held toys, and revive hat overlays
+			const toRemove = [];
+			cloned.traverse(obj => {
+				if (!obj || obj === cloned) return;
+				const nm = String(obj.name || "");
+				if (
+					obj.isSprite || obj.type === "Sprite" ||
+					(obj.userData && (obj.userData.__spkmodFx || obj.userData.__spkmodHeldToy || obj.userData.spkmodSkinAttachment || obj.userData.speakiMagicStaff === true)) ||
+					nm.startsWith("spkmod_") ||
+					nm === "ReviveHatRoot"
+				) {
+					toRemove.push(obj);
+					return;
+				}
+				if (obj.isMesh && !obj.isSkinnedMesh && weaponNameRe.test(nm)) {
+					obj.visible = false;
+					return;
+				}
+				if (obj.isMesh && obj.geometry && (obj.geometry.type === "RingGeometry" || obj.geometry.type === "CircleGeometry") && Math.abs(obj.rotation.x + Math.PI / 2) < 0.05) {
+					obj.visible = false;
+				}
+			});
+			for (const r of toRemove) {
+				if (r.parent) r.parent.remove(r);
 			}
 
-			const makeArm = (side, colorIdx) => {
-				const arm = new THREE.Group();
-				arm.position.set(side * 0.26, 0.34, 0.08);
-				const h = new THREE.Mesh(stickHandleGeo, handleMat);
-				h.position.y = 0.06;
-				const b = new THREE.Mesh(stickBladeGeo, stickMats[colorIdx % stickMats.length]);
-				b.position.y = 0.27;
-				arm.add(h, b);
-				inner.add(arm);
-				return arm;
+			// Restore vanilla material if modded and apply a clean pastel tint per NPC
+			const tintHex = tintPalette[idx % tintPalette.length];
+			const tintOneMat = (mat) => {
+				if (!mat || typeof mat.clone !== "function") return mat;
+				const m = mat.clone();
+				if (m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
+				npcCrowdOwnedResources.push(m);
+				return m;
 			};
-			const armL = makeArm(-1, idx);
-			const armR = makeArm(1, idx + 1);
+			cloned.traverse(obj => {
+				if (!obj || !obj.isSkinnedMesh) return;
+				obj.visible = true;
+				const baseMat = (obj.userData && obj.userData.__spkmodSkinOrigMat !== undefined)
+					? obj.userData.__spkmodSkinOrigMat
+					: obj.material;
+				if (Array.isArray(baseMat)) {
+					obj.material = baseMat.map(tintOneMat);
+				} else if (baseMat) {
+					obj.material = tintOneMat(baseMat);
+				}
+			});
+
+			const npc = new THREE.Group();
+			npc.position.set(seat.x, 0.36, seat.z);
+
+			const inner = new THREE.Group();
+			inner.add(cloned);
+			npc.add(inner);
+
+			const armBases = [];
+			if (typeof spkmodSkinFindSkeletonBones === "function") {
+				const bones = spkmodSkinFindSkeletonBones(cloned);
+				const attachLightstick = (handBone, isLeft, colorIdx) => {
+					if (!handBone || !handBone.isBone) return;
+					const holder = new THREE.Group();
+					const scale = (typeof spkmodSkinGetBoneToMeterScale === "function")
+						? spkmodSkinGetBoneToMeterScale(cloned, handBone, bones?.head, bones?.reviveHat)
+						: 1;
+					holder.scale.setScalar(scale);
+					const fSign = isLeft ? -1 : 1;
+					const stick = new THREE.Group();
+					const hMesh = new THREE.Mesh(stickHandleGeo, handleMat);
+					hMesh.position.y = 0.06;
+					const bMesh = new THREE.Mesh(stickBladeGeo, stickMats[colorIdx % stickMats.length]);
+					bMesh.position.y = 0.28;
+					stick.add(hMesh, bMesh);
+					const dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
+					stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+					stick.position.set(0.02, -0.14, fSign * 0.14);
+					holder.add(stick);
+					handBone.add(holder);
+				};
+				const pushArmChain = (handBone, side) => {
+					if (!handBone || !handBone.isBone) return;
+					const forearm = handBone.parent && handBone.parent.isBone && !excludeRe.test(String(handBone.parent.name || "")) ? handBone.parent : null;
+					const upper = forearm && forearm.parent && forearm.parent.isBone && !excludeRe.test(String(forearm.parent.name || "")) ? forearm.parent : null;
+					if (upper) armBases.push({ bone: upper, side, role: "upper", rx: upper.rotation.x, ry: upper.rotation.y, rz: upper.rotation.z });
+					if (forearm) armBases.push({ bone: forearm, side, role: "forearm", rx: forearm.rotation.x, ry: forearm.rotation.y, rz: forearm.rotation.z });
+					armBases.push({ bone: handBone, side, role: "hand", rx: handBone.rotation.x, ry: handBone.rotation.y, rz: handBone.rotation.z });
+				};
+				if (bones?.rightHand) {
+					cloned.updateMatrixWorld(true);
+					attachLightstick(bones.rightHand, false, idx);
+					pushArmChain(bones.rightHand, 1);
+				}
+				if (bones?.leftHand) {
+					if (idx % 2 === 0) attachLightstick(bones.leftHand, true, idx + 1);
+					pushArmChain(bones.leftHand, -1);
+				}
+			}
 
 			grp.add(npc);
 			list.push({
 				root: npc,
 				inner,
-				head: headPivot,
-				armL,
-				armR,
-				baseY: 0.42,
+				armBases,
 				wx: STAGE_X + seat.x,
 				wz: STAGE_Z + seat.z,
 				row: seat.row,
@@ -90986,21 +91064,32 @@ const spkmodConcertStage = (() => {
 			});
 		});
 
+		if (list.length === 0) return null;
 		return { group: grp, list };
 	}
 
-	function syncNpcCrowd() {
-		if (!stageGroup || window.spkmodConcertNpcCrowdEnabled !== true) {
+	function syncNpcCrowd(isActive = false) {
+		const enabled = window.spkmodConcertNpcCrowdEnabled !== false;
+		if (!stageGroup || !enabled) {
 			disposeNpcCrowd();
 			return;
 		}
-		if (npcCrowdGroup && npcCrowdGroup.parent === stageGroup) return;
+		if (!isActive) {
+			if (npcCrowdGroup) npcCrowdGroup.visible = false;
+			return;
+		}
+		if (npcCrowdGroup && npcCrowdGroup.parent === stageGroup) {
+			npcCrowdGroup.visible = true;
+			return;
+		}
 		const THREE = getThree();
 		if (!THREE) return;
 		disposeNpcCrowd();
 		const built = buildNpcCrowd(THREE);
+		if (!built) return;
 		npcCrowdGroup = built.group;
 		npcCrowdList = built.list;
+		npcCrowdGroup.visible = true;
 		stageGroup.add(npcCrowdGroup);
 	}
 
@@ -91011,7 +91100,7 @@ const spkmodConcertStage = (() => {
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.concertNpcCrowdToggleInput) {
 			lunPanelElements.concertNpcCrowdToggleInput.checked = on;
 		}
-		syncNpcCrowd();
+		syncNpcCrowd(isConcertActive());
 	};
 
 	function disposeConcertStage() {
@@ -91221,8 +91310,9 @@ const spkmodConcertStage = (() => {
 			an.sprite.scale.set(s, s, 1);
 		}
 
-		// Animate NPC Speaki concert crowd (hide seats occupied by real players)
-		if (npcCrowdGroup && npcCrowdList.length > 0) {
+		// Sync & animate real Speaki NPC concert crowd (only visible during active concerts)
+		syncNpcCrowd(active);
+		if (active && npcCrowdGroup && npcCrowdGroup.visible && npcCrowdList.length > 0) {
 			if (now - lastNpcOccCheckAt >= 400) {
 				lastNpcOccCheckAt = now;
 				const gsOcc = getGS();
@@ -91253,52 +91343,52 @@ const spkmodConcertStage = (() => {
 					npc.nextSwitchAt = now + 6000 + Math.random() * 6000;
 				}
 				const tt = t * npc.speed + npc.phase;
-				if (!active) {
-					npc.inner.position.y = Math.sin(tt * 1.4) * 0.025;
-					npc.inner.rotation.set(0, 0, Math.sin(tt * 1.1) * 0.04);
-					npc.head.rotation.x = Math.sin(tt * 1.6) * 0.08;
-					npc.armL.rotation.set(0.2 + Math.sin(tt * 1.5) * 0.14, 0, 0.25);
-					npc.armR.rotation.set(0.2 - Math.sin(tt * 1.5) * 0.14, 0, -0.25);
-				} else if (npc.animType === 0) {
+				const poseArms = (fn) => {
+					for (const ab of npc.armBases) fn(ab);
+				};
+				if (npc.animType === 0) {
 					// Cheerful dual-pump bounce
 					const p = Math.sin(tt * 8.5);
 					npc.inner.position.y = Math.abs(p) * 0.16;
 					npc.inner.rotation.set(p * 0.08, 0, 0);
-					npc.head.rotation.x = p * 0.14;
-					npc.armL.rotation.set(0.55 + p * 0.65, 0, 0.22);
-					npc.armR.rotation.set(0.55 + p * 0.65, 0, -0.22);
+					poseArms(ab => {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.0 + p * 0.5), ab.rz - (0.4 + p * 0.3));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.4 + p * 0.3), ab.rz - (0.3 + p * 0.2));
+					});
 				} else if (npc.animType === 1) {
 					// Wota diagonal sweep
 					const s = Math.sin(tt * 5.2);
 					npc.inner.position.y = Math.abs(s) * 0.12;
 					npc.inner.rotation.set(0.05, s * 0.28, s * 0.12);
-					npc.head.rotation.x = Math.abs(s) * 0.12;
-					npc.armL.rotation.set(0.75, 0, s * 0.85);
-					npc.armR.rotation.set(0.75, 0, s * 0.85);
+					poseArms(ab => {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + s * 0.28, ab.ry - ab.side * (0.9 + s * ab.side * 0.55), ab.rz - (0.55 - s * ab.side * 0.45));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx + s * 0.2, ab.ry - ab.side * 0.3, ab.rz - (0.35 - s * ab.side * 0.3));
+					});
 				} else if (npc.animType === 2) {
 					// Excited hop & wiggle
 					const h = Math.abs(Math.sin(tt * 7.2));
 					npc.inner.position.y = h * 0.22;
 					npc.inner.rotation.set(0, 0, Math.sin(tt * 10) * 0.12);
-					npc.head.rotation.x = -0.08 + h * 0.16;
-					npc.armL.rotation.set(1.05 + Math.sin(tt * 11) * 0.35, 0, 0.42);
-					npc.armR.rotation.set(1.05 + Math.cos(tt * 11) * 0.35, 0, -0.42);
+					poseArms(ab => {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - (1.0 + Math.sin(tt * 11) * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx + ab.side * Math.sin(tt * 11) * 0.35, ab.ry - ab.side * 0.35, ab.rz - 0.35);
+					});
 				} else if (npc.animType === 3) {
 					// Chill head-bob & sway
 					const sw = Math.sin(tt * 3.4);
-					npc.inner.position.y = Math.abs(Math.sin(tt * 3.4)) * 0.06;
-					npc.inner.rotation.set(0, sw * 0.14, sw * 0.1);
-					npc.head.rotation.x = Math.sin(tt * 6.8) * 0.18;
-					npc.armL.rotation.set(0.45 + sw * 0.35, 0, 0.25 + sw * 0.2);
-					npc.armR.rotation.set(0.45 - sw * 0.35, 0, -0.25 + sw * 0.2);
+					npc.inner.position.y = Math.abs(sw) * 0.06;
+					npc.inner.rotation.set(Math.sin(tt * 6.8) * 0.06, sw * 0.14, sw * 0.1);
+					poseArms(ab => {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.7 + sw * 0.28), ab.rz - (0.35 + sw * ab.side * 0.2));
+					});
 				} else {
 					// Synchronized row-wave cheer
 					const w = Math.sin(t * 4.5 - npc.col * 0.45 - npc.row * 0.55);
 					npc.inner.position.y = Math.max(0, w) * 0.24;
 					npc.inner.rotation.set(w * 0.08, 0, 0);
-					npc.head.rotation.x = -w * 0.12;
-					npc.armL.rotation.set(0.6 + w * 0.85, 0, 0.28);
-					npc.armR.rotation.set(0.6 + w * 0.85, 0, -0.28);
+					poseArms(ab => {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.05 + w * 0.55), ab.rz - (0.65 + w * 0.45));
+					});
 				}
 			}
 		}
@@ -91409,7 +91499,7 @@ const spkmodConcertStage = (() => {
 			const initPos = gs?.playerContainer?.position;
 			wasOnStageDeck = !!(initPos && initPos.x >= DECK_MIN_X - 0.15 && initPos.x <= DECK_MAX_X + 0.15 && initPos.z >= DECK_MIN_Z - 0.1 && initPos.z <= 272.75);
 			gs.scene.add(stageGroup);
-			syncNpcCrowd();
+			syncNpcCrowd(isConcertActive());
 			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
 		}
