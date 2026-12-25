@@ -288,7 +288,7 @@ const spkmodProfileHub = (() => {
 		{ id: "dmg_100k", icon: "🌋", name: "Raid Destroyer", desc: "Deal 100,000 damage in a session", title: "Destroyer" },
 		{ id: "dmg_1m", icon: "☄️", name: "World Breaker", desc: "Deal 1,000,000 damage in a session", title: "World Breaker" },
 		{ id: "healer", icon: "💚", name: "Guardian Angel", desc: "Heal in combat", title: "Guardian" },
-		{ id: "gold_10k", icon: "🪙", name: "Pocket Change", desc: "Hold 10,000 Gold", title: "Merchant" },
+		{ id: "gold_10k", icon: "💰", name: "Pocket Change", desc: "Hold 10,000 Gold", title: "Merchant" },
 		{ id: "gold_100k", icon: "💰", name: "Wealthy", desc: "Hold 100,000 Gold", title: "Tycoon" },
 		{ id: "gold_1m", icon: "🏦", name: "Millionaire", desc: "Hold 1,000,000 Gold", title: "Millionaire" },
 		{ id: "traveler_3", icon: "🧭", name: "Wanderer", desc: "Visit 3 different zones", title: "Wanderer" },

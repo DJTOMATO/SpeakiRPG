@@ -35232,6 +35232,17 @@ function hookGameStateOnce() {
 				return;
 			}
 
+			if (rawMsg && id != null && id !== -1337 && id !== -1338 && typeof window.spkmodSpawnChatSticker === "function") {
+				const stickerMatches = rawMsg.match(/:[a-zA-Z0-9_+-]+:/g) || [];
+				for (const tok of stickerMatches) {
+					if (!/^:(?:m|pet|car)_|^:av|^:ani/i.test(tok)) {
+						const isMineSticker = gameState?.myPlayerId != null && String(id) === String(gameState.myPlayerId);
+						window.spkmodSpawnChatSticker(name, isMineSticker, tok, id);
+						break;
+					}
+				}
+			}
+
 			let filteredName = filterName(name);
 			const filteredMsg = filterName(msg);
 
@@ -73643,6 +73654,7 @@ const spkmodWinter = (function () {
 	};
 	let emotePress = null;
 	function onKeyDown(e) {
+		if (e.type === "keydown" && typeof window.spkmodIsPianoCapturingKeys === "function" && window.spkmodIsPianoCapturingKeys()) return;
 		if (!isEmoteKey(e) || e.repeat) return;
 		emotePress = e.type === "mousedown" ? { button: e.button } : { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which };
 		tHeld = true; clickDone = false; startFrames();
@@ -78370,6 +78382,17 @@ const spkmodMusicJam = (() => {
 		if (typeof makeDraggable === "function") makeDraggable(modal, [head, titleEl]);
 	}, 100);
 
+	// Prevent <select>/<button> inside modal from holding focus and bypassing key capture
+	modal.addEventListener("change", (e) => {
+		if (e.target && e.target.tagName === "SELECT") e.target.blur();
+	});
+	modal.addEventListener("click", (e) => {
+		const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+		if (btn) btn.blur();
+	});
+
+	window.spkmodIsPianoCapturingKeys = () => !modal.classList.contains("hidden") && (rhythmState.playing || state.pcKeysEnabled);
+
 	// PC keyboard input when modal is open & not typing in an input
 	const capturedCodes = new Set();
 	const MOVE_CODES = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
@@ -78378,19 +78401,35 @@ const spkmodMusicJam = (() => {
 		if (modal.classList.contains("hidden")) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
-		if (rhythmState.playing && getRhythmMode().codes[e.code] !== undefined) {
-			e.preventDefault();
-			e.stopImmediatePropagation();
-			capturedCodes.add(e.code);
-			if (!e.repeat) hitRhythmLane(getRhythmMode().codes[e.code]);
-			return;
+		if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+		if (tag === "select") {
+			if (modal.contains(e.target)) {
+				e.target.blur();
+			} else {
+				return;
+			}
+		}
+		const isAlphaNum = /^Key[A-Z]$|^Digit[0-9]$/.test(e.code);
+		if (rhythmState.playing) {
+			if (getRhythmMode().codes[e.code] !== undefined) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				capturedCodes.add(e.code);
+				if (!e.repeat) hitRhythmLane(getRhythmMode().codes[e.code]);
+				return;
+			}
+			if (isAlphaNum) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				capturedCodes.add(e.code);
+				return;
+			}
 		}
 		if (!state.pcKeysEnabled) return;
 		if (state.songIntervals.size > 0 && MOVE_CODES.has(e.code)) return;
 		const off = CODE_TO_OFFSET[e.code];
 		if (off === undefined) {
-			if (!rhythmState.open && MOVE_CODES.has(e.code)) {
+			if (isAlphaNum) {
 				e.preventDefault();
 				e.stopImmediatePropagation();
 				capturedCodes.add(e.code);
@@ -78404,6 +78443,13 @@ const spkmodMusicJam = (() => {
 		const midi = 60 + state.octaveShift * 12 + off;
 		state.heldKeys.set(e.code, midi);
 		triggerLocalNote(midi, 420);
+	}, true);
+
+	window.addEventListener("keypress", (e) => {
+		if (capturedCodes.has(e.code)) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}
 	}, true);
 
 	window.addEventListener("keyup", (e) => {
@@ -79755,7 +79801,7 @@ const spkmodSocialHub = (() => {
 		} else if (kind === "coin") {
 			const isHeads = Math.random() < 0.5;
 			val = isHeads ? "heads" : "tails";
-			label = "🪙 " + (isHeads ? tSoc("socialHeads") : tSoc("socialTails"));
+			label = "💰 " + (isHeads ? tSoc("socialHeads") : tSoc("socialTails"));
 		} else if (kind === "slots") {
 			const a = Math.floor(Math.random() * 6);
 			const b = Math.floor(Math.random() * 6);
@@ -79881,8 +79927,8 @@ const spkmodSocialHub = (() => {
 			pushEvent("games", "🎲", `${name}: 🎲 ${value}`);
 		} else if (kind === "coin") {
 			const face = value === "heads" ? tSoc("socialHeads") : tSoc("socialTails");
-			showOverheadBubble(target, `${name}: 🪙 ${face}`, "#67e8f9");
-			pushEvent("games", "🪙", `${name}: 🪙 ${face}`);
+			showOverheadBubble(target, `${name}: 💰 ${face}`, "#67e8f9");
+			pushEvent("games", "💰", `${name}: 💰 ${face}`);
 		} else if (kind === "slots") {
 			const parts = String(value || "").split("-").map(n => parseInt(n, 10));
 			if (parts.length === 3 && parts.every(n => n >= 0 && n < 6)) {
@@ -80103,35 +80149,13 @@ const spkmodSocialHub = (() => {
 					const text = (bodyEl ? bodyEl.textContent : node.textContent || "").trim();
 					if (!text) continue;
 					const senderEl = node.querySelector?.(".sr-chatbox__sender, .sr-chatbox__name, strong");
-					const sender = senderEl ? senderEl.textContent.replace(/[:：]\s*$/, "").trim() : "";
+					const sender = senderEl ? senderEl.textContent.replace(/^\[|\]$/g, "").replace(/[:：]\s*$/, "").trim() : "";
 					const now = new Date();
 					const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 					const isMine = !!(myName && sender && sender.toLowerCase() === myName);
 					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
 					chatHistory.push({ time, sender, text, isMention, isMine });
 					if (chatHistory.length > 400) chatHistory.shift();
-					if (sender) {
-						let stickerVal = "";
-						const scopeEl = bodyEl || node;
-						const imgs = scopeEl.querySelectorAll ? scopeEl.querySelectorAll("img") : [];
-						for (const img of imgs) {
-							const alt = String(img.alt || "").trim();
-							if (img.src && /^:[a-zA-Z0-9_+-]+:$/.test(alt) && !/^:m_/i.test(alt)) {
-								stickerVal = img.src;
-								break;
-							}
-						}
-						if (!stickerVal) {
-							const matches = text.match(/:[a-zA-Z0-9_+-]+:/g) || [];
-							for (const tok of matches) {
-								if (!/^:m_/i.test(tok)) {
-									stickerVal = tok;
-									break;
-								}
-							}
-						}
-						if (stickerVal) window.spkmodSpawnChatSticker?.(sender, isMine, stickerVal);
-					}
 				}
 			}
 			if (!chatModal.classList.contains("hidden")) renderChatHistory();
@@ -80187,7 +80211,7 @@ const spkmodSocialHub = (() => {
 	rpsBtn.id = "spkmod-soc-rps";
 	const diceBtn = mkBtn("🎲 " + tSoc("socialDice"), "#065f46", () => playMinigame("dice"));
 	diceBtn.id = "spkmod-soc-dice";
-	const coinBtn = mkBtn("🪙 " + tSoc("socialCoin"), "#92400e", () => playMinigame("coin"));
+	const coinBtn = mkBtn("💰 " + tSoc("socialCoin"), "#92400e", () => playMinigame("coin"));
 	coinBtn.id = "spkmod-soc-coin";
 	const slotsBtn = mkBtn("🎰 " + tSoc("socialSlots"), "#7e22ce", () => playMinigame("slots"));
 	slotsBtn.id = "spkmod-soc-slots";
@@ -80525,7 +80549,7 @@ const spkmodSocialHub = (() => {
 		gamesLabel.textContent = tSoc("socialGames");
 		rpsBtn.textContent = "✊ " + tSoc("socialRps");
 		diceBtn.textContent = "🎲 " + tSoc("socialDice");
-		coinBtn.textContent = "🪙 " + tSoc("socialCoin");
+		coinBtn.textContent = "💰 " + tSoc("socialCoin");
 		slotsBtn.textContent = "🎰 " + tSoc("socialSlots");
 		ball8Btn.textContent = "🎱 " + tSoc("socialBall8");
 		cardBtn.textContent = "🃏 " + tSoc("socialCard");
@@ -81419,7 +81443,7 @@ const spkmodProfileHub = (() => {
 		{ id: "dmg_100k", icon: "🌋", name: "Raid Destroyer", desc: "Deal 100,000 damage in a session", title: "Destroyer" },
 		{ id: "dmg_1m", icon: "☄️", name: "World Breaker", desc: "Deal 1,000,000 damage in a session", title: "World Breaker" },
 		{ id: "healer", icon: "💚", name: "Guardian Angel", desc: "Heal in combat", title: "Guardian" },
-		{ id: "gold_10k", icon: "🪙", name: "Pocket Change", desc: "Hold 10,000 Gold", title: "Merchant" },
+		{ id: "gold_10k", icon: "💰", name: "Pocket Change", desc: "Hold 10,000 Gold", title: "Merchant" },
 		{ id: "gold_100k", icon: "💰", name: "Wealthy", desc: "Hold 100,000 Gold", title: "Tycoon" },
 		{ id: "gold_1m", icon: "🏦", name: "Millionaire", desc: "Hold 1,000,000 Gold", title: "Millionaire" },
 		{ id: "traveler_3", icon: "🧭", name: "Wanderer", desc: "Visit 3 different zones", title: "Wanderer" },
@@ -83751,23 +83775,22 @@ const spkmodSyncedSocialFx = (function () {
 		} else {
 			sp = makeFallback();
 		}
-		sp.position.set(0, 1.95, 0);
+		sp.position.set(0, 2.35, 0);
 		container.add(sp);
-		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 1.95 });
+		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 2.35 });
 		ensureAnimLoop();
 	}
 
 	const chatStickerCooldowns = new Map();
-	window.spkmodSpawnChatSticker = function (senderName, isMine, val) {
+	window.spkmodSpawnChatSticker = function (senderName, isMine, val, playerId) {
 		const s = String(val || "").trim();
 		if (!s || !resolveStickerImageUrl(s)) return;
-		const key = isMine ? "__local__" : String(senderName || "").trim().toLowerCase();
+		const key = isMine ? "__local__" : String(playerId || senderName || "").trim().toLowerCase();
 		if (!key) return;
 		const now = performance.now();
 		if (now - (chatStickerCooldowns.get(key) || 0) < 750) return;
 		chatStickerCooldowns.set(key, now);
-		const gs = getGS();
-		const container = isMine ? gs?.playerContainer : findRemotePlayer("", senderName)?.rp?.container;
+		const container = getPlayerContainer(!!isMine, playerId, senderName);
 		if (container) spawnStickerOn(container, s);
 	};
 
@@ -84259,8 +84282,8 @@ const spkmodSyncedSocialFx = (function () {
 			const gold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
 			const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), wood);
 			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), darkWood);
-			lid.position.set(0, 0.22, -0.14);
-			lid.rotation.x = -0.95;
+			lid.position.set(0, 0.22, 0.14);
+			lid.rotation.x = 0.95;
 			const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.26, 12), gold);
 			cyl.rotation.z = Math.PI / 2;
 			cyl.position.set(0, 0.13, 0);
@@ -84309,14 +84332,14 @@ const spkmodSyncedSocialFx = (function () {
 			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 			const lower = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.34), frameMat);
 			const lowerKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.03, 0.14), whiteMat);
-			lowerKeys.position.set(0, 0.05, 0.08);
+			lowerKeys.position.set(0, 0.05, -0.08);
 			const upper = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.24), frameMat);
-			upper.position.set(0, 0.22, -0.08);
-			upper.rotation.x = 0.35;
+			upper.position.set(0, 0.22, 0.08);
+			upper.rotation.x = -0.35;
 			const strip1 = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.025, 0.025), pinkMat);
 			strip1.position.set(0, 0.0, 0.175);
 			const strip2 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.025, 0.025), cyanMat);
-			strip2.position.set(0, 0.26, 0.04);
+			strip2.position.set(0, 0.26, 0.20);
 			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.05), frameMat);
 			legL.position.set(-0.34, -0.26, 0);
 			const legR = legL.clone();
@@ -84329,15 +84352,15 @@ const spkmodSyncedSocialFx = (function () {
 			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 			const body = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.36), darkMat);
 			const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.035, 0.16), whiteMat);
-			whiteKeys.position.set(0, 0.07, 0.09);
+			whiteKeys.position.set(0, 0.07, -0.09);
 			for (const bx of [-0.32, -0.20, -0.06, 0.06, 0.18, 0.30]) {
 				const bk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.09), darkMat);
-				bk.position.set(bx, 0.09, 0.04);
+				bk.position.set(bx, 0.09, -0.04);
 				g.add(bk);
 			}
 			const stand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.03), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
-			stand.position.set(0, 0.18, -0.11);
-			stand.rotation.x = -0.25;
+			stand.position.set(0, 0.18, 0.11);
+			stand.rotation.x = 0.25;
 			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.54, 0.05), darkMat);
 			legL.position.set(-0.36, -0.26, 0);
 			const legR = legL.clone();
@@ -84482,7 +84505,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (p >= 1) { disposeObj3D(s.sprite); activeStickers.splice(i, 1); continue; }
 			const bounce = p < 0.12 ? Math.sin((p / 0.12) * Math.PI * 0.65) * 1.15 : 1 + Math.sin(t * 5) * 0.05;
 			s.sprite.position.y = s.baseY + Math.sin(p * Math.PI) * 0.28;
-			s.sprite.scale.set(0.9 * bounce, 0.9 * bounce, 1);
+			s.sprite.scale.set(1.05 * bounce, 1.05 * bounce, 1);
 			s.sprite.material.opacity = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
 		}
 

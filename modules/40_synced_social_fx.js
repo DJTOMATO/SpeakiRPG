@@ -490,23 +490,22 @@ const spkmodSyncedSocialFx = (function () {
 		} else {
 			sp = makeFallback();
 		}
-		sp.position.set(0, 1.95, 0);
+		sp.position.set(0, 2.35, 0);
 		container.add(sp);
-		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 1.95 });
+		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 2.35 });
 		ensureAnimLoop();
 	}
 
 	const chatStickerCooldowns = new Map();
-	window.spkmodSpawnChatSticker = function (senderName, isMine, val) {
+	window.spkmodSpawnChatSticker = function (senderName, isMine, val, playerId) {
 		const s = String(val || "").trim();
 		if (!s || !resolveStickerImageUrl(s)) return;
-		const key = isMine ? "__local__" : String(senderName || "").trim().toLowerCase();
+		const key = isMine ? "__local__" : String(playerId || senderName || "").trim().toLowerCase();
 		if (!key) return;
 		const now = performance.now();
 		if (now - (chatStickerCooldowns.get(key) || 0) < 750) return;
 		chatStickerCooldowns.set(key, now);
-		const gs = getGS();
-		const container = isMine ? gs?.playerContainer : findRemotePlayer("", senderName)?.rp?.container;
+		const container = getPlayerContainer(!!isMine, playerId, senderName);
 		if (container) spawnStickerOn(container, s);
 	};
 
@@ -998,8 +997,8 @@ const spkmodSyncedSocialFx = (function () {
 			const gold = new THREE.MeshBasicMaterial({ color: 0xfde047 });
 			const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), wood);
 			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), darkWood);
-			lid.position.set(0, 0.22, -0.14);
-			lid.rotation.x = -0.95;
+			lid.position.set(0, 0.22, 0.14);
+			lid.rotation.x = 0.95;
 			const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.26, 12), gold);
 			cyl.rotation.z = Math.PI / 2;
 			cyl.position.set(0, 0.13, 0);
@@ -1048,14 +1047,14 @@ const spkmodSyncedSocialFx = (function () {
 			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 			const lower = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.34), frameMat);
 			const lowerKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.03, 0.14), whiteMat);
-			lowerKeys.position.set(0, 0.05, 0.08);
+			lowerKeys.position.set(0, 0.05, -0.08);
 			const upper = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.07, 0.24), frameMat);
-			upper.position.set(0, 0.22, -0.08);
-			upper.rotation.x = 0.35;
+			upper.position.set(0, 0.22, 0.08);
+			upper.rotation.x = -0.35;
 			const strip1 = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.025, 0.025), pinkMat);
 			strip1.position.set(0, 0.0, 0.175);
 			const strip2 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.025, 0.025), cyanMat);
-			strip2.position.set(0, 0.26, 0.04);
+			strip2.position.set(0, 0.26, 0.20);
 			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.05), frameMat);
 			legL.position.set(-0.34, -0.26, 0);
 			const legR = legL.clone();
@@ -1068,15 +1067,15 @@ const spkmodSyncedSocialFx = (function () {
 			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 			const body = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.36), darkMat);
 			const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.035, 0.16), whiteMat);
-			whiteKeys.position.set(0, 0.07, 0.09);
+			whiteKeys.position.set(0, 0.07, -0.09);
 			for (const bx of [-0.32, -0.20, -0.06, 0.06, 0.18, 0.30]) {
 				const bk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.09), darkMat);
-				bk.position.set(bx, 0.09, 0.04);
+				bk.position.set(bx, 0.09, -0.04);
 				g.add(bk);
 			}
 			const stand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.03), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
-			stand.position.set(0, 0.18, -0.11);
-			stand.rotation.x = -0.25;
+			stand.position.set(0, 0.18, 0.11);
+			stand.rotation.x = 0.25;
 			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.54, 0.05), darkMat);
 			legL.position.set(-0.36, -0.26, 0);
 			const legR = legL.clone();
@@ -1221,7 +1220,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (p >= 1) { disposeObj3D(s.sprite); activeStickers.splice(i, 1); continue; }
 			const bounce = p < 0.12 ? Math.sin((p / 0.12) * Math.PI * 0.65) * 1.15 : 1 + Math.sin(t * 5) * 0.05;
 			s.sprite.position.y = s.baseY + Math.sin(p * Math.PI) * 0.28;
-			s.sprite.scale.set(0.9 * bounce, 0.9 * bounce, 1);
+			s.sprite.scale.set(1.05 * bounce, 1.05 * bounce, 1);
 			s.sprite.material.opacity = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
 		}
 

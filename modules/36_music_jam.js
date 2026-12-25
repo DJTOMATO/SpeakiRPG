@@ -1926,6 +1926,17 @@ const spkmodMusicJam = (() => {
 		if (typeof makeDraggable === "function") makeDraggable(modal, [head, titleEl]);
 	}, 100);
 
+	// Prevent <select>/<button> inside modal from holding focus and bypassing key capture
+	modal.addEventListener("change", (e) => {
+		if (e.target && e.target.tagName === "SELECT") e.target.blur();
+	});
+	modal.addEventListener("click", (e) => {
+		const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+		if (btn) btn.blur();
+	});
+
+	window.spkmodIsPianoCapturingKeys = () => !modal.classList.contains("hidden") && (rhythmState.playing || state.pcKeysEnabled);
+
 	// PC keyboard input when modal is open & not typing in an input
 	const capturedCodes = new Set();
 	const MOVE_CODES = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
@@ -1934,19 +1945,35 @@ const spkmodMusicJam = (() => {
 		if (modal.classList.contains("hidden")) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
-		if (rhythmState.playing && getRhythmMode().codes[e.code] !== undefined) {
-			e.preventDefault();
-			e.stopImmediatePropagation();
-			capturedCodes.add(e.code);
-			if (!e.repeat) hitRhythmLane(getRhythmMode().codes[e.code]);
-			return;
+		if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+		if (tag === "select") {
+			if (modal.contains(e.target)) {
+				e.target.blur();
+			} else {
+				return;
+			}
+		}
+		const isAlphaNum = /^Key[A-Z]$|^Digit[0-9]$/.test(e.code);
+		if (rhythmState.playing) {
+			if (getRhythmMode().codes[e.code] !== undefined) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				capturedCodes.add(e.code);
+				if (!e.repeat) hitRhythmLane(getRhythmMode().codes[e.code]);
+				return;
+			}
+			if (isAlphaNum) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				capturedCodes.add(e.code);
+				return;
+			}
 		}
 		if (!state.pcKeysEnabled) return;
 		if (state.songIntervals.size > 0 && MOVE_CODES.has(e.code)) return;
 		const off = CODE_TO_OFFSET[e.code];
 		if (off === undefined) {
-			if (!rhythmState.open && MOVE_CODES.has(e.code)) {
+			if (isAlphaNum) {
 				e.preventDefault();
 				e.stopImmediatePropagation();
 				capturedCodes.add(e.code);
@@ -1960,6 +1987,13 @@ const spkmodMusicJam = (() => {
 		const midi = 60 + state.octaveShift * 12 + off;
 		state.heldKeys.set(e.code, midi);
 		triggerLocalNote(midi, 420);
+	}, true);
+
+	window.addEventListener("keypress", (e) => {
+		if (capturedCodes.has(e.code)) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}
 	}, true);
 
 	window.addEventListener("keyup", (e) => {

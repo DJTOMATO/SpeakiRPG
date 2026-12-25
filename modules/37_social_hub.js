@@ -1259,7 +1259,7 @@ const spkmodSocialHub = (() => {
 		} else if (kind === "coin") {
 			const isHeads = Math.random() < 0.5;
 			val = isHeads ? "heads" : "tails";
-			label = "🪙 " + (isHeads ? tSoc("socialHeads") : tSoc("socialTails"));
+			label = "💰 " + (isHeads ? tSoc("socialHeads") : tSoc("socialTails"));
 		} else if (kind === "slots") {
 			const a = Math.floor(Math.random() * 6);
 			const b = Math.floor(Math.random() * 6);
@@ -1385,8 +1385,8 @@ const spkmodSocialHub = (() => {
 			pushEvent("games", "🎲", `${name}: 🎲 ${value}`);
 		} else if (kind === "coin") {
 			const face = value === "heads" ? tSoc("socialHeads") : tSoc("socialTails");
-			showOverheadBubble(target, `${name}: 🪙 ${face}`, "#67e8f9");
-			pushEvent("games", "🪙", `${name}: 🪙 ${face}`);
+			showOverheadBubble(target, `${name}: 💰 ${face}`, "#67e8f9");
+			pushEvent("games", "💰", `${name}: 💰 ${face}`);
 		} else if (kind === "slots") {
 			const parts = String(value || "").split("-").map(n => parseInt(n, 10));
 			if (parts.length === 3 && parts.every(n => n >= 0 && n < 6)) {
@@ -1607,35 +1607,13 @@ const spkmodSocialHub = (() => {
 					const text = (bodyEl ? bodyEl.textContent : node.textContent || "").trim();
 					if (!text) continue;
 					const senderEl = node.querySelector?.(".sr-chatbox__sender, .sr-chatbox__name, strong");
-					const sender = senderEl ? senderEl.textContent.replace(/[:：]\s*$/, "").trim() : "";
+					const sender = senderEl ? senderEl.textContent.replace(/^\[|\]$/g, "").replace(/[:：]\s*$/, "").trim() : "";
 					const now = new Date();
 					const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 					const isMine = !!(myName && sender && sender.toLowerCase() === myName);
 					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
 					chatHistory.push({ time, sender, text, isMention, isMine });
 					if (chatHistory.length > 400) chatHistory.shift();
-					if (sender) {
-						let stickerVal = "";
-						const scopeEl = bodyEl || node;
-						const imgs = scopeEl.querySelectorAll ? scopeEl.querySelectorAll("img") : [];
-						for (const img of imgs) {
-							const alt = String(img.alt || "").trim();
-							if (img.src && /^:[a-zA-Z0-9_+-]+:$/.test(alt) && !/^:m_/i.test(alt)) {
-								stickerVal = img.src;
-								break;
-							}
-						}
-						if (!stickerVal) {
-							const matches = text.match(/:[a-zA-Z0-9_+-]+:/g) || [];
-							for (const tok of matches) {
-								if (!/^:m_/i.test(tok)) {
-									stickerVal = tok;
-									break;
-								}
-							}
-						}
-						if (stickerVal) window.spkmodSpawnChatSticker?.(sender, isMine, stickerVal);
-					}
 				}
 			}
 			if (!chatModal.classList.contains("hidden")) renderChatHistory();
@@ -1691,7 +1669,7 @@ const spkmodSocialHub = (() => {
 	rpsBtn.id = "spkmod-soc-rps";
 	const diceBtn = mkBtn("🎲 " + tSoc("socialDice"), "#065f46", () => playMinigame("dice"));
 	diceBtn.id = "spkmod-soc-dice";
-	const coinBtn = mkBtn("🪙 " + tSoc("socialCoin"), "#92400e", () => playMinigame("coin"));
+	const coinBtn = mkBtn("💰 " + tSoc("socialCoin"), "#92400e", () => playMinigame("coin"));
 	coinBtn.id = "spkmod-soc-coin";
 	const slotsBtn = mkBtn("🎰 " + tSoc("socialSlots"), "#7e22ce", () => playMinigame("slots"));
 	slotsBtn.id = "spkmod-soc-slots";
@@ -2029,7 +2007,7 @@ const spkmodSocialHub = (() => {
 		gamesLabel.textContent = tSoc("socialGames");
 		rpsBtn.textContent = "✊ " + tSoc("socialRps");
 		diceBtn.textContent = "🎲 " + tSoc("socialDice");
-		coinBtn.textContent = "🪙 " + tSoc("socialCoin");
+		coinBtn.textContent = "💰 " + tSoc("socialCoin");
 		slotsBtn.textContent = "🎰 " + tSoc("socialSlots");
 		ball8Btn.textContent = "🎱 " + tSoc("socialBall8");
 		cardBtn.textContent = "🃏 " + tSoc("socialCard");

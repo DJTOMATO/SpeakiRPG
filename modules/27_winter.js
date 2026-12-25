@@ -1129,6 +1129,7 @@ const spkmodWinter = (function () {
 	};
 	let emotePress = null;
 	function onKeyDown(e) {
+		if (e.type === "keydown" && typeof window.spkmodIsPianoCapturingKeys === "function" && window.spkmodIsPianoCapturingKeys()) return;
 		if (!isEmoteKey(e) || e.repeat) return;
 		emotePress = e.type === "mousedown" ? { button: e.button } : { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which };
 		tHeld = true; clickDone = false; startFrames();

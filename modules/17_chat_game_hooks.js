@@ -863,6 +863,17 @@ function hookGameStateOnce() {
 				return;
 			}
 
+			if (rawMsg && id != null && id !== -1337 && id !== -1338 && typeof window.spkmodSpawnChatSticker === "function") {
+				const stickerMatches = rawMsg.match(/:[a-zA-Z0-9_+-]+:/g) || [];
+				for (const tok of stickerMatches) {
+					if (!/^:(?:m|pet|car)_|^:av|^:ani/i.test(tok)) {
+						const isMineSticker = gameState?.myPlayerId != null && String(id) === String(gameState.myPlayerId);
+						window.spkmodSpawnChatSticker(name, isMineSticker, tok, id);
+						break;
+					}
+				}
+			}
+
 			let filteredName = filterName(name);
 			const filteredMsg = filterName(msg);
 
