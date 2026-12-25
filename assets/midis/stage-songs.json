@@ -1,5 +1,10 @@
 [
   {
+    "id": "s_bwv1043_two_violins_concerto_n3_1m",
+    "label": "🎵 Two Violins Concerto n3",
+    "file": "Bwv1043 Two Violins Concerto n3 1mov.mid"
+  },
+  {
     "id": "s_red_zone_mix",
     "label": "🎵 RED ZONE MIX",
     "file": "RED_ZONE MIX.mid"
@@ -51,7 +56,7 @@
   },
   {
     "id": "s_bwv1041_violin_concerto_n1",
-    "label": "🎵 Bwv1041 Violin Concerto n1",
+    "label": "🎵 Violin Concerto n1",
     "file": "Bwv1041 Violin Concerto n1.mid"
   },
   {
