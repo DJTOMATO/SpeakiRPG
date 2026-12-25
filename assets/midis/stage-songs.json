@@ -1,5 +1,10 @@
 [
   {
+    "id": "s_accumulatown",
+    "label": "🎵 AccumulaTown",
+    "file": "AccumulaTown.mid"
+  },
+  {
     "id": "s_battle_champion_cynthia",
     "label": "🎵 Battle! (Champion Cynthia)",
     "file": "Battle! (Champion Cynthia).mid"
