@@ -1037,6 +1037,7 @@ const spkmodMusicJam = (() => {
 	}
 
 	function queueLocalNote(midi, durMs = 360) {
+		if (!state.joinedLeaderKey && isBlockedByConcertHall()) return;
 		const info = getMyInfo();
 		if (info.level < 3) {
 			if (!state.broadcastWarnShown && statusEl) {
@@ -1160,6 +1161,11 @@ const spkmodMusicJam = (() => {
 	function isBlockedByConcertHall() {
 		return typeof window.spkmodConcertStage?.canLocalStartConcertJam === "function"
 			&& !window.spkmodConcertStage.canLocalStartConcertJam();
+	}
+
+	function isBlockedFromJoiningConcertHall() {
+		return typeof window.spkmodConcertStage?.canLocalJoinConcertJam === "function"
+			&& !window.spkmodConcertStage.canLocalJoinConcertJam();
 	}
 
 	function showConcertHallBlockedWarning() {
@@ -1362,6 +1368,10 @@ const spkmodMusicJam = (() => {
 
 	function joinRemoteJam(leaderKey, openModal = true) {
 		if (isJoiningRemoteJam) return false;
+		if (isBlockedFromJoiningConcertHall()) {
+			if (openModal) showConcertHallBlockedWarning();
+			return false;
+		}
 		if (!leaderKey || state.joinedLeaderKey === leaderKey || state.mutedPlayers.has(leaderKey)) return false;
 		if (state.songIntervals.size > 0 && !state.joinedLeaderKey) return false;
 		const activeSong = state.activeRemoteSongs.get(leaderKey);
@@ -1391,7 +1401,7 @@ const spkmodMusicJam = (() => {
 
 	function autoJoinConcertStageJam() {
 		if (window.spkmodMusicJamEnabled === false) return false;
-		if (!isLocalOnConcertStage()) return false;
+		if (!isLocalOnConcertStage() || isBlockedFromJoiningConcertHall()) return false;
 		if (window.spkmodConcertStage?.isLocalPartyLeader?.()) return false;
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
 		let fallbackKey = "";
@@ -1571,9 +1581,14 @@ const spkmodMusicJam = (() => {
 		} else {
 			nearbyPillTxt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
 			if (nearbyPillInstSel) nearbyPillInstSel.style.display = "none";
-			nearbyPillJoinBtn.classList.add("spkmod-jam-join-cta");
-			nearbyPillJoinBtn.textContent = "🎸 " + tJam("jamJoinJam");
-			nearbyPillJoinBtn.style.display = "";
+			if (isBlockedFromJoiningConcertHall()) {
+				nearbyPillJoinBtn.classList.remove("spkmod-jam-join-cta");
+				nearbyPillJoinBtn.style.display = "none";
+			} else {
+				nearbyPillJoinBtn.classList.add("spkmod-jam-join-cta");
+				nearbyPillJoinBtn.textContent = "🎸 " + tJam("jamJoinJam");
+				nearbyPillJoinBtn.style.display = "";
+			}
 			nearbyPillMuteBtn.style.display = "";
 		}
 		nearbyPillEl.style.display = "flex";
@@ -3028,7 +3043,7 @@ const spkmodMusicJam = (() => {
 		}
 		const pk = getPrimaryRemoteSongKey();
 		const active = pk ? state.activeRemoteSongs.get(pk) : null;
-		if (active && Array.isArray(active.notes) && active.notes.length > 0) {
+		if (active && Array.isArray(active.notes) && active.notes.length > 0 && !isBlockedFromJoiningConcertHall()) {
 			joinPromptLeaderKey = pk;
 			joinPromptTxt.textContent = "🎸 " + (active.name || "Host") + (active.songId ? " · " + getSongLabel(active.songId) : "");
 			joinPromptBtn.textContent = "🎸 " + tJam("jamJoinJam");

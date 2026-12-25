@@ -267,7 +267,7 @@ const spkmodConcertStage = (() => {
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-		return x >= 721.2 && x <= 734.8 && z >= 268.6 && z <= 273.8;
+		return x >= DECK_MIN_X - 0.1 && x <= DECK_MAX_X + 0.1 && z >= DECK_MIN_Z + 0.05 && z <= 273.1;
 	}
 
 	function getConcertStageLift(pos, isLocal = false) {
@@ -312,6 +312,12 @@ const spkmodConcertStage = (() => {
 		const pos = getGS()?.playerContainer?.position;
 		if (!isInConcertHallArea(pos)) return true;
 		return isOnConcertStage(pos) && isLocalPartyLeader();
+	}
+
+	function canLocalJoinConcertJam() {
+		const pos = getGS()?.playerContainer?.position;
+		if (!isInConcertHallArea(pos)) return true;
+		return isOnConcertStage(pos) && isLocalInParty();
 	}
 
 	function notifyBandActivity(pos) {
@@ -1571,6 +1577,7 @@ const spkmodConcertStage = (() => {
 		isOnConcertStage,
 		isInConcertHallArea,
 		canLocalStartConcertJam,
+		canLocalJoinConcertJam,
 		isLocalInParty,
 		isStageOccupiedByOtherParty,
 		getLocalPartyMemberNames,

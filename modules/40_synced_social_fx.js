@@ -350,6 +350,19 @@ const spkmodSyncedSocialFx = (function () {
 		};
 	}
 
+	function ensureSendEmoteHook() {
+		const g = getGS();
+		if (!g || typeof g.sendEmoteNow !== "function" || g.sendEmoteNow.__spkmodSocialHooked) return;
+		const orig = g.sendEmoteNow;
+		const wrapped = function () {
+			if (activeEmotes.has("local")) stopLocalEmote(true);
+			return orig.apply(this, arguments);
+		};
+		wrapped.__spkmodSocialHooked = true;
+		if (orig.spkmodWinter) wrapped.spkmodWinter = orig.spkmodWinter;
+		g.sendEmoteNow = wrapped;
+	}
+
 	function ensureAnimLoop() {
 		ensureBoneRenderHook();
 		if (!animRaf && hasActiveWork()) {
@@ -639,6 +652,7 @@ const spkmodSyncedSocialFx = (function () {
 			z0: container.position.z,
 			dur: id === "bow" ? 1600 : 0
 		});
+		if (isLocal) ensureSendEmoteHook();
 		ensureBoneRenderHook();
 		ensureAnimLoop();
 	}
