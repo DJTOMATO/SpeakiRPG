@@ -77473,6 +77473,7 @@ const spkmodMusicJam = (() => {
 				grid-template-rows: auto auto 1fr !important;
 				gap: 6px !important;
 			}
+			#spkmod-jam-modal.spkmod-jam-rhythm-full.hidden { display: none !important; }
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-head {
 				grid-column: 1;
 				grid-row: 1;
@@ -77660,6 +77661,9 @@ const spkmodMusicJam = (() => {
 		combo: 0,
 		maxCombo: 0,
 		hits: 0,
+		perfects: 0,
+		greats: 0,
+		goods: 0,
 		misses: 0,
 		lastJudge: "",
 		lastJudgeAt: 0,
@@ -77974,9 +77978,16 @@ const spkmodMusicJam = (() => {
 		return chart;
 	}
 
+	function calcRhythmAcc(emptyVal = 100) {
+		const total = rhythmState.perfects + rhythmState.greats + rhythmState.goods + rhythmState.misses;
+		if (total <= 0) return emptyVal;
+		if (rhythmState.greats === 0 && rhythmState.goods === 0 && rhythmState.misses === 0) return 100;
+		const weighted = rhythmState.perfects + rhythmState.greats * 0.75 + rhythmState.goods * 0.5;
+		return Math.min(99, Math.round((weighted / total) * 100));
+	}
+
 	function updateRhythmHud() {
-		const total = rhythmState.hits + rhythmState.misses;
-		const acc = total > 0 ? Math.round((rhythmState.hits / total) * 100) : 100;
+		const acc = calcRhythmAcc(100);
 		rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${tJam("jamRhythmCombo")}: ${rhythmState.combo} · ${acc}%`;
 	}
 
@@ -78113,12 +78124,20 @@ const spkmodMusicJam = (() => {
 		rhythmState.hits++;
 		rhythmState.combo++;
 		if (rhythmState.combo > rhythmState.maxCombo) rhythmState.maxCombo = rhythmState.combo;
+		const greatWin = diff.perfWin + (diff.hitWin - diff.perfWin) * 0.5;
 		if (bestAbs <= diff.perfWin) {
+			rhythmState.perfects++;
 			rhythmState.score += Math.round((300 + Math.min(200, rhythmState.combo * 10)) * diff.mult);
 			rhythmState.lastJudge = "PERFECT!";
 			rhythmState.lastJudgeColor = "#fde047";
+		} else if (bestAbs <= greatWin) {
+			rhythmState.greats++;
+			rhythmState.score += Math.round((220 + Math.min(140, rhythmState.combo * 7)) * diff.mult);
+			rhythmState.lastJudge = "GREAT!";
+			rhythmState.lastJudgeColor = "#4ade80";
 		} else {
-			rhythmState.score += Math.round((150 + Math.min(100, rhythmState.combo * 5)) * diff.mult);
+			rhythmState.goods++;
+			rhythmState.score += Math.round((120 + Math.min(80, rhythmState.combo * 4)) * diff.mult);
 			rhythmState.lastJudge = "GOOD!";
 			rhythmState.lastJudgeColor = "#67e8f9";
 		}
@@ -78152,6 +78171,9 @@ const spkmodMusicJam = (() => {
 		rhythmState.combo = 0;
 		rhythmState.maxCombo = 0;
 		rhythmState.hits = 0;
+		rhythmState.perfects = 0;
+		rhythmState.greats = 0;
+		rhythmState.goods = 0;
 		rhythmState.misses = 0;
 		rhythmState.lastJudge = "";
 		rhythmState.startTime = performance.now();
@@ -78183,9 +78205,9 @@ const spkmodMusicJam = (() => {
 			}
 			drawRhythmFrame(elapsed);
 			if (remaining === 0) {
-				const total = rhythmState.hits + rhythmState.misses;
-				const acc = total > 0 ? Math.round((rhythmState.hits / total) * 100) : 0;
+				const acc = calcRhythmAcc(0);
 				stopRhythm();
+				rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${acc}% (P:${rhythmState.perfects} Gr:${rhythmState.greats} Go:${rhythmState.goods} M:${rhythmState.misses})`;
 				rhythmState.lastJudge = `FINISH! ${acc}%`;
 				rhythmState.lastJudgeColor = "#4ade80";
 				rhythmState.lastJudgeAt = performance.now();
@@ -78481,7 +78503,10 @@ const spkmodMusicJam = (() => {
 		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
 		if (willShow) setRhythmMode(false);
 		modal.classList.toggle("hidden", !willShow);
-		if (!willShow && rhythmState.playing) stopRhythm();
+		if (!willShow) {
+			if (rhythmState.open) setRhythmMode(false);
+			else if (rhythmState.playing) stopRhythm();
+		}
 		if (willShow) {
 			if (typeof bringToFront === "function") bringToFront(modal);
 			if (!modal.dataset.userDragged) {
@@ -78508,8 +78533,9 @@ const spkmodMusicJam = (() => {
 			if (typeof bringToFront === "function") bringToFront(modal);
 			ensureAudioCtx();
 			syncSse();
-		} else if (rhythmState.playing) {
-			stopRhythm();
+		} else {
+			if (rhythmState.open) setRhythmMode(false);
+			else if (rhythmState.playing) stopRhythm();
 		}
 	}
 
