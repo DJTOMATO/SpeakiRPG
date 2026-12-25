@@ -909,7 +909,7 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 6. Interactive Group Toys: Beach Ball, Bubbles/Snowball, Group Photo
 	// =========================================================================
-	function createBeachBall(THREE, x, y, z) {
+	function createBeachBall(THREE, x, y, z, vx = 0, vy = 2.8, vz = 0, groundY = y) {
 		if (window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.scene) return;
@@ -929,7 +929,7 @@ const spkmodSyncedSocialFx = (function () {
 		);
 		mesh.position.set(x, y + 0.42, z);
 		gs.scene.add(mesh);
-		toyBall = { mesh, x, y: y + 0.42, z, groundY: y, vx: 0, vy: 2.8, vz: 0, lastKickAt: 0 };
+		toyBall = { mesh, x, y: y + 0.42, z, groundY, vx, vy, vz, lastKickAt: 0 };
 		ensureAnimLoop();
 	}
 
@@ -944,6 +944,15 @@ const spkmodSyncedSocialFx = (function () {
 		const p = gs?.playerContainer?.position;
 		const THREE = getThree();
 		if (!p || !THREE) return;
+		const onStage = !!window.spkmodConcertStage?.isOnConcertStage?.(p);
+		if (onStage) {
+			const lift = window.spkmodConcertStage?.getConcertStageLift?.(p, true) || 1.35;
+			const x = p.x, y = p.y + lift, z = p.z - 1.2;
+			const vx = (Math.random() - 0.5) * 2.2, vy = 5.0, vz = -6.2;
+			createBeachBall(THREE, x, y, z, vx, vy, vz, p.y);
+			broadcastSocial("toyBall", "spawn", { x, y, z, vx, vy, vz });
+			return;
+		}
 		const x = p.x + 1.4, y = p.y, z = p.z;
 		createBeachBall(THREE, x, y, z);
 		broadcastSocial("toyBall", "spawn", { x, y, z, vx: 0, vy: 2.8, vz: 0 });
@@ -994,22 +1003,42 @@ const spkmodSyncedSocialFx = (function () {
 		const gs = getGS();
 		const p = gs?.playerContainer?.position;
 		if (!p) return;
-		let tx = p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * 6;
+		const onStage = !!window.spkmodConcertStage?.isOnConcertStage?.(p);
+		const fromY = p.y + (onStage ? (window.spkmodConcertStage?.getConcertStageLift?.(p, true) || 1.35) : 0);
+		let tx = onStage ? (p.x + (Math.random() - 0.5) * 4.5) : (p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * 6);
 		let ty = p.y;
-		let tz = p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * 6;
-		let bestD = 14;
+		let tz = onStage ? (p.z - 8.5) : (p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * 6);
 		const rpMap = gs?.remotePlayers?.remotePlayers;
 		if (rpMap) {
-			rpMap.forEach(rp => {
-				const rpPos = rp?.container?.position;
-				if (!rpPos) return;
-				const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
-				if (d > 0.3 && d < bestD) { bestD = d; tx = rpPos.x; ty = rpPos.y; tz = rpPos.z; }
-			});
+			if (onStage) {
+				const audience = [];
+				rpMap.forEach(rp => {
+					const rpPos = rp?.container?.position;
+					if (!rpPos) return;
+					if (window.spkmodConcertStage?.isOnConcertStage?.(rpPos)) return;
+					if (rpPos.z >= 269.2) return;
+					const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
+					if (d > 0.3 && d < 20) audience.push({ d, x: rpPos.x, y: rpPos.y, z: rpPos.z });
+				});
+				if (audience.length > 0) {
+					audience.sort((a, b) => a.d - b.d);
+					const pool = audience.slice(0, Math.min(6, audience.length));
+					const pick = pool[Math.floor(Math.random() * pool.length)];
+					tx = pick.x; ty = pick.y; tz = pick.z;
+				}
+			} else {
+				let bestD = 14;
+				rpMap.forEach(rp => {
+					const rpPos = rp?.container?.position;
+					if (!rpPos) return;
+					const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
+					if (d > 0.3 && d < bestD) { bestD = d; tx = rpPos.x; ty = rpPos.y; tz = rpPos.z; }
+				});
+			}
 		}
 		const k = kind === "bubble" ? "bubble" : "snowball";
-		spawnProjectile(k, { x: p.x, y: p.y, z: p.z }, { x: tx, y: ty, z: tz });
-		broadcastSocial("throw", k, { x: p.x, y: p.y, z: p.z, tx, ty, tz });
+		spawnProjectile(k, { x: p.x, y: fromY, z: p.z }, { x: tx, y: ty, z: tz });
+		broadcastSocial("throw", k, { x: p.x, y: fromY, z: p.z, tx, ty, tz });
 	};
 
 	const photoBanner = document.createElement("div");
@@ -2303,7 +2332,11 @@ const spkmodSyncedSocialFx = (function () {
 			if (s.value === "remove") {
 				removeBeachBall();
 			} else if (THREE) {
-				if (!toyBall || s.value === "spawn") createBeachBall(THREE, Number(s.x) || 0, Number(s.y) || 0, Number(s.z) || 0);
+				if (!toyBall || s.value === "spawn") {
+					const sx = Number(s.x) || 0, sy = Number(s.y) || 0, sz = Number(s.z) || 0;
+					const spawnGroundY = (s.value === "spawn" && window.spkmodConcertStage?.isOnConcertStage?.({ x: sx, z: sz })) ? 0 : sy;
+					createBeachBall(THREE, sx, sy, sz, Number(s.vx) || 0, Number(s.vy) || 0, Number(s.vz) || 0, spawnGroundY);
+				}
 				if (toyBall) {
 					toyBall.x = Number(s.x) || 0;
 					toyBall.y = (Number(s.y) || 0) + 0.42;

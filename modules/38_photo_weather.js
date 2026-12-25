@@ -277,7 +277,7 @@ const spkmodPhotoWeather = (() => {
 			origFilter = c ? c.style.filter : "";
 			origTransform = c ? c.style.transform : "";
 			hiddenHudEls = [];
-			document.querySelectorAll("#app > *:not(canvas):not(.sr-game-canvas), #spkmod-hud, #spkmod-pq, #spkmod-photo-modal").forEach(el => {
+			document.querySelectorAll("#app > *:not(canvas):not(.sr-game-canvas), #spkmod-hud, #spkmod-pq, #spkmod-photo-modal, #spkmod-jam-modal, #spkmod-jam-nearby-pill, #spkmod-concert-party-toast").forEach(el => {
 				if (el.style.visibility !== "hidden") {
 					hiddenHudEls.push([el, el.style.visibility]);
 					el.style.visibility = "hidden";

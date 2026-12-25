@@ -1121,7 +1121,17 @@ document.head.appendChild(buildElement(
 		body.spkmod-ui-hidden #spkmod-jukebox-modal,
 		body.spkmod-ui-hidden #spkmod-css-modal,
 		body.spkmod-ui-hidden #spkmod-info-modal,
-		body.spkmod-ui-hidden #spkmod-translate-picker {
+		body.spkmod-ui-hidden #spkmod-translate-picker,
+		body.spkmod-ui-hidden #spkmod-jam-modal,
+		body.spkmod-ui-hidden #spkmod-jam-nearby-pill,
+		body.spkmod-ui-hidden #spkmod-concert-party-toast,
+		body.spkmod-ui-hidden #spkmod-social-modal,
+		body.spkmod-ui-hidden #spkmod-social-wheel,
+		body.spkmod-ui-hidden #spkmod-social-events-modal,
+		body.spkmod-ui-hidden #spkmod-photo-modal,
+		body.spkmod-ui-hidden #spkmod-props-modal,
+		body.spkmod-ui-hidden #spkmod-profile-modal,
+		body.spkmod-ui-hidden #spkmod-achievements-modal {
 			display: none !important;
 		}
 		body.sr-hud-hidden.spkmod-hud-keep-chat .sr-chatbox {

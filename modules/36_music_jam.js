@@ -401,6 +401,16 @@ const spkmodMusicJam = (() => {
 				bestKey = k;
 			}
 		}
+		if (!bestKey) {
+			for (const [k, s] of state.activeRemoteSongs.entries()) {
+				if (state.mutedPlayers.has(k)) continue;
+				const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
+				if (sp.gain > 0.005 && sp.dist < bestDist) {
+					bestDist = sp.dist;
+					bestKey = k;
+				}
+			}
+		}
 		return bestKey;
 	}
 
@@ -581,7 +591,7 @@ const spkmodMusicJam = (() => {
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
 							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: curInst, isJoined: !!opts.isJoinedMember }
 						}));
-						if (remoteKey && allowAudio && !opts.isJoinedMember) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
+						if (remoteKey && allowAudio && (!opts.isJoinedMember || primaryKey === remoteKey)) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
 					}
 				}
 			}
@@ -1381,14 +1391,17 @@ const spkmodMusicJam = (() => {
 		if (window.spkmodMusicJamEnabled === false) return false;
 		if (!isLocalOnConcertStage()) return false;
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
+		let fallbackKey = "";
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
-			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
+			if (state.mutedPlayers.has(k)) continue;
 			if (declinedStageAutoJoinSong && declinedStageAutoJoinSong === `${k}:${s.songId}`) continue;
 			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
-				return joinRemoteJam(k, false);
+				if (!s.isJoinedMember) return joinRemoteJam(k, false);
+				if (!fallbackKey) fallbackKey = k;
 			}
 		}
+		if (fallbackKey) return joinRemoteJam(fallbackKey, false);
 		return false;
 	}
 

@@ -339,7 +339,7 @@ const spkmodConcertStage = (() => {
 		ctx.font = font;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText(text, w * 0.5, h * 0.52);
+		ctx.fillText(text, w * 0.5, h * 0.52, Math.max(32, w - 32));
 		const tex = new THREE.CanvasTexture(c);
 		if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
 		return tex;
@@ -777,7 +777,7 @@ const spkmodConcertStage = (() => {
 			const wbTex = makeTextBannerTexture(
 				THREE,
 				side < 0 ? "LIVE" : "ROCK",
-				128, 320, "900 42px sans-serif",
+				256, 640, "900 54px sans-serif",
 				side < 0 ? "#38bdf8" : "#f472b6",
 				"#fde047",
 				side < 0 ? "#f472b6" : "#38bdf8"

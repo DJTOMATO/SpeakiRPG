@@ -10757,7 +10757,17 @@ document.head.appendChild(buildElement(
 		body.spkmod-ui-hidden #spkmod-jukebox-modal,
 		body.spkmod-ui-hidden #spkmod-css-modal,
 		body.spkmod-ui-hidden #spkmod-info-modal,
-		body.spkmod-ui-hidden #spkmod-translate-picker {
+		body.spkmod-ui-hidden #spkmod-translate-picker,
+		body.spkmod-ui-hidden #spkmod-jam-modal,
+		body.spkmod-ui-hidden #spkmod-jam-nearby-pill,
+		body.spkmod-ui-hidden #spkmod-concert-party-toast,
+		body.spkmod-ui-hidden #spkmod-social-modal,
+		body.spkmod-ui-hidden #spkmod-social-wheel,
+		body.spkmod-ui-hidden #spkmod-social-events-modal,
+		body.spkmod-ui-hidden #spkmod-photo-modal,
+		body.spkmod-ui-hidden #spkmod-props-modal,
+		body.spkmod-ui-hidden #spkmod-profile-modal,
+		body.spkmod-ui-hidden #spkmod-achievements-modal {
 			display: none !important;
 		}
 		body.sr-hud-hidden.spkmod-hud-keep-chat .sr-chatbox {
@@ -77232,6 +77242,16 @@ const spkmodMusicJam = (() => {
 				bestKey = k;
 			}
 		}
+		if (!bestKey) {
+			for (const [k, s] of state.activeRemoteSongs.entries()) {
+				if (state.mutedPlayers.has(k)) continue;
+				const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
+				if (sp.gain > 0.005 && sp.dist < bestDist) {
+					bestDist = sp.dist;
+					bestKey = k;
+				}
+			}
+		}
 		return bestKey;
 	}
 
@@ -77412,7 +77432,7 @@ const spkmodMusicJam = (() => {
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
 							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: curInst, isJoined: !!opts.isJoinedMember }
 						}));
-						if (remoteKey && allowAudio && !opts.isJoinedMember) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
+						if (remoteKey && allowAudio && (!opts.isJoinedMember || primaryKey === remoteKey)) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir, curWorldPos);
 					}
 				}
 			}
@@ -78212,14 +78232,17 @@ const spkmodMusicJam = (() => {
 		if (window.spkmodMusicJamEnabled === false) return false;
 		if (!isLocalOnConcertStage()) return false;
 		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
+		let fallbackKey = "";
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
-			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
+			if (state.mutedPlayers.has(k)) continue;
 			if (declinedStageAutoJoinSong && declinedStageAutoJoinSong === `${k}:${s.songId}`) continue;
 			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
 			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
-				return joinRemoteJam(k, false);
+				if (!s.isJoinedMember) return joinRemoteJam(k, false);
+				if (!fallbackKey) fallbackKey = k;
 			}
 		}
+		if (fallbackKey) return joinRemoteJam(fallbackKey, false);
 		return false;
 	}
 
@@ -80943,7 +80966,9 @@ const spkmodSocialHub = (() => {
 			group.name = "spkmod_fw_confetti";
 			const pieces = [];
 			const geo = new THREE.PlaneGeometry(0.16, 0.08);
-			for (let i = 0; i < 48; i++) {
+			const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(worldPos);
+			const count = onConcertStage ? 60 : 48;
+			for (let i = 0; i < count; i++) {
 				const mat = new THREE.MeshBasicMaterial({
 					color: palette[i % palette.length],
 					side: THREE.DoubleSide,
@@ -80952,15 +80977,25 @@ const spkmodSocialHub = (() => {
 					depthWrite: false
 				});
 				const m = new THREE.Mesh(geo, mat);
-				m.position.set(baseX, baseY + 1.2, baseZ);
+				m.position.set(baseX, baseY + (onConcertStage ? 1.25 : 1.2), baseZ + (onConcertStage ? -0.4 : 0));
 				group.add(m);
-				const a = Math.random() * Math.PI * 2;
-				const spd = 0.7 + Math.random() * 2.2;
+				let vx, vy, vz;
+				if (onConcertStage) {
+					vx = (Math.random() - 0.5) * 6.8;
+					vy = 3.1 + Math.random() * 3.1;
+					vz = -(4.6 + Math.random() * 6.0);
+				} else {
+					const a = Math.random() * Math.PI * 2;
+					const spd = 1.0 + Math.random() * 2.6;
+					vx = Math.cos(a) * spd;
+					vy = 2.8 + Math.random() * 2.8;
+					vz = Math.sin(a) * spd;
+				}
 				pieces.push({
 					mesh: m,
-					vx: Math.cos(a) * spd,
-					vy: 2.8 + Math.random() * 2.8,
-					vz: Math.sin(a) * spd,
+					vx,
+					vy,
+					vz,
 					rx: (Math.random() - 0.5) * 9,
 					ry: (Math.random() - 0.5) * 9,
 					rz: (Math.random() - 0.5) * 9,
@@ -80970,7 +81005,8 @@ const spkmodSocialHub = (() => {
 			gs.scene.add(group);
 			const start = performance.now();
 			let prev = start;
-			const DUR = 2600;
+			const DUR = onConcertStage ? 3200 : 2600;
+			const dragBase = onConcertStage ? 0.56 : 0.32;
 			const step = () => {
 				const now = performance.now();
 				const dt = Math.min(0.05, (now - prev) / 1000);
@@ -80985,7 +81021,7 @@ const spkmodSocialHub = (() => {
 					done();
 					return;
 				}
-				const drag = Math.pow(0.32, dt);
+				const drag = Math.pow(dragBase, dt);
 				const op = t > 0.7 ? Math.max(0, (1 - t) / 0.3) : 1;
 				for (const pc of pieces) {
 					pc.vx *= drag;
@@ -83235,7 +83271,7 @@ const spkmodPhotoWeather = (() => {
 			origFilter = c ? c.style.filter : "";
 			origTransform = c ? c.style.transform : "";
 			hiddenHudEls = [];
-			document.querySelectorAll("#app > *:not(canvas):not(.sr-game-canvas), #spkmod-hud, #spkmod-pq, #spkmod-photo-modal").forEach(el => {
+			document.querySelectorAll("#app > *:not(canvas):not(.sr-game-canvas), #spkmod-hud, #spkmod-pq, #spkmod-photo-modal, #spkmod-jam-modal, #spkmod-jam-nearby-pill, #spkmod-concert-party-toast").forEach(el => {
 				if (el.style.visibility !== "hidden") {
 					hiddenHudEls.push([el, el.style.visibility]);
 					el.style.visibility = "hidden";
@@ -87958,7 +87994,7 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 6. Interactive Group Toys: Beach Ball, Bubbles/Snowball, Group Photo
 	// =========================================================================
-	function createBeachBall(THREE, x, y, z) {
+	function createBeachBall(THREE, x, y, z, vx = 0, vy = 2.8, vz = 0, groundY = y) {
 		if (window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.scene) return;
@@ -87978,7 +88014,7 @@ const spkmodSyncedSocialFx = (function () {
 		);
 		mesh.position.set(x, y + 0.42, z);
 		gs.scene.add(mesh);
-		toyBall = { mesh, x, y: y + 0.42, z, groundY: y, vx: 0, vy: 2.8, vz: 0, lastKickAt: 0 };
+		toyBall = { mesh, x, y: y + 0.42, z, groundY, vx, vy, vz, lastKickAt: 0 };
 		ensureAnimLoop();
 	}
 
@@ -87993,6 +88029,15 @@ const spkmodSyncedSocialFx = (function () {
 		const p = gs?.playerContainer?.position;
 		const THREE = getThree();
 		if (!p || !THREE) return;
+		const onStage = !!window.spkmodConcertStage?.isOnConcertStage?.(p);
+		if (onStage) {
+			const lift = window.spkmodConcertStage?.getConcertStageLift?.(p, true) || 1.35;
+			const x = p.x, y = p.y + lift, z = p.z - 1.2;
+			const vx = (Math.random() - 0.5) * 2.2, vy = 5.0, vz = -6.2;
+			createBeachBall(THREE, x, y, z, vx, vy, vz, p.y);
+			broadcastSocial("toyBall", "spawn", { x, y, z, vx, vy, vz });
+			return;
+		}
 		const x = p.x + 1.4, y = p.y, z = p.z;
 		createBeachBall(THREE, x, y, z);
 		broadcastSocial("toyBall", "spawn", { x, y, z, vx: 0, vy: 2.8, vz: 0 });
@@ -88043,22 +88088,42 @@ const spkmodSyncedSocialFx = (function () {
 		const gs = getGS();
 		const p = gs?.playerContainer?.position;
 		if (!p) return;
-		let tx = p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * 6;
+		const onStage = !!window.spkmodConcertStage?.isOnConcertStage?.(p);
+		const fromY = p.y + (onStage ? (window.spkmodConcertStage?.getConcertStageLift?.(p, true) || 1.35) : 0);
+		let tx = onStage ? (p.x + (Math.random() - 0.5) * 4.5) : (p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * 6);
 		let ty = p.y;
-		let tz = p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * 6;
-		let bestD = 14;
+		let tz = onStage ? (p.z - 8.5) : (p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * 6);
 		const rpMap = gs?.remotePlayers?.remotePlayers;
 		if (rpMap) {
-			rpMap.forEach(rp => {
-				const rpPos = rp?.container?.position;
-				if (!rpPos) return;
-				const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
-				if (d > 0.3 && d < bestD) { bestD = d; tx = rpPos.x; ty = rpPos.y; tz = rpPos.z; }
-			});
+			if (onStage) {
+				const audience = [];
+				rpMap.forEach(rp => {
+					const rpPos = rp?.container?.position;
+					if (!rpPos) return;
+					if (window.spkmodConcertStage?.isOnConcertStage?.(rpPos)) return;
+					if (rpPos.z >= 269.2) return;
+					const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
+					if (d > 0.3 && d < 20) audience.push({ d, x: rpPos.x, y: rpPos.y, z: rpPos.z });
+				});
+				if (audience.length > 0) {
+					audience.sort((a, b) => a.d - b.d);
+					const pool = audience.slice(0, Math.min(6, audience.length));
+					const pick = pool[Math.floor(Math.random() * pool.length)];
+					tx = pick.x; ty = pick.y; tz = pick.z;
+				}
+			} else {
+				let bestD = 14;
+				rpMap.forEach(rp => {
+					const rpPos = rp?.container?.position;
+					if (!rpPos) return;
+					const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
+					if (d > 0.3 && d < bestD) { bestD = d; tx = rpPos.x; ty = rpPos.y; tz = rpPos.z; }
+				});
+			}
 		}
 		const k = kind === "bubble" ? "bubble" : "snowball";
-		spawnProjectile(k, { x: p.x, y: p.y, z: p.z }, { x: tx, y: ty, z: tz });
-		broadcastSocial("throw", k, { x: p.x, y: p.y, z: p.z, tx, ty, tz });
+		spawnProjectile(k, { x: p.x, y: fromY, z: p.z }, { x: tx, y: ty, z: tz });
+		broadcastSocial("throw", k, { x: p.x, y: fromY, z: p.z, tx, ty, tz });
 	};
 
 	const photoBanner = document.createElement("div");
@@ -89352,7 +89417,11 @@ const spkmodSyncedSocialFx = (function () {
 			if (s.value === "remove") {
 				removeBeachBall();
 			} else if (THREE) {
-				if (!toyBall || s.value === "spawn") createBeachBall(THREE, Number(s.x) || 0, Number(s.y) || 0, Number(s.z) || 0);
+				if (!toyBall || s.value === "spawn") {
+					const sx = Number(s.x) || 0, sy = Number(s.y) || 0, sz = Number(s.z) || 0;
+					const spawnGroundY = (s.value === "spawn" && window.spkmodConcertStage?.isOnConcertStage?.({ x: sx, z: sz })) ? 0 : sy;
+					createBeachBall(THREE, sx, sy, sz, Number(s.vx) || 0, Number(s.vy) || 0, Number(s.vz) || 0, spawnGroundY);
+				}
 				if (toyBall) {
 					toyBall.x = Number(s.x) || 0;
 					toyBall.y = (Number(s.y) || 0) + 0.42;
@@ -89763,7 +89832,7 @@ const spkmodConcertStage = (() => {
 		ctx.font = font;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText(text, w * 0.5, h * 0.52);
+		ctx.fillText(text, w * 0.5, h * 0.52, Math.max(32, w - 32));
 		const tex = new THREE.CanvasTexture(c);
 		if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
 		return tex;
@@ -90201,7 +90270,7 @@ const spkmodConcertStage = (() => {
 			const wbTex = makeTextBannerTexture(
 				THREE,
 				side < 0 ? "LIVE" : "ROCK",
-				128, 320, "900 42px sans-serif",
+				256, 640, "900 54px sans-serif",
 				side < 0 ? "#38bdf8" : "#f472b6",
 				"#fde047",
 				side < 0 ? "#f472b6" : "#38bdf8"

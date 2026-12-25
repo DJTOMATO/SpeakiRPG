@@ -796,7 +796,9 @@ const spkmodSocialHub = (() => {
 			group.name = "spkmod_fw_confetti";
 			const pieces = [];
 			const geo = new THREE.PlaneGeometry(0.16, 0.08);
-			for (let i = 0; i < 48; i++) {
+			const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(worldPos);
+			const count = onConcertStage ? 60 : 48;
+			for (let i = 0; i < count; i++) {
 				const mat = new THREE.MeshBasicMaterial({
 					color: palette[i % palette.length],
 					side: THREE.DoubleSide,
@@ -805,15 +807,25 @@ const spkmodSocialHub = (() => {
 					depthWrite: false
 				});
 				const m = new THREE.Mesh(geo, mat);
-				m.position.set(baseX, baseY + 1.2, baseZ);
+				m.position.set(baseX, baseY + (onConcertStage ? 1.25 : 1.2), baseZ + (onConcertStage ? -0.4 : 0));
 				group.add(m);
-				const a = Math.random() * Math.PI * 2;
-				const spd = 0.7 + Math.random() * 2.2;
+				let vx, vy, vz;
+				if (onConcertStage) {
+					vx = (Math.random() - 0.5) * 6.8;
+					vy = 3.1 + Math.random() * 3.1;
+					vz = -(4.6 + Math.random() * 6.0);
+				} else {
+					const a = Math.random() * Math.PI * 2;
+					const spd = 1.0 + Math.random() * 2.6;
+					vx = Math.cos(a) * spd;
+					vy = 2.8 + Math.random() * 2.8;
+					vz = Math.sin(a) * spd;
+				}
 				pieces.push({
 					mesh: m,
-					vx: Math.cos(a) * spd,
-					vy: 2.8 + Math.random() * 2.8,
-					vz: Math.sin(a) * spd,
+					vx,
+					vy,
+					vz,
 					rx: (Math.random() - 0.5) * 9,
 					ry: (Math.random() - 0.5) * 9,
 					rz: (Math.random() - 0.5) * 9,
@@ -823,7 +835,8 @@ const spkmodSocialHub = (() => {
 			gs.scene.add(group);
 			const start = performance.now();
 			let prev = start;
-			const DUR = 2600;
+			const DUR = onConcertStage ? 3200 : 2600;
+			const dragBase = onConcertStage ? 0.56 : 0.32;
 			const step = () => {
 				const now = performance.now();
 				const dt = Math.min(0.05, (now - prev) / 1000);
@@ -838,7 +851,7 @@ const spkmodSocialHub = (() => {
 					done();
 					return;
 				}
-				const drag = Math.pow(0.32, dt);
+				const drag = Math.pow(dragBase, dt);
 				const op = t > 0.7 ? Math.max(0, (1 - t) / 0.3) : 1;
 				for (const pc of pieces) {
 					pc.vx *= drag;
