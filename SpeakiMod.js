@@ -78147,7 +78147,7 @@ const spkmodMusicJam = (() => {
 		const members = [];
 		const addMember = (mKey, mName, emoji) => {
 			const clean = String(mName || "Player").trim();
-			const dedupe = mKey === "local" ? "__local__" : clean.toLowerCase();
+			const dedupe = clean.toLowerCase();
 			if (seen.has(dedupe)) return;
 			seen.add(dedupe);
 			members.push(`${emoji} ${clean}`);
@@ -78350,6 +78350,9 @@ const spkmodMusicJam = (() => {
 		if (window.spkmodMusicJamEnabled === false) return;
 		if (!evt || !state.hearOthers || window.spkmodCinemaActive) return;
 		if (evt.sessionId && evt.sessionId === state.sessionId) return;
+		const me = getMyInfo();
+		if (evt.playerId && me.playerId && String(evt.playerId).trim() === me.playerId) return;
+		if (evt.username && me.username && me.username !== "Anonymous" && me.username !== "Player" && String(evt.username).trim().toLowerCase() === me.username.toLowerCase()) return;
 		const key = String(evt.playerId || evt.username || "").trim();
 		if (!key) return;
 		if (evt.songId === "__stop__") {
