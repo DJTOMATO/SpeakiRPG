@@ -22,17 +22,6 @@ A movie about Speaki RPG was recorded by **PeiYu** and the amazing Speaki MMO co
 
 > **🔒 Anti-Scam Disclaimer:** This client and mod do **not** accept monetization or donations. The game itself does not accept donations or generate revenue. Anyone asking you for money is an impersonator!
 
-## What's new in SpeakiMod+ 3.5.2
-
-- **DarkNet BBS default theme** — Rotating banners, multiline posts, optional thread titles, unified avatar picker, reply upgrades & `Mine` / `@mention` filters.
-- **Live synced Piano & Music Box** — Play together with spatial audio & directional distance pill, 5 Trickcal OST tracks, 1-click **Band Sync Join**, and floating 3D instruments.
-- **Full-height 4K/5K Rhythm Game** — 4 difficulties, speed setting, weighted accuracy (`PERFECT` / `GREAT` / `GOOD` / `MISS`), full backing track & global rankings.
-- **Social Hub & Live Events Hub** — 8 quick minigames, 1v1 duels with rankings, overhead status bubbles, synced fireworks/confetti, kickable Beach Ball, Bubble Blower, Snowball Throw & Group Photo PNG save.
-- **Synced Emotes & Toys** — 2-page T-key Emote Wheel (+9 procedural emotes), 3D solo chat stickers, hand-bone held toys, paired emotes with overhead badges, synced pet tricks & stage spotlight.
-- **Speaki Cards, Props & Achievements** — Right-Click / Alt+Click player cards with unified avatars, 5 outfit presets, 70 trophies + Standing-quest kill tracking, special titles & **60 synced 3D placeable props** (resizable modal, 5-min lifetime).
-- **Photo Mode 3D & Weather** — Adjustable FOV, tilt, filters, native Save As PNG capture & local weather/time presets.
-- **In-chat Search & Fixes** — Search (`🔍` button inside game chat / `Alt+H`), DarkNet Hacker & Clerk skins, Cyber Hoverboard, Glitch aura, real-time Raid Meter & Speakov 1st-person improvements.
-
 ## What's new in 1.2.1
 
 > **Mandatory desktop update**
@@ -60,6 +49,7 @@ A movie about Speaki RPG was recorded by **PeiYu** and the amazing Speaki MMO co
   - [⛏️ Mining Resource Packs & 🎨 Custom CSS Themes](#️-mining-resource-packs--custom-css-themes)
   - [🎬 Creator Studio: Local Edits & Local Effects](#-creator-studio-local-edits--local-effects)
   - [💃 Movement, Emotes & Camera Tricks](#-movement-emotes--camera-tricks)
+  - [🎹 Live Music Jam, Social Hub, Props & Achievements](#-live-music-jam-social-hub-props--achievements)
   - [⌨️ Hotkeys & Chat Commands Reference](#️-hotkeys--chat-commands-reference)
 - [2. Download & Installation (Desktop & Android)](#2-download--installation)
 - [3. Self-Compile Quick Start Guide](#3-self-compile-quick-start-guide)
@@ -259,6 +249,28 @@ Designed for screenshot artists, meme makers, and community movie directors! *(N
 * **Player Interaction Shortcuts:**
   * Click any player to **Watch** (`[SM] Watch`), **Follow** (`[SM] Follow`), or **Stare** (`[SM] Stare` — smoothly rotates your character to face them even while moving; toggle off anytime or press Reset Camera).
   * **🎮 Full Gamepad / Controller Support:** Custom button remapping, stick deadzone/sensitivity sliders, controller layout diagram, portal interaction & Hobagi Car bindings, and **Haptic Rumble on Damage**.
+
+---
+
+### 🎹 Live Music Jam, Social Hub, Props & Achievements
+
+[⬆ Back to Top](#table-of-contents)
+
+* **🌑 DarkNet BBS Default Theme & Upgrades:**
+  * DarkNet skin as default with rotating banners, multiline posts, optional thread titles, unified avatar picker, reply upgrades, and `Mine` / `@mention` filters.
+* **🎹 Live Synced Piano, Music Box & Band Sync:**
+  * Play **Piano, Music Box, 8-Bit, Bell & Synth** together in real time with live spatial audio, stereo panning, camera-relative direction pill (`↑ ↗ →`), 5 **Trickcal OST** tracks, and floating 3D instruments.
+  * Click **`🎹 Join`** on the top pill to **sync-join** a leader's song at their exact beat (auto-stops if the leader stops, moves away, or closes the window).
+* **🎮 Full-Height 4K/5K Rhythm Game:**
+  * 4 difficulties (*Easy / Normal / Hard / Extreme*), speed selector, weighted accuracy (`PERFECT` / `GREAT` / `GOOD` / `MISS`), full MIDI backing track, automatic game BGM ducking, and global rankings.
+* **🎲 Social Hub & 📢 Live Events Hub:**
+  * 8 quick minigames, 1v1 duels with rankings, overhead status bubbles, synced 3D fireworks/confetti, kickable Beach Ball, Bubble Blower, Snowball Throw, Group Photo PNG capture, and a live zone event feed.
+* **💃 2-Page T-Key Emote Wheel & Synced Social FX:**
+  * 9 new synced procedural emotes plus *Snow Angel* & *Hot Cocoa*, 3D floating solo chat stickers, hand-bone held toys, paired emotes (*High-5, Hug, Pat*) with overhead labels, synced pet tricks, and stage spotlight.
+* **🏆 Speaki Cards, Outfits, 60 Synced 3D Props & 70 Trophies:**
+  * Right-Click / Alt+Click inspectable cards with unified avatars, 5 outfit presets, 70 achievements with Standing-quest kill tracking, special titles (*Mod Developer / VIP*), and **60 synced 3D placeable props** in a resizable modal (5-minute lifetime).
+* **📸 Photo Mode 3D, Weather & QoL:**
+  * Adjustable FOV, tilt, filters & native Save As PNG capture, local weather/time presets, **in-chat Search** (`🔍` button in game chat / `Alt+H`), DarkNet Hacker & Clerk skins, Cyber Hoverboard, Glitch aura, real-time **Raid Meter**, **FPS Boost** presets (*Off / Low / Mid / High / Extreme*), and Speakov 1st-person sensitivity/FOV sliders.
 
 ---
 
