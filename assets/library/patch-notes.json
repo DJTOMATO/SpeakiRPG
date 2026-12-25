@@ -1,6 +1,24 @@
 {
   "releases": [
       {
+        "id": "3.5.2",
+        "version": "SpeakiMod+ 3.5.2",
+        "notes": [
+            "DarkNet theme default, rotating banners & reply/Mine/@mention upgrades",
+            "DarkNet multiline posts & optional thread titles",
+            "Live synced Piano, Music Box (5 Trickcal OST) & 4K/5K Rhythm (4 diffs)",
+            "Live Events Hub, Social Hub, 8 minigames, 1v1 duels + rankings & status",
+            "Synced 3D fireworks/confetti & enhanced Chat Search (Alt+H)",
+            "Photo Mode 3D (FOV, tilt, filters, PNG) & local weather/time",
+            "Speaki Cards (Right-Click / Alt+Click), 5 outfit presets, 20 synced props & 70 trophies & special titles",
+            "T-wheel 9 new synced emotes, 3D stickers, held toys, paired emotes, pet tricks & stage spotlight",
+            "DarkNet Hacker & Clerk skins, Cyber Hoverboard & Glitch aura",
+            "Raid Meter real-time DPS, copy summary & draggable window",
+            "Speakov 1st-person sensitivity/FOV sliders & crosshair fix",
+            "Fixed mod HUD overlapping open modals"
+        ]
+      },
+      {
         "id": "3.5.1",
         "version": "SpeakiMod+ 3.5.1",
         "notes": [

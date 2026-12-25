@@ -956,9 +956,19 @@ document.body.appendChild(
 					selected: code === spkmodLang
 				})))
 			]),
+			// Row 1: System & Controls
 			buildElement("div", {
 				className: "spkmod-panel-cat"
 			}, [
+				lunPanelElements.settingsBtn = buildElement("button", {
+					id: "spkmod-settings-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "⚙️",
+					onclick: _ => {
+						toggleSettingsModal();
+					}
+				}),
 				lunPanelElements.muteBtn = buildElement("button", {
 					id: "spkmod-mute-btn",
 					className: "spkmod-panel-btn",
@@ -975,15 +985,6 @@ document.body.appendChild(
 					innerText: "👻",
 					onclick: _ => {
 						if (window.spkmodToggleInvisibility) window.spkmodToggleInvisibility();
-					}
-				}),
-				lunPanelElements.settingsBtn = buildElement("button", {
-					id: "spkmod-settings-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "⚙️",
-					onclick: _ => {
-						toggleSettingsModal();
 					}
 				}),
 				lunPanelElements.hotkeysBtn = buildElement("button", {
@@ -1004,6 +1005,38 @@ document.body.appendChild(
 						togglePatchNotesModal();
 					}
 				}),
+				lunPanelElements.infoBtn = buildElement("button", {
+					id: "spkmod-info-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "ℹ️",
+					onclick: _ => {
+						toggleInfoModal();
+					}
+				}),
+				lunPanelElements.dragBtn = buildElement("button", {
+					id: "spkmod-drag-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: grab;",
+					innerText: "⚓",
+					ondblclick: (e) => {
+						const isLocked = lunHudElements.hud.dataset.spkmodLocked === "true";
+						if (isLocked) {
+							lunHudElements.hud.dataset.spkmodLocked = "false";
+							e.target.innerText = "⚓";
+							e.target.style.cursor = "grab";
+							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "false");
+						} else {
+							lunHudElements.hud.dataset.spkmodLocked = "true";
+							e.target.innerText = "🔒";
+							e.target.style.cursor = "not-allowed";
+							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "true");
+						}
+						if (typeof updateHudIconTooltips === "function") {
+							updateHudIconTooltips();
+						}
+					}
+				}),
 				lunPanelElements.aiNpcBtn = buildElement("button", {
 					id: "spkmod-ai-npc-btn",
 					className: "spkmod-panel-btn hidden",
@@ -1022,20 +1055,39 @@ document.body.appendChild(
 						style: "display: inline-flex; align-items: center; justify-content: center; pointer-events: none;",
 						innerHTML: renderSpkmodInlineEmojis(":SPK_33:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;")
 					})
-				]),
-				lunPanelElements.infoBtn = buildElement("button", {
-					id: "spkmod-info-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "ℹ️",
-					onclick: _ => {
-						toggleInfoModal();
-					}
-				})
+				])
 			]),
+			// Row 2: World & Gameplay
 			buildElement("div", {
 				className: "spkmod-panel-cat"
 			}, [
+				lunPanelElements.mapBtn = buildElement("button", {
+					id: "spkmod-map-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🗺️",
+					onclick: _ => {
+						toggleMapModal();
+					}
+				}),
+				lunPanelElements.questsBtn = buildElement("button", {
+					id: "spkmod-quests-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "📋",
+					onclick: _ => {
+						if (typeof toggleQuestsModal === "function") toggleQuestsModal();
+					}
+				}),
+				lunPanelElements.statsBtn = buildElement("button", {
+					id: "spkmod-stats-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "⏱️",
+					onclick: _ => {
+						toggleStatsModal();
+					}
+				}),
 				lunPanelElements.minigameBtn = buildElement("button", {
 					id: "spkmod-minigame-btn",
 					className: "spkmod-panel-btn",
@@ -1084,58 +1136,80 @@ document.body.appendChild(
 					};
 					translate();
 					spkmodI18nRenderers.push(translate);
-				}),
-				lunPanelElements.mapBtn = buildElement("button", {
-					id: "spkmod-map-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "🗺️",
-					onclick: _ => {
-						toggleMapModal();
-					}
-				}),
-				lunPanelElements.statsBtn = buildElement("button", {
-					id: "spkmod-stats-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "⏱️",
-					onclick: _ => {
-						toggleStatsModal();
-					}
-				}),
-				lunPanelElements.questsBtn = buildElement("button", {
-					id: "spkmod-quests-btn",
-					className: "spkmod-panel-btn",
+				})
+			]),
+			// Row 3: Cosmetics & Props
+			buildElement("div", {
+				className: "spkmod-panel-cat"
+			}, [
+				lunPanelElements.skinsBtn = buildElement("button", {
+					id: "spkmod-skins-btn",
+					className: "spkmod-panel-btn" + (window.spkmodSkinsSystemEnabled === false ? " hidden" : ""),
 					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "📋",
+					innerText: "👕",
+					title: "Skin & Costume Wardrobe (Alt+S)",
 					onclick: _ => {
-						if (typeof toggleQuestsModal === "function") toggleQuestsModal();
+						if (typeof window.spkmodToggleSkinsModal === "function") window.spkmodToggleSkinsModal();
 					}
 				}),
-				lunPanelElements.dragBtn = buildElement("button", {
-					id: "spkmod-drag-btn",
+				lunPanelElements.petsBtn = buildElement("button", {
+					id: "spkmod-pets-btn",
+					className: "spkmod-panel-btn" + (window.spkmodPetsSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "🐾",
+					title: "Pet Manager (Alt+P)",
+					onclick: _ => {
+						if (typeof window.spkmodTogglePetsModal === "function") window.spkmodTogglePetsModal();
+					}
+				}),
+				lunPanelElements.vehiclesBtn = buildElement("button", {
+					id: "spkmod-vehicles-btn",
+					className: "spkmod-panel-btn" + (window.spkmodCarSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "🚗",
+					title: "Vehicles & Stealth Box Garage (Alt+V)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleVehiclesModal === "function") window.spkmodToggleVehiclesModal();
+					}
+				}),
+				lunPanelElements.cartSkinsBtn = buildElement("button", {
+					id: "spkmod-cart-skins-btn",
+					className: "spkmod-panel-btn" + (window.spkmodCartSkinsSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "🛒",
+					title: "Cart Skins Wardrobe (Alt+C)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleCartSkinsModal === "function") window.spkmodToggleCartSkinsModal();
+					}
+				}),
+				lunPanelElements.aurasBtn = buildElement("button", {
+					id: "spkmod-auras-btn", className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🔮",
+					onclick: () => window.spkmodToggleAurasModal?.()
+				}),
+				lunPanelElements.sparksBtn = buildElement("button", {
+					id: "spkmod-sparks-btn",
+					className: "spkmod-panel-btn" + (window.spkmodSparksSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "✨",
+					title: "Spark FX Walking Trails (Alt+F)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleSparksModal === "function") window.spkmodToggleSparksModal();
+					}
+				}),
+				lunPanelElements.propsBtn = buildElement("button", {
+					id: "spkmod-props-btn",
 					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: grab;",
-					innerText: "⚓",
-					ondblclick: (e) => {
-						const isLocked = lunHudElements.hud.dataset.spkmodLocked === "true";
-						if (isLocked) {
-							lunHudElements.hud.dataset.spkmodLocked = "false";
-							e.target.innerText = "⚓";
-							e.target.style.cursor = "grab";
-							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "false");
-						} else {
-							lunHudElements.hud.dataset.spkmodLocked = "true";
-							e.target.innerText = "🔒";
-							e.target.style.cursor = "not-allowed";
-							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "true");
-						}
-						if (typeof updateHudIconTooltips === "function") {
-							updateHudIconTooltips();
-						}
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🏕️",
+					title: "Placeable 3D Props",
+					onclick: _ => {
+						if (typeof window.spkmodTogglePropsModal === "function") window.spkmodTogglePropsModal();
 					}
 				})
 			]),
+			// Row 4: Social, Music & Profile
 			buildElement("div", {
 				className: "spkmod-panel-cat"
 			}, [
@@ -1153,61 +1227,55 @@ document.body.appendChild(
 						innerHTML: renderSpkmodInlineEmojis(":t_280:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;")
 					})
 				]),
-				lunPanelElements.petsBtn = buildElement("button", {
-					id: "spkmod-pets-btn",
-					className: "spkmod-panel-btn" + (window.spkmodPetsSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "🐾",
-					title: "Pet Manager (Alt+P)",
-					onclick: _ => {
-						if (typeof window.spkmodTogglePetsModal === "function") window.spkmodTogglePetsModal();
-					}
-				}),
-				lunPanelElements.skinsBtn = buildElement("button", {
-					id: "spkmod-skins-btn",
-					className: "spkmod-panel-btn" + (window.spkmodSkinsSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "👕",
-					title: "Skin & Costume Wardrobe (Alt+S)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleSkinsModal === "function") window.spkmodToggleSkinsModal();
-					}
-				}),
-				lunPanelElements.cartSkinsBtn = buildElement("button", {
-					id: "spkmod-cart-skins-btn",
-					className: "spkmod-panel-btn" + (window.spkmodCartSkinsSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "🛒",
-					title: "Cart Skins Wardrobe (Alt+C)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleCartSkinsModal === "function") window.spkmodToggleCartSkinsModal();
-					}
-				}),
-				lunPanelElements.vehiclesBtn = buildElement("button", {
-					id: "spkmod-vehicles-btn",
-					className: "spkmod-panel-btn" + (window.spkmodCarSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "🚗",
-					title: "Vehicles & Stealth Box Garage (Alt+V)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleVehiclesModal === "function") window.spkmodToggleVehiclesModal();
-					}
-				}),
-				lunPanelElements.sparksBtn = buildElement("button", {
-					id: "spkmod-sparks-btn",
-					className: "spkmod-panel-btn" + (window.spkmodSparksSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "✨",
-					title: "Spark FX Walking Trails (Alt+F)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleSparksModal === "function") window.spkmodToggleSparksModal();
-					}
-				}),
-				lunPanelElements.aurasBtn = buildElement("button", {
-					id: "spkmod-auras-btn", className: "spkmod-panel-btn",
+				lunPanelElements.socialBtn = buildElement("button", {
+					id: "spkmod-social-btn",
+					className: "spkmod-panel-btn",
 					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "🔮",
-					onclick: () => window.spkmodToggleAurasModal?.()
+					innerText: "🎲",
+					title: "Social Hub & Emote Wheel (Alt+E)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleSocialHubModal === "function") window.spkmodToggleSocialHubModal();
+					}
+				}),
+				lunPanelElements.eventsBtn = buildElement("button", {
+					id: "spkmod-events-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "📢",
+					title: "Live Events Hub",
+					onclick: _ => {
+						if (typeof window.spkmodToggleEventsModal === "function") window.spkmodToggleEventsModal();
+					}
+				}),
+				lunPanelElements.profileBtn = buildElement("button", {
+					id: "spkmod-profile-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🏆",
+					title: "Speaki Card, Outfits & Achievements",
+					onclick: _ => {
+						if (typeof window.spkmodToggleProfileHubModal === "function") window.spkmodToggleProfileHubModal();
+					}
+				}),
+				lunPanelElements.jamBtn = buildElement("button", {
+					id: "spkmod-jam-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🎹",
+					title: "Piano & Music Box (Jam Session)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleMusicJamModal === "function") window.spkmodToggleMusicJamModal();
+					}
+				}),
+				lunPanelElements.rhythmBtn = buildElement("button", {
+					id: "spkmod-rhythm-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🎼",
+					title: "Piano Rhythm Game (4K/5K)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleRhythmModal === "function") window.spkmodToggleRhythmModal();
+					}
 				}),
 				lunPanelElements.jukeboxBtn = buildElement("button", {
 					id: "spkmod-jukebox-btn",
@@ -1217,6 +1285,16 @@ document.body.appendChild(
 					title: (typeof getJukeboxText === "function" ? getJukeboxText("jukeboxBtnTooltip") : (typeof t === "function" ? t("jukeboxBtnTooltip") : null)) || "Monatium Radio Station (Alt+M)",
 					onclick: _ => {
 						if (typeof toggleMusicPlayer === "function") toggleMusicPlayer();
+					}
+				}),
+				lunPanelElements.photoBtn = buildElement("button", {
+					id: "spkmod-photo-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "📸",
+					title: "Photo Mode & Local Weather",
+					onclick: _ => {
+						if (typeof window.spkmodTogglePhotoWeatherModal === "function") window.spkmodTogglePhotoWeatherModal();
 					}
 				})
 			])

@@ -109,6 +109,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "Best",
 		bbsSortHot: "Hot",
 		bbsSortNew: "New",
+		bbsSortMine: "Mine",
 		bbsTitlePlaceholder: "Thread title (optional)"
 	},
 	ja: {
@@ -116,6 +117,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "ベスト",
 		bbsSortHot: "注目",
 		bbsSortNew: "新着",
+		bbsSortMine: "自分",
 		bbsTitlePlaceholder: "スレッドタイトル (任意)"
 	},
 	ko: {
@@ -123,6 +125,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "베스트",
 		bbsSortHot: "인기",
 		bbsSortNew: "최신",
+		bbsSortMine: "내 글",
 		bbsTitlePlaceholder: "스레드 제목 (선택)"
 	},
 	"zh-TW": {
@@ -130,6 +133,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "最佳",
 		bbsSortHot: "熱門",
 		bbsSortNew: "最新",
+		bbsSortMine: "我的",
 		bbsTitlePlaceholder: "主題標題 (選填)"
 	},
 	"zh-CN": {
@@ -137,6 +141,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "最佳",
 		bbsSortHot: "热门",
 		bbsSortNew: "最新",
+		bbsSortMine: "我的",
 		bbsTitlePlaceholder: "主题标题 (选填)"
 	},
 	"es-419": {
@@ -144,6 +149,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "Mejor",
 		bbsSortHot: "Popular",
 		bbsSortNew: "Nuevo",
+		bbsSortMine: "Míos",
 		bbsTitlePlaceholder: "Título del hilo (opcional)"
 	}
 };
@@ -546,14 +552,27 @@ function updateBbsUnreadBadge() {
 	if (!btn) return;
 	let badge = document.getElementById("spkmod-bbs-btn-badge");
 	const hasUnread = Array.isArray(lunBbsPosts) && lunBbsPosts.some(p => (p.id || 0) > lunBbsLastReadId);
+	let hasReplyToMe = false;
+	if (hasUnread) {
+		const me = getMyBbsInfo();
+		const myNameLc = String(me.username || "").trim().toLowerCase();
+		const myPostIds = new Set();
+		for (const p of lunBbsPosts) {
+			if ((me.playerId && p.playerId === me.playerId) || (myNameLc && String(p.username || "").trim().toLowerCase() === myNameLc)) {
+				myPostIds.add(p.id);
+			}
+		}
+		hasReplyToMe = lunBbsPosts.some(p => (p.id || 0) > lunBbsLastReadId && p.replyTo && myPostIds.has(p.replyTo));
+	}
 	if (hasUnread) {
 		if (!badge) {
 			badge = document.createElement("span");
 			badge.id = "spkmod-bbs-btn-badge";
-			badge.innerText = "New!";
 			badge.style.cssText = "position: absolute; top: -5px; right: -5px; background: #ef4444; color: #fff; font-size: 7.5px; font-weight: bold; padding: 1px 3px; border-radius: 4px; pointer-events: none; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.5);";
 			btn.appendChild(badge);
 		}
+		badge.innerText = hasReplyToMe ? "↩ New!" : "New!";
+		badge.style.background = hasReplyToMe ? "#ec4899" : "#ef4444";
 	} else {
 		if (badge) badge.remove();
 	}
@@ -1130,7 +1149,20 @@ function renderBbsPosts() {
 	if (curTheme.id === "darknet") {
 		const q = (lunBbsSearchQuery || "").trim().toLowerCase().replace(/^#/, "");
 		if (q) roots = roots.filter(r => nodeMatchesQuery(r, q));
-		if (lunBbsSortMode === "best") {
+		if (lunBbsSortMode === "mine") {
+			const myNameLc = String(me.username || "").trim().toLowerCase();
+			const isMine = (n, seen = new Set()) => {
+				if (!n || seen.has(n.post.id)) return false;
+				seen.add(n.post.id);
+				const p = n.post;
+				if ((me.playerId && p.playerId === me.playerId) || (myNameLc && String(p.username || "").trim().toLowerCase() === myNameLc)) return true;
+				if (Array.isArray(n.children)) {
+					for (const c of n.children) if (isMine(c, seen)) return true;
+				}
+				return false;
+			};
+			roots = roots.filter(r => isMine(r));
+		} else if (lunBbsSortMode === "best") {
 			roots = [...roots].sort((a, b) => {
 				const sa = (Number(a.post.hearts) || 0) - (Number(a.post.dislikes) || 0);
 				const sb = (Number(b.post.hearts) || 0) - (Number(b.post.dislikes) || 0);
@@ -1236,6 +1268,9 @@ function renderBbsPosts() {
 		let linkedMsg = formatBbsHtmlText(rawMsg);
 		linkedMsg = linkedMsg.replace(/&gt;&gt;(\d+)/g, (match, pNum) => {
 			return `<span class="spkmod-bbs-quote-anchor" data-target="${pNum}" style="color: ${curTheme.anchorColor}; text-decoration: underline; cursor: pointer; font-weight: 600;">&gt;&gt;${pNum}</span>`;
+		});
+		linkedMsg = linkedMsg.replace(/(^|[\s(>])@([A-Za-z0-9_.-]{2,24})/g, (m, pre, user) => {
+			return `${pre}<span class="spkmod-bbs-mention" data-user="${escapeBbsHtml(user)}" style="color: #f9a8d4; font-weight: 700; cursor: pointer;">@${escapeBbsHtml(user)}</span>`;
 		});
 		msgSpan.innerHTML = linkedMsg;
 		lineEl.appendChild(msgSpan);
@@ -1615,6 +1650,18 @@ function renderBbsPosts() {
 			postEl.appendChild(transBox);
 		}
 
+		// Mention click filter handler
+		postEl.querySelectorAll(".spkmod-bbs-mention").forEach(mEl => {
+			mEl.onclick = (e) => {
+				e.stopPropagation();
+				const user = mEl.getAttribute("data-user") || "";
+				if (!user) return;
+				lunBbsSearchQuery = user;
+				if (bbsModalElements.darknetSearchInput) bbsModalElements.darknetSearchInput.value = user;
+				renderBbsPosts();
+			};
+		});
+
 		// Quote anchor scroll handler
 		postEl.querySelectorAll(".spkmod-bbs-quote-anchor").forEach(anchor => {
 			anchor.onclick = (e) => {
@@ -1826,6 +1873,7 @@ async function sendBbsPost() {
 		});
 		const data = await res.json();
 		if (data && data.success) {
+			window.spkmodUnlockAchievement?.("darknet");
 			bbsModalElements.input.value = "";
 			if (bbsModalElements.titleInput) bbsModalElements.titleInput.value = "";
 			if (bbsModalElements.charCount) bbsModalElements.charCount.innerText = "0/500";
@@ -2778,7 +2826,8 @@ document.body.appendChild(
 			const defs = [
 				["best", "🔥 " + tBbsDn("bbsSortBest")],
 				["hot", "⚡ " + tBbsDn("bbsSortHot")],
-				["new", "✨ " + tBbsDn("bbsSortNew")]
+				["new", "✨ " + tBbsDn("bbsSortNew")],
+				["mine", "👤 " + tBbsDn("bbsSortMine")]
 			];
 			return defs.map(([mode, label]) => {
 				const btn = buildElement("button", {
@@ -3029,6 +3078,7 @@ function updateBbsI18n() {
 		if (bbsModalElements.darknetSortBtns.best) bbsModalElements.darknetSortBtns.best.innerText = "🔥 " + tBbsDn("bbsSortBest");
 		if (bbsModalElements.darknetSortBtns.hot) bbsModalElements.darknetSortBtns.hot.innerText = "⚡ " + tBbsDn("bbsSortHot");
 		if (bbsModalElements.darknetSortBtns.new) bbsModalElements.darknetSortBtns.new.innerText = "✨ " + tBbsDn("bbsSortNew");
+		if (bbsModalElements.darknetSortBtns.mine) bbsModalElements.darknetSortBtns.mine.innerText = "👤 " + tBbsDn("bbsSortMine");
 	}
 	if (typeof updateBbsReplyBar === "function") updateBbsReplyBar();
 	if (typeof renderBbsPosts === "function") renderBbsPosts();

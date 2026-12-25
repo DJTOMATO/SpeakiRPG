@@ -16,7 +16,14 @@
 const spkmodSpeakovFirstPerson = (() => {
 	const installed = new WeakMap();
 	const desktop = typeof Element.prototype.requestPointerLock === 'function' && !spkmodIsMobile();
-	let current, button;
+	let current, button, cfgBtn, cfgPop;
+	let fpSens = 1.0, fpFov = 75;
+	try {
+		const s = parseFloat(localStorage.getItem('spkmod-speakov-sens'));
+		if (Number.isFinite(s) && s >= 0.3 && s <= 2.5) fpSens = s;
+		const f = parseInt(localStorage.getItem('spkmod-speakov-fov'), 10);
+		if (Number.isFinite(f) && f >= 60 && f <= 105) fpFov = f;
+	} catch (_) {}
 
 	function install(host) {
 		const ctx = host.hostContext || host;
@@ -313,8 +320,9 @@ const spkmodSpeakovFirstPerson = (() => {
 		wrapMenuMethods(inputCtrl, ['toggleQuickTalk', 'closeQuickTalk']);
 		state.mouse = event => {
 			if (!active()) return;
-			state.yaw = (state.yaw - event.movementX * .0025) % (Math.PI * 2);
-			state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - event.movementY * .0025));
+			const step = 0.0025 * fpSens;
+			state.yaw = (state.yaw - event.movementX * step) % (Math.PI * 2);
+			state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - event.movementY * step));
 			ctx.playerYaws.set(ctx.localObjectId, state.yaw);
 		};
 		state.bind = () => {
@@ -338,7 +346,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			}
 			if (state.fov === null) {
 				state.fov = ctx.camera.fov;
-				ctx.camera.fov = 75;
+				ctx.camera.fov = fpFov;
 				ctx.camera.updateProjectionMatrix();
 			}
 			const viewLevel = typeof mapSession.viewLevel === 'function' ? mapSession.viewLevel() : undefined;
@@ -457,6 +465,8 @@ const spkmodSpeakovFirstPerson = (() => {
 		const zone = game?.visualZoneId ?? game?.currentZoneId ?? game?.zoneId;
 		if (!inSpeakov && Number(zone) !== 37) {
 			if (button) button.hidden = true;
+			if (cfgBtn) cfgBtn.hidden = true;
+			if (cfgPop) cfgPop.hidden = true;
 			if (current?.enabled) current.disable();
 			return;
 		}
@@ -471,7 +481,35 @@ const spkmodSpeakovFirstPerson = (() => {
 			};
 			translate();
 			document.body.append(button);
+
+			cfgBtn = document.createElement('button');
+			cfgBtn.type = 'button';
+			cfgBtn.id = 'spkmod-speakov-fp-cfg-btn';
+			cfgBtn.textContent = '⚙';
+			cfgBtn.title = 'First-person Sensitivity & FOV';
+			cfgBtn.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px);left:calc(50% + 92px);z-index:2147483644;padding:7px 9px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto;cursor:pointer';
+			cfgPop = document.createElement('div');
+			cfgPop.hidden = true;
+			cfgPop.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 138px);left:50%;transform:translateX(-50%);z-index:2147483644;padding:8px 12px;border:1px solid #718199;border-radius:8px;background:rgba(20,35,55,0.96);color:white;font-size:11px;display:flex;flex-direction:column;gap:6px;min-width:190px;pointer-events:auto';
+			const sRow = document.createElement('label');
+			sRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+			const sVal = document.createElement('span'); sVal.textContent = `Sens: ${fpSens.toFixed(1)}x`;
+			const sInp = document.createElement('input'); sInp.type = 'range'; sInp.min = '0.3'; sInp.max = '2.5'; sInp.step = '0.1'; sInp.value = String(fpSens); sInp.style.width = '90px';
+			sInp.oninput = () => { fpSens = parseFloat(sInp.value) || 1.0; sVal.textContent = `Sens: ${fpSens.toFixed(1)}x`; try { localStorage.setItem('spkmod-speakov-sens', String(fpSens)); } catch (_) {} };
+			sRow.append(sVal, sInp);
+			const fRow = document.createElement('label');
+			fRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+			const fVal = document.createElement('span'); fVal.textContent = `FOV: ${fpFov}`;
+			const fInp = document.createElement('input'); fInp.type = 'range'; fInp.min = '60'; fInp.max = '105'; fInp.step = '1'; fInp.value = String(fpFov); fInp.style.width = '90px';
+			fInp.oninput = () => { fpFov = parseInt(fInp.value, 10) || 75; fVal.textContent = `FOV: ${fpFov}`; try { localStorage.setItem('spkmod-speakov-fov', String(fpFov)); } catch (_) {} const ctx = current?.host?.hostContext || current?.host; if (current?.enabled && ctx?.camera) { ctx.camera.fov = fpFov; ctx.camera.updateProjectionMatrix(); } };
+			fRow.append(fVal, fInp);
+			cfgPop.append(sRow, fRow);
+			cfgPop.onpointerdown = e => e.stopPropagation();
+			cfgPop.onmousedown = e => e.stopPropagation();
+			cfgBtn.onclick = e => { e.stopPropagation(); cfgPop.hidden = !cfgPop.hidden; };
+			document.body.append(cfgBtn, cfgPop);
 		}
+		if (cfgBtn) cfgBtn.hidden = false;
 		if (current?.host !== host) {
 			current?.disable();
 			current = host && window.spkSpeakovInputBasis ? installed.get(host) || install(host) : null;

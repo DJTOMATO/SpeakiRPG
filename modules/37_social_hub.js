@@ -1,0 +1,1883 @@
+/*
+ * SpeakiRPG Desktop / SpeakiMod+
+ * Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+ * Repository: https://github.com/DJTOMATO/SpeakiRPG
+ *
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ * See the LICENSE file in the repository root for full terms.
+ *
+ * Attribution & Distribution Notice:
+ * - Retain this copyright and origin header and credit SpeakiRPG Desktop /
+ *   SpeakiMod+ (DJTOMATO) in copies or derivative works.
+ * - Under GPL-3.0, distributed modifications must remain licensed under
+ *   GPL-3.0 with corresponding source availability.
+ * - Provided "AS IS", without warranty of any kind, express or implied.
+ */
+const spkmodSocialHub = (() => {
+	const SOCIAL_I18N = {
+		en: {
+			socialBtnTooltip: "Social Hub & Emote Wheel (Alt+E)",
+			socialTitle: "Social Hub",
+			socialEmoteWheel: "Open Emote Wheel (Alt+E)",
+			socialSyncDance: "Start Sync Dance",
+			socialSyncJoin: "Join",
+			socialSyncStarted: "{0} started Sync Dance!",
+			socialGames: "Quick Minigames",
+			socialRps: "RPS",
+			socialDice: "Dice (1-6)",
+			socialCoin: "Coin Flip",
+			socialHeads: "Heads",
+			socialTails: "Tails",
+			socialRock: "Rock",
+			socialPaper: "Paper",
+			socialScissors: "Scissors",
+			socialSlots: "Slots",
+			socialBall8: "8-Ball",
+			socialCard: "High Card",
+			socialRoll100: "Roll 100",
+			socialFortune: "Fortune",
+			socialSpectate: "See nearby games",
+			social8_0: "Yes, definitely!",
+			social8_1: "Ask again later",
+			social8_2: "Not likely...",
+			social8_3: "Stars say YES",
+			social8_4: "No way!",
+			social8_5: "Most likely",
+			social8_6: "Hard to tell",
+			social8_7: "100%!",
+			socialFort_0: "Terrible Luck",
+			socialFort_1: "Bad Luck",
+			socialFort_2: "Normal Luck",
+			socialFort_3: "Good Luck",
+			socialFort_4: "Great Blessing!",
+			socialStatusLabel: "Status",
+			socialStatusNone: "None",
+			socialFwLabel: "FX Burst",
+			socialDuelLabel: "1v1 Duel",
+			socialDuelBtn: "Challenge",
+			socialDuelAccept: "Accept",
+			socialDuelChallenge: "{0} challenges to {1}!",
+			socialDuelWin: "You won vs {0}!",
+			socialDuelLose: "{0} won the duel!",
+			socialDuelDraw: "Draw vs {0}!",
+			socialDuelRanks: "Duel Rankings",
+			socialChatBtn: "Chat Search (Alt+H)",
+			socialChatTitle: "Chat History & Search",
+			socialChatSearch: "Search messages...",
+			socialChatAll: "All",
+			socialChatMentions: "@Mentions",
+			socialChatMine: "Mine",
+			socialEventsTitle: "Live Events Hub",
+			socialEventsAll: "All",
+			socialEventsRecords: "Records",
+			socialEventsAch: "Trophies",
+			socialEventsDuels: "Duels",
+			socialEventsGames: "Games",
+			socialEventsClear: "Clear",
+			socialEventsEmpty: "No events yet.",
+			socialClose: "Close"
+		},
+		ja: {
+			socialBtnTooltip: "ソーシャル＆エモートホイール (Alt+E)",
+			socialTitle: "ソーシャルハブ",
+			socialEmoteWheel: "エモートホイール (Alt+E)",
+			socialSyncDance: "シンクロダンス開始",
+			socialSyncJoin: "参加",
+			socialSyncStarted: "{0} がシンクロダンスを開始！",
+			socialGames: "ミニゲーム",
+			socialRps: "じゃんけん",
+			socialDice: "サイコロ (1-6)",
+			socialCoin: "コイントス",
+			socialHeads: "表",
+			socialTails: "裏",
+			socialRock: "グー",
+			socialPaper: "パー",
+			socialScissors: "チョキ",
+			socialSlots: "スロット",
+			socialBall8: "マジック8",
+			socialCard: "カード",
+			socialRoll100: "100ダイス",
+			socialFortune: "おみくじ",
+			socialSpectate: "周囲のゲームを見る",
+			social8_0: "間違いなくYES!",
+			social8_1: "後でまた聞いて",
+			social8_2: "微妙かも…",
+			social8_3: "星はYESと言ってる",
+			social8_4: "絶対ムリ！",
+			social8_5: "たぶんYES",
+			social8_6: "今はわからない",
+			social8_7: "100%確定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "中吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "ステータス",
+			socialStatusNone: "なし",
+			socialFwLabel: "エフェクト",
+			socialDuelLabel: "1v1デュエル",
+			socialDuelBtn: "挑戦",
+			socialDuelAccept: "承諾",
+			socialDuelChallenge: "{0} が {1} を挑んできた！",
+			socialDuelWin: "{0} に勝利！",
+			socialDuelLose: "{0} の勝利！",
+			socialDuelDraw: "{0} と引き分け！",
+			socialDuelRanks: "デュエル順位",
+			socialChatBtn: "チャット検索 (Alt+H)",
+			socialChatTitle: "チャット履歴・検索",
+			socialChatSearch: "メッセージを検索...",
+			socialChatAll: "すべて",
+			socialChatMentions: "@メンション",
+			socialChatMine: "自分",
+			socialEventsTitle: "ライブイベントハブ",
+			socialEventsAll: "すべて",
+			socialEventsRecords: "新記録",
+			socialEventsAch: "実績",
+			socialEventsDuels: "デュエル",
+			socialEventsGames: "ゲーム",
+			socialEventsClear: "消去",
+			socialEventsEmpty: "イベントはまだありません。",
+			socialClose: "閉じる"
+		},
+		ko: {
+			socialBtnTooltip: "소셜 & 이모트 휠 (Alt+E)",
+			socialTitle: "소셜 허브",
+			socialEmoteWheel: "이모트 휠 열기 (Alt+E)",
+			socialSyncDance: "싱크 댄스 시작",
+			socialSyncJoin: "참여",
+			socialSyncStarted: "{0} 님이 싱크 댄스를 시작했어요!",
+			socialGames: "미니게임",
+			socialRps: "가위바위보",
+			socialDice: "주사위 (1-6)",
+			socialCoin: "동전 던지기",
+			socialHeads: "앞면",
+			socialTails: "뒷면",
+			socialRock: "바위",
+			socialPaper: "보",
+			socialScissors: "가위",
+			socialSlots: "슬롯",
+			socialBall8: "매직 8볼",
+			socialCard: "카드 뽑기",
+			socialRoll100: "주사위 100",
+			socialFortune: "운세",
+			socialSpectate: "주변 게임 보기",
+			social8_0: "확실히 YES!",
+			social8_1: "나중에 다시 물어봐",
+			social8_2: "글쎄...",
+			social8_3: "운명은 YES",
+			social8_4: "절대 아니야!",
+			social8_5: "아마도 YES",
+			social8_6: "알 수 없어",
+			social8_7: "100% 맞아!",
+			socialFort_0: "대흉",
+			socialFort_1: "흉",
+			socialFort_2: "보통",
+			socialFort_3: "길",
+			socialFort_4: "대길!",
+			socialStatusLabel: "상태",
+			socialStatusNone: "없음",
+			socialFwLabel: "이펙트",
+			socialDuelLabel: "1v1 듀얼",
+			socialDuelBtn: "도전",
+			socialDuelAccept: "수락",
+			socialDuelChallenge: "{0} 님의 {1} 도전!",
+			socialDuelWin: "{0} 님에게 승리!",
+			socialDuelLose: "{0} 님 승리!",
+			socialDuelDraw: "{0} 님과 무승부!",
+			socialDuelRanks: "듀얼 랭킹",
+			socialChatBtn: "채팅 검색 (Alt+H)",
+			socialChatTitle: "채팅 기록 & 검색",
+			socialChatSearch: "메시지 검색...",
+			socialChatAll: "전체",
+			socialChatMentions: "@멘션",
+			socialChatMine: "내 글",
+			socialEventsTitle: "실시간 이벤트 허브",
+			socialEventsAll: "전체",
+			socialEventsRecords: "신기록",
+			socialEventsAch: "업적",
+			socialEventsDuels: "듀얼",
+			socialEventsGames: "게임",
+			socialEventsClear: "지우기",
+			socialEventsEmpty: "아직 이벤트가 없습니다.",
+			socialClose: "닫기"
+		},
+		"zh-TW": {
+			socialBtnTooltip: "社交與動作轉盤 (Alt+E)",
+			socialTitle: "社交中心",
+			socialEmoteWheel: "開啟動作轉盤 (Alt+E)",
+			socialSyncDance: "發起同步熱舞",
+			socialSyncJoin: "加入",
+			socialSyncStarted: "{0} 發起了同步熱舞！",
+			socialGames: "小遊戲",
+			socialRps: "猜拳",
+			socialDice: "骰子 (1-6)",
+			socialCoin: "擲硬幣",
+			socialHeads: "正面",
+			socialTails: "反面",
+			socialRock: "石頭",
+			socialPaper: "布",
+			socialScissors: "剪刀",
+			socialSlots: "拉霸機",
+			socialBall8: "神奇8號球",
+			socialCard: "抽撲克牌",
+			socialRoll100: "百面骰",
+			socialFortune: "抽籤運勢",
+			socialSpectate: "顯示附近小遊戲",
+			social8_0: "絕對是！",
+			social8_1: "晚點再問一次",
+			social8_2: "不太可能…",
+			social8_3: "星象說是！",
+			social8_4: "想都別想！",
+			social8_5: "很有可能",
+			social8_6: "很難說",
+			social8_7: "100%確定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "平吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "狀態",
+			socialStatusNone: "無",
+			socialFwLabel: "特效",
+			socialDuelLabel: "1v1 對決",
+			socialDuelBtn: "發起挑戰",
+			socialDuelAccept: "接受",
+			socialDuelChallenge: "{0} 發起了 {1} 挑戰！",
+			socialDuelWin: "你擊敗了 {0}！",
+			socialDuelLose: "{0} 贏得了對決！",
+			socialDuelDraw: "與 {0} 平手！",
+			socialDuelRanks: "對決排行",
+			socialChatBtn: "聊天搜尋 (Alt+H)",
+			socialChatTitle: "聊天紀錄與搜尋",
+			socialChatSearch: "搜尋訊息...",
+			socialChatAll: "全部",
+			socialChatMentions: "@提及",
+			socialChatMine: "我",
+			socialEventsTitle: "即時動態中心",
+			socialEventsAll: "全部",
+			socialEventsRecords: "新紀錄",
+			socialEventsAch: "成就",
+			socialEventsDuels: "對決",
+			socialEventsGames: "遊戲",
+			socialEventsClear: "清除",
+			socialEventsEmpty: "尚無動態。",
+			socialClose: "關閉"
+		},
+		"zh-CN": {
+			socialBtnTooltip: "社交与动作转盘 (Alt+E)",
+			socialTitle: "社交中心",
+			socialEmoteWheel: "打开动作转盘 (Alt+E)",
+			socialSyncDance: "发起同步热舞",
+			socialSyncJoin: "加入",
+			socialSyncStarted: "{0} 发起了同步热舞！",
+			socialGames: "小游戏",
+			socialRps: "猜拳",
+			socialDice: "骰子 (1-6)",
+			socialCoin: "抛硬币",
+			socialHeads: "正面",
+			socialTails: "反面",
+			socialRock: "石头",
+			socialPaper: "布",
+			socialScissors: "剪刀",
+			socialSlots: "老虎机",
+			socialBall8: "神奇8号球",
+			socialCard: "抽扑克牌",
+			socialRoll100: "百面骰",
+			socialFortune: "抽签运势",
+			socialSpectate: "显示附近小游戏",
+			social8_0: "绝对是！",
+			social8_1: "晚点再问一次",
+			social8_2: "不太可能…",
+			social8_3: "星象说是！",
+			social8_4: "想都别想！",
+			social8_5: "很有可能",
+			social8_6: "很难说",
+			social8_7: "100%确定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "平吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "状态",
+			socialStatusNone: "无",
+			socialFwLabel: "特效",
+			socialDuelLabel: "1v1 对决",
+			socialDuelBtn: "发起挑战",
+			socialDuelAccept: "接受",
+			socialDuelChallenge: "{0} 发起了 {1} 挑战！",
+			socialDuelWin: "你击败了 {0}！",
+			socialDuelLose: "{0} 赢得了对决！",
+			socialDuelDraw: "与 {0} 平局！",
+			socialDuelRanks: "对决排行",
+			socialChatBtn: "聊天搜索 (Alt+H)",
+			socialChatTitle: "聊天记录与搜索",
+			socialChatSearch: "搜索消息...",
+			socialChatAll: "全部",
+			socialChatMentions: "@提及",
+			socialChatMine: "我",
+			socialEventsTitle: "实时动态中心",
+			socialEventsAll: "全部",
+			socialEventsRecords: "新纪录",
+			socialEventsAch: "成就",
+			socialEventsDuels: "对决",
+			socialEventsGames: "游戏",
+			socialEventsClear: "清除",
+			socialEventsEmpty: "暂无动态。",
+			socialClose: "关闭"
+		},
+		"es-419": {
+			socialBtnTooltip: "Social y Rueda de Emotes (Alt+E)",
+			socialTitle: "Centro Social",
+			socialEmoteWheel: "Rueda de Emotes (Alt+E)",
+			socialSyncDance: "Iniciar Sync Dance",
+			socialSyncJoin: "Unirse",
+			socialSyncStarted: "¡{0} inició Sync Dance!",
+			socialGames: "Minijuegos rápidos",
+			socialRps: "PPT",
+			socialDice: "Dado (1-6)",
+			socialCoin: "Moneda",
+			socialHeads: "Cara",
+			socialTails: "Cruz",
+			socialRock: "Piedra",
+			socialPaper: "Papel",
+			socialScissors: "Tijera",
+			socialSlots: "Tragamonedas",
+			socialBall8: "Bola 8",
+			socialCard: "Carta Alta",
+			socialRoll100: "Dado 100",
+			socialFortune: "Fortuna",
+			socialSpectate: "Ver juegos cercanos",
+			social8_0: "¡Sí, seguro!",
+			social8_1: "Pregunta luego",
+			social8_2: "Poco probable...",
+			social8_3: "Las estrellas dicen SÍ",
+			social8_4: "¡Ni de broma!",
+			social8_5: "Muy probable",
+			social8_6: "Difícil saberlo",
+			social8_7: "¡100%!",
+			socialFort_0: "Mala suerte total",
+			socialFort_1: "Mala suerte",
+			socialFort_2: "Suerte normal",
+			socialFort_3: "Buena suerte",
+			socialFort_4: "¡Gran bendición!",
+			socialStatusLabel: "Estado",
+			socialStatusNone: "Ninguno",
+			socialFwLabel: "Efectos",
+			socialDuelLabel: "Duelo 1v1",
+			socialDuelBtn: "Retar",
+			socialDuelAccept: "Aceptar",
+			socialDuelChallenge: "¡{0} reta a {1}!",
+			socialDuelWin: "¡Ganaste vs {0}!",
+			socialDuelLose: "¡{0} ganó el duelo!",
+			socialDuelDraw: "¡Empate vs {0}!",
+			socialDuelRanks: "Ranking de Duelos",
+			socialChatBtn: "Buscar Chat (Alt+H)",
+			socialChatTitle: "Historial y Búsqueda",
+			socialChatSearch: "Buscar mensajes...",
+			socialChatAll: "Todo",
+			socialChatMentions: "@Menciones",
+			socialChatMine: "Míos",
+			socialEventsTitle: "Centro de Eventos en Vivo",
+			socialEventsAll: "Todo",
+			socialEventsRecords: "Récords",
+			socialEventsAch: "Logros",
+			socialEventsDuels: "Duelos",
+			socialEventsGames: "Juegos",
+			socialEventsClear: "Limpiar",
+			socialEventsEmpty: "Aún no hay eventos.",
+			socialClose: "Cerrar"
+		}
+	};
+
+	function tSoc(key, ...args) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		let str = (tr[lang] && tr[lang][key])
+			|| (SOCIAL_I18N[lang] && SOCIAL_I18N[lang][key])
+			|| (tr.en && tr.en[key])
+			|| (SOCIAL_I18N.en && SOCIAL_I18N.en[key])
+			|| key;
+		args.forEach((a, i) => { str = str.split(`{${i}}`).join(a); });
+		return str;
+	}
+
+	const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)
+		? spkmodMusicJam.state.sessionId
+		: Math.random().toString(36).slice(2, 12);
+
+	function getMyInfo() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (localStorage.getItem("spkmod-last-player-name") || "Player");
+		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (localStorage.getItem("spkmod-last-player-id") || "");
+		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
+		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
+		return { username, playerId, level, channel, zone };
+	}
+
+	function broadcastSocial(kind, value, extra = null) {
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		const socialPayload = { kind, value: String(value ?? "").slice(0, 32) };
+		if (extra && typeof extra === "object") Object.assign(socialPayload, extra);
+		safeFetch(`${baseUrl}/api/jam/play`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: info.username,
+				playerId: info.playerId,
+				sessionId,
+				level: info.level,
+				channel: info.channel,
+				zone: info.zone,
+				social: socialPayload
+			})
+		}).catch(() => {});
+	}
+
+	const STATUS_OPTS = [
+		["", "—"],
+		["afk", "☕ AFK"],
+		["lfp", "⚔️ LFP"],
+		["photo", "📸 Photo"],
+		["music", "🎧 Music"],
+		["chill", "✨ Chill"],
+		["busy", "🔴 Busy"]
+	];
+	let myStatus = (() => {
+		try {
+			const s = localStorage.getItem("spkmod-social-status") || "";
+			return STATUS_OPTS.some(o => o[0] === s) ? s : "";
+		} catch (_) { return ""; }
+	})();
+	window.spkmodMyStatus = myStatus;
+	function setMyStatus(val) {
+		if (!STATUS_OPTS.some(o => o[0] === val)) val = "";
+		myStatus = val;
+		window.spkmodMyStatus = myStatus;
+		try { localStorage.setItem("spkmod-social-status", myStatus); } catch (_) {}
+		window.dispatchEvent(new CustomEvent("spkmod-status-changed", { detail: { status: myStatus } }));
+		broadcastSocial("status", myStatus);
+	}
+
+	// --- Synced 3D Fireworks / Confetti ---
+	const FW_PALETTES = {
+		firework: [0xfbbf24, 0xf472b6, 0x38bdf8, 0x4ade80, 0xf87171],
+		confetti: [0xf43f5e, 0xfacc15, 0x22d3ee, 0xa855f7, 0x34d399, 0xfb923c],
+		sakura: [0xfbcfe8, 0xf9a8d4, 0xfda4af, 0xfff1f2],
+		hearts: [0xf43f5e, 0xec4899, 0xfb7185, 0xf9a8d4]
+	};
+	let activeFwBursts = 0;
+	function spawnFireworkBurst(worldPos, kind = "firework") {
+		if (activeFwBursts >= 6 || !worldPos) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs?.scene || !THREE) return;
+		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
+		const N = 48;
+		const positions = new Float32Array(N * 3);
+		const colors = new Float32Array(N * 3);
+		const vels = [];
+		const baseX = worldPos.x;
+		const baseY = worldPos.y + (kind === "sakura" || kind === "confetti" ? 3.2 : 1.9);
+		const baseZ = worldPos.z;
+		const col = new THREE.Color();
+		for (let i = 0; i < N; i++) {
+			positions[i * 3] = baseX;
+			positions[i * 3 + 1] = baseY;
+			positions[i * 3 + 2] = baseZ;
+			col.setHex(palette[i % palette.length]);
+			colors[i * 3] = col.r;
+			colors[i * 3 + 1] = col.g;
+			colors[i * 3 + 2] = col.b;
+			if (kind === "sakura" || kind === "confetti") {
+				const a = Math.random() * Math.PI * 2;
+				const spd = 0.6 + Math.random() * 1.8;
+				vels.push([Math.cos(a) * spd, 0.3 + Math.random() * 1.2, Math.sin(a) * spd]);
+			} else {
+				const theta = Math.random() * Math.PI * 2;
+				const phi = Math.acos(2 * Math.random() - 1);
+				const spd = 1.6 + Math.random() * 2.4;
+				vels.push([
+					Math.sin(phi) * Math.cos(theta) * spd,
+					Math.cos(phi) * spd * 0.8 + 1.2,
+					Math.sin(phi) * Math.sin(theta) * spd
+				]);
+			}
+		}
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+		geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+		const mat = new THREE.PointsMaterial({
+			size: kind === "hearts" ? 0.3 : 0.22,
+			vertexColors: true,
+			transparent: true,
+			opacity: 1,
+			depthWrite: false
+		});
+		const pts = new THREE.Points(geo, mat);
+		pts.name = "spkmod_fw_burst";
+		gs.scene.add(pts);
+		activeFwBursts++;
+		const start = performance.now();
+		let prev = start;
+		const DUR = 2100;
+		const gravity = (kind === "sakura" || kind === "confetti") ? 1.4 : 3.2;
+		const step = () => {
+			const now = performance.now();
+			const dt = Math.min(0.05, (now - prev) / 1000);
+			prev = now;
+			const t = (now - start) / DUR;
+			if (t >= 1 || !pts.parent) {
+				try {
+					pts.removeFromParent();
+					geo.dispose();
+					mat.dispose();
+				} catch (_) {}
+				activeFwBursts = Math.max(0, activeFwBursts - 1);
+				return;
+			}
+			const arr = geo.attributes.position.array;
+			for (let i = 0; i < N; i++) {
+				vels[i][1] -= gravity * dt;
+				arr[i * 3] += vels[i][0] * dt;
+				arr[i * 3 + 1] += vels[i][1] * dt;
+				arr[i * 3 + 2] += vels[i][2] * dt;
+			}
+			geo.attributes.position.needsUpdate = true;
+			mat.opacity = Math.max(0, 1 - Math.pow(t, 1.5));
+			requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
+	}
+
+	// --- Live 1v1 Duels ---
+	let activeDuel = null; // { duelId, game, oppName, oppId, myScore, oppScore, myMove, oppMove }
+	const CARD_RANK_VAL = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, J: 11, Q: 12, K: 13, A: 14, JOKER: 15 };
+	function duelLabel(game) {
+		return game === "rps" ? "✊ RPS Bo3" : game === "roll" ? "🎯 Roll 100" : "🃏 High Card";
+	}
+	function randomCardCode() {
+		if (Math.random() < 0.04) return "JOKER";
+		const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+		const suits = ["S", "H", "D", "C"];
+		return ranks[Math.floor(Math.random() * ranks.length)] + suits[Math.floor(Math.random() * suits.length)];
+	}
+	function cardNumeric(code) {
+		if (code === "JOKER") return 15;
+		return CARD_RANK_VAL[code.slice(0, -1)] || 0;
+	}
+	function showDuelToast(text, accent = "#fbbf24") {
+		const el = document.createElement("div");
+		el.textContent = text;
+		el.style.cssText = `position:fixed;top:106px;left:50%;transform:translateX(-50%);z-index:2147483645;background:rgba(24,18,32,0.96);border:2px solid ${accent};border-radius:999px;padding:6px 16px;color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.65);pointer-events:none;`;
+		document.body.appendChild(el);
+		setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.5s"; }, 3200);
+		setTimeout(() => el.remove(), 3800);
+	}
+	const duelBox = document.createElement("div");
+	duelBox.id = "spkmod-duel-box";
+	duelBox.style.cssText = "display:none;position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:2147483644;background:rgba(20,16,32,0.96);border:2px solid #fbbf24;border-radius:12px;padding:10px 14px;color:#fff;min-width:250px;box-shadow:0 8px 28px rgba(0,0,0,0.7);flex-direction:column;gap:8px;align-items:center;";
+	document.body.appendChild(duelBox);
+
+	// --- 3D Challenge Aura & Walk-Up Enter Button ---
+	const pendingChallenges = new Map(); // duelId -> { duelId, game, fromName, fromId, expiresAt, aura, container, isMine }
+
+	function createDuelAura(THREE) {
+		const g = new THREE.Group();
+		g.name = "spkmod_duel_aura";
+		const ring1 = new THREE.Mesh(
+			new THREE.RingGeometry(1.75, 2.05, 32),
+			new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+		);
+		ring1.rotation.x = -Math.PI / 2;
+		ring1.position.y = 0.08;
+		g.add(ring1);
+		const ring2 = new THREE.Mesh(
+			new THREE.RingGeometry(2.1, 2.22, 32),
+			new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false })
+		);
+		ring2.rotation.x = -Math.PI / 2;
+		ring2.position.y = 0.09;
+		g.add(ring2);
+		const wall = new THREE.Mesh(
+			new THREE.CylinderGeometry(2.05, 2.05, 0.35, 32, 1, true),
+			new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })
+		);
+		wall.position.y = 0.18;
+		g.add(wall);
+		return g;
+	}
+
+	function disposeDuelAura(aura) {
+		if (!aura) return;
+		try {
+			aura.removeFromParent();
+			aura.traverse(o => {
+				if (o.geometry) o.geometry.dispose();
+				if (o.material) o.material.dispose();
+			});
+		} catch (_) {}
+	}
+
+	function removePendingChallenge(duelId) {
+		const entry = pendingChallenges.get(duelId);
+		if (!entry) return;
+		disposeDuelAura(entry.aura);
+		pendingChallenges.delete(duelId);
+	}
+
+	function findContainer(playerId, username, isMine = false) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (!gs) return null;
+		if (isMine) return gs.playerContainer || null;
+		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		if (rpMap && typeof rpMap.get === "function") {
+			if (playerId && rpMap.has(playerId)) return rpMap.get(playerId)?.container || null;
+			if (username) {
+				const needle = String(username).trim().toLowerCase();
+				for (const rp of rpMap.values()) {
+					const n = String(rp?.info?.name || rp?.name || "").trim().toLowerCase();
+					if (n && n === needle) return rp?.container || null;
+				}
+			}
+		}
+		return null;
+	}
+
+	function registerPendingChallenge(duelId, game, fromName, fromId, isMine = false) {
+		removePendingChallenge(duelId);
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		const container = findContainer(fromId, fromName, isMine);
+		let aura = null;
+		if (THREE && container) {
+			aura = createDuelAura(THREE);
+			container.add(aura);
+		}
+		pendingChallenges.set(duelId, {
+			duelId,
+			game,
+			fromName,
+			fromId,
+			expiresAt: Date.now() + 20000,
+			aura,
+			container,
+			isMine
+		});
+	}
+
+	const duelEnterBtn = document.createElement("button");
+	duelEnterBtn.id = "spkmod-duel-enter-btn";
+	duelEnterBtn.type = "button";
+	duelEnterBtn.style.cssText = "display:none;position:fixed;bottom:136px;left:50%;transform:translateX(-50%);z-index:2147483645;background:linear-gradient(135deg,#b45309,#be123c);border:2px solid #fbbf24;color:#fff;border-radius:999px;padding:8px 18px;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,0.7);";
+	document.body.appendChild(duelEnterBtn);
+	let nearbyDuelEntry = null;
+	duelEnterBtn.onclick = () => {
+		if (!nearbyDuelEntry) return;
+		const { duelId, game, fromName, fromId } = nearbyDuelEntry;
+		removePendingChallenge(duelId);
+		duelEnterBtn.style.display = "none";
+		nearbyDuelEntry = null;
+		activeDuel = { duelId, game, oppName: fromName, oppId: fromId, myScore: 0, oppScore: 0, myMove: null, oppMove: null };
+		broadcastSocial("duel", "accept", { duelId, game, target: fromName });
+		if (game === "rps") {
+			renderDuelBox();
+		} else {
+			const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
+			activeDuel.myMove = mv;
+			setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+		}
+	};
+
+	setInterval(() => {
+		const now = Date.now();
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myPos = gs?.playerContainer?.position;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		let closest = null;
+		let closestDist = 2.8;
+		for (const [id, entry] of [...pendingChallenges]) {
+			if (now >= entry.expiresAt) {
+				removePendingChallenge(id);
+				continue;
+			}
+			// Reattach aura if container streamed in later
+			if (!entry.aura && THREE) {
+				const c = findContainer(entry.fromId, entry.fromName, entry.isMine);
+				if (c) {
+					entry.container = c;
+					entry.aura = createDuelAura(THREE);
+					c.add(entry.aura);
+				}
+			}
+			// Pulse aura
+			if (entry.aura && entry.aura.children[0]) {
+				const s = 1 + Math.sin(now / 260) * 0.05;
+				entry.aura.scale.set(s, 1, s);
+			}
+			if (!entry.isMine && myPos && entry.container && entry.container.position) {
+				const d = Math.hypot(entry.container.position.x - myPos.x, entry.container.position.z - myPos.z);
+				if (d < closestDist) {
+					closestDist = d;
+					closest = entry;
+				}
+			}
+		}
+		if (closest && !activeDuel) {
+			nearbyDuelEntry = closest;
+			duelEnterBtn.textContent = `⚔️ Enter Duel vs ${closest.fromName} (${duelLabel(closest.game)})`;
+			duelEnterBtn.style.display = "block";
+		} else {
+			nearbyDuelEntry = null;
+			duelEnterBtn.style.display = "none";
+		}
+	}, 250);
+
+	function closeDuelBox() {
+		if (activeDuel && activeDuel.duelId) removePendingChallenge(activeDuel.duelId);
+		activeDuel = null;
+		duelBox.style.display = "none";
+		duelBox.innerHTML = "";
+	}
+	function renderDuelBox() {
+		if (!activeDuel || activeDuel.game !== "rps") { duelBox.style.display = "none"; return; }
+		duelBox.style.display = "flex";
+		duelBox.innerHTML = "";
+		const hdr = document.createElement("div");
+		hdr.style.cssText = "display:flex;width:100%;justify-content:space-between;align-items:center;font-weight:800;font-size:12px;color:#fde68a;gap:8px;";
+		hdr.textContent = `⚔️ You ${activeDuel.myScore} - ${activeDuel.oppScore} ${activeDuel.oppName}`;
+		const x = document.createElement("button");
+		x.type = "button"; x.textContent = "✕";
+		x.style.cssText = "background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:900;";
+		x.onclick = closeDuelBox;
+		hdr.appendChild(x);
+		const sub = document.createElement("div");
+		sub.style.cssText = "font-size:10.5px;color:#cbd5e1;";
+		sub.textContent = activeDuel.myMove ? `Picked: ${activeDuel.myMove} (waiting...)` : "Pick your move (First to 2)";
+		const row = document.createElement("div");
+		row.style.cssText = "display:flex;gap:6px;";
+		for (const [m, lbl] of [["rock", "✊"], ["paper", "✋"], ["scissors", "✌️"]]) {
+			const b = document.createElement("button");
+			b.type = "button"; b.textContent = lbl;
+			b.disabled = !!activeDuel.myMove;
+			b.style.cssText = "background:#1e3a8a;border:1.5px solid #60a5fa;color:#fff;border-radius:8px;padding:6px 14px;font-size:18px;cursor:pointer;";
+			b.onclick = () => {
+				if (!activeDuel || activeDuel.myMove) return;
+				activeDuel.myMove = m;
+				broadcastSocial("duel", "pick", { duelId: activeDuel.duelId, game: "rps", target: activeDuel.oppName, move: m });
+				renderDuelBox();
+				resolveDuelIfReady();
+			};
+			row.appendChild(b);
+		}
+		duelBox.append(hdr, sub, row);
+	}
+	function resolveDuelIfReady() {
+		if (!activeDuel || !activeDuel.myMove || !activeDuel.oppMove) return;
+		const d = activeDuel;
+		const myM = d.myMove, opM = d.oppMove;
+		d.myMove = null; d.oppMove = null;
+		if (d.game === "rps") {
+			const map = { rock: "✊", paper: "✋", scissors: "✌️" };
+			showOverheadBubble({ isLocal: true }, `${map[myM]}`, "#fde047");
+			showOverheadBubble({ playerId: d.oppId, username: d.oppName }, `${d.oppName}: ${map[opM]}`, "#67e8f9");
+			if (myM === opM) {
+				showDuelToast(tSoc("socialDuelDraw", d.oppName), "#94a3b8");
+			} else if ((myM === "rock" && opM === "scissors") || (myM === "paper" && opM === "rock") || (myM === "scissors" && opM === "paper")) {
+				d.myScore++;
+			} else {
+				d.oppScore++;
+			}
+			if (d.myScore >= 2) {
+				showDuelToast(tSoc("socialDuelWin", d.oppName), "#4ade80");
+				submitDuelResult("win");
+				window.spkmodUnlockAchievement?.("duelist");
+				closeDuelBox();
+				return;
+			}
+			if (d.oppScore >= 2) {
+				showDuelToast(tSoc("socialDuelLose", d.oppName), "#f87171");
+				submitDuelResult("loss");
+				window.spkmodUnlockAchievement?.("duelist");
+				closeDuelBox();
+				return;
+			}
+			renderDuelBox();
+		} else {
+			let myV = 0, opV = 0, myLbl = "", opLbl = "";
+			if (d.game === "roll") {
+				myV = parseInt(myM, 10) || 0; opV = parseInt(opM, 10) || 0;
+				myLbl = `🎯 ${myV}`; opLbl = `${d.oppName}: 🎯 ${opV}`;
+			} else {
+				myV = cardNumeric(myM); opV = cardNumeric(opM);
+				myLbl = `🃏 ${formatCard(myM)}`; opLbl = `${d.oppName}: 🃏 ${formatCard(opM)}`;
+			}
+			showOverheadBubble({ isLocal: true }, myLbl, "#fde047");
+			showOverheadBubble({ playerId: d.oppId, username: d.oppName }, opLbl, "#67e8f9");
+			if (myV > opV) { showDuelToast(tSoc("socialDuelWin", d.oppName), "#4ade80"); submitDuelResult("win"); }
+			else if (opV > myV) { showDuelToast(tSoc("socialDuelLose", d.oppName), "#f87171"); submitDuelResult("loss"); }
+			else { showDuelToast(tSoc("socialDuelDraw", d.oppName), "#94a3b8"); submitDuelResult("draw"); }
+			window.spkmodUnlockAchievement?.("duelist");
+			closeDuelBox();
+		}
+	}
+
+	function submitDuelResult(result) {
+		if (result === "win") {
+			try {
+				const w = (parseInt(localStorage.getItem("spkmod-duel-wins") || "0", 10) || 0) + 1;
+				localStorage.setItem("spkmod-duel-wins", String(w));
+				if (w >= 5) window.spkmodUnlockAchievement?.("duel_win5");
+				if (w >= 15) window.spkmodUnlockAchievement?.("duel_win15");
+			} catch (_) {}
+		}
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${baseUrl}/api/social/rankings`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				type: "duel",
+				result,
+				username: info.username,
+				playerId: info.playerId,
+				level: info.level
+			})
+		}).catch(() => {});
+	}
+
+	const duelRanksModal = document.createElement("div");
+	duelRanksModal.id = "spkmod-duel-ranks-modal";
+	duelRanksModal.className = "hidden";
+	duelRanksModal.style.cssText = "position:fixed;top:22%;left:50%;width:320px;max-width:94vw;color:#f8fafc;background:rgba(18,22,34,0.97);border:2px solid #fbbf24;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:6px;";
+	duelRanksModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const drHead = document.createElement("div");
+	drHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;";
+	const drTitle = document.createElement("span");
+	drTitle.style.cssText = "font-weight:800;font-size:13px;color:#fde68a;";
+	drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
+	const drClose = document.createElement("button");
+	drClose.type = "button"; drClose.textContent = "✕";
+	drClose.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	drClose.onclick = () => duelRanksModal.classList.add("hidden");
+	drHead.append(drTitle, drClose);
+	const drList = document.createElement("div");
+	drList.style.cssText = "max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11.5px;";
+	duelRanksModal.append(drHead, drList);
+	document.body.appendChild(duelRanksModal);
+	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(duelRanksModal, [drHead, drTitle]); }, 120);
+
+	async function openDuelRankings() {
+		duelRanksModal.classList.remove("hidden");
+		if (typeof bringToFront === "function") bringToFront(duelRanksModal);
+		if (!duelRanksModal.dataset.userDragged) {
+			duelRanksModal.style.left = Math.max(12, Math.round((window.innerWidth - 320) / 2)) + "px";
+			duelRanksModal.style.top = Math.max(60, Math.round(window.innerHeight * 0.22)) + "px";
+		}
+		drList.textContent = "⏳ Loading...";
+		try {
+			const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${baseUrl}/api/social/rankings?type=duels`, {}, 6000);
+			const data = await res.json();
+			drList.innerHTML = "";
+			if (!data || !Array.isArray(data.entries) || data.entries.length === 0) {
+				const emp = document.createElement("div");
+				emp.style.cssText = "color:#64748b;text-align:center;padding:12px;";
+				emp.textContent = "No duels recorded yet.";
+				drList.appendChild(emp);
+				return;
+			}
+			data.entries.slice(0, 15).forEach((e, i) => {
+				const tot = (e.wins || 0) + (e.losses || 0) + (e.draws || 0);
+				const wr = tot > 0 ? Math.round(((e.wins || 0) / tot) * 100) : 0;
+				const row = document.createElement("div");
+				row.style.cssText = "display:flex;justify-content:space-between;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.04);";
+				const left = document.createElement("span");
+				left.textContent = `${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`} ${e.username}`;
+				const right = document.createElement("span");
+				right.style.cssText = "color:#fde68a;font-weight:700;";
+				right.textContent = `${e.wins}W / ${e.losses}L (${wr}%)`;
+				row.append(left, right);
+				drList.appendChild(row);
+			});
+		} catch (_) {
+			drList.textContent = "Failed to load rankings.";
+		}
+	}
+	function showChallengeToast(fromName, fromId, duelId, game) {
+		const old = document.getElementById("spkmod-duel-toast");
+		if (old) old.remove();
+		const toast = document.createElement("div");
+		toast.id = "spkmod-duel-toast";
+		toast.style.cssText = "position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:2147483645;display:flex;align-items:center;gap:8px;background:rgba(32,20,38,0.95);border:1.5px solid #fbbf24;border-radius:999px;padding:6px 12px;color:#fff;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		const msg = document.createElement("span");
+		msg.textContent = "⚔️ " + tSoc("socialDuelChallenge", fromName, duelLabel(game));
+		const accBtn = document.createElement("button");
+		accBtn.type = "button"; accBtn.textContent = tSoc("socialDuelAccept");
+		accBtn.style.cssText = "background:#d97706;color:#fff;border:none;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+		accBtn.onclick = () => {
+			activeDuel = { duelId, game, oppName: fromName, oppId: fromId, myScore: 0, oppScore: 0, myMove: null, oppMove: null };
+			broadcastSocial("duel", "accept", { duelId, game, target: fromName });
+			if (game === "rps") {
+				renderDuelBox();
+			} else {
+				const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
+				activeDuel.myMove = mv;
+				setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+			}
+			toast.remove();
+		};
+		const xBtn = document.createElement("span");
+		xBtn.textContent = "✕"; xBtn.style.cssText = "cursor:pointer;opacity:0.7;font-size:11px;padding:0 2px;";
+		xBtn.onclick = () => toast.remove();
+		toast.append(msg, accBtn, xBtn);
+		document.body.appendChild(toast);
+		setTimeout(() => { if (toast.isConnected) toast.remove(); }, 12000);
+	}
+
+	function findWorldPos(playerId, username) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (!gs) return null;
+		const myInfo = getMyInfo();
+		if ((!playerId || playerId === myInfo.playerId) && (!username || username === myInfo.username)) {
+			return gs.playerContainer?.position || null;
+		}
+		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		if (rpMap && typeof rpMap.get === "function") {
+			if (playerId && rpMap.has(playerId)) return rpMap.get(playerId)?.container?.position || null;
+			if (username) {
+				const needle = String(username).trim().toLowerCase();
+				for (const rp of rpMap.values()) {
+					const n = String(rp?.info?.name || rp?.name || "").trim().toLowerCase();
+					if (n && n === needle) return rp?.container?.position || null;
+				}
+			}
+		}
+		return null;
+	}
+
+	const SLOT_SYMS = ["🍒", "🍋", "🔔", "💎", "⭐", "🍀"];
+	const SUIT_MAP = { S: "♠", H: "♥", D: "♦", C: "♣" };
+	let spectateNearby = (() => {
+		try { return localStorage.getItem("spkmod-social-spectate") !== "false"; } catch (_) { return true; }
+	})();
+	const playedGames = (() => {
+		try {
+			const arr = JSON.parse(localStorage.getItem("spkmod-social-played") || "[]");
+			return new Set(Array.isArray(arr) ? arr : []);
+		} catch (_) { return new Set(); }
+	})();
+	function recordPlayedGame(kind) {
+		if (!kind || playedGames.has(kind)) return;
+		playedGames.add(kind);
+		try { localStorage.setItem("spkmod-social-played", JSON.stringify([...playedGames])); } catch (_) {}
+		if (playedGames.size >= 5) window.spkmodUnlockAchievement?.("chatter");
+	}
+
+	function formatCard(code) {
+		if (code === "JOKER") return "🃏 Joker";
+		const suit = code.slice(-1);
+		const rank = code.slice(0, -1);
+		return `${rank}${SUIT_MAP[suit] || ""}`;
+	}
+
+	function showOverheadBubble(target, text, accent = "#f494d4") {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const resolvePos = () => {
+			if (!target) return null;
+			if (typeof target.clone === "function") return target;
+			if (target.isLocal) return gs?.playerContainer?.position || null;
+			return findWorldPos(target.playerId, target.username);
+		};
+		const b = document.createElement("div");
+		b.textContent = text;
+		b.style.cssText = `position:fixed;left:${window.innerWidth / 2}px;top:${window.innerHeight * 0.35}px;transform:translate(-50%,-100%);background:rgba(24,18,28,0.94);color:#fff;border:2px solid ${accent};border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:2147483640;box-shadow:0 4px 14px rgba(0,0,0,0.55);transition:opacity 0.5s ease;`;
+		document.body.appendChild(b);
+
+		const start = performance.now();
+		const TOTAL_MS = 3200;
+		const FADE_MS = 2600;
+		let faded = false;
+		const step = () => {
+			if (!b.isConnected) return;
+			const elapsed = performance.now() - start;
+			const wp = resolvePos();
+			const lift = Math.min(28, (elapsed / TOTAL_MS) * 28);
+			if (wp && gs?.camera && typeof wp.clone === "function") {
+				try {
+					const v = wp.clone();
+					v.y += 2.75;
+					v.project(gs.camera);
+					if (v.z >= -1 && v.z <= 1) {
+						b.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+						b.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight - lift}px`;
+						b.style.visibility = "visible";
+					} else {
+						b.style.visibility = "hidden";
+					}
+				} catch (_) {}
+			} else {
+				b.style.top = `${window.innerHeight * 0.35 - lift}px`;
+			}
+			if (!faded && elapsed >= FADE_MS) {
+				faded = true;
+				b.style.opacity = "0";
+			}
+			if (elapsed < TOTAL_MS) requestAnimationFrame(step);
+			else b.remove();
+		};
+		requestAnimationFrame(step);
+	}
+
+	function triggerDance() {
+		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.danceBtn) || document.getElementById("spkmod-dance-btn");
+		if (btn && typeof btn.click === "function") {
+			btn.click();
+			return true;
+		}
+		if (typeof toggleDance === "function") {
+			toggleDance();
+			return true;
+		}
+		return false;
+	}
+
+	function showSyncDanceToast(username) {
+		const existing = document.getElementById("spkmod-syncdance-toast");
+		if (existing) existing.remove();
+		const toast = document.createElement("div");
+		toast.id = "spkmod-syncdance-toast";
+		toast.style.cssText = "position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2147483645;display:flex;align-items:center;gap:8px;background:rgba(32,20,38,0.95);border:1.5px solid #f494d4;border-radius:999px;padding:6px 12px;color:#fff;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		const msg = document.createElement("span");
+		msg.textContent = "💃 " + tSoc("socialSyncStarted", username || "Player");
+		const joinBtn = document.createElement("button");
+		joinBtn.type = "button";
+		joinBtn.textContent = tSoc("socialSyncJoin");
+		joinBtn.style.cssText = "background:#ec4899;color:#fff;border:none;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+		joinBtn.onclick = () => {
+			triggerDance();
+			window.spkmodUnlockAchievement?.("social");
+			toast.remove();
+		};
+		const xBtn = document.createElement("span");
+		xBtn.textContent = "✕";
+		xBtn.style.cssText = "cursor:pointer;opacity:0.7;font-size:11px;padding:0 2px;";
+		xBtn.onclick = () => toast.remove();
+		toast.append(msg, joinBtn, xBtn);
+		document.body.appendChild(toast);
+		setTimeout(() => { if (toast.isConnected) toast.remove(); }, 9000);
+	}
+
+	function playMinigame(kind) {
+		let label = "";
+		let val = "";
+		let accent = "#fde047";
+		if (kind === "rps") {
+			const opts = [["rock", "✊ " + tSoc("socialRock")], ["paper", "✋ " + tSoc("socialPaper")], ["scissors", "✌️ " + tSoc("socialScissors")]];
+			const pick = opts[Math.floor(Math.random() * opts.length)];
+			val = pick[0]; label = pick[1];
+		} else if (kind === "dice") {
+			const n = 1 + Math.floor(Math.random() * 6);
+			val = String(n); label = `🎲 ${n}`;
+		} else if (kind === "coin") {
+			const isHeads = Math.random() < 0.5;
+			val = isHeads ? "heads" : "tails";
+			label = "🪙 " + (isHeads ? tSoc("socialHeads") : tSoc("socialTails"));
+		} else if (kind === "slots") {
+			const a = Math.floor(Math.random() * 6);
+			const b = Math.floor(Math.random() * 6);
+			const c = Math.floor(Math.random() * 6);
+			val = `${a}-${b}-${c}`;
+			const syms = `${SLOT_SYMS[a]} ${SLOT_SYMS[b]} ${SLOT_SYMS[c]}`;
+			if (a === b && b === c) {
+				label = `🎰 JACKPOT! ${syms}`;
+				accent = "#fbbf24";
+				window.spkmodUnlockAchievement?.("jackpot");
+			} else {
+				label = `🎰 ${syms}`;
+			}
+		} else if (kind === "ball8") {
+			const idx = Math.floor(Math.random() * 8);
+			val = String(idx);
+			label = `🎱 ${tSoc("social8_" + idx)}`;
+			accent = "#a78bfa";
+			window.spkmodUnlockAchievement?.("oracle");
+		} else if (kind === "card") {
+			if (Math.random() < 0.04) {
+				val = "JOKER";
+				accent = "#f472b6";
+				window.spkmodUnlockAchievement?.("cardshark");
+			} else {
+				const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+				const suits = ["S", "H", "D", "C"];
+				const r = ranks[Math.floor(Math.random() * ranks.length)];
+				const s = suits[Math.floor(Math.random() * suits.length)];
+				val = r + s;
+				if (r === "A" || r === "K") window.spkmodUnlockAchievement?.("cardshark");
+				accent = (s === "H" || s === "D") ? "#fb7185" : "#e2e8f0";
+			}
+			label = `🃏 ${formatCard(val)}`;
+		} else if (kind === "roll100") {
+			const n = 1 + Math.floor(Math.random() * 100);
+			val = String(n);
+			label = `🎯 ${n}/100`;
+			if (n >= 90 || n === 77) {
+				accent = "#fbbf24";
+				if (n >= 90) window.spkmodUnlockAchievement?.("jackpot");
+			} else if (n === 1) {
+				accent = "#ef4444";
+			}
+		} else if (kind === "fortune") {
+			const idx = Math.floor(Math.random() * 5);
+			val = String(idx);
+			label = `🔮 ${tSoc("socialFort_" + idx)}`;
+			accent = idx === 4 ? "#fbbf24" : idx === 0 ? "#f87171" : "#c084fc";
+			window.spkmodUnlockAchievement?.("oracle");
+		} else {
+			return;
+		}
+		showOverheadBubble({ isLocal: true }, label, accent);
+		broadcastSocial(kind, val);
+		recordPlayedGame(kind);
+		pushEvent("games", "🎲", `${getMyInfo().username}: ${label}`);
+		window.spkmodUnlockAchievement?.("lucky");
+	}
+
+	window.addEventListener("spkmod-social-event", (e) => {
+		const evt = e.detail;
+		if (!evt || !evt.social || evt.sessionId === sessionId) return;
+		const { kind, value } = evt.social;
+		if (kind === "title" || kind === "profile" || kind === "status" || kind === "props") return;
+		const name = evt.username || "Player";
+		if (kind === "record") {
+			const s = evt.social;
+			const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
+			pushEvent("record", "🏆", `NEW RECORD! ${name} scored ${s.score} (${s.acc}%) on ${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`);
+			return;
+		}
+		if (kind === "ach") {
+			const s = evt.social;
+			pushEvent("ach", s.icon || "🏅", `${name} unlocked ${s.icon || "🏅"} ${value} (${s.count}/${s.total})`);
+			return;
+		}
+		if (kind === "syncDance") {
+			showSyncDanceToast(name);
+			pushEvent("games", "💃", tSoc("socialSyncStarted", name));
+			return;
+		}
+		if (kind === "firework") {
+			const pos = findWorldPos(evt.playerId, name);
+			if (pos) spawnFireworkBurst(pos, value);
+			pushEvent("games", "🎆", `${name} launched ${value}!`);
+			return;
+		}
+		if (kind === "duel") {
+			const { duelId, game, move } = evt.social;
+			if (value === "challenge") {
+				registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
+				pushEvent("duel", "⚔️", `${name} is looking for a ${duelLabel(game)} duel!`);
+			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
+				removePendingChallenge(duelId);
+				activeDuel.oppName = name;
+				activeDuel.oppId = evt.playerId || "";
+				if (game === "rps") {
+					renderDuelBox();
+				} else {
+					const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
+					activeDuel.myMove = mv;
+					setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: name, move: mv }), 420);
+					resolveDuelIfReady();
+				}
+			} else if (value === "pick" && activeDuel && activeDuel.duelId === duelId) {
+				if (!activeDuel.oppName) { activeDuel.oppName = name; activeDuel.oppId = evt.playerId || ""; }
+				activeDuel.oppMove = move;
+				resolveDuelIfReady();
+			}
+			return;
+		}
+		if (!spectateNearby) return;
+		const target = { playerId: evt.playerId, username: name };
+		if (kind === "rps") {
+			const map = { rock: "✊ " + tSoc("socialRock"), paper: "✋ " + tSoc("socialPaper"), scissors: "✌️ " + tSoc("socialScissors") };
+			if (map[value]) {
+				showOverheadBubble(target, `${name}: ${map[value]}`, "#67e8f9");
+				pushEvent("games", "✊", `${name}: ${map[value]}`);
+			}
+		} else if (kind === "dice") {
+			showOverheadBubble(target, `${name}: 🎲 ${value}`, "#67e8f9");
+			pushEvent("games", "🎲", `${name}: 🎲 ${value}`);
+		} else if (kind === "coin") {
+			const face = value === "heads" ? tSoc("socialHeads") : tSoc("socialTails");
+			showOverheadBubble(target, `${name}: 🪙 ${face}`, "#67e8f9");
+			pushEvent("games", "🪙", `${name}: 🪙 ${face}`);
+		} else if (kind === "slots") {
+			const parts = String(value || "").split("-").map(n => parseInt(n, 10));
+			if (parts.length === 3 && parts.every(n => n >= 0 && n < 6)) {
+				const syms = `${SLOT_SYMS[parts[0]]} ${SLOT_SYMS[parts[1]]} ${SLOT_SYMS[parts[2]]}`;
+				const jp = parts[0] === parts[1] && parts[1] === parts[2];
+				showOverheadBubble(target, `${name}: 🎰 ${jp ? "JACKPOT! " : ""}${syms}`, jp ? "#fbbf24" : "#67e8f9");
+				pushEvent("games", "🎰", `${name}: 🎰 ${jp ? "JACKPOT! " : ""}${syms}`);
+			}
+		} else if (kind === "ball8") {
+			const idx = parseInt(value, 10);
+			if (idx >= 0 && idx <= 7) {
+				showOverheadBubble(target, `${name}: 🎱 ${tSoc("social8_" + idx)}`, "#a78bfa");
+				pushEvent("games", "🎱", `${name}: 🎱 ${tSoc("social8_" + idx)}`);
+			}
+		} else if (kind === "card") {
+			showOverheadBubble(target, `${name}: 🃏 ${formatCard(String(value || ""))}`, "#67e8f9");
+			pushEvent("games", "🃏", `${name}: 🃏 ${formatCard(String(value || ""))}`);
+		} else if (kind === "roll100") {
+			const n = parseInt(value, 10);
+			const col = (n >= 90 || n === 77) ? "#fbbf24" : n === 1 ? "#ef4444" : "#67e8f9";
+			showOverheadBubble(target, `${name}: 🎯 ${n}/100`, col);
+			pushEvent("games", "🎯", `${name}: 🎯 ${n}/100`);
+		} else if (kind === "fortune") {
+			const idx = parseInt(value, 10);
+			if (idx >= 0 && idx <= 4) {
+				showOverheadBubble(target, `${name}: 🔮 ${tSoc("socialFort_" + idx)}`, idx === 4 ? "#fbbf24" : "#c084fc");
+				pushEvent("games", "🔮", `${name}: 🔮 ${tSoc("socialFort_" + idx)}`);
+			}
+		}
+	});
+
+	// --- Radial Emote Wheel ---
+	const WHEEL_ITEMS = [
+		{ label: "Dance", icon: "💃", key: "danceBtn" },
+		{ label: "Faint", icon: "😵", key: "faintBtn" },
+		{ label: "Hearts", icon: "💕", key: "heartsBtn" },
+		{ label: "Situps", icon: "🏋️", key: "situpsBtn" },
+		{ label: "Mop", icon: "🧹", key: "mopBtn" },
+		{ label: "Spin", icon: "🌀", key: "spinBtn" },
+		{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
+		{ label: "Ritual", icon: "✨", key: "ritualBtn" }
+	];
+
+	const wheel = document.createElement("div");
+	wheel.id = "spkmod-emote-wheel";
+	wheel.className = "hidden";
+	wheel.style.cssText = "position:fixed;inset:0;z-index:2147483642;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.28);";
+	const wheelRing = document.createElement("div");
+	wheelRing.style.cssText = "position:relative;width:270px;height:270px;border-radius:50%;background:rgba(18,20,32,0.82);border:2px solid #f494d4;box-shadow:0 0 28px rgba(244,148,212,0.35);";
+	WHEEL_ITEMS.forEach((item, i) => {
+		const angle = (i / WHEEL_ITEMS.length) * Math.PI * 2 - Math.PI / 2;
+		const rx = 135 + Math.cos(angle) * 95;
+		const ry = 135 + Math.sin(angle) * 95;
+		const b = document.createElement("button");
+		b.type = "button";
+		b.innerHTML = `<span style="font-size:20px;line-height:1;">${item.icon}</span><span style="font-size:9.5px;font-weight:700;">${item.label}</span>`;
+		b.style.cssText = `position:absolute;left:${rx}px;top:${ry}px;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#262b3d;border:1.5px solid rgba(244,148,212,0.5);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform 0.1s,background 0.15s;`;
+		b.onmouseenter = () => { b.style.transform = "translate(-50%,-50%) scale(1.12)"; b.style.background = "#9d174d"; };
+		b.onmouseleave = () => { b.style.transform = "translate(-50%,-50%) scale(1)"; b.style.background = "#262b3d"; };
+		b.onclick = (e) => {
+			e.stopPropagation();
+			const el = (typeof lunPanelElements !== "undefined" && lunPanelElements[item.key]) || null;
+			if (el && typeof el.click === "function") el.click();
+			else {
+				const allBtns = document.querySelectorAll("#spkmod-hud .spkmod-panel-btn");
+				for (const hb of allBtns) {
+					if ((hb.textContent || "").trim().toLowerCase().includes(item.label.toLowerCase())) { hb.click(); break; }
+				}
+			}
+			toggleWheel(false);
+		};
+		wheelRing.appendChild(b);
+	});
+	const wheelCenter = document.createElement("button");
+	wheelCenter.type = "button";
+	wheelCenter.textContent = "✕";
+	wheelCenter.style.cssText = "position:absolute;left:135px;top:135px;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#1e293b;border:1.5px solid #94a3b8;color:#fff;font-weight:900;cursor:pointer;";
+	wheelCenter.onclick = (e) => { e.stopPropagation(); toggleWheel(false); };
+	wheelRing.appendChild(wheelCenter);
+	wheel.appendChild(wheelRing);
+	wheel.onclick = () => toggleWheel(false);
+	document.body.appendChild(wheel);
+
+	function toggleWheel(force) {
+		const isHidden = wheel.classList.contains("hidden");
+		const show = typeof force === "boolean" ? force : isHidden;
+		wheel.classList.toggle("hidden", !show);
+		wheel.style.display = show ? "flex" : "none";
+	}
+
+	window.addEventListener("keydown", (e) => {
+		if (e.altKey && e.key.toLowerCase() === "e" && !e.repeat) {
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			e.preventDefault();
+			toggleWheel();
+		} else if (e.altKey && e.key.toLowerCase() === "h" && !e.repeat) {
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			e.preventDefault();
+			toggleChatHistory();
+		} else if (e.key === "Escape" && !wheel.classList.contains("hidden")) {
+			toggleWheel(false);
+		}
+	});
+
+	// --- Enhanced Chat History & Search (Alt+H) ---
+	const chatHistory = [];
+	let chatFilter = "all";
+	let chatObservedEl = null;
+	let chatHistObserver = null;
+
+	const chatModal = document.createElement("div");
+	chatModal.id = "spkmod-chat-history-modal";
+	chatModal.className = "hidden";
+	chatModal.style.cssText = "position:fixed;top:16%;left:50%;width:420px;max-width:95vw;max-height:70vh;color:#f8fafc;background:rgba(16,18,30,0.96);border:2px solid #38bdf8;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:7px;";
+	chatModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const chHead = document.createElement("div");
+	chHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;";
+	const chTitle = document.createElement("span");
+	chTitle.style.cssText = "font-weight:800;font-size:13px;color:#7dd3fc;";
+	chTitle.textContent = "🔎 " + tSoc("socialChatTitle");
+	const chClose = document.createElement("button");
+	chClose.type = "button"; chClose.textContent = "✕";
+	chClose.style.cssText = "background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	chClose.onclick = () => toggleChatHistory(false);
+	chHead.append(chTitle, chClose);
+
+	const chSearch = document.createElement("input");
+	chSearch.type = "text"; chSearch.placeholder = tSoc("socialChatSearch");
+	chSearch.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fff;padding:5px 8px;font-size:11.5px;outline:none;";
+	chSearch.onkeydown = e => e.stopPropagation();
+	chSearch.oninput = () => renderChatHistory();
+
+	const chFilters = document.createElement("div");
+	chFilters.style.cssText = "display:flex;gap:5px;";
+	const chFilterBtns = {};
+	for (const [id, key] of [["all", "socialChatAll"], ["mentions", "socialChatMentions"], ["mine", "socialChatMine"]]) {
+		const b = document.createElement("button");
+		b.type = "button"; b.textContent = tSoc(key);
+		b.style.cssText = "flex:1;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;cursor:pointer;";
+		b.onclick = () => { chatFilter = id; renderChatHistory(); };
+		chFilterBtns[id] = b;
+		chFilters.appendChild(b);
+	}
+	const chList = document.createElement("div");
+	chList.style.cssText = "flex:1;min-height:160px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;";
+	chatModal.append(chHead, chSearch, chFilters, chList);
+	document.body.appendChild(chatModal);
+	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(chatModal, [chHead, chTitle]); }, 120);
+
+	function renderChatHistory() {
+		for (const [id, b] of Object.entries(chFilterBtns)) {
+			b.style.background = id === chatFilter ? "#0369a1" : "#1e293b";
+			b.style.borderColor = id === chatFilter ? "#38bdf8" : "#334155";
+		}
+		const q = chSearch.value.trim().toLowerCase();
+		chList.innerHTML = "";
+		let shown = 0;
+		for (let i = chatHistory.length - 1; i >= 0 && shown < 150; i--) {
+			const m = chatHistory[i];
+			if (chatFilter === "mentions" && !m.isMention) continue;
+			if (chatFilter === "mine" && !m.isMine) continue;
+			if (q && !m.text.toLowerCase().includes(q) && !m.sender.toLowerCase().includes(q)) continue;
+			shown++;
+			const row = document.createElement("div");
+			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-radius:6px;background:${m.isMention ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.04)"};border:1px solid ${m.isMention ? "rgba(251,191,36,0.5)" : "transparent"};`;
+			const txt = document.createElement("div");
+			txt.style.cssText = "flex:1;word-break:break-word;line-height:1.3;";
+			const tSpan = document.createElement("span");
+			tSpan.style.cssText = "color:#64748b;font-size:10px;margin-right:4px;";
+			tSpan.textContent = m.time;
+			const sSpan = document.createElement("span");
+			sSpan.style.cssText = "color:#7dd3fc;font-weight:700;margin-right:4px;";
+			sSpan.textContent = m.sender ? (m.sender + ":") : "";
+			const mSpan = document.createElement("span");
+			mSpan.textContent = m.text;
+			txt.append(tSpan, sSpan, mSpan);
+			const cp = document.createElement("button");
+			cp.type = "button"; cp.textContent = "📋"; cp.title = "Copy";
+			cp.style.cssText = "background:none;border:none;color:#94a3b8;cursor:pointer;font-size:11px;padding:0 2px;";
+			cp.onclick = () => { try { navigator.clipboard.writeText(m.sender ? `${m.sender}: ${m.text}` : m.text); } catch (_) {} };
+			row.append(txt, cp);
+			chList.appendChild(row);
+		}
+		if (!shown) {
+			const emp = document.createElement("div");
+			emp.style.cssText = "color:#64748b;text-align:center;padding:18px;";
+			emp.textContent = "No matching messages.";
+			chList.appendChild(emp);
+		}
+	}
+
+	function toggleChatHistory(force) {
+		const show = typeof force === "boolean" ? force : chatModal.classList.contains("hidden");
+		chatModal.classList.toggle("hidden", !show);
+		if (show) {
+			renderChatHistory();
+			if (typeof bringToFront === "function") bringToFront(chatModal);
+			if (!chatModal.dataset.userDragged) {
+				chatModal.style.left = Math.max(12, Math.round((window.innerWidth - 420) / 2)) + "px";
+				chatModal.style.top = Math.max(50, Math.round(window.innerHeight * 0.16)) + "px";
+			}
+		}
+	}
+
+	function ensureChatHistoryObserver() {
+		const el = document.querySelector(".sr-chatbox__log");
+		if (!el || el === chatObservedEl) return;
+		if (chatHistObserver) chatHistObserver.disconnect();
+		chatObservedEl = el;
+		chatHistObserver = new MutationObserver((muts) => {
+			const myName = (getMyInfo().username || "").toLowerCase();
+			for (const mut of muts) {
+				for (const node of mut.addedNodes) {
+					if (node.nodeType !== 1) continue;
+					const bodyEl = node.classList?.contains("sr-chatbox__body-text") ? node : node.querySelector?.(".sr-chatbox__body-text");
+					const text = (bodyEl ? bodyEl.textContent : node.textContent || "").trim();
+					if (!text) continue;
+					const senderEl = node.querySelector?.(".sr-chatbox__sender, .sr-chatbox__name, strong");
+					const sender = senderEl ? senderEl.textContent.replace(/[:：]\s*$/, "").trim() : "";
+					const now = new Date();
+					const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+					const isMine = !!(myName && sender && sender.toLowerCase() === myName);
+					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
+					chatHistory.push({ time, sender, text, isMention, isMine });
+					if (chatHistory.length > 400) chatHistory.shift();
+				}
+			}
+			if (!chatModal.classList.contains("hidden")) renderChatHistory();
+		});
+		chatHistObserver.observe(el, { childList: true });
+	}
+	setInterval(ensureChatHistoryObserver, 3000);
+	ensureChatHistoryObserver();
+
+	// --- Social Hub Modal ---
+	const modal = document.createElement("div");
+	modal.id = "spkmod-social-modal";
+	modal.className = "hidden";
+	modal.style.cssText = "position:fixed;top:14%;left:50%;width:330px;max-width:94vw;max-height:78vh;overflow-y:auto;color:#f8fafc;background:rgba(18,22,34,0.96);border:2px solid #f494d4;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	modal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+
+	const head = document.createElement("div");
+	head.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
+	const titleEl = document.createElement("span");
+	titleEl.style.cssText = "font-weight:800;font-size:13px;color:#fbcfe8;";
+	titleEl.textContent = "🎲 " + tSoc("socialTitle");
+	const closeBtn = document.createElement("button");
+	closeBtn.type = "button";
+	closeBtn.textContent = "✕";
+	closeBtn.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	closeBtn.onclick = () => toggleModal(false);
+	head.append(titleEl, closeBtn);
+
+	const mkBtn = (label, bg, fn) => {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = label;
+		b.style.cssText = `background:${bg};border:1px solid rgba(255,255,255,0.22);color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;width:100%;`;
+		b.onclick = (e) => { e.stopPropagation(); fn(); };
+		return b;
+	};
+
+	const wheelBtn = mkBtn("🎡 " + tSoc("socialEmoteWheel"), "#334155", () => { toggleModal(false); toggleWheel(true); });
+	wheelBtn.id = "spkmod-soc-wheel";
+	const syncBtn = mkBtn("💃 " + tSoc("socialSyncDance"), "#9d174d", () => {
+		triggerDance();
+		broadcastSocial("syncDance", "dance");
+		showOverheadBubble({ isLocal: true }, "💃 Sync Dance!", "#f494d4");
+		window.spkmodUnlockAchievement?.("social");
+	});
+	syncBtn.id = "spkmod-soc-dance";
+	const gamesLabel = document.createElement("div");
+	gamesLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;margin-top:2px;";
+	gamesLabel.textContent = tSoc("socialGames");
+	const gamesRow = document.createElement("div");
+	gamesRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;";
+	const rpsBtn = mkBtn("✊ " + tSoc("socialRps"), "#1e3a8a", () => playMinigame("rps"));
+	rpsBtn.id = "spkmod-soc-rps";
+	const diceBtn = mkBtn("🎲 " + tSoc("socialDice"), "#065f46", () => playMinigame("dice"));
+	diceBtn.id = "spkmod-soc-dice";
+	const coinBtn = mkBtn("🪙 " + tSoc("socialCoin"), "#92400e", () => playMinigame("coin"));
+	coinBtn.id = "spkmod-soc-coin";
+	const slotsBtn = mkBtn("🎰 " + tSoc("socialSlots"), "#7e22ce", () => playMinigame("slots"));
+	slotsBtn.id = "spkmod-soc-slots";
+	const ball8Btn = mkBtn("🎱 " + tSoc("socialBall8"), "#312e81", () => playMinigame("ball8"));
+	ball8Btn.id = "spkmod-soc-ball8";
+	const cardBtn = mkBtn("🃏 " + tSoc("socialCard"), "#881337", () => playMinigame("card"));
+	cardBtn.id = "spkmod-soc-card";
+	const roll100Btn = mkBtn("🎯 " + tSoc("socialRoll100"), "#0f766e", () => playMinigame("roll100"));
+	roll100Btn.id = "spkmod-soc-roll100";
+	const fortuneBtn = mkBtn("🔮 " + tSoc("socialFortune"), "#581c87", () => playMinigame("fortune"));
+	fortuneBtn.id = "spkmod-soc-fortune";
+	gamesRow.append(rpsBtn, diceBtn, coinBtn, slotsBtn, ball8Btn, cardBtn, roll100Btn, fortuneBtn);
+
+	const statusRow = document.createElement("label");
+	statusRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#cbd5e1;";
+	const statusLbl = document.createElement("span");
+	statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
+	const statusSel = document.createElement("select");
+	statusSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [val, lbl] of STATUS_OPTS) {
+		const o = document.createElement("option");
+		o.value = val; o.textContent = lbl;
+		statusSel.appendChild(o);
+	}
+	statusSel.value = myStatus;
+	statusSel.onchange = () => setMyStatus(statusSel.value);
+	statusRow.append(statusLbl, statusSel);
+
+	const fwLabel = document.createElement("div");
+	fwLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
+	const fwRow = document.createElement("div");
+	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	for (const [fk, icon] of [["firework", "🎆"], ["confetti", "🎉"], ["sakura", "🌸"], ["hearts", "💖"]]) {
+		const fb = mkBtn(icon, "#3b273c", () => {
+			spawnFireworkBurst(findWorldPos(null, null), fk);
+			broadcastSocial("firework", fk);
+			window.spkmodUnlockAchievement?.("firestarter");
+		});
+		fb.id = "spkmod-soc-fw-" + fk;
+		fb.title = fk;
+		fwRow.appendChild(fb);
+	}
+
+	const stickerLabel = document.createElement("div");
+	stickerLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	stickerLabel.textContent = "💬 3D Reaction Stickers";
+	const stickerRow = document.createElement("div");
+	stickerRow.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:4px;";
+	for (const [sIdx, stk] of ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢", ":SPK_01:", ":SPK_33:"].entries()) {
+		const sb = mkBtn(stk.startsWith(":") ? "" : stk, "#1e293b", () => window.spkmodSendSticker?.(stk));
+		sb.id = "spkmod-soc-stk-" + sIdx;
+		sb.style.padding = "4px 2px";
+		sb.style.fontSize = "13px";
+		sb.title = stk;
+		if (stk.startsWith(":")) {
+			sb.innerHTML = typeof renderSpkmodInlineEmojis === "function"
+				? renderSpkmodInlineEmojis(stk, "width:18px;height:18px;object-fit:contain;vertical-align:middle;")
+				: "🙂";
+		}
+		stickerRow.appendChild(sb);
+	}
+
+	const heldRow = document.createElement("div");
+	heldRow.style.cssText = "display:flex;align-items:center;gap:6px;";
+	const heldLbl = document.createElement("span");
+	heldLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;";
+	heldLbl.textContent = "🪄 Held Toy:";
+	const heldSel = document.createElement("select");
+	heldSel.id = "spkmod-soc-held-toy";
+	heldSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [tid, tlbl] of [
+		["", "None"], ["glowstick", "🔦 Glowstick"], ["lollipop", "🍭 Lollipop"],
+		["wand", "🪄 Magic Wand"], ["umbrella", "☂️ Umbrella"], ["mic", "🎤 Microphone"], ["signboard", "🪧 Signboard"]
+	]) {
+		const o = document.createElement("option");
+		o.value = tid; o.textContent = tlbl;
+		heldSel.appendChild(o);
+	}
+	try { heldSel.value = localStorage.getItem("spkmod-held-toy") || ""; } catch (_) {}
+	heldSel.onchange = () => window.spkmodSetHeldToy?.(heldSel.value);
+	heldRow.append(heldLbl, heldSel);
+
+	const pairLabel = document.createElement("div");
+	pairLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	pairLabel.textContent = "🤝 Paired Emotes (Walk-up)";
+	const pairRow = document.createElement("div");
+	pairRow.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:4px;";
+	for (const [pk, plbl] of [["highfive", "🙌 High-5"], ["hug", "🤗 Hug"], ["headpat", "👋 Pat"]]) {
+		const pb = mkBtn(plbl, "#4c1d4a", () => window.spkmodOfferPairedEmote?.(pk));
+		pb.id = "spkmod-soc-pair-" + pk;
+		pb.style.padding = "5px 4px";
+		pb.style.fontSize = "11px";
+		pairRow.appendChild(pb);
+	}
+
+	const toyLabel = document.createElement("div");
+	toyLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	toyLabel.textContent = "⚽ Group Toys & Pet Tricks";
+	const toyRow = document.createElement("div");
+	toyRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	const ballBtn = mkBtn("⚽ Ball", "#065f46", () => window.spkmodSpawnToyBall?.());
+	ballBtn.id = "spkmod-soc-ball"; ballBtn.style.padding = "5px 2px"; ballBtn.style.fontSize = "10.5px";
+	ballBtn.title = "Spawn kickable beach ball (Right-click to remove)";
+	ballBtn.oncontextmenu = (ev) => { ev.preventDefault(); window.spkmodRemoveToyBall?.(); };
+	const bubBtn = mkBtn("🫧 Bubble", "#0e7490", () => window.spkmodThrowToy?.("bubble"));
+	bubBtn.id = "spkmod-soc-bubble"; bubBtn.style.padding = "5px 2px"; bubBtn.style.fontSize = "10.5px";
+	const snowBtn = mkBtn("❄️ Throw", "#1d4ed8", () => window.spkmodThrowToy?.("snowball"));
+	snowBtn.id = "spkmod-soc-snowball"; snowBtn.style.padding = "5px 2px"; snowBtn.style.fontSize = "10.5px";
+	const grpBtn = mkBtn("📸 Photo", "#854d0e", () => window.spkmodStartGroupPhoto?.());
+	grpBtn.id = "spkmod-soc-grpphoto"; grpBtn.style.padding = "5px 2px"; grpBtn.style.fontSize = "10.5px";
+	toyRow.append(ballBtn, bubBtn, snowBtn, grpBtn);
+
+	const petRow = document.createElement("div");
+	petRow.style.cssText = "display:flex;gap:6px;";
+	const petSel = document.createElement("select");
+	petSel.id = "spkmod-soc-pet-sel";
+	petSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [pk, plbl] of [["backflip", "🐾 Backflip"], ["spin", "🌀 Spin"], ["hearts", "💗 Hearts"], ["bark", "💬 Bark"]]) {
+		const o = document.createElement("option");
+		o.value = pk; o.textContent = plbl;
+		petSel.appendChild(o);
+	}
+	const petBtn = mkBtn("🐾 Trick", "#6d28d9", () => window.spkmodTriggerPetTrick?.(petSel.value));
+	petBtn.id = "spkmod-soc-pet-trick";
+	petBtn.style.width = "auto";
+	petBtn.style.padding = "5px 12px";
+	petRow.append(petSel, petBtn);
+
+	const duelHeaderEl = document.createElement("div");
+	duelHeaderEl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	duelHeaderEl.textContent = "⚔️ " + tSoc("socialDuelLabel");
+	const duelRow = document.createElement("div");
+	duelRow.style.cssText = "display:flex;gap:6px;";
+	const duelSel = document.createElement("select");
+	duelSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [dg, dl] of [["rps", "✊ RPS Bo3"], ["roll", "🎯 Roll 100"], ["card", "🃏 High Card"]]) {
+		const o = document.createElement("option");
+		o.value = dg; o.textContent = dl;
+		duelSel.appendChild(o);
+	}
+	const duelBtn = mkBtn("⚔️ " + tSoc("socialDuelBtn"), "#b45309", () => {
+		const duelId = Math.random().toString(36).slice(2, 10);
+		const game = duelSel.value;
+		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
+		registerPendingChallenge(duelId, game, getMyInfo().username, getMyInfo().playerId, true);
+		broadcastSocial("duel", "challenge", { duelId, game });
+		pushEvent("duel", "⚔️", `${getMyInfo().username} is looking for a ${duelLabel(game)} duel!`);
+		showDuelToast(`⚔️ Duel aura active! Wait for a player to enter.`, "#fbbf24");
+	});
+	duelBtn.id = "spkmod-soc-duel";
+	duelBtn.style.width = "auto";
+	duelBtn.style.padding = "5px 12px";
+	const duelRanksBtn = mkBtn("🏆", "#78350f", () => void openDuelRankings());
+	duelRanksBtn.id = "spkmod-soc-duel-ranks";
+	duelRanksBtn.style.width = "auto";
+	duelRanksBtn.style.padding = "5px 10px";
+	duelRanksBtn.title = tSoc("socialDuelRanks");
+	duelRow.append(duelSel, duelBtn, duelRanksBtn);
+
+	const chatSearchBtn = mkBtn("🔎 " + tSoc("socialChatBtn"), "#0369a1", () => toggleChatHistory(true));
+	chatSearchBtn.id = "spkmod-soc-chat";
+
+	const spectateRow = document.createElement("label");
+	spectateRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;margin-top:2px;";
+	const spectateChk = document.createElement("input");
+	spectateChk.type = "checkbox";
+	spectateChk.checked = spectateNearby;
+	spectateChk.onchange = () => {
+		spectateNearby = !!spectateChk.checked;
+		try { localStorage.setItem("spkmod-social-spectate", spectateNearby ? "true" : "false"); } catch (_) {}
+	};
+	const spectateLbl = document.createElement("span");
+	spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
+	spectateRow.append(spectateChk, spectateLbl);
+
+	modal.append(head, statusRow, wheelBtn, syncBtn, gamesLabel, gamesRow, fwLabel, fwRow, stickerLabel, stickerRow, heldRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, chatSearchBtn, spectateRow);
+	document.body.appendChild(modal);
+
+	setTimeout(() => {
+		if (typeof makeDraggable === "function") makeDraggable(modal, [head, titleEl]);
+	}, 100);
+
+	function toggleModal(force) {
+		const show = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		modal.classList.toggle("hidden", !show);
+		if (show) {
+			if (typeof bringToFront === "function") bringToFront(modal);
+			if (!modal.dataset.userDragged) {
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - 320) / 2)) + "px";
+				modal.style.top = Math.max(60, Math.round(window.innerHeight * 0.22)) + "px";
+			}
+		}
+	}
+
+	// --- Live Events Hub Modal ---
+	const eventFeed = [];
+	let eventsFilter = "all";
+	let eventsUnread = 0;
+
+	const eventsModal = document.createElement("div");
+	eventsModal.id = "spkmod-events-modal";
+	eventsModal.className = "hidden";
+	eventsModal.style.cssText = "position:fixed;top:16%;left:50%;width:390px;max-width:95vw;max-height:72vh;z-index:2147483600;color:#f8fafc;background:rgba(18,16,28,0.97);border:2px solid #f472b6;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:7px;";
+	eventsModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const evHead = document.createElement("div");
+	evHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;gap:6px;";
+	const evTitle = document.createElement("span");
+	evTitle.style.cssText = "font-weight:800;font-size:13px;color:#fbcfe8;";
+	evTitle.textContent = "📢 " + tSoc("socialEventsTitle");
+	const evHeadRight = document.createElement("div");
+	evHeadRight.style.cssText = "display:flex;gap:4px;";
+	const evClear = document.createElement("button");
+	evClear.type = "button"; evClear.textContent = tSoc("socialEventsClear");
+	evClear.style.cssText = "background:#3f1d2e;border:1px solid #f472b6;color:#fbcfe8;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:10.5px;font-weight:700;";
+	evClear.onclick = () => { eventFeed.length = 0; renderEventsFeed(); };
+	const evClose = document.createElement("button");
+	evClose.type = "button"; evClose.textContent = "✕";
+	evClose.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	evClose.onclick = () => toggleEventsModal(false);
+	evHeadRight.append(evClear, evClose);
+	evHead.append(evTitle, evHeadRight);
+
+	const evFilters = document.createElement("div");
+	evFilters.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+	const evFilterBtns = {};
+	for (const [id, key, ico] of [
+		["all", "socialEventsAll", ""],
+		["record", "socialEventsRecords", "🏆 "],
+		["ach", "socialEventsAch", "🏅 "],
+		["duel", "socialEventsDuels", "⚔️ "],
+		["games", "socialEventsGames", "🎲 "]
+	]) {
+		const b = document.createElement("button");
+		b.type = "button"; b.textContent = ico + tSoc(key);
+		b.style.cssText = "flex:1 1 auto;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:3px 6px;font-size:10.5px;font-weight:700;cursor:pointer;";
+		b.onclick = () => { eventsFilter = id; renderEventsFeed(); };
+		evFilterBtns[id] = b;
+		evFilters.appendChild(b);
+	}
+	const evList = document.createElement("div");
+	evList.style.cssText = "flex:1;min-height:170px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;";
+	eventsModal.append(evHead, evFilters, evList);
+	document.body.appendChild(eventsModal);
+	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(eventsModal, [evHead, evTitle]); }, 120);
+
+	const EV_COLORS = {
+		record: { bg: "rgba(251,191,36,0.16)", bd: "#fbbf24" },
+		ach: { bg: "rgba(52,211,153,0.14)", bd: "#34d399" },
+		duel: { bg: "rgba(244,63,94,0.14)", bd: "#fb7185" },
+		games: { bg: "rgba(56,189,248,0.12)", bd: "#38bdf8" }
+	};
+
+	function updateEventsBadge() {
+		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
+		if (!btn) return;
+		let badge = btn.querySelector(".spkmod-events-badge");
+		if (eventsUnread <= 0) {
+			if (badge) badge.remove();
+			return;
+		}
+		if (!badge) {
+			badge = document.createElement("span");
+			badge.className = "spkmod-events-badge";
+			badge.style.cssText = "position:absolute;top:-3px;right:-3px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#ec4899;color:#fff;font-size:9px;font-weight:900;line-height:14px;text-align:center;pointer-events:none;";
+			btn.appendChild(badge);
+		}
+		badge.textContent = eventsUnread > 99 ? "99+" : String(eventsUnread);
+	}
+
+	function renderEventsFeed() {
+		for (const [id, b] of Object.entries(evFilterBtns)) {
+			b.style.background = id === eventsFilter ? "#9d174d" : "#1e293b";
+			b.style.borderColor = id === eventsFilter ? "#f472b6" : "#334155";
+		}
+		evList.innerHTML = "";
+		let shown = 0;
+		for (let i = eventFeed.length - 1; i >= 0; i--) {
+			const ev = eventFeed[i];
+			if (eventsFilter !== "all" && ev.cat !== eventsFilter) continue;
+			shown++;
+			const c = EV_COLORS[ev.cat] || { bg: "rgba(255,255,255,0.05)", bd: "#475569" };
+			const row = document.createElement("div");
+			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:5px 7px;border-radius:7px;background:${c.bg};border:1px solid ${c.bd};word-break:break-word;line-height:1.3;`;
+			const tSpan = document.createElement("span");
+			tSpan.style.cssText = "color:#94a3b8;font-size:10px;flex-shrink:0;";
+			tSpan.textContent = ev.time;
+			const msgSpan = document.createElement("span");
+			msgSpan.textContent = `${ev.icon} ${ev.text}`;
+			row.append(tSpan, msgSpan);
+			evList.appendChild(row);
+		}
+		if (!shown) {
+			const emp = document.createElement("div");
+			emp.style.cssText = "color:#64748b;text-align:center;padding:20px;";
+			emp.textContent = tSoc("socialEventsEmpty");
+			evList.appendChild(emp);
+		}
+	}
+
+	function pushEvent(cat, icon, text) {
+		if (!text) return;
+		const now = new Date();
+		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+		eventFeed.push({ cat: cat || "games", icon: icon || "📢", text: String(text), time });
+		if (eventFeed.length > 120) eventFeed.shift();
+		if (eventsModal.classList.contains("hidden")) {
+			eventsUnread = Math.min(999, eventsUnread + 1);
+			updateEventsBadge();
+		} else {
+			renderEventsFeed();
+		}
+	}
+	window.spkmodPushEvent = pushEvent;
+
+	function toggleEventsModal(force) {
+		const show = typeof force === "boolean" ? force : eventsModal.classList.contains("hidden");
+		eventsModal.classList.toggle("hidden", !show);
+		if (show) {
+			eventsUnread = 0;
+			updateEventsBadge();
+			renderEventsFeed();
+			if (typeof bringToFront === "function") bringToFront(eventsModal);
+			if (!eventsModal.dataset.userDragged) {
+				eventsModal.style.left = Math.max(12, Math.round((window.innerWidth - 390) / 2)) + "px";
+				eventsModal.style.top = Math.max(50, Math.round(window.innerHeight * 0.16)) + "px";
+			}
+		}
+	}
+
+	function updateI18n() {
+		titleEl.textContent = "🎲 " + tSoc("socialTitle");
+		wheelBtn.textContent = "🎡 " + tSoc("socialEmoteWheel");
+		syncBtn.textContent = "💃 " + tSoc("socialSyncDance");
+		gamesLabel.textContent = tSoc("socialGames");
+		rpsBtn.textContent = "✊ " + tSoc("socialRps");
+		diceBtn.textContent = "🎲 " + tSoc("socialDice");
+		coinBtn.textContent = "🪙 " + tSoc("socialCoin");
+		slotsBtn.textContent = "🎰 " + tSoc("socialSlots");
+		ball8Btn.textContent = "🎱 " + tSoc("socialBall8");
+		cardBtn.textContent = "🃏 " + tSoc("socialCard");
+		roll100Btn.textContent = "🎯 " + tSoc("socialRoll100");
+		fortuneBtn.textContent = "🔮 " + tSoc("socialFortune");
+		spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
+		statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
+		fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
+		duelHeaderEl.textContent = "⚔️ " + tSoc("socialDuelLabel");
+		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
+		duelRanksBtn.title = tSoc("socialDuelRanks");
+		drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
+		chatSearchBtn.textContent = "🔎 " + tSoc("socialChatBtn");
+		chTitle.textContent = "🔎 " + tSoc("socialChatTitle");
+		chSearch.placeholder = tSoc("socialChatSearch");
+		chFilterBtns.all.textContent = tSoc("socialChatAll");
+		chFilterBtns.mentions.textContent = tSoc("socialChatMentions");
+		chFilterBtns.mine.textContent = tSoc("socialChatMine");
+		evTitle.textContent = "📢 " + tSoc("socialEventsTitle");
+		evClear.textContent = tSoc("socialEventsClear");
+		evFilterBtns.all.textContent = tSoc("socialEventsAll");
+		evFilterBtns.record.textContent = "🏆 " + tSoc("socialEventsRecords");
+		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
+		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
+		evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tSoc("socialBtnTooltip"));
+			else lunPanelElements.socialBtn.title = tSoc("socialBtnTooltip");
+		}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.eventsBtn, "📢 " + tSoc("socialEventsTitle"));
+			else lunPanelElements.eventsBtn.title = tSoc("socialEventsTitle");
+		}
+	}
+	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.spkmodToggleSocialHubModal = toggleModal;
+	window.spkmodToggleEmoteWheel = toggleWheel;
+	window.spkmodToggleChatHistory = toggleChatHistory;
+	window.spkmodToggleEventsModal = toggleEventsModal;
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus };
+})();
+window.spkmodSocialHub = spkmodSocialHub;

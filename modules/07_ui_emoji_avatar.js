@@ -767,6 +767,22 @@ function updateHudIconTooltips() {
         const tip = (typeof getJukeboxText === "function" ? getJukeboxText("jukeboxBtnTooltip") : t("jukeboxBtnTooltip")) || "Monatium Radio Station (Alt+M)";
         setSpkmodRichTooltip(lunPanelElements.jukeboxBtn, "🎵 " + tip);
     }
+    if (lunPanelElements.jamBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("jamBtnTooltip", "Piano & Music Box (Jam Session)") : "Piano & Music Box (Jam Session)");
+        setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tip);
+    }
+    if (lunPanelElements.socialBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("socialBtnTooltip", "Social Hub & Emote Wheel (Alt+E)") : "Social Hub & Emote Wheel (Alt+E)");
+        setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tip);
+    }
+    if (lunPanelElements.photoBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("photoBtnTooltip", "Photo Mode & Local Weather") : "Photo Mode & Local Weather");
+        setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tip);
+    }
+    if (lunPanelElements.profileBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("profileBtnTooltip", "Speaki Card, Props & Achievements") : "Speaki Card, Props & Achievements");
+        setSpkmodRichTooltip(lunPanelElements.profileBtn, "🏆 " + tip);
+    }
 
     // 14. Drag / Lock button
     if (lunPanelElements.dragBtn) {

@@ -1173,8 +1173,12 @@ for (let level = 1; level <= 100; level++) {
 	SPKMOD_AURA_TIERS.push({ id: SPKMOD_AURA_TIERS.length + 1, level, family, palette, form: Math.floor((level - 1) / 20),
 		motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
 }
+SPKMOD_AURA_TIERS.push({
+	id: 101, level: 30, shape: 101, nameKey: "auraNameDarknet",
+	family: 6, palette: 5, form: 4, motion: "darknet", colors: [0xf494d4, 0x67e8f9]
+});
 function spkmodAuraName(theme) {
-	return t("auraName" + theme.level);
+	return theme.nameKey ? (typeof tCustom === "function" ? tCustom(theme.nameKey, "DarkNet Glitch") : "DarkNet Glitch") : t("auraName" + theme.level);
 }
 // Each level has a separate silhouette and choreography. Coordinates are shared
 // by the 3D renderer and browser thumbnails; colors and density do not define identity.
@@ -1289,6 +1293,7 @@ function spkmodAuraParticlePosition(level, u, time, index = 0) {
 		case 98: return [0.95*s(a*3+time),1+0.9*s(a*4),0.9*s(a*5-time)]; // Cosmic symphony
 		case 99: return polar(0.8+0.25*c(a*10),1+0.9*s(a*6+time),a*4-time); // Infinite dominion
 		case 100: return [(0.65+0.35*c(a*7+time))*c(a*3),1.1+0.95*s(a*7), (0.65+0.35*c(a*7+time))*s(a*3)]; // Prismatic apotheosis
+		case 101: return polar(0.76+0.14*s(a*4+time*2),0.25+1.35*((u+time*0.25)%1),a*2+(index%2)*Math.PI+time*0.8); // DarkNet Glitch helix
 		default: return [0,0,0];
 	}
 }
@@ -1615,7 +1620,7 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			}
 			for (let i = 0; i < count; i++) {
 				const u = i / count;
-				const position = spkmodAuraParticlePosition(level, u, time, i);
+				const position = spkmodAuraParticlePosition(theme.shape || level, u, time, i);
 				// Starter paths already include body clearance; do not shrink them into the avatar.
 				const size = (level <= 5 ? 1 : 0.45 + power * 0.75) + flash * power * 0.3;
 				const j = i * 3;

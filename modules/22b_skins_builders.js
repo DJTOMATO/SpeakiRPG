@@ -5912,6 +5912,68 @@ async function spkmodBuildExtraCostumeSetC(builder, ctx) {
 			}
 		});
 		return true;
+	} else if (builder === "darknetHacker") {
+		const plum = toon(0x2d1f30, { roughness: 0.55 });
+		const neonPink = toon(0xf494d4, { emissive: 0xec4899, emissiveIntensity: 0.85 });
+		const neonCyan = toon(0x67e8f9, { emissive: 0x06b6d4, emissiveIntensity: 0.75 });
+		// Cyber cat-ear headset & glowing pink visor on head
+		addBody(head, "spkmod_skin_darknet_headset", [0, 0.24, 0], ha => {
+			put(ha, new THREE.TorusGeometry(0.46, 0.045, 8, 22, Math.PI), plum, [0, 0.05, 0]);
+			for (const s of [-1, 1]) {
+				put(ha, new THREE.CylinderGeometry(0.11, 0.11, 0.09, 12), plum, [s * 0.45, -0.02, 0], [0, 0, Math.PI / 2]);
+				put(ha, new THREE.TorusGeometry(0.09, 0.018, 6, 14), neonPink, [s * 0.49, -0.02, 0], [0, Math.PI / 2, 0]);
+				put(ha, new THREE.ConeGeometry(0.11, 0.24, 4), plum, [s * 0.28, 0.44, 0], [0, 0, -s * 0.22]);
+				put(ha, new THREE.ConeGeometry(0.055, 0.14, 4), neonPink, [s * 0.28, 0.43, 0.04], [0, 0, -s * 0.22]);
+			}
+			// Visor across brow
+			put(ha, new THREE.BoxGeometry(0.66, 0.15, 0.06), neonPink, [0, 0.02, 0.42]);
+			put(ha, new THREE.BoxGeometry(0.58, 0.09, 0.07), neonCyan, [0, 0.02, 0.43]);
+			// Floating mini holo screen
+			const holo = new THREE.Group();
+			holo.position.set(0.66, 0.22, 0.22);
+			put(holo, new THREE.BoxGeometry(0.32, 0.22, 0.02), plum);
+			put(holo, new THREE.BoxGeometry(0.28, 0.18, 0.026), neonPink);
+			ha.add(holo);
+			animParts.push({ type: "float", node: holo, baseY: 0.22, amp: 0.05, speed: 2.2 });
+		});
+		// Cyber neon collar on torso
+		addBody(spine, "spkmod_skin_darknet_collar", [0, 0.24, 0], ca => {
+			put(ca, new THREE.TorusGeometry(0.34, 0.04, 8, 20), plum, [0, 0.02, 0], [Math.PI / 2, 0, 0]);
+			put(ca, new THREE.TorusGeometry(0.36, 0.016, 6, 20), neonPink, [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+		});
+		return true;
+	} else if (builder === "xionClerk") {
+		const navy = toon(0x1e293b);
+		const apronMat = toon(0x312e81, { side: THREE.DoubleSide });
+		const apronSolid = toon(0x312e81);
+		const mag = toon(0xf472b6, { emissive: 0xdb2777, emissiveIntensity: 0.75 });
+		const magTrim = toon(0xf472b6, { emissive: 0xdb2777, emissiveIntensity: 0.75, side: THREE.DoubleSide });
+		const gold = toon(0xfde047, { emissive: 0xeab308, emissiveIntensity: 0.35 });
+		// Proper convenience-store cap anchored cleanly on top of the head
+		addHead(anchor => {
+			const cap = new THREE.Group();
+			cap.position.set(0, -0.05, 0);
+			// Rounded navy dome + button finial
+			put(cap, new THREE.SphereGeometry(0.30, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), navy, [0, 0, 0], null, [1.02, 0.72, 1.05]);
+			put(cap, new THREE.SphereGeometry(0.032, 8, 8), mag, [0, 0.22, 0]);
+			// Neon-pink headband stripe
+			put(cap, new THREE.CylinderGeometry(0.304, 0.308, 0.045, 18), mag, [0, 0.02, 0]);
+			// Curved front visor brim + pink trim edge
+			put(cap, new THREE.CylinderGeometry(0.30, 0.32, 0.022, 18, 1, false, -Math.PI * 0.36, Math.PI * 0.72), navy, [0, 0.0, 0.14]);
+			put(cap, new THREE.CylinderGeometry(0.321, 0.323, 0.014, 18, 1, true, -Math.PI * 0.36, Math.PI * 0.72), magTrim, [0, -0.002, 0.14]);
+			// Small glowing star emblem on the front of the cap crown
+			put(cap, new THREE.OctahedronGeometry(0.055, 0), mag, [0, 0.10, 0.295], [0, 0, Math.PI / 4], [1, 1, 0.3]);
+			anchor.add(cap);
+		});
+		// Fitted curved convenience-store apron + pocket + nametag + lanyard collar on torso
+		addBody(spine, "spkmod_skin_xion_apron", [0, 0, 0], aa => {
+			put(aa, new THREE.CylinderGeometry(0.235, 0.33, 0.48, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), apronMat, [0, -0.10, 0.02]);
+			put(aa, new THREE.CylinderGeometry(0.328, 0.335, 0.03, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), magTrim, [0, -0.33, 0.02]);
+			put(aa, new THREE.BoxGeometry(0.14, 0.10, 0.025), apronSolid, [0, -0.14, 0.295]);
+			put(aa, new THREE.BoxGeometry(0.11, 0.05, 0.02), gold, [0.085, 0.08, 0.245], [0, 0.32, 0]);
+			put(aa, new THREE.TorusGeometry(0.22, 0.018, 6, 18), mag, [0, 0.16, 0.02], [Math.PI / 2, 0, 0]);
+		});
+		return true;
 	}
 	return false;
 }

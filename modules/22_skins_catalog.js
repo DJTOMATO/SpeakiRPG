@@ -1009,7 +1009,20 @@ const SPKMOD_SKIN_CATALOG = [
 		accent: character.accent,
 		defaultName: character.name,
 		characterModel: character
-	})))
+	}))),
+	// Append DarkNet collection skins at the end to preserve existing wire codes.
+	{
+		id: "costume_darknet_hacker", level: 30, category: "outfit", icon: "💻", accent: "#f494d4",
+		defaultName: "DarkNet Hacker Speaki",
+		recolor: { hue: 318, satMul: 2.2, satAdd: 0.16, satMax: 0.85, lightMul: 0.88, lightAdd: 0.04, lightMax: 0.72 },
+		costumeBuilder: "darknetHacker"
+	},
+	{
+		id: "costume_xion_clerk", level: 45, category: "outfit", icon: "🏪", accent: "#c084fc",
+		defaultName: "Dark Bullet Clerk Speaki",
+		recolor: { hue: 278, satMul: 2.0, satAdd: 0.15, satMax: 0.82, lightMul: 0.90, lightAdd: 0.05, lightMax: 0.74 },
+		costumeBuilder: "xionClerk"
+	}
 ];
 
 // Reserve the original wire codes before removing models moved to Vehicles.

@@ -2361,6 +2361,27 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
 	} else if (builderName === "epicon") {
 		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
+	} else if (builderName === "darknetHoverboard") {
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x261c2a, roughness: 0.35, metalness: 0.45 });
+		const pinkMat = new THREE.MeshBasicMaterial({ color: colorHex || 0xf494d4 });
+		const cyanMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.85 });
+		const deck = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 1.85), deckMat);
+		deck.position.y = 0.06;
+		bodyGroup.add(deck);
+		for (const sx of [-1, 1]) {
+			const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.72), pinkMat);
+			rail.position.set(sx * 0.39, 0.07, 0);
+			bodyGroup.add(rail);
+		}
+		for (const sz of [-0.55, 0.55]) {
+			const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.06, 14), cyanMat);
+			pad.position.set(0, -0.02, sz);
+			bodyGroup.add(pad);
+		}
+		const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.10, 14), deckMat);
+		nose.position.set(0, 0.06, 0.92);
+		bodyGroup.add(nose);
+		return { seatOffsetY: 0.36, hoverY: 0.28, hoverAmp: 0.06 };
 	} else if (builderName === "urorong") {
 		const model = new THREE.Group(); bodyGroup.add(model);
 		spkmodBuildUrorong(THREE, model, 1.76, false);

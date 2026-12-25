@@ -802,7 +802,12 @@ const spkmodWinter = (function () {
 	// the T-wheel extension is separate from the emote system: syncing / receiving stays on, the wheel is only modified when this is on (default OFF)
 	const WHEEL_TOGGLE = { flag: "spkmodEmoteWheel", storage: "spkmod-emote-wheel", panel: "emoteWheelToggleInput", toast: "snowEmoteWheel", label: "Custom Winter Emotes" };
 	let wheelOn = false;                   // wheel hooks (listeners, poll, radial rebuild) active
-	let wheelWanted = (() => { if (window[WHEEL_TOGGLE.flag] === true) return true; try { return localStorage.getItem(WHEEL_TOGGLE.storage) === "true"; } catch (_) { return false; } })();
+	let wheelWanted = (() => {
+		if (window[WHEEL_TOGGLE.flag] === false) return false;
+		if (window[WHEEL_TOGGLE.flag] === true) return true;
+		try { return localStorage.getItem(WHEEL_TOGGLE.storage) !== "false"; } catch (_) { return true; }
+	})();
+	let wheelPage = 0; // 0 = Game + Winter (Snow Angel, Hot Cocoa), 1 = SpeakiMod+ Synced Emotes
 
 	// one entry per extra radial slot (in this order, right after the game's placeholder slot)
 	// prop: GLB attached to a bone while the emote runs; pos = bone-local offset, rot = XYZ degrees, scale = uniform
@@ -830,10 +835,10 @@ const spkmodWinter = (function () {
 	const f2 = v => v.toFixed(2);
 	const norm = a => { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; };
 
-	// emote allowed: player in the zone and not in a vehicle
+	// emote allowed: player exists and not in a vehicle (winter snow imprint still checks snow plane separately)
 	function emoteAllowed() {
 		const g = gs(), pc = g && g.playerContainer;
-		return !!pc && inZone() && !mounted(pc, g.myPlayerId, null, true, performance.now());
+		return !!pc && !mounted(pc, g.myPlayerId, null, true, performance.now());
 	}
 
 	function parse(cp) {
@@ -859,7 +864,48 @@ const spkmodWinter = (function () {
 		el.dataset[nk] = el.style[prop];
 	}
 
-	// game wedges (placeholder included) + one wedge per custom emote, equal angles; the custom wedges follow the placeholder
+	function getModEmotesList() {
+		return Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
+	}
+
+	function ensurePageBtn(ring) {
+		let btn = ring.querySelector('[data-spkmod="emote-page-btn"]');
+		if (!btn) {
+			btn = document.createElement("button");
+			btn.type = "button";
+			btn.dataset.spkmod = "emote-page-btn";
+			btn.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;padding:5px 10px;border-radius:999px;border:1.5px solid #f494d4;background:rgba(24,16,32,0.92);color:#fbcfe8;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.65);pointer-events:auto;user-select:none;";
+			const stop = ev => { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); };
+			btn.addEventListener("pointerdown", stop, true);
+			btn.addEventListener("mousedown", stop, true);
+			btn.addEventListener("pointerup", stop, true);
+			btn.addEventListener("mouseup", stop, true);
+			btn.addEventListener("click", ev => { stop(ev); toggleWheelPage(); }, true);
+			ring.appendChild(btn);
+		}
+		const modCount = getModEmotesList().length;
+		btn.textContent = wheelPage === 0 ? `✨ Mod (${modCount}) ↻` : "🎮 Game ↻";
+		return btn;
+	}
+
+	function toggleWheelPage() {
+		const modList = getModEmotesList();
+		if (!modList.length) return;
+		wheelPage = wheelPage === 0 ? 1 : 0;
+		L = null;
+		idx = -1;
+		startFrames();
+	}
+
+	function restoreDisplayKeep(el) {
+		if (el && "spkmodOrigDisplay" in el.dataset) {
+			el.style.display = el.dataset.spkmodOrigDisplay;
+			delete el.dataset.spkmodOrigDisplay;
+			delete el.dataset.spkmodNewDisplay;
+		}
+	}
+
+	// game wedges (placeholder included) + custom emotes; Page 0 = Game + Winter, Page 1 = 9 SpeakiMod+ Synced Emotes
 	function buildRadial(ring) {
 		const wedges = [...ring.querySelectorAll("." + WEDGE)].filter(w => !w.dataset.spkmod);
 		if (!wedges.length) return null;
@@ -870,15 +916,70 @@ const spkmodWinter = (function () {
 		});
 		if (info.some(i => !i.p)) return null;
 		info.sort((a, b) => a.p.c - b.p.c);
+
+		const box = wedges[0].parentElement, src = info.find(i => !i.w.classList.contains(WEDGE + "--reserved")) || info[0];
+		const ro = info[0].p.ro, ri = info[0].p.ri;
+		const labR = info.filter(i => i.lb).map(i => { const l = parseFloat(i.lb.dataset.spkmodOrigLeft || i.lb.style.left), t = parseFloat(i.lb.dataset.spkmodOrigTop || i.lb.style.top); return Math.hypot(l - 50, t - 50); });
+		const lr = labR.length ? labR.reduce((a, b) => a + b) / labR.length : (ro + ri) / 2;
+
+		const modList = getModEmotesList();
+		if (wheelPage === 1 && !modList.length) wheelPage = 0;
+		ensurePageBtn(ring);
+
+		if (wheelPage === 1) {
+			for (const i of info) {
+				setKeep(i.w, "display", "none");
+				if (i.lb) setKeep(i.lb, "display", "none");
+			}
+			for (const el of box.querySelectorAll('[data-spkmod^="emote-"]')) {
+				if (el.dataset.spkmod === "emote-page-btn") continue;
+				if (!el.dataset.spkmod.startsWith("emote-mod-")) el.style.display = "none";
+			}
+			const N = modList.length, step = Math.PI * 2 / N, start = -Math.PI / 2 - step / 2;
+			const slots = [];
+			modList.forEach((me, k) => {
+				const a0 = start + k * step, a1 = a0 + step, c = a0 + step / 2;
+				let w = box.querySelector("." + WEDGE + '[data-spkmod="emote-mod-' + me.id + '"]');
+				let lb = box.querySelector('[data-spkmod="emote-mod-' + me.id + '-label"]');
+				if (!w) {
+					w = src.w.cloneNode(false);
+					for (const dk of Object.keys(w.dataset)) delete w.dataset[dk];
+					w.dataset.spkmod = "emote-mod-" + me.id;
+					w.classList.remove(HL);
+					w.setAttribute("aria-disabled", "false");
+					w.addEventListener("click", () => window.spkmodPlaySyncedEmote?.(me.id));
+					lb = (src.lb || document.createElement("span")).cloneNode(false);
+					for (const dk of Object.keys(lb.dataset)) delete lb.dataset[dk];
+					lb.className = LBL;
+					lb.dataset.spkmod = "emote-mod-" + me.id + "-label";
+					lb.textContent = `${me.icon} ${me.label}`;
+					box.appendChild(w); box.appendChild(lb);
+				}
+				w.style.display = "";
+				lb.style.display = "";
+				w.style.clipPath = poly(a0, a1, ro, ri);
+				lb.style.left = f2(50 + lr * Math.cos(c)) + "%";
+				lb.style.top = f2(50 + lr * Math.sin(c)) + "%";
+				slots.push({ w: w, emote: null, modEmote: me.id, orig: null, name: lb.textContent });
+			});
+			return { ring: ring, slots: slots, step: step, start: start, dead: ri / 50, fresh: true };
+		}
+
+		// Page 0: Native game wedges + Snow Angel & Hot Cocoa
+		for (const i of info) {
+			restoreDisplayKeep(i.w);
+			if (i.lb) restoreDisplayKeep(i.lb);
+		}
+		for (const el of box.querySelectorAll('[data-spkmod^="emote-mod-"]')) el.style.display = "none";
+
 		let at = info.findIndex(i => i.w.classList.contains(WEDGE + "--reserved"));
 		if (at < 0) at = info.length - 1;
 		const order = info.slice(0, at + 1).concat(EMOTES.map(e => ({ emote: e })), info.slice(at + 1));
-		const n = info.length, N = order.length, step = Math.PI * 2 / N, ro = info[0].p.ro, ri = info[0].p.ri;
+		const n = info.length, N = order.length, step = Math.PI * 2 / N;
 		let start = info[0].p.c - Math.PI / n;
 		let shift = 0; order.forEach((o, k) => { if (o.p) shift += Math.atan2(Math.sin(o.p.c - (start + (k + 0.5) * step)), Math.cos(o.p.c - (start + (k + 0.5) * step))); });
 		start += shift / n;
 
-		const box = wedges[0].parentElement, src = info.find(i => !i.w.classList.contains(WEDGE + "--reserved")) || info[0];
 		for (const o of order) {
 			if (!o.emote) continue;
 			const id = o.emote.id;
@@ -897,24 +998,24 @@ const spkmodWinter = (function () {
 				lb.textContent = emoteLabel(o.emote);
 				box.appendChild(w); box.appendChild(lb);
 			}
+			w.style.display = "";
+			lb.style.display = "";
 			o.w = w; o.lb = lb;
 		}
-		const labR = info.filter(i => i.lb).map(i => { const l = parseFloat(i.lb.dataset.spkmodOrigLeft || i.lb.style.left), t = parseFloat(i.lb.dataset.spkmodOrigTop || i.lb.style.top); return Math.hypot(l - 50, t - 50); });
-		const lr = labR.length ? labR.reduce((a, b) => a + b) / labR.length : (ro + ri) / 2;
 
 		const slots = [];
 		order.forEach((o, k) => {
 			const a0 = start + k * step, a1 = a0 + step, c = a0 + step / 2, own = !!o.emote;
 			if (!own) setKeep(o.w, "clipPath", poly(a0, a1, ro, ri)); else o.w.style.clipPath = poly(a0, a1, ro, ri);
 			if (o.lb) { const left = f2(50 + lr * Math.cos(c)) + "%", top = f2(50 + lr * Math.sin(c)) + "%"; if (!own) { setKeep(o.lb, "left", left); setKeep(o.lb, "top", top); } else { o.lb.style.left = left; o.lb.style.top = top; } }
-			slots.push({ w: o.w, emote: own ? o.emote.id : null, orig: own ? null : o.p.c, name: o.lb ? o.lb.textContent : "?" });
+			slots.push({ w: o.w, emote: own ? o.emote.id : null, modEmote: null, orig: own ? null : o.p.c, name: o.lb ? o.lb.textContent : "?" });
 		});
 		return { ring: ring, slots: slots, step: step, start: start, dead: ri / 50, fresh: true };
 	}
 
 	function restoreRadial() {
-		for (const el of document.querySelectorAll("[data-spkmod-orig-clip-path], [data-spkmod-orig-left], [data-spkmod-orig-top]")) {
-			for (const p of ["clipPath", "left", "top"]) {
+		for (const el of document.querySelectorAll("[data-spkmod-orig-clip-path], [data-spkmod-orig-left], [data-spkmod-orig-top], [data-spkmod-orig-display]")) {
+			for (const p of ["clipPath", "left", "top", "display"]) {
 				const P = p[0].toUpperCase() + p.slice(1), k = "spkmodOrig" + P;
 				if (k in el.dataset) { el.style[p] = el.dataset[k]; delete el.dataset[k]; delete el.dataset["spkmodNew" + P]; }
 			}
@@ -1047,11 +1148,24 @@ const spkmodWinter = (function () {
 		const init = Object.assign({ key: k, code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true }, press);
 		(document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keyup", init));
 	}
+	function onWheelFlip(e) {
+		if (!L || !isOpen()) return;
+		e.preventDefault();
+		e.stopPropagation();
+		toggleWheelPage();
+	}
+	function onCtxFlip(e) {
+		if (!L || !isOpen()) return;
+		e.preventDefault();
+		e.stopPropagation();
+		toggleWheelPage();
+	}
 	function onClickSel(e) {
+		if (e.target && e.target.closest && e.target.closest('[data-spkmod="emote-page-btn"]')) return;
 		if (e.button !== 0 || !L || (!clickDone && !isOpen())) return;
 		if ((e.type === "mousedown" || e.type === "pointerdown") && !clickDone) {
 			const s = idx >= 0 ? L.slots[idx] : null;
-			if (s && s.emote) { clickDone = true; steer(null); keyUpT(); }   // custom emote: cursor to the centre (selects nothing) + a T release, exactly like letting go of T: the game closes the radial itself, onKeyUp plays the emote
+			if (s && (s.emote || s.modEmote)) { clickDone = true; steer(null); keyUpT(); }   // custom emote: cursor to the centre (selects nothing) + a T release, exactly like letting go of T: the game closes the radial itself, onKeyUp plays the emote
 			else if (s) steer(s.orig);                                                                          // game slot: point the game's own cursor at its original wedge
 		}
 		if (clickDone) { e.preventDefault(); e.stopImmediatePropagation(); }                                      // the game must not act on this click
@@ -1066,9 +1180,11 @@ const spkmodWinter = (function () {
 		if (!L || !isOpen()) { idx = -1; return; }
 		const s = idx >= 0 ? L.slots[idx] : null;
 		idx = -1; // a synthetic release followed by the physical release must select only once
-		if (s && s.emote) { const id = s.emote; steer(null); setTimeout(() => play(id), 50); }
+		if (s && s.modEmote) { const id = s.modEmote; steer(null); setTimeout(() => window.spkmodPlaySyncedEmote?.(id), 50); }
+		else if (s && s.emote) { window.spkmodStopSyncedEmote?.(); const id = s.emote; steer(null); setTimeout(() => play(id), 50); }
 		else {
 			if (s && looping) stopLoop();     // a game emote was picked: free the game's state machine first (a running cast loop blocks it)
+			if (s) window.spkmodStopSyncedEmote?.();
 			steer(s ? s.orig : null);
 		}
 	}
@@ -1357,6 +1473,7 @@ const spkmodWinter = (function () {
 	}
 
 	function play(id) {
+		window.spkmodStopSyncedEmote?.();
 		const same = looping && looping.id === id;
 		if (looping) stopLoop(same);           // switching emotes: no hand-back in between
 		if (same) return;                      // pressing the running emote again stops it
@@ -1394,7 +1511,7 @@ const spkmodWinter = (function () {
 
 	function receiveEmote(playerId, playerName, id) {
 		const g = gs();
-		if (!emoteOn || !inZone() || spkmodIsInIsolatedMinigame() || String(playerId) === String(g.myPlayerId)) return;
+		if (!emoteOn || spkmodIsInIsolatedMinigame() || String(playerId) === String(g.myPlayerId)) return;
 		if (playerId == null) playerId = spkmodCanonicalizeRemotePetIdentity(null, playerName).playerId;
 		const player = playerId == null ? null : resolveRemotePlayerById(playerId);
 		const pc = player?.container, avatar = player?.avatar;
@@ -1440,6 +1557,8 @@ const spkmodWinter = (function () {
 			window.addEventListener("mousedown", onKeyDown, true);
 			window.addEventListener("mouseup", onKeyUp, true);
 			window.addEventListener("blur", onEmoteBlur);
+			window.addEventListener("wheel", onWheelFlip, { capture: true, passive: false });
+			window.addEventListener("contextmenu", onCtxFlip, true);
 			for (const t of CLICK_EVS) window.addEventListener(t, onClickSel, true);
 			poll = setInterval(() => { if (!raf && isOpen()) startFrames(); }, IDLE_POLL);
 			startFrames();
@@ -1453,6 +1572,8 @@ const spkmodWinter = (function () {
 			window.removeEventListener("mousedown", onKeyDown, true);
 			window.removeEventListener("mouseup", onKeyUp, true);
 			window.removeEventListener("blur", onEmoteBlur);
+			window.removeEventListener("wheel", onWheelFlip, true);
+			window.removeEventListener("contextmenu", onCtxFlip, true);
 			for (const t of CLICK_EVS) window.removeEventListener(t, onClickSel, true);
 			restoreRadial();                // the game's own wheel is back to its original state
 			unhookSendEmote();
@@ -1515,6 +1636,7 @@ const spkmodWinter = (function () {
 	window.spkmodSetEmoteWheel = (on, silentToast = false) => applyWheelEnabled(on === undefined ? !wheelWanted : !!on, true, silentToast);   // custom emotes in the T wheel (default off); syncing is unaffected
 	window.spkmodPlayCustomEmote = id => { play(id); };                                                                                           // trigger an emote without the wheel (still synced to others)
 	window.spkmodHandleWinterEmote = receiveEmote;
+	window.spkmodStopWinterEmote = () => stopLoop();
 	window.spkmodStopRemoteWinterEmote = stopRemoteLoop;
 	window[KEY] = function () {
 		snowEnabled = false; orbsOn = false;

@@ -2474,6 +2474,10 @@ var lunPanelElements = {
 	headerBtn: null,
 	settingsBtn: null,
 	jukeboxBtn: null,
+	jamBtn: null,
+	socialBtn: null,
+	photoBtn: null,
+	profileBtn: null,
 	danceBtn: null,
 	autoJumpBtn: null,
 	autoMopBtn: null,
@@ -6003,6 +6007,20 @@ const SPKMOD_SETTINGS_KEYS = new Set([
 	"spkmod-jukebox-shuffle",
 	"spkmod-jukebox-repeat",
 	"spkmod-jukebox-mini",
+	"spkmod-pos-spkmod-jam-modal",
+	"spkmod-jam-hear",
+	"spkmod-jam-vol",
+	"spkmod-jam-inst",
+	"spkmod-jam-octave",
+	"spkmod-speakov-sens",
+	"spkmod-speakov-fov",
+	"spkmod-stats-pos",
+	"spkmod-profile-bio",
+	"spkmod-profile-title",
+	"spkmod-achievements",
+	"spkmod-pos-spkmod-social-modal",
+	"spkmod-pos-spkmod-photo-modal",
+	"spkmod-pos-spkmod-profile-modal",
 	"spkmod-pumpkin-tracker",
 	"spkmod-quests-modal-open",
 	"spkmod-reset-timer",
@@ -9659,7 +9677,7 @@ function updateDynamicStyles() {
 		${customFontRules}
 		${filterRule !== "none" ? `#app { filter: ${filterRule}; }` : ""}
 		#app > *:not(.sr-game-canvas):not(canvas):not(.sr-click-ripple-layer) { zoom: ${lunGameUiScale} !important; }
-		#spkmod-hud, #spkmod-settings-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal { transform: scale(var(--spkmod-scale)); transform-origin: top left; }
+		#spkmod-hud, #spkmod-settings-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-jam-modal, #spkmod-social-modal, #spkmod-photo-modal, #spkmod-profile-modal, #spkmod-css-modal, #spkmod-resource-pack-modal { transform: scale(var(--spkmod-scale)); transform-origin: top left; }
 		#spkmod-pq, body > #spkmod-panel { transform: scale(var(--spkmod-scale)); transform-origin: top right; }
 		#spkmod-main, #spkmod-pq, #spkmod-settings-modal, #spkmod-gamepad-modal, #spkmod-players-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal, .spkmod-panel-btn, .spkmod-panel-counter, .spkmod-panel-combo, #spkmod-discord-btn, .spkmod-friend-panel-menu {
 			background: var(--spkmod-bg) !important;
@@ -9676,7 +9694,7 @@ function updateDynamicStyles() {
 		#spkmod-main > * {
 			text-shadow: 1px 1px 2px rgba(0,0,0,0.8), -1px -1px 2px rgba(0,0,0,0.8) !important;
 		}
-		.spkmod-panel-btn:not(:disabled):hover { background: rgba(255,255,255,0.1) !important; }
+		.spkmod-panel-btn:not(:disabled):hover { background: var(--spkmod-bg) !important; box-shadow: inset 0 0 0 999px rgba(255,255,255,0.14) !important; }
 		.spkmod-panel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 		.spkmod-custom-emoji { position: relative; display: inline-block; cursor: pointer; }
 	`;
@@ -10464,7 +10482,7 @@ document.head.appendChild(buildElement(
 			from { opacity: 0.7; transform: scale(0.98); }
 			to { opacity: 1.0; transform: scale(1.02); }
 		}
-		#spkmod-hud.hidden, .hidden, #spkmod-pq.hidden, #spkmod-settings-modal.hidden, #spkmod-gamepad-modal.hidden, #spkmod-players-modal.hidden, #spkmod-event-modal.hidden, #spkmod-stats-modal.hidden, #spkmod-effects-modal.hidden, #spkmod-edits-modal.hidden, #spkmod-quests-modal.hidden, #spkmod-jukebox-modal.hidden, #spkmod-css-modal.hidden, #spkmod-resource-pack-modal.hidden {
+		#spkmod-hud.hidden, .hidden, #spkmod-pq.hidden, #spkmod-settings-modal.hidden, #spkmod-gamepad-modal.hidden, #spkmod-players-modal.hidden, #spkmod-event-modal.hidden, #spkmod-stats-modal.hidden, #spkmod-effects-modal.hidden, #spkmod-edits-modal.hidden, #spkmod-quests-modal.hidden, #spkmod-jukebox-modal.hidden, #spkmod-jam-modal.hidden, #spkmod-social-modal.hidden, #spkmod-photo-modal.hidden, #spkmod-profile-modal.hidden, #spkmod-css-modal.hidden, #spkmod-resource-pack-modal.hidden {
 			display: none !important;
 		}
 		
@@ -10475,7 +10493,7 @@ document.head.appendChild(buildElement(
 		#spkmod-settings-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal,
 		#spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal,
 		#spkmod-edits-modal, #spkmod-quests-modal, #spkmod-map-modal,
-		#spkmod-jukebox-modal, #spkmod-css-modal, .spkmod-music-modal,
+		#spkmod-jukebox-modal, #spkmod-jam-modal, #spkmod-social-modal, #spkmod-photo-modal, #spkmod-profile-modal, #spkmod-css-modal, .spkmod-music-modal,
 		#spkmod-resource-pack-modal {
 			z-index: 2147483600 !important;
 		}
@@ -11703,9 +11721,19 @@ document.body.appendChild(
 					selected: code === spkmodLang
 				})))
 			]),
+			// Row 1: System & Controls
 			buildElement("div", {
 				className: "spkmod-panel-cat"
 			}, [
+				lunPanelElements.settingsBtn = buildElement("button", {
+					id: "spkmod-settings-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "⚙️",
+					onclick: _ => {
+						toggleSettingsModal();
+					}
+				}),
 				lunPanelElements.muteBtn = buildElement("button", {
 					id: "spkmod-mute-btn",
 					className: "spkmod-panel-btn",
@@ -11722,15 +11750,6 @@ document.body.appendChild(
 					innerText: "👻",
 					onclick: _ => {
 						if (window.spkmodToggleInvisibility) window.spkmodToggleInvisibility();
-					}
-				}),
-				lunPanelElements.settingsBtn = buildElement("button", {
-					id: "spkmod-settings-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "⚙️",
-					onclick: _ => {
-						toggleSettingsModal();
 					}
 				}),
 				lunPanelElements.hotkeysBtn = buildElement("button", {
@@ -11751,6 +11770,38 @@ document.body.appendChild(
 						togglePatchNotesModal();
 					}
 				}),
+				lunPanelElements.infoBtn = buildElement("button", {
+					id: "spkmod-info-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "ℹ️",
+					onclick: _ => {
+						toggleInfoModal();
+					}
+				}),
+				lunPanelElements.dragBtn = buildElement("button", {
+					id: "spkmod-drag-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: grab;",
+					innerText: "⚓",
+					ondblclick: (e) => {
+						const isLocked = lunHudElements.hud.dataset.spkmodLocked === "true";
+						if (isLocked) {
+							lunHudElements.hud.dataset.spkmodLocked = "false";
+							e.target.innerText = "⚓";
+							e.target.style.cursor = "grab";
+							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "false");
+						} else {
+							lunHudElements.hud.dataset.spkmodLocked = "true";
+							e.target.innerText = "🔒";
+							e.target.style.cursor = "not-allowed";
+							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "true");
+						}
+						if (typeof updateHudIconTooltips === "function") {
+							updateHudIconTooltips();
+						}
+					}
+				}),
 				lunPanelElements.aiNpcBtn = buildElement("button", {
 					id: "spkmod-ai-npc-btn",
 					className: "spkmod-panel-btn hidden",
@@ -11769,20 +11820,39 @@ document.body.appendChild(
 						style: "display: inline-flex; align-items: center; justify-content: center; pointer-events: none;",
 						innerHTML: renderSpkmodInlineEmojis(":SPK_33:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;")
 					})
-				]),
-				lunPanelElements.infoBtn = buildElement("button", {
-					id: "spkmod-info-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "ℹ️",
-					onclick: _ => {
-						toggleInfoModal();
-					}
-				})
+				])
 			]),
+			// Row 2: World & Gameplay
 			buildElement("div", {
 				className: "spkmod-panel-cat"
 			}, [
+				lunPanelElements.mapBtn = buildElement("button", {
+					id: "spkmod-map-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🗺️",
+					onclick: _ => {
+						toggleMapModal();
+					}
+				}),
+				lunPanelElements.questsBtn = buildElement("button", {
+					id: "spkmod-quests-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "📋",
+					onclick: _ => {
+						if (typeof toggleQuestsModal === "function") toggleQuestsModal();
+					}
+				}),
+				lunPanelElements.statsBtn = buildElement("button", {
+					id: "spkmod-stats-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "⏱️",
+					onclick: _ => {
+						toggleStatsModal();
+					}
+				}),
 				lunPanelElements.minigameBtn = buildElement("button", {
 					id: "spkmod-minigame-btn",
 					className: "spkmod-panel-btn",
@@ -11831,58 +11901,80 @@ document.body.appendChild(
 					};
 					translate();
 					spkmodI18nRenderers.push(translate);
-				}),
-				lunPanelElements.mapBtn = buildElement("button", {
-					id: "spkmod-map-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "🗺️",
-					onclick: _ => {
-						toggleMapModal();
-					}
-				}),
-				lunPanelElements.statsBtn = buildElement("button", {
-					id: "spkmod-stats-btn",
-					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "⏱️",
-					onclick: _ => {
-						toggleStatsModal();
-					}
-				}),
-				lunPanelElements.questsBtn = buildElement("button", {
-					id: "spkmod-quests-btn",
-					className: "spkmod-panel-btn",
+				})
+			]),
+			// Row 3: Cosmetics & Props
+			buildElement("div", {
+				className: "spkmod-panel-cat"
+			}, [
+				lunPanelElements.skinsBtn = buildElement("button", {
+					id: "spkmod-skins-btn",
+					className: "spkmod-panel-btn" + (window.spkmodSkinsSystemEnabled === false ? " hidden" : ""),
 					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "📋",
+					innerText: "👕",
+					title: "Skin & Costume Wardrobe (Alt+S)",
 					onclick: _ => {
-						if (typeof toggleQuestsModal === "function") toggleQuestsModal();
+						if (typeof window.spkmodToggleSkinsModal === "function") window.spkmodToggleSkinsModal();
 					}
 				}),
-				lunPanelElements.dragBtn = buildElement("button", {
-					id: "spkmod-drag-btn",
+				lunPanelElements.petsBtn = buildElement("button", {
+					id: "spkmod-pets-btn",
+					className: "spkmod-panel-btn" + (window.spkmodPetsSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "🐾",
+					title: "Pet Manager (Alt+P)",
+					onclick: _ => {
+						if (typeof window.spkmodTogglePetsModal === "function") window.spkmodTogglePetsModal();
+					}
+				}),
+				lunPanelElements.vehiclesBtn = buildElement("button", {
+					id: "spkmod-vehicles-btn",
+					className: "spkmod-panel-btn" + (window.spkmodCarSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "🚗",
+					title: "Vehicles & Stealth Box Garage (Alt+V)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleVehiclesModal === "function") window.spkmodToggleVehiclesModal();
+					}
+				}),
+				lunPanelElements.cartSkinsBtn = buildElement("button", {
+					id: "spkmod-cart-skins-btn",
+					className: "spkmod-panel-btn" + (window.spkmodCartSkinsSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "🛒",
+					title: "Cart Skins Wardrobe (Alt+C)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleCartSkinsModal === "function") window.spkmodToggleCartSkinsModal();
+					}
+				}),
+				lunPanelElements.aurasBtn = buildElement("button", {
+					id: "spkmod-auras-btn", className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🔮",
+					onclick: () => window.spkmodToggleAurasModal?.()
+				}),
+				lunPanelElements.sparksBtn = buildElement("button", {
+					id: "spkmod-sparks-btn",
+					className: "spkmod-panel-btn" + (window.spkmodSparksSystemEnabled === false ? " hidden" : ""),
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "✨",
+					title: "Spark FX Walking Trails (Alt+F)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleSparksModal === "function") window.spkmodToggleSparksModal();
+					}
+				}),
+				lunPanelElements.propsBtn = buildElement("button", {
+					id: "spkmod-props-btn",
 					className: "spkmod-panel-btn",
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: grab;",
-					innerText: "⚓",
-					ondblclick: (e) => {
-						const isLocked = lunHudElements.hud.dataset.spkmodLocked === "true";
-						if (isLocked) {
-							lunHudElements.hud.dataset.spkmodLocked = "false";
-							e.target.innerText = "⚓";
-							e.target.style.cursor = "grab";
-							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "false");
-						} else {
-							lunHudElements.hud.dataset.spkmodLocked = "true";
-							e.target.innerText = "🔒";
-							e.target.style.cursor = "not-allowed";
-							if (window.localStorage) localStorage.setItem("spkmod-hud-locked", "true");
-						}
-						if (typeof updateHudIconTooltips === "function") {
-							updateHudIconTooltips();
-						}
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🏕️",
+					title: "Placeable 3D Props",
+					onclick: _ => {
+						if (typeof window.spkmodTogglePropsModal === "function") window.spkmodTogglePropsModal();
 					}
 				})
 			]),
+			// Row 4: Social, Music & Profile
 			buildElement("div", {
 				className: "spkmod-panel-cat"
 			}, [
@@ -11900,61 +11992,55 @@ document.body.appendChild(
 						innerHTML: renderSpkmodInlineEmojis(":t_280:", "height: 20px; width: 20px; object-fit: contain; display: block; pointer-events: none; user-select: none;")
 					})
 				]),
-				lunPanelElements.petsBtn = buildElement("button", {
-					id: "spkmod-pets-btn",
-					className: "spkmod-panel-btn" + (window.spkmodPetsSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "🐾",
-					title: "Pet Manager (Alt+P)",
-					onclick: _ => {
-						if (typeof window.spkmodTogglePetsModal === "function") window.spkmodTogglePetsModal();
-					}
-				}),
-				lunPanelElements.skinsBtn = buildElement("button", {
-					id: "spkmod-skins-btn",
-					className: "spkmod-panel-btn" + (window.spkmodSkinsSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "👕",
-					title: "Skin & Costume Wardrobe (Alt+S)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleSkinsModal === "function") window.spkmodToggleSkinsModal();
-					}
-				}),
-				lunPanelElements.cartSkinsBtn = buildElement("button", {
-					id: "spkmod-cart-skins-btn",
-					className: "spkmod-panel-btn" + (window.spkmodCartSkinsSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "🛒",
-					title: "Cart Skins Wardrobe (Alt+C)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleCartSkinsModal === "function") window.spkmodToggleCartSkinsModal();
-					}
-				}),
-				lunPanelElements.vehiclesBtn = buildElement("button", {
-					id: "spkmod-vehicles-btn",
-					className: "spkmod-panel-btn" + (window.spkmodCarSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "🚗",
-					title: "Vehicles & Stealth Box Garage (Alt+V)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleVehiclesModal === "function") window.spkmodToggleVehiclesModal();
-					}
-				}),
-				lunPanelElements.sparksBtn = buildElement("button", {
-					id: "spkmod-sparks-btn",
-					className: "spkmod-panel-btn" + (window.spkmodSparksSystemEnabled === false ? " hidden" : ""),
-					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
-					innerText: "✨",
-					title: "Spark FX Walking Trails (Alt+F)",
-					onclick: _ => {
-						if (typeof window.spkmodToggleSparksModal === "function") window.spkmodToggleSparksModal();
-					}
-				}),
-				lunPanelElements.aurasBtn = buildElement("button", {
-					id: "spkmod-auras-btn", className: "spkmod-panel-btn",
+				lunPanelElements.socialBtn = buildElement("button", {
+					id: "spkmod-social-btn",
+					className: "spkmod-panel-btn",
 					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
-					innerText: "🔮",
-					onclick: () => window.spkmodToggleAurasModal?.()
+					innerText: "🎲",
+					title: "Social Hub & Emote Wheel (Alt+E)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleSocialHubModal === "function") window.spkmodToggleSocialHubModal();
+					}
+				}),
+				lunPanelElements.eventsBtn = buildElement("button", {
+					id: "spkmod-events-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer; position: relative;",
+					innerText: "📢",
+					title: "Live Events Hub",
+					onclick: _ => {
+						if (typeof window.spkmodToggleEventsModal === "function") window.spkmodToggleEventsModal();
+					}
+				}),
+				lunPanelElements.profileBtn = buildElement("button", {
+					id: "spkmod-profile-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🏆",
+					title: "Speaki Card, Outfits & Achievements",
+					onclick: _ => {
+						if (typeof window.spkmodToggleProfileHubModal === "function") window.spkmodToggleProfileHubModal();
+					}
+				}),
+				lunPanelElements.jamBtn = buildElement("button", {
+					id: "spkmod-jam-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🎹",
+					title: "Piano & Music Box (Jam Session)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleMusicJamModal === "function") window.spkmodToggleMusicJamModal();
+					}
+				}),
+				lunPanelElements.rhythmBtn = buildElement("button", {
+					id: "spkmod-rhythm-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "🎼",
+					title: "Piano Rhythm Game (4K/5K)",
+					onclick: _ => {
+						if (typeof window.spkmodToggleRhythmModal === "function") window.spkmodToggleRhythmModal();
+					}
 				}),
 				lunPanelElements.jukeboxBtn = buildElement("button", {
 					id: "spkmod-jukebox-btn",
@@ -11964,6 +12050,16 @@ document.body.appendChild(
 					title: (typeof getJukeboxText === "function" ? getJukeboxText("jukeboxBtnTooltip") : (typeof t === "function" ? t("jukeboxBtnTooltip") : null)) || "Monatium Radio Station (Alt+M)",
 					onclick: _ => {
 						if (typeof toggleMusicPlayer === "function") toggleMusicPlayer();
+					}
+				}),
+				lunPanelElements.photoBtn = buildElement("button", {
+					id: "spkmod-photo-btn",
+					className: "spkmod-panel-btn",
+					style: "flex: 1; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; cursor: pointer;",
+					innerText: "📸",
+					title: "Photo Mode & Local Weather",
+					onclick: _ => {
+						if (typeof window.spkmodTogglePhotoWeatherModal === "function") window.spkmodTogglePhotoWeatherModal();
 					}
 				})
 			])
@@ -13463,11 +13559,11 @@ spkmodI18nRenderers.push(() => {
 	try {
 		const page = document.getElementById("spkmod-settings-page-1");
 		if (!page || document.getElementById("spk-emote-wheel-row")) return;
-		let on = true; try { on = localStorage.getItem("spkmod-emote-wheel") === "true"; } catch (_) {}
+		let on = true; try { on = localStorage.getItem("spkmod-emote-wheel") !== "false"; } catch (_) {}
 		lunPanelElements.emoteWheelToggleLabel = buildElement("span", {
 			style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
-			title: tCustom("emoteWheelToggleDesc", "Adds the winter emotes to the T wheel. Off = the game's wheel stays unmodified (seeing / syncing the winter emotes of other players keeps working)."),
-			innerText: tCustom("emoteWheelToggleLabel", "Custom Winter Emotes (SpeakiCocoa, Snow Angel)")
+			title: tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & 9 SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working)."),
+			innerText: tCustom("emoteWheelToggleLabel", "Custom Emotes on T-Wheel (Snow Angel, Hot Cocoa & Mod Emotes)")
 		});
 		lunPanelElements.emoteWheelToggleInput = buildElement("input", {
 			type: "checkbox", checked: on,
@@ -13477,8 +13573,8 @@ spkmodI18nRenderers.push(() => {
 		row.id = "spk-emote-wheel-row";
 		page.appendChild(row);
 		spkmodI18nRenderers.push(() => {
-			setText(lunPanelElements.emoteWheelToggleLabel, tCustom("emoteWheelToggleLabel", "Custom Winter Emotes (SpeakiCocoa, Snow Angel)"));
-			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds the winter emotes to the T wheel. Off = the game's wheel stays unmodified (seeing / syncing the winter emotes of other players keeps working).");
+			setText(lunPanelElements.emoteWheelToggleLabel, tCustom("emoteWheelToggleLabel", "Custom Emotes on T-Wheel (Snow Angel, Hot Cocoa & Mod Emotes)"));
+			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & 9 SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working).");
 		});
 	} catch (e) { console.warn("[emote] wheel toggle row failed", e); }
 })();
@@ -15985,6 +16081,22 @@ function updateHudIconTooltips() {
         const tip = (typeof getJukeboxText === "function" ? getJukeboxText("jukeboxBtnTooltip") : t("jukeboxBtnTooltip")) || "Monatium Radio Station (Alt+M)";
         setSpkmodRichTooltip(lunPanelElements.jukeboxBtn, "🎵 " + tip);
     }
+    if (lunPanelElements.jamBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("jamBtnTooltip", "Piano & Music Box (Jam Session)") : "Piano & Music Box (Jam Session)");
+        setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tip);
+    }
+    if (lunPanelElements.socialBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("socialBtnTooltip", "Social Hub & Emote Wheel (Alt+E)") : "Social Hub & Emote Wheel (Alt+E)");
+        setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tip);
+    }
+    if (lunPanelElements.photoBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("photoBtnTooltip", "Photo Mode & Local Weather") : "Photo Mode & Local Weather");
+        setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tip);
+    }
+    if (lunPanelElements.profileBtn) {
+        const tip = (typeof tCustom === "function" ? tCustom("profileBtnTooltip", "Speaki Card, Props & Achievements") : "Speaki Card, Props & Achievements");
+        setSpkmodRichTooltip(lunPanelElements.profileBtn, "🏆 " + tip);
+    }
 
     // 14. Drag / Lock button
     if (lunPanelElements.dragBtn) {
@@ -18086,7 +18198,7 @@ document.addEventListener("touchstart", (e) => {
     }
 
     const touch = e.touches[0];
-    const btn = touch.target && touch.target.closest ? touch.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, .spkmod-quick-btn, .spkmod-floating-button") : null;
+    const btn = touch.target && touch.target.closest ? touch.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, #spkmod-social-modal button, #spkmod-props-modal button, .spkmod-quick-btn, .spkmod-floating-button") : null;
     if (!btn) {
         if (spkmodTouchHoldTimer) {
             clearTimeout(spkmodTouchHoldTimer);
@@ -18177,7 +18289,7 @@ document.addEventListener("contextmenu", (e) => {
         return;
     }
 
-    const btn = e.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, .spkmod-quick-btn, .spkmod-floating-button");
+    const btn = e.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, #spkmod-social-modal button, #spkmod-props-modal button, .spkmod-quick-btn, .spkmod-floating-button");
     if (!btn) return;
     
     // Ignore window close buttons, drag handles, or emoji picker items
@@ -19373,8 +19485,12 @@ for (let level = 1; level <= 100; level++) {
 	SPKMOD_AURA_TIERS.push({ id: SPKMOD_AURA_TIERS.length + 1, level, family, palette, form: Math.floor((level - 1) / 20),
 		motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
 }
+SPKMOD_AURA_TIERS.push({
+	id: 101, level: 30, shape: 101, nameKey: "auraNameDarknet",
+	family: 6, palette: 5, form: 4, motion: "darknet", colors: [0xf494d4, 0x67e8f9]
+});
 function spkmodAuraName(theme) {
-	return t("auraName" + theme.level);
+	return theme.nameKey ? (typeof tCustom === "function" ? tCustom(theme.nameKey, "DarkNet Glitch") : "DarkNet Glitch") : t("auraName" + theme.level);
 }
 // Each level has a separate silhouette and choreography. Coordinates are shared
 // by the 3D renderer and browser thumbnails; colors and density do not define identity.
@@ -19489,6 +19605,7 @@ function spkmodAuraParticlePosition(level, u, time, index = 0) {
 		case 98: return [0.95*s(a*3+time),1+0.9*s(a*4),0.9*s(a*5-time)]; // Cosmic symphony
 		case 99: return polar(0.8+0.25*c(a*10),1+0.9*s(a*6+time),a*4-time); // Infinite dominion
 		case 100: return [(0.65+0.35*c(a*7+time))*c(a*3),1.1+0.95*s(a*7), (0.65+0.35*c(a*7+time))*s(a*3)]; // Prismatic apotheosis
+		case 101: return polar(0.76+0.14*s(a*4+time*2),0.25+1.35*((u+time*0.25)%1),a*2+(index%2)*Math.PI+time*0.8); // DarkNet Glitch helix
 		default: return [0,0,0];
 	}
 }
@@ -19815,7 +19932,7 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			}
 			for (let i = 0; i < count; i++) {
 				const u = i / count;
-				const position = spkmodAuraParticlePosition(level, u, time, i);
+				const position = spkmodAuraParticlePosition(theme.shape || level, u, time, i);
 				// Starter paths already include body clearance; do not shrink them into the avatar.
 				const size = (level <= 5 ? 1 : 0.45 + power * 0.75) + flash * power * 0.3;
 				const j = i * 3;
@@ -25567,6 +25684,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "Best",
 		bbsSortHot: "Hot",
 		bbsSortNew: "New",
+		bbsSortMine: "Mine",
 		bbsTitlePlaceholder: "Thread title (optional)"
 	},
 	ja: {
@@ -25574,6 +25692,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "ベスト",
 		bbsSortHot: "注目",
 		bbsSortNew: "新着",
+		bbsSortMine: "自分",
 		bbsTitlePlaceholder: "スレッドタイトル (任意)"
 	},
 	ko: {
@@ -25581,6 +25700,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "베스트",
 		bbsSortHot: "인기",
 		bbsSortNew: "최신",
+		bbsSortMine: "내 글",
 		bbsTitlePlaceholder: "스레드 제목 (선택)"
 	},
 	"zh-TW": {
@@ -25588,6 +25708,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "最佳",
 		bbsSortHot: "熱門",
 		bbsSortNew: "最新",
+		bbsSortMine: "我的",
 		bbsTitlePlaceholder: "主題標題 (選填)"
 	},
 	"zh-CN": {
@@ -25595,6 +25716,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "最佳",
 		bbsSortHot: "热门",
 		bbsSortNew: "最新",
+		bbsSortMine: "我的",
 		bbsTitlePlaceholder: "主题标题 (选填)"
 	},
 	"es-419": {
@@ -25602,6 +25724,7 @@ const SPKMOD_BBS_DN_I18N = {
 		bbsSortBest: "Mejor",
 		bbsSortHot: "Popular",
 		bbsSortNew: "Nuevo",
+		bbsSortMine: "Míos",
 		bbsTitlePlaceholder: "Título del hilo (opcional)"
 	}
 };
@@ -26004,14 +26127,27 @@ function updateBbsUnreadBadge() {
 	if (!btn) return;
 	let badge = document.getElementById("spkmod-bbs-btn-badge");
 	const hasUnread = Array.isArray(lunBbsPosts) && lunBbsPosts.some(p => (p.id || 0) > lunBbsLastReadId);
+	let hasReplyToMe = false;
+	if (hasUnread) {
+		const me = getMyBbsInfo();
+		const myNameLc = String(me.username || "").trim().toLowerCase();
+		const myPostIds = new Set();
+		for (const p of lunBbsPosts) {
+			if ((me.playerId && p.playerId === me.playerId) || (myNameLc && String(p.username || "").trim().toLowerCase() === myNameLc)) {
+				myPostIds.add(p.id);
+			}
+		}
+		hasReplyToMe = lunBbsPosts.some(p => (p.id || 0) > lunBbsLastReadId && p.replyTo && myPostIds.has(p.replyTo));
+	}
 	if (hasUnread) {
 		if (!badge) {
 			badge = document.createElement("span");
 			badge.id = "spkmod-bbs-btn-badge";
-			badge.innerText = "New!";
 			badge.style.cssText = "position: absolute; top: -5px; right: -5px; background: #ef4444; color: #fff; font-size: 7.5px; font-weight: bold; padding: 1px 3px; border-radius: 4px; pointer-events: none; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.5);";
 			btn.appendChild(badge);
 		}
+		badge.innerText = hasReplyToMe ? "↩ New!" : "New!";
+		badge.style.background = hasReplyToMe ? "#ec4899" : "#ef4444";
 	} else {
 		if (badge) badge.remove();
 	}
@@ -26588,7 +26724,20 @@ function renderBbsPosts() {
 	if (curTheme.id === "darknet") {
 		const q = (lunBbsSearchQuery || "").trim().toLowerCase().replace(/^#/, "");
 		if (q) roots = roots.filter(r => nodeMatchesQuery(r, q));
-		if (lunBbsSortMode === "best") {
+		if (lunBbsSortMode === "mine") {
+			const myNameLc = String(me.username || "").trim().toLowerCase();
+			const isMine = (n, seen = new Set()) => {
+				if (!n || seen.has(n.post.id)) return false;
+				seen.add(n.post.id);
+				const p = n.post;
+				if ((me.playerId && p.playerId === me.playerId) || (myNameLc && String(p.username || "").trim().toLowerCase() === myNameLc)) return true;
+				if (Array.isArray(n.children)) {
+					for (const c of n.children) if (isMine(c, seen)) return true;
+				}
+				return false;
+			};
+			roots = roots.filter(r => isMine(r));
+		} else if (lunBbsSortMode === "best") {
 			roots = [...roots].sort((a, b) => {
 				const sa = (Number(a.post.hearts) || 0) - (Number(a.post.dislikes) || 0);
 				const sb = (Number(b.post.hearts) || 0) - (Number(b.post.dislikes) || 0);
@@ -26694,6 +26843,9 @@ function renderBbsPosts() {
 		let linkedMsg = formatBbsHtmlText(rawMsg);
 		linkedMsg = linkedMsg.replace(/&gt;&gt;(\d+)/g, (match, pNum) => {
 			return `<span class="spkmod-bbs-quote-anchor" data-target="${pNum}" style="color: ${curTheme.anchorColor}; text-decoration: underline; cursor: pointer; font-weight: 600;">&gt;&gt;${pNum}</span>`;
+		});
+		linkedMsg = linkedMsg.replace(/(^|[\s(>])@([A-Za-z0-9_.-]{2,24})/g, (m, pre, user) => {
+			return `${pre}<span class="spkmod-bbs-mention" data-user="${escapeBbsHtml(user)}" style="color: #f9a8d4; font-weight: 700; cursor: pointer;">@${escapeBbsHtml(user)}</span>`;
 		});
 		msgSpan.innerHTML = linkedMsg;
 		lineEl.appendChild(msgSpan);
@@ -27073,6 +27225,18 @@ function renderBbsPosts() {
 			postEl.appendChild(transBox);
 		}
 
+		// Mention click filter handler
+		postEl.querySelectorAll(".spkmod-bbs-mention").forEach(mEl => {
+			mEl.onclick = (e) => {
+				e.stopPropagation();
+				const user = mEl.getAttribute("data-user") || "";
+				if (!user) return;
+				lunBbsSearchQuery = user;
+				if (bbsModalElements.darknetSearchInput) bbsModalElements.darknetSearchInput.value = user;
+				renderBbsPosts();
+			};
+		});
+
 		// Quote anchor scroll handler
 		postEl.querySelectorAll(".spkmod-bbs-quote-anchor").forEach(anchor => {
 			anchor.onclick = (e) => {
@@ -27284,6 +27448,7 @@ async function sendBbsPost() {
 		});
 		const data = await res.json();
 		if (data && data.success) {
+			window.spkmodUnlockAchievement?.("darknet");
 			bbsModalElements.input.value = "";
 			if (bbsModalElements.titleInput) bbsModalElements.titleInput.value = "";
 			if (bbsModalElements.charCount) bbsModalElements.charCount.innerText = "0/500";
@@ -28236,7 +28401,8 @@ document.body.appendChild(
 			const defs = [
 				["best", "🔥 " + tBbsDn("bbsSortBest")],
 				["hot", "⚡ " + tBbsDn("bbsSortHot")],
-				["new", "✨ " + tBbsDn("bbsSortNew")]
+				["new", "✨ " + tBbsDn("bbsSortNew")],
+				["mine", "👤 " + tBbsDn("bbsSortMine")]
 			];
 			return defs.map(([mode, label]) => {
 				const btn = buildElement("button", {
@@ -28487,6 +28653,7 @@ function updateBbsI18n() {
 		if (bbsModalElements.darknetSortBtns.best) bbsModalElements.darknetSortBtns.best.innerText = "🔥 " + tBbsDn("bbsSortBest");
 		if (bbsModalElements.darknetSortBtns.hot) bbsModalElements.darknetSortBtns.hot.innerText = "⚡ " + tBbsDn("bbsSortHot");
 		if (bbsModalElements.darknetSortBtns.new) bbsModalElements.darknetSortBtns.new.innerText = "✨ " + tBbsDn("bbsSortNew");
+		if (bbsModalElements.darknetSortBtns.mine) bbsModalElements.darknetSortBtns.mine.innerText = "👤 " + tBbsDn("bbsSortMine");
 	}
 	if (typeof updateBbsReplyBar === "function") updateBbsReplyBar();
 	if (typeof renderBbsPosts === "function") renderBbsPosts();
@@ -51431,7 +51598,20 @@ const SPKMOD_SKIN_CATALOG = [
 		accent: character.accent,
 		defaultName: character.name,
 		characterModel: character
-	})))
+	}))),
+	// Append DarkNet collection skins at the end to preserve existing wire codes.
+	{
+		id: "costume_darknet_hacker", level: 30, category: "outfit", icon: "💻", accent: "#f494d4",
+		defaultName: "DarkNet Hacker Speaki",
+		recolor: { hue: 318, satMul: 2.2, satAdd: 0.16, satMax: 0.85, lightMul: 0.88, lightAdd: 0.04, lightMax: 0.72 },
+		costumeBuilder: "darknetHacker"
+	},
+	{
+		id: "costume_xion_clerk", level: 45, category: "outfit", icon: "🏪", accent: "#c084fc",
+		defaultName: "Dark Bullet Clerk Speaki",
+		recolor: { hue: 278, satMul: 2.0, satAdd: 0.15, satMax: 0.82, lightMul: 0.90, lightAdd: 0.05, lightMax: 0.74 },
+		costumeBuilder: "xionClerk"
+	}
 ];
 
 // Reserve the original wire codes before removing models moved to Vehicles.
@@ -57619,6 +57799,68 @@ async function spkmodBuildExtraCostumeSetC(builder, ctx) {
 			}
 		});
 		return true;
+	} else if (builder === "darknetHacker") {
+		const plum = toon(0x2d1f30, { roughness: 0.55 });
+		const neonPink = toon(0xf494d4, { emissive: 0xec4899, emissiveIntensity: 0.85 });
+		const neonCyan = toon(0x67e8f9, { emissive: 0x06b6d4, emissiveIntensity: 0.75 });
+		// Cyber cat-ear headset & glowing pink visor on head
+		addBody(head, "spkmod_skin_darknet_headset", [0, 0.24, 0], ha => {
+			put(ha, new THREE.TorusGeometry(0.46, 0.045, 8, 22, Math.PI), plum, [0, 0.05, 0]);
+			for (const s of [-1, 1]) {
+				put(ha, new THREE.CylinderGeometry(0.11, 0.11, 0.09, 12), plum, [s * 0.45, -0.02, 0], [0, 0, Math.PI / 2]);
+				put(ha, new THREE.TorusGeometry(0.09, 0.018, 6, 14), neonPink, [s * 0.49, -0.02, 0], [0, Math.PI / 2, 0]);
+				put(ha, new THREE.ConeGeometry(0.11, 0.24, 4), plum, [s * 0.28, 0.44, 0], [0, 0, -s * 0.22]);
+				put(ha, new THREE.ConeGeometry(0.055, 0.14, 4), neonPink, [s * 0.28, 0.43, 0.04], [0, 0, -s * 0.22]);
+			}
+			// Visor across brow
+			put(ha, new THREE.BoxGeometry(0.66, 0.15, 0.06), neonPink, [0, 0.02, 0.42]);
+			put(ha, new THREE.BoxGeometry(0.58, 0.09, 0.07), neonCyan, [0, 0.02, 0.43]);
+			// Floating mini holo screen
+			const holo = new THREE.Group();
+			holo.position.set(0.66, 0.22, 0.22);
+			put(holo, new THREE.BoxGeometry(0.32, 0.22, 0.02), plum);
+			put(holo, new THREE.BoxGeometry(0.28, 0.18, 0.026), neonPink);
+			ha.add(holo);
+			animParts.push({ type: "float", node: holo, baseY: 0.22, amp: 0.05, speed: 2.2 });
+		});
+		// Cyber neon collar on torso
+		addBody(spine, "spkmod_skin_darknet_collar", [0, 0.24, 0], ca => {
+			put(ca, new THREE.TorusGeometry(0.34, 0.04, 8, 20), plum, [0, 0.02, 0], [Math.PI / 2, 0, 0]);
+			put(ca, new THREE.TorusGeometry(0.36, 0.016, 6, 20), neonPink, [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+		});
+		return true;
+	} else if (builder === "xionClerk") {
+		const navy = toon(0x1e293b);
+		const apronMat = toon(0x312e81, { side: THREE.DoubleSide });
+		const apronSolid = toon(0x312e81);
+		const mag = toon(0xf472b6, { emissive: 0xdb2777, emissiveIntensity: 0.75 });
+		const magTrim = toon(0xf472b6, { emissive: 0xdb2777, emissiveIntensity: 0.75, side: THREE.DoubleSide });
+		const gold = toon(0xfde047, { emissive: 0xeab308, emissiveIntensity: 0.35 });
+		// Proper convenience-store cap anchored cleanly on top of the head
+		addHead(anchor => {
+			const cap = new THREE.Group();
+			cap.position.set(0, -0.05, 0);
+			// Rounded navy dome + button finial
+			put(cap, new THREE.SphereGeometry(0.30, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), navy, [0, 0, 0], null, [1.02, 0.72, 1.05]);
+			put(cap, new THREE.SphereGeometry(0.032, 8, 8), mag, [0, 0.22, 0]);
+			// Neon-pink headband stripe
+			put(cap, new THREE.CylinderGeometry(0.304, 0.308, 0.045, 18), mag, [0, 0.02, 0]);
+			// Curved front visor brim + pink trim edge
+			put(cap, new THREE.CylinderGeometry(0.30, 0.32, 0.022, 18, 1, false, -Math.PI * 0.36, Math.PI * 0.72), navy, [0, 0.0, 0.14]);
+			put(cap, new THREE.CylinderGeometry(0.321, 0.323, 0.014, 18, 1, true, -Math.PI * 0.36, Math.PI * 0.72), magTrim, [0, -0.002, 0.14]);
+			// Small glowing star emblem on the front of the cap crown
+			put(cap, new THREE.OctahedronGeometry(0.055, 0), mag, [0, 0.10, 0.295], [0, 0, Math.PI / 4], [1, 1, 0.3]);
+			anchor.add(cap);
+		});
+		// Fitted curved convenience-store apron + pocket + nametag + lanyard collar on torso
+		addBody(spine, "spkmod_skin_xion_apron", [0, 0, 0], aa => {
+			put(aa, new THREE.CylinderGeometry(0.235, 0.33, 0.48, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), apronMat, [0, -0.10, 0.02]);
+			put(aa, new THREE.CylinderGeometry(0.328, 0.335, 0.03, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), magTrim, [0, -0.33, 0.02]);
+			put(aa, new THREE.BoxGeometry(0.14, 0.10, 0.025), apronSolid, [0, -0.14, 0.295]);
+			put(aa, new THREE.BoxGeometry(0.11, 0.05, 0.02), gold, [0.085, 0.08, 0.245], [0, 0.32, 0]);
+			put(aa, new THREE.TorusGeometry(0.22, 0.018, 6, 18), mag, [0, 0.16, 0.02], [Math.PI / 2, 0, 0]);
+		});
+		return true;
 	}
 	return false;
 }
@@ -63799,9 +64041,10 @@ if (typeof window !== "undefined") {
 let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
 const spkmodAuraThumbnailCache = new Map();
 function spkmodAuraThumbnail(theme) {
-	if (spkmodAuraThumbnailCache.has(theme.level)) return spkmodAuraThumbnailCache.get(theme.level);
+	const cacheKey = theme.id || theme.level;
+	if (spkmodAuraThumbnailCache.has(cacheKey)) return spkmodAuraThumbnailCache.get(cacheKey);
 	const points = Array.from({length: 80}, (_, i) => {
-		const [x,y,z] = spkmodAuraParticlePosition(theme.level, i/80, 1.25, i);
+		const [x,y,z] = spkmodAuraParticlePosition(theme.shape || theme.level, i/80, 1.25, i);
 		return [x+z*0.35, -y+z*0.2];
 	});
 	const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
@@ -63810,7 +64053,7 @@ function spkmodAuraThumbnail(theme) {
 	const path = points.map(([x,y]) => `M${(8+(32-w*scale)/2+(x-minX)*scale).toFixed(2)} ${(8+(32-h*scale)/2+(y-minY)*scale).toFixed(2)}h.01`).join("");
 	const color = "#" + theme.colors[1].toString(16).padStart(6,"0");
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><path d="${path}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-	spkmodAuraThumbnailCache.set(theme.level,svg);
+	spkmodAuraThumbnailCache.set(cacheKey,svg);
 	return svg;
 }
 function spkmodAuraUiNode(tag, options = {}, children = []) {
@@ -66792,7 +67035,13 @@ const SPKMOD_VEHICLE_CATALOG = [
 		paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
 		spec: { kind: "glb", url: character.url, targetHeight: character.vehicleHeight, yawOffset: character.yawOffset,
 			centerHorizontally: false, modelAnimations: true }
-	})))
+	}))),
+	// Append DarkNet collection vehicle with unused code 116
+	{
+		code: 116, id: "darknet_hoverboard", level: 25, category: "hover", icon: "🛹", accent: "#f494d4",
+		defaultName: "DarkNet Cyber Hoverboard", paintable: true, pose: "stand", hidePlayer: false, milestone: true, sfxType: "magic",
+		spec: { kind: "procedural", builder: "darknetHoverboard" }
+	}
 ];
 
 const SPKMOD_VEHICLES_BY_ID = new Map(SPKMOD_VEHICLE_CATALOG.map(v => [v.id, v]));
@@ -69671,6 +69920,27 @@ function spkmodBuildCenturyProceduralVehicle(THREE, builderName, colorHex, root,
 		return { seatOffsetY: 0.96, hoverY: 0.52, hoverAmp: 0.13 };
 	} else if (builderName === "epicon") {
 		return spkmodBuildEpicon(THREE, bodyGroup, animParts);
+	} else if (builderName === "darknetHoverboard") {
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x261c2a, roughness: 0.35, metalness: 0.45 });
+		const pinkMat = new THREE.MeshBasicMaterial({ color: colorHex || 0xf494d4 });
+		const cyanMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.85 });
+		const deck = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 1.85), deckMat);
+		deck.position.y = 0.06;
+		bodyGroup.add(deck);
+		for (const sx of [-1, 1]) {
+			const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.72), pinkMat);
+			rail.position.set(sx * 0.39, 0.07, 0);
+			bodyGroup.add(rail);
+		}
+		for (const sz of [-0.55, 0.55]) {
+			const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.06, 14), cyanMat);
+			pad.position.set(0, -0.02, sz);
+			bodyGroup.add(pad);
+		}
+		const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.10, 14), deckMat);
+		nose.position.set(0, 0.06, 0.92);
+		bodyGroup.add(nose);
+		return { seatOffsetY: 0.36, hoverY: 0.28, hoverAmp: 0.06 };
 	} else if (builderName === "urorong") {
 		const model = new THREE.Group(); bodyGroup.add(model);
 		spkmodBuildUrorong(THREE, model, 1.76, false);
@@ -73001,7 +73271,12 @@ const spkmodWinter = (function () {
 	// the T-wheel extension is separate from the emote system: syncing / receiving stays on, the wheel is only modified when this is on (default OFF)
 	const WHEEL_TOGGLE = { flag: "spkmodEmoteWheel", storage: "spkmod-emote-wheel", panel: "emoteWheelToggleInput", toast: "snowEmoteWheel", label: "Custom Winter Emotes" };
 	let wheelOn = false;                   // wheel hooks (listeners, poll, radial rebuild) active
-	let wheelWanted = (() => { if (window[WHEEL_TOGGLE.flag] === true) return true; try { return localStorage.getItem(WHEEL_TOGGLE.storage) === "true"; } catch (_) { return false; } })();
+	let wheelWanted = (() => {
+		if (window[WHEEL_TOGGLE.flag] === false) return false;
+		if (window[WHEEL_TOGGLE.flag] === true) return true;
+		try { return localStorage.getItem(WHEEL_TOGGLE.storage) !== "false"; } catch (_) { return true; }
+	})();
+	let wheelPage = 0; // 0 = Game + Winter (Snow Angel, Hot Cocoa), 1 = SpeakiMod+ Synced Emotes
 
 	// one entry per extra radial slot (in this order, right after the game's placeholder slot)
 	// prop: GLB attached to a bone while the emote runs; pos = bone-local offset, rot = XYZ degrees, scale = uniform
@@ -73029,10 +73304,10 @@ const spkmodWinter = (function () {
 	const f2 = v => v.toFixed(2);
 	const norm = a => { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; };
 
-	// emote allowed: player in the zone and not in a vehicle
+	// emote allowed: player exists and not in a vehicle (winter snow imprint still checks snow plane separately)
 	function emoteAllowed() {
 		const g = gs(), pc = g && g.playerContainer;
-		return !!pc && inZone() && !mounted(pc, g.myPlayerId, null, true, performance.now());
+		return !!pc && !mounted(pc, g.myPlayerId, null, true, performance.now());
 	}
 
 	function parse(cp) {
@@ -73058,7 +73333,48 @@ const spkmodWinter = (function () {
 		el.dataset[nk] = el.style[prop];
 	}
 
-	// game wedges (placeholder included) + one wedge per custom emote, equal angles; the custom wedges follow the placeholder
+	function getModEmotesList() {
+		return Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
+	}
+
+	function ensurePageBtn(ring) {
+		let btn = ring.querySelector('[data-spkmod="emote-page-btn"]');
+		if (!btn) {
+			btn = document.createElement("button");
+			btn.type = "button";
+			btn.dataset.spkmod = "emote-page-btn";
+			btn.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;padding:5px 10px;border-radius:999px;border:1.5px solid #f494d4;background:rgba(24,16,32,0.92);color:#fbcfe8;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.65);pointer-events:auto;user-select:none;";
+			const stop = ev => { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); };
+			btn.addEventListener("pointerdown", stop, true);
+			btn.addEventListener("mousedown", stop, true);
+			btn.addEventListener("pointerup", stop, true);
+			btn.addEventListener("mouseup", stop, true);
+			btn.addEventListener("click", ev => { stop(ev); toggleWheelPage(); }, true);
+			ring.appendChild(btn);
+		}
+		const modCount = getModEmotesList().length;
+		btn.textContent = wheelPage === 0 ? `✨ Mod (${modCount}) ↻` : "🎮 Game ↻";
+		return btn;
+	}
+
+	function toggleWheelPage() {
+		const modList = getModEmotesList();
+		if (!modList.length) return;
+		wheelPage = wheelPage === 0 ? 1 : 0;
+		L = null;
+		idx = -1;
+		startFrames();
+	}
+
+	function restoreDisplayKeep(el) {
+		if (el && "spkmodOrigDisplay" in el.dataset) {
+			el.style.display = el.dataset.spkmodOrigDisplay;
+			delete el.dataset.spkmodOrigDisplay;
+			delete el.dataset.spkmodNewDisplay;
+		}
+	}
+
+	// game wedges (placeholder included) + custom emotes; Page 0 = Game + Winter, Page 1 = 9 SpeakiMod+ Synced Emotes
 	function buildRadial(ring) {
 		const wedges = [...ring.querySelectorAll("." + WEDGE)].filter(w => !w.dataset.spkmod);
 		if (!wedges.length) return null;
@@ -73069,15 +73385,70 @@ const spkmodWinter = (function () {
 		});
 		if (info.some(i => !i.p)) return null;
 		info.sort((a, b) => a.p.c - b.p.c);
+
+		const box = wedges[0].parentElement, src = info.find(i => !i.w.classList.contains(WEDGE + "--reserved")) || info[0];
+		const ro = info[0].p.ro, ri = info[0].p.ri;
+		const labR = info.filter(i => i.lb).map(i => { const l = parseFloat(i.lb.dataset.spkmodOrigLeft || i.lb.style.left), t = parseFloat(i.lb.dataset.spkmodOrigTop || i.lb.style.top); return Math.hypot(l - 50, t - 50); });
+		const lr = labR.length ? labR.reduce((a, b) => a + b) / labR.length : (ro + ri) / 2;
+
+		const modList = getModEmotesList();
+		if (wheelPage === 1 && !modList.length) wheelPage = 0;
+		ensurePageBtn(ring);
+
+		if (wheelPage === 1) {
+			for (const i of info) {
+				setKeep(i.w, "display", "none");
+				if (i.lb) setKeep(i.lb, "display", "none");
+			}
+			for (const el of box.querySelectorAll('[data-spkmod^="emote-"]')) {
+				if (el.dataset.spkmod === "emote-page-btn") continue;
+				if (!el.dataset.spkmod.startsWith("emote-mod-")) el.style.display = "none";
+			}
+			const N = modList.length, step = Math.PI * 2 / N, start = -Math.PI / 2 - step / 2;
+			const slots = [];
+			modList.forEach((me, k) => {
+				const a0 = start + k * step, a1 = a0 + step, c = a0 + step / 2;
+				let w = box.querySelector("." + WEDGE + '[data-spkmod="emote-mod-' + me.id + '"]');
+				let lb = box.querySelector('[data-spkmod="emote-mod-' + me.id + '-label"]');
+				if (!w) {
+					w = src.w.cloneNode(false);
+					for (const dk of Object.keys(w.dataset)) delete w.dataset[dk];
+					w.dataset.spkmod = "emote-mod-" + me.id;
+					w.classList.remove(HL);
+					w.setAttribute("aria-disabled", "false");
+					w.addEventListener("click", () => window.spkmodPlaySyncedEmote?.(me.id));
+					lb = (src.lb || document.createElement("span")).cloneNode(false);
+					for (const dk of Object.keys(lb.dataset)) delete lb.dataset[dk];
+					lb.className = LBL;
+					lb.dataset.spkmod = "emote-mod-" + me.id + "-label";
+					lb.textContent = `${me.icon} ${me.label}`;
+					box.appendChild(w); box.appendChild(lb);
+				}
+				w.style.display = "";
+				lb.style.display = "";
+				w.style.clipPath = poly(a0, a1, ro, ri);
+				lb.style.left = f2(50 + lr * Math.cos(c)) + "%";
+				lb.style.top = f2(50 + lr * Math.sin(c)) + "%";
+				slots.push({ w: w, emote: null, modEmote: me.id, orig: null, name: lb.textContent });
+			});
+			return { ring: ring, slots: slots, step: step, start: start, dead: ri / 50, fresh: true };
+		}
+
+		// Page 0: Native game wedges + Snow Angel & Hot Cocoa
+		for (const i of info) {
+			restoreDisplayKeep(i.w);
+			if (i.lb) restoreDisplayKeep(i.lb);
+		}
+		for (const el of box.querySelectorAll('[data-spkmod^="emote-mod-"]')) el.style.display = "none";
+
 		let at = info.findIndex(i => i.w.classList.contains(WEDGE + "--reserved"));
 		if (at < 0) at = info.length - 1;
 		const order = info.slice(0, at + 1).concat(EMOTES.map(e => ({ emote: e })), info.slice(at + 1));
-		const n = info.length, N = order.length, step = Math.PI * 2 / N, ro = info[0].p.ro, ri = info[0].p.ri;
+		const n = info.length, N = order.length, step = Math.PI * 2 / N;
 		let start = info[0].p.c - Math.PI / n;
 		let shift = 0; order.forEach((o, k) => { if (o.p) shift += Math.atan2(Math.sin(o.p.c - (start + (k + 0.5) * step)), Math.cos(o.p.c - (start + (k + 0.5) * step))); });
 		start += shift / n;
 
-		const box = wedges[0].parentElement, src = info.find(i => !i.w.classList.contains(WEDGE + "--reserved")) || info[0];
 		for (const o of order) {
 			if (!o.emote) continue;
 			const id = o.emote.id;
@@ -73096,24 +73467,24 @@ const spkmodWinter = (function () {
 				lb.textContent = emoteLabel(o.emote);
 				box.appendChild(w); box.appendChild(lb);
 			}
+			w.style.display = "";
+			lb.style.display = "";
 			o.w = w; o.lb = lb;
 		}
-		const labR = info.filter(i => i.lb).map(i => { const l = parseFloat(i.lb.dataset.spkmodOrigLeft || i.lb.style.left), t = parseFloat(i.lb.dataset.spkmodOrigTop || i.lb.style.top); return Math.hypot(l - 50, t - 50); });
-		const lr = labR.length ? labR.reduce((a, b) => a + b) / labR.length : (ro + ri) / 2;
 
 		const slots = [];
 		order.forEach((o, k) => {
 			const a0 = start + k * step, a1 = a0 + step, c = a0 + step / 2, own = !!o.emote;
 			if (!own) setKeep(o.w, "clipPath", poly(a0, a1, ro, ri)); else o.w.style.clipPath = poly(a0, a1, ro, ri);
 			if (o.lb) { const left = f2(50 + lr * Math.cos(c)) + "%", top = f2(50 + lr * Math.sin(c)) + "%"; if (!own) { setKeep(o.lb, "left", left); setKeep(o.lb, "top", top); } else { o.lb.style.left = left; o.lb.style.top = top; } }
-			slots.push({ w: o.w, emote: own ? o.emote.id : null, orig: own ? null : o.p.c, name: o.lb ? o.lb.textContent : "?" });
+			slots.push({ w: o.w, emote: own ? o.emote.id : null, modEmote: null, orig: own ? null : o.p.c, name: o.lb ? o.lb.textContent : "?" });
 		});
 		return { ring: ring, slots: slots, step: step, start: start, dead: ri / 50, fresh: true };
 	}
 
 	function restoreRadial() {
-		for (const el of document.querySelectorAll("[data-spkmod-orig-clip-path], [data-spkmod-orig-left], [data-spkmod-orig-top]")) {
-			for (const p of ["clipPath", "left", "top"]) {
+		for (const el of document.querySelectorAll("[data-spkmod-orig-clip-path], [data-spkmod-orig-left], [data-spkmod-orig-top], [data-spkmod-orig-display]")) {
+			for (const p of ["clipPath", "left", "top", "display"]) {
 				const P = p[0].toUpperCase() + p.slice(1), k = "spkmodOrig" + P;
 				if (k in el.dataset) { el.style[p] = el.dataset[k]; delete el.dataset[k]; delete el.dataset["spkmodNew" + P]; }
 			}
@@ -73246,11 +73617,24 @@ const spkmodWinter = (function () {
 		const init = Object.assign({ key: k, code, keyCode: kc, which: kc, bubbles: true, cancelable: true, composed: true }, press);
 		(document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keyup", init));
 	}
+	function onWheelFlip(e) {
+		if (!L || !isOpen()) return;
+		e.preventDefault();
+		e.stopPropagation();
+		toggleWheelPage();
+	}
+	function onCtxFlip(e) {
+		if (!L || !isOpen()) return;
+		e.preventDefault();
+		e.stopPropagation();
+		toggleWheelPage();
+	}
 	function onClickSel(e) {
+		if (e.target && e.target.closest && e.target.closest('[data-spkmod="emote-page-btn"]')) return;
 		if (e.button !== 0 || !L || (!clickDone && !isOpen())) return;
 		if ((e.type === "mousedown" || e.type === "pointerdown") && !clickDone) {
 			const s = idx >= 0 ? L.slots[idx] : null;
-			if (s && s.emote) { clickDone = true; steer(null); keyUpT(); }   // custom emote: cursor to the centre (selects nothing) + a T release, exactly like letting go of T: the game closes the radial itself, onKeyUp plays the emote
+			if (s && (s.emote || s.modEmote)) { clickDone = true; steer(null); keyUpT(); }   // custom emote: cursor to the centre (selects nothing) + a T release, exactly like letting go of T: the game closes the radial itself, onKeyUp plays the emote
 			else if (s) steer(s.orig);                                                                          // game slot: point the game's own cursor at its original wedge
 		}
 		if (clickDone) { e.preventDefault(); e.stopImmediatePropagation(); }                                      // the game must not act on this click
@@ -73265,9 +73649,11 @@ const spkmodWinter = (function () {
 		if (!L || !isOpen()) { idx = -1; return; }
 		const s = idx >= 0 ? L.slots[idx] : null;
 		idx = -1; // a synthetic release followed by the physical release must select only once
-		if (s && s.emote) { const id = s.emote; steer(null); setTimeout(() => play(id), 50); }
+		if (s && s.modEmote) { const id = s.modEmote; steer(null); setTimeout(() => window.spkmodPlaySyncedEmote?.(id), 50); }
+		else if (s && s.emote) { window.spkmodStopSyncedEmote?.(); const id = s.emote; steer(null); setTimeout(() => play(id), 50); }
 		else {
 			if (s && looping) stopLoop();     // a game emote was picked: free the game's state machine first (a running cast loop blocks it)
+			if (s) window.spkmodStopSyncedEmote?.();
 			steer(s ? s.orig : null);
 		}
 	}
@@ -73556,6 +73942,7 @@ const spkmodWinter = (function () {
 	}
 
 	function play(id) {
+		window.spkmodStopSyncedEmote?.();
 		const same = looping && looping.id === id;
 		if (looping) stopLoop(same);           // switching emotes: no hand-back in between
 		if (same) return;                      // pressing the running emote again stops it
@@ -73593,7 +73980,7 @@ const spkmodWinter = (function () {
 
 	function receiveEmote(playerId, playerName, id) {
 		const g = gs();
-		if (!emoteOn || !inZone() || spkmodIsInIsolatedMinigame() || String(playerId) === String(g.myPlayerId)) return;
+		if (!emoteOn || spkmodIsInIsolatedMinigame() || String(playerId) === String(g.myPlayerId)) return;
 		if (playerId == null) playerId = spkmodCanonicalizeRemotePetIdentity(null, playerName).playerId;
 		const player = playerId == null ? null : resolveRemotePlayerById(playerId);
 		const pc = player?.container, avatar = player?.avatar;
@@ -73639,6 +74026,8 @@ const spkmodWinter = (function () {
 			window.addEventListener("mousedown", onKeyDown, true);
 			window.addEventListener("mouseup", onKeyUp, true);
 			window.addEventListener("blur", onEmoteBlur);
+			window.addEventListener("wheel", onWheelFlip, { capture: true, passive: false });
+			window.addEventListener("contextmenu", onCtxFlip, true);
 			for (const t of CLICK_EVS) window.addEventListener(t, onClickSel, true);
 			poll = setInterval(() => { if (!raf && isOpen()) startFrames(); }, IDLE_POLL);
 			startFrames();
@@ -73652,6 +74041,8 @@ const spkmodWinter = (function () {
 			window.removeEventListener("mousedown", onKeyDown, true);
 			window.removeEventListener("mouseup", onKeyUp, true);
 			window.removeEventListener("blur", onEmoteBlur);
+			window.removeEventListener("wheel", onWheelFlip, true);
+			window.removeEventListener("contextmenu", onCtxFlip, true);
 			for (const t of CLICK_EVS) window.removeEventListener(t, onClickSel, true);
 			restoreRadial();                // the game's own wheel is back to its original state
 			unhookSendEmote();
@@ -73714,6 +74105,7 @@ const spkmodWinter = (function () {
 	window.spkmodSetEmoteWheel = (on, silentToast = false) => applyWheelEnabled(on === undefined ? !wheelWanted : !!on, true, silentToast);   // custom emotes in the T wheel (default off); syncing is unaffected
 	window.spkmodPlayCustomEmote = id => { play(id); };                                                                                           // trigger an emote without the wheel (still synced to others)
 	window.spkmodHandleWinterEmote = receiveEmote;
+	window.spkmodStopWinterEmote = () => stopLoop();
 	window.spkmodStopRemoteWinterEmote = stopRemoteLoop;
 	window[KEY] = function () {
 		snowEnabled = false; orbsOn = false;
@@ -74944,7 +75336,14 @@ const spkSnowmanArchive = (() => {
 const spkmodSpeakovFirstPerson = (() => {
 	const installed = new WeakMap();
 	const desktop = typeof Element.prototype.requestPointerLock === 'function' && !spkmodIsMobile();
-	let current, button;
+	let current, button, cfgBtn, cfgPop;
+	let fpSens = 1.0, fpFov = 75;
+	try {
+		const s = parseFloat(localStorage.getItem('spkmod-speakov-sens'));
+		if (Number.isFinite(s) && s >= 0.3 && s <= 2.5) fpSens = s;
+		const f = parseInt(localStorage.getItem('spkmod-speakov-fov'), 10);
+		if (Number.isFinite(f) && f >= 60 && f <= 105) fpFov = f;
+	} catch (_) {}
 
 	function install(host) {
 		const ctx = host.hostContext || host;
@@ -75241,8 +75640,9 @@ const spkmodSpeakovFirstPerson = (() => {
 		wrapMenuMethods(inputCtrl, ['toggleQuickTalk', 'closeQuickTalk']);
 		state.mouse = event => {
 			if (!active()) return;
-			state.yaw = (state.yaw - event.movementX * .0025) % (Math.PI * 2);
-			state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - event.movementY * .0025));
+			const step = 0.0025 * fpSens;
+			state.yaw = (state.yaw - event.movementX * step) % (Math.PI * 2);
+			state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - event.movementY * step));
 			ctx.playerYaws.set(ctx.localObjectId, state.yaw);
 		};
 		state.bind = () => {
@@ -75266,7 +75666,7 @@ const spkmodSpeakovFirstPerson = (() => {
 			}
 			if (state.fov === null) {
 				state.fov = ctx.camera.fov;
-				ctx.camera.fov = 75;
+				ctx.camera.fov = fpFov;
 				ctx.camera.updateProjectionMatrix();
 			}
 			const viewLevel = typeof mapSession.viewLevel === 'function' ? mapSession.viewLevel() : undefined;
@@ -75385,6 +75785,8 @@ const spkmodSpeakovFirstPerson = (() => {
 		const zone = game?.visualZoneId ?? game?.currentZoneId ?? game?.zoneId;
 		if (!inSpeakov && Number(zone) !== 37) {
 			if (button) button.hidden = true;
+			if (cfgBtn) cfgBtn.hidden = true;
+			if (cfgPop) cfgPop.hidden = true;
 			if (current?.enabled) current.disable();
 			return;
 		}
@@ -75399,7 +75801,35 @@ const spkmodSpeakovFirstPerson = (() => {
 			};
 			translate();
 			document.body.append(button);
+
+			cfgBtn = document.createElement('button');
+			cfgBtn.type = 'button';
+			cfgBtn.id = 'spkmod-speakov-fp-cfg-btn';
+			cfgBtn.textContent = '⚙';
+			cfgBtn.title = 'First-person Sensitivity & FOV';
+			cfgBtn.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px);left:calc(50% + 92px);z-index:2147483644;padding:7px 9px;border:1px solid #718199;border-radius:6px;background:#142337;color:white;pointer-events:auto;cursor:pointer';
+			cfgPop = document.createElement('div');
+			cfgPop.hidden = true;
+			cfgPop.style.cssText = 'position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 138px);left:50%;transform:translateX(-50%);z-index:2147483644;padding:8px 12px;border:1px solid #718199;border-radius:8px;background:rgba(20,35,55,0.96);color:white;font-size:11px;display:flex;flex-direction:column;gap:6px;min-width:190px;pointer-events:auto';
+			const sRow = document.createElement('label');
+			sRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+			const sVal = document.createElement('span'); sVal.textContent = `Sens: ${fpSens.toFixed(1)}x`;
+			const sInp = document.createElement('input'); sInp.type = 'range'; sInp.min = '0.3'; sInp.max = '2.5'; sInp.step = '0.1'; sInp.value = String(fpSens); sInp.style.width = '90px';
+			sInp.oninput = () => { fpSens = parseFloat(sInp.value) || 1.0; sVal.textContent = `Sens: ${fpSens.toFixed(1)}x`; try { localStorage.setItem('spkmod-speakov-sens', String(fpSens)); } catch (_) {} };
+			sRow.append(sVal, sInp);
+			const fRow = document.createElement('label');
+			fRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+			const fVal = document.createElement('span'); fVal.textContent = `FOV: ${fpFov}`;
+			const fInp = document.createElement('input'); fInp.type = 'range'; fInp.min = '60'; fInp.max = '105'; fInp.step = '1'; fInp.value = String(fpFov); fInp.style.width = '90px';
+			fInp.oninput = () => { fpFov = parseInt(fInp.value, 10) || 75; fVal.textContent = `FOV: ${fpFov}`; try { localStorage.setItem('spkmod-speakov-fov', String(fpFov)); } catch (_) {} const ctx = current?.host?.hostContext || current?.host; if (current?.enabled && ctx?.camera) { ctx.camera.fov = fpFov; ctx.camera.updateProjectionMatrix(); } };
+			fRow.append(fVal, fInp);
+			cfgPop.append(sRow, fRow);
+			cfgPop.onpointerdown = e => e.stopPropagation();
+			cfgPop.onmousedown = e => e.stopPropagation();
+			cfgBtn.onclick = e => { e.stopPropagation(); cfgPop.hidden = !cfgPop.hidden; };
+			document.body.append(cfgBtn, cfgPop);
 		}
+		if (cfgBtn) cfgBtn.hidden = false;
 		if (current?.host !== host) {
 			current?.disable();
 			current = host && window.spkSpeakovInputBasis ? installed.get(host) || install(host) : null;
@@ -75645,8 +76075,9 @@ function spkStatsBoot(gs) {
 	}
 
 	// ---- counting (always, whether or not the panel is visible)
-	let dirty = true;
-	const seenRes = new WeakSet(), seenKeys = new Map();
+	let dirty = true, raidStartMs = 0;
+	const seenRes = new WeakSet(), seenKeys = new Map(), recentKills = new Map();
+	let mySessionDmg = 0;
 	const healOf = r => { for (const k of ["healedAmount", "healAmount", "healed", "heal", "amountHealed", "hpHealed", "restored"]) if (typeof r[k] === "number" && r[k] > 0) return r[k]; return 0; };
 	const countRes = res => {          // one result is counted once, whichever game function delivers it first
 		if (!res || typeof res !== "object" || seenRes.has(res)) return; seenRes.add(res);
@@ -75657,8 +76088,27 @@ function spkStatsBoot(gs) {
 		if (typeof res.damage === "number" && res.damage > 0 && res.targetId != null && isPlayerId(res.targetId) && !fromPlayer) { takenTotals.set(res.targetId, (takenTotals.get(res.targetId) || 0) + res.damage); dirty = true; }
 		if (!fromPlayer) return;
 		const sr = roleOfSkill(res.skillId); if (sr && !seenSkillRole.has(res.casterId)) seenSkillRole.set(res.casterId, sr);
-		const h = healOf(res); if (h > 0) { healTotals.set(res.casterId, (healTotals.get(res.casterId) || 0) + h); dirty = true; }
-		if (typeof res.damage === "number" && res.damage > 0 && !isPlayerId(res.targetId)) { totals.set(res.casterId, (totals.get(res.casterId) || 0) + res.damage); dirty = true; }
+		const h = healOf(res); if (h > 0) { healTotals.set(res.casterId, (healTotals.get(res.casterId) || 0) + h); if (res.casterId === gs.myPlayerId) window.spkmodUnlockAchievement?.("healer"); dirty = true; }
+		if (typeof res.damage === "number" && res.damage > 0 && !isPlayerId(res.targetId)) {
+			if (!raidStartMs) raidStartMs = nowT;
+			totals.set(res.casterId, (totals.get(res.casterId) || 0) + res.damage);
+			if (res.casterId === gs.myPlayerId) {
+				mySessionDmg += res.damage;
+				window.spkmodUnlockAchievement?.("raider");
+				if (mySessionDmg >= 10000) window.spkmodUnlockAchievement?.("dmg_10k");
+				if (mySessionDmg >= 100000) window.spkmodUnlockAchievement?.("dmg_100k");
+				if (mySessionDmg >= 1000000) window.spkmodUnlockAchievement?.("dmg_1m");
+				if (res.targetHpAfter === 0 && res.targetId != null && res.targetId !== gs.myPlayerId) {
+					const lastK = recentKills.get(res.targetId) || 0;
+					if (nowT - lastK > 2500) {
+						recentKills.set(res.targetId, nowT);
+						if (recentKills.size > 200) for (const [tk, tt] of recentKills) if (nowT - tt > 5000) recentKills.delete(tk);
+						window.spkmodRecordEnemyKill?.(1);
+					}
+				}
+			}
+			dirty = true;
+		}
 	};
 	const cr = (gs.parts && gs.parts.combatResults) || gs;
 	const origHSR = cr.handleSkillResult;
@@ -75699,10 +76149,42 @@ function spkStatsBoot(gs) {
 		#spk-stats .spk-row__dmg { flex: 0 0 auto; margin-left: 8px; font-variant-numeric: tabular-nums; overflow: visible; text-overflow: clip; }   /* the damage text is never cut */`;
 	document.head.appendChild(css);
 	const root = document.createElement("div"); root.id = "spk-stats";
-	root.innerHTML = '<div class="sr-party__header spk-stats__head"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
+	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-copy" title="Copy summary" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;width:18px;height:14px;padding:0;font-size:9px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;">📋</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
 	document.body.appendChild(root);
 	const titleEl = root.querySelector(".sr-party__title"), countEl = root.querySelector(".sr-party__count"), rowsEl = root.querySelector(".spk-stats__rows");
+	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy");
 	const xBtn = root.querySelector(".spk-x"), healEl = root.querySelector(".spk-stats__heal"), healRowsEl = root.querySelector(".spk-stats__healrows"), takenRowsEl = root.querySelector(".spk-stats__takenrows"), ddBtn = root.querySelector(".spk-dd");
+	const POS_KEY = "spkmod-stats-pos";
+	let dragging = false, dOffX = 0, dOffY = 0;
+	headEl.addEventListener("mousedown", e => {
+		if (e.target === xBtn || e.target === copyBtn) return;
+		const r = root.getBoundingClientRect();
+		dragging = true; dOffX = e.clientX - r.left; dOffY = e.clientY - r.top;
+		e.stopPropagation(); e.preventDefault();
+	});
+	window.addEventListener("mousemove", e => {
+		if (!dragging) return;
+		const L = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - dOffX));
+		const T = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - dOffY));
+		root.style.left = Math.round(L) + "px"; root.style.top = Math.round(T) + "px";
+		lsSet(POS_KEY, JSON.stringify({ left: Math.round(L), top: Math.round(T) }));
+	});
+	window.addEventListener("mouseup", () => { dragging = false; });
+	headEl.addEventListener("dblclick", e => { if (e.target === xBtn || e.target === copyBtn) return; try { localStorage.removeItem(POS_KEY); } catch (_) {} place(); });
+	copyBtn.addEventListener("click", e => {
+		e.stopPropagation();
+		const elapsed = raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 0;
+		const lines = roster().map(n => {
+			const id = idOfName(n);
+			const d = id != null ? totals.get(id) || 0 : 0;
+			const dps = elapsed >= 1 ? ` (${fmtDps(d / elapsed)}/s)` : "";
+			return `${n}: ${fmt(d)}${dps}`;
+		});
+		const txt = `[Raid Damage] ` + lines.join(" | ");
+		try { navigator.clipboard?.writeText(txt); } catch (_) {}
+		copyBtn.textContent = "✓"; setTimeout(() => { copyBtn.textContent = "📋"; }, 1400);
+	});
+	copyBtn.addEventListener("mousedown", e => e.stopPropagation());
 	const announce = on => { try { window.dispatchEvent(new CustomEvent("spk-stats-enabled", { detail: !!on })); } catch (_) {} };
 	let forced = null, active = false, wasIn = false, healOpen = lsGet(OPEN_KEY) === "true", styled = null;
 	if (lsGet(X_KEY) === "true") xBtn.remove();            // dismissed once: the X never comes back, only the settings checkbox decides
@@ -75746,12 +76228,25 @@ function spkStatsBoot(gs) {
 		}
 		return bottom;
 	}
-	function place() {          // right edge of the screen, directly under the map UI
-		const mb = mapBottom(), T = mb !== null ? mb + CFG.gap : CFG.topFallback, L = Math.max(0, window.innerWidth - CFG.width - CFG.rightMargin);
+	function place() {          // saved pos if dragged, else directly under the map UI
 		const set = (k, v) => { if (root.style[k] !== v) root.style[k] = v; };
-		set("left", Math.round(L) + "px"); set("top", Math.round(T) + "px"); set("width", CFG.width + "px");
+		set("width", CFG.width + "px");
+		const saved = lsGet(POS_KEY);
+		if (saved) {
+			try {
+				const p = JSON.parse(saved);
+				if (Number.isFinite(p.left) && Number.isFinite(p.top)) {
+					set("left", Math.max(0, Math.min(window.innerWidth - 80, p.left)) + "px");
+					set("top", Math.max(0, Math.min(window.innerHeight - 40, p.top)) + "px");
+					return;
+				}
+			} catch (_) {}
+		}
+		const mb = mapBottom(), T = mb !== null ? mb + CFG.gap : CFG.topFallback, L = Math.max(0, window.innerWidth - CFG.width - CFG.rightMargin);
+		set("left", Math.round(L) + "px"); set("top", Math.round(T) + "px");
 	}
 	const fmt = n => Math.round(n).toLocaleString("en-US");
+	const fmtDps = n => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(Math.round(n));
 	const isVis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
 	function roster() {            // you + the members listed in the visible Party window (max 4)
 		const names = new Map(), add = n => { n = (n || "").trim(); if (n) names.set(lc(n), n); };
@@ -75768,7 +76263,8 @@ function spkStatsBoot(gs) {
 				el.innerHTML = '<div class="spk-row__fill"></div><span class="spk-row__name"></span><span class="spk-row__dmg"></span>';
 				r = { el, fill: el.firstChild, nm: el.children[1], dmg: el.children[2], name: "", dtxt: "", w: "", col: "" }; map.set(p.key, r); container.appendChild(el);
 			}
-			const w = (top > 0 ? Math.max(0, Math.min(100, p.val / top * 100)) : 0).toFixed(1) + "%", dtxt = fmt(p.val) + " (" + (sum > 0 ? Math.round(p.val / sum * 100) : 0) + "%)";
+			const dpsSuffix = (!small && raidStartMs && Date.now() - raidStartMs >= 1000) ? ` · ${fmtDps(p.val / ((Date.now() - raidStartMs) / 1000))}/s` : "";
+			const w = (top > 0 ? Math.max(0, Math.min(100, p.val / top * 100)) : 0).toFixed(1) + "%", dtxt = fmt(p.val) + " (" + (sum > 0 ? Math.round(p.val / sum * 100) : 0) + "%)" + dpsSuffix;
 			if (r.name !== p.name) { r.nm.textContent = p.name; r.name = p.name; }
 			if (r.dtxt !== dtxt) { r.dmg.textContent = dtxt; r.dtxt = dtxt; }
 			if (r.w !== w) { r.fill.style.width = w; r.w = w; }
@@ -75800,8 +76296,8 @@ function spkStatsBoot(gs) {
 	wasIn = inRaidNow();
 	function tick() {
 		const now = inRaidNow();
-		if (now && !wasIn) { totals.clear(); healTotals.clear(); takenTotals.clear(); active = true; dirty = true; }
-		if (!now && wasIn) { totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
+		if (now && !wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); active = true; dirty = true; }
+		if (!now && wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
 		wasIn = now;
 		const show = CFG.enabled && (forced !== null ? forced : active);
 		root.style.display = show ? "flex" : "none";
@@ -75813,7 +76309,7 @@ function spkStatsBoot(gs) {
 		cfg: CFG,
 		setEnabled(on) { CFG.enabled = !!on; lsSet(ON_KEY, String(!!on)); if (on && inRaidNow()) active = true; announce(on); tick(); },     // used by the settings checkbox
 		show() { forced = true; tick(); }, hide() { forced = false; tick(); }, auto() { forced = null; tick(); },
-		reset() { totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
+		reset() { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
 	};
 }
 
@@ -75914,5 +76410,7346 @@ const spkDepartureLight = (() => {
 	return { start };
 })();
 spkDepartureLight.start();
+
+
+const spkmodMusicJam = (() => {
+	const JAM_I18N = {
+		en: {
+			jamBtnTooltip: "Piano & Music Box (Jam Session)",
+			jamTitle: "Piano & Music Box",
+			jamInstrument: "Instrument",
+			jamOctave: "Octave",
+			jamVolume: "Volume",
+			jamKeysOn: "PC Keys ON",
+			jamKeysOff: "PC Keys OFF",
+			jamLiveSync: "Live Sync",
+			jamSongsLabel: "Music Box",
+			jamStop: "Stop",
+			jamMuted: "Muted",
+			jamUnmute: "Unmute",
+			jamLevelRequired: "Level 3+ required to broadcast notes (local play works).",
+			jamEmptyPlayers: "Nearby players who jam will appear here.",
+			jamRhythm: "Rhythm",
+			jamRhythmPlay: "Play",
+			jamRhythmStop: "Stop",
+			jamRhythmScore: "Score",
+			jamRhythmCombo: "Combo",
+			jamRhythmRanks: "Ranks"
+		},
+		ja: {
+			jamBtnTooltip: "ピアノ＆オルゴール (ジャムセッション)",
+			jamTitle: "ピアノ＆オルゴール",
+			jamInstrument: "楽器",
+			jamOctave: "オクターブ",
+			jamVolume: "音量",
+			jamKeysOn: "PCキー ON",
+			jamKeysOff: "PCキー OFF",
+			jamLiveSync: "ライブ同期",
+			jamSongsLabel: "オルゴール",
+			jamStop: "停止",
+			jamMuted: "ミュート中",
+			jamUnmute: "解除",
+			jamLevelRequired: "同期送信にはLv.3以上が必要です（ローカル演奏は可能）。",
+			jamEmptyPlayers: "近くで演奏したプレイヤーが表示されます。",
+			jamRhythm: "リズム",
+			jamRhythmPlay: "開始",
+			jamRhythmStop: "停止",
+			jamRhythmScore: "スコア",
+			jamRhythmCombo: "コンボ",
+			jamRhythmRanks: "ランキング"
+		},
+		ko: {
+			jamBtnTooltip: "피아노 & 오르골 (잼 세션)",
+			jamTitle: "피아노 & 오르골",
+			jamInstrument: "악기",
+			jamOctave: "옥타브",
+			jamVolume: "볼륨",
+			jamKeysOn: "키보드 ON",
+			jamKeysOff: "키보드 OFF",
+			jamLiveSync: "실시간 동기화",
+			jamSongsLabel: "오르골",
+			jamStop: "정지",
+			jamMuted: "음소거됨",
+			jamUnmute: "해제",
+			jamLevelRequired: "실시간 전송은 Lv.3 이상 필요합니다 (로컬 연주는 가능).",
+			jamEmptyPlayers: "근처에서 연주한 플레이어가 표시됩니다.",
+			jamRhythm: "리듬",
+			jamRhythmPlay: "시작",
+			jamRhythmStop: "정지",
+			jamRhythmScore: "점수",
+			jamRhythmCombo: "콤보",
+			jamRhythmRanks: "랭킹"
+		},
+		"zh-TW": {
+			jamBtnTooltip: "鋼琴＆音樂盒 (即興合奏)",
+			jamTitle: "鋼琴＆音樂盒",
+			jamInstrument: "樂器",
+			jamOctave: "八度",
+			jamVolume: "音量",
+			jamKeysOn: "鍵盤 ON",
+			jamKeysOff: "鍵盤 OFF",
+			jamLiveSync: "即時同步",
+			jamSongsLabel: "音樂盒",
+			jamStop: "停止",
+			jamMuted: "已靜音",
+			jamUnmute: "解除",
+			jamLevelRequired: "廣播演奏需達 Lv.3 以上（本機演奏正常）。",
+			jamEmptyPlayers: "附近參與演奏的玩家會顯示在這裡。",
+			jamRhythm: "節奏",
+			jamRhythmPlay: "開始",
+			jamRhythmStop: "停止",
+			jamRhythmScore: "分數",
+			jamRhythmCombo: "連擊",
+			jamRhythmRanks: "排行"
+		},
+		"zh-CN": {
+			jamBtnTooltip: "钢琴＆音乐盒 (即兴合奏)",
+			jamTitle: "钢琴＆音乐盒",
+			jamInstrument: "乐器",
+			jamOctave: "八度",
+			jamVolume: "音量",
+			jamKeysOn: "键盘 ON",
+			jamKeysOff: "键盘 OFF",
+			jamLiveSync: "实时同步",
+			jamSongsLabel: "音乐盒",
+			jamStop: "停止",
+			jamMuted: "已静音",
+			jamUnmute: "取消",
+			jamLevelRequired: "广播演奏需达 Lv.3 以上（本地演奏正常）。",
+			jamEmptyPlayers: "附近参与演奏的玩家会显示在这里。",
+			jamRhythm: "节奏",
+			jamRhythmPlay: "开始",
+			jamRhythmStop: "停止",
+			jamRhythmScore: "分数",
+			jamRhythmCombo: "连击",
+			jamRhythmRanks: "排行"
+		},
+		"es-419": {
+			jamBtnTooltip: "Piano y Caja Musical (Jam en vivo)",
+			jamTitle: "Piano y Caja Musical",
+			jamInstrument: "Instrumento",
+			jamOctave: "Octava",
+			jamVolume: "Volumen",
+			jamKeysOn: "Teclas PC ON",
+			jamKeysOff: "Teclas PC OFF",
+			jamLiveSync: "Sync en vivo",
+			jamSongsLabel: "Caja Musical",
+			jamStop: "Detener",
+			jamMuted: "Silenciado",
+			jamUnmute: "Activar",
+			jamLevelRequired: "Nivel 3+ requerido para transmitir (puedes tocar local).",
+			jamEmptyPlayers: "Los jugadores cercanos que toquen aparecerán aquí.",
+			jamRhythm: "Ritmo",
+			jamRhythmPlay: "Jugar",
+			jamRhythmStop: "Parar",
+			jamRhythmScore: "Puntos",
+			jamRhythmCombo: "Combo",
+			jamRhythmRanks: "Ranking"
+		}
+	};
+
+	function tJam(key) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		return (tr[lang] && tr[lang][key])
+			|| (JAM_I18N[lang] && JAM_I18N[lang][key])
+			|| (tr.en && tr.en[key])
+			|| (JAM_I18N.en && JAM_I18N.en[key])
+			|| key;
+	}
+
+	const INSTRUMENTS = [
+		{ id: "piano", label: "🎹 Piano" },
+		{ id: "musicbox", label: "🎵 Music Box" },
+		{ id: "chiptune", label: "👾 8-Bit" },
+		{ id: "bell", label: "🔔 Bell" },
+		{ id: "synth", label: "✨ Synth" }
+	];
+
+	// Notes: [midi, offsetMs, durMs]
+	const SONGS = {
+		twinkle: {
+			label: "⭐ Twinkle",
+			notes: [
+				[60,0,280],[60,320,280],[67,640,280],[67,960,280],[69,1280,280],[69,1600,280],[67,1920,560],
+				[65,2560,280],[65,2880,280],[64,3200,280],[64,3520,280],[62,3840,280],[62,4160,280],[60,4480,600]
+			]
+		},
+		ode: {
+			label: "🎼 Ode to Joy",
+			notes: [
+				[64,0,260],[64,300,260],[65,600,260],[67,900,260],[67,1200,260],[65,1500,260],[64,1800,260],[62,2100,260],
+				[60,2400,260],[60,2700,260],[62,3000,260],[64,3300,260],[64,3600,420],[62,4080,140],[62,4240,540]
+			]
+		},
+		canon: {
+			label: "🌸 Canon",
+			notes: [
+				[76,0,500],[74,560,500],[72,1120,500],[71,1680,500],[69,2240,500],[67,2800,500],[69,3360,500],[71,3920,500],
+				[60,0,2100],[55,1120,1000],[57,2240,1000],[53,3360,1000],[72,4480,900]
+			]
+		},
+		lullaby: {
+			label: "🌙 Lullaby",
+			notes: [
+				[64,0,260],[64,300,260],[67,600,680],[64,1360,260],[64,1660,260],[67,1960,680],
+				[64,2720,260],[67,3020,260],[72,3320,500],[71,3880,460],[69,4400,420],[69,4880,420],[67,5360,720]
+			]
+		},
+		adventure: {
+			label: "⚔️ Fanfare",
+			notes: [
+				[60,0,150],[64,170,150],[67,340,150],[72,510,560],[67,1140,180],[72,1350,820],
+				[48,0,1000],[55,510,600],[48,1350,820]
+			]
+		},
+		furelise: {
+			label: "🎹 Für Elise",
+			notes: [
+				[76,0,180],[75,200,180],[76,400,180],[75,600,180],[76,800,180],[71,1000,180],[74,1200,180],[72,1400,180],[69,1600,460],
+				[60,2100,180],[64,2300,180],[69,2500,180],[71,2700,460],[64,3200,180],[68,3400,180],[71,3600,180],[72,3800,480]
+			]
+		},
+		sakura: {
+			label: "🌸 Sakura",
+			notes: [
+				[69,0,380],[69,420,380],[71,840,760],[69,1680,380],[69,2100,380],[71,2520,760],
+				[69,3360,380],[71,3780,380],[72,4200,380],[71,4620,380],[69,5040,380],[71,5460,240],[69,5720,380],[65,6140,720]
+			]
+		},
+		minuet: {
+			label: "🎻 Minuet",
+			notes: [
+				[74,0,360],[67,380,180],[69,580,180],[71,780,180],[72,980,180],[74,1180,360],[67,1560,360],[67,1940,360],
+				[76,2320,360],[72,2700,180],[74,2900,180],[76,3100,180],[78,3300,180],[79,3500,360],[67,3880,360],[67,4260,360]
+			]
+		},
+		greensleeves: {
+			label: "🍃 Greensleeves",
+			notes: [
+				[69,0,280],[72,300,520],[74,840,280],[76,1140,420],[77,1580,180],[76,1780,280],
+				[74,2080,520],[71,2620,280],[67,2920,420],[69,3360,180],[71,3560,280],[72,3860,520],[69,4400,600]
+			]
+		}
+	};
+
+	const TRICKCAL_MIDI_SONGS = {
+		trickcal_main: { label: "🎀 Main Title", file: "Main Title - [Trickcal _ Warak].mid" },
+		trickcal_daylife: { label: "☀️ Day Life", file: "Day Life - [Trickcal _ Warak] (Fixed).mid" },
+		trickcal_lounge: { label: "☕ Lounge", file: "Lounge [Trickcal _ Warak].mid" },
+		trickcal_theater: { label: "🎭 Theme Theater", file: "Theme Theater - [Trickcal _ Warak].mid" },
+		trickcal_goldthief: { label: "💰 Gold Thief", file: "Gold Thief Attack - [Trickcal _ Warak].mid" }
+	};
+	const midiSongCache = new Map();
+
+	async function loadTrickcalSong(songId) {
+		if (midiSongCache.has(songId)) return midiSongCache.get(songId);
+		const entry = TRICKCAL_MIDI_SONGS[songId];
+		if (!entry) return [];
+		const base = (typeof SPKMOD_REPO_ASSETS === "string" && SPKMOD_REPO_ASSETS)
+			? SPKMOD_REPO_ASSETS
+			: "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+		const url = `${base}assets/midis/${encodeURIComponent(entry.file)}`;
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(url, {}, 12000);
+			if (!res || !res.ok) return [];
+			const notes = parseMidiFile(await res.arrayBuffer());
+			if (notes.length > 0) midiSongCache.set(songId, notes);
+			return notes;
+		} catch (_) {
+			return [];
+		}
+	}
+
+	function parseMidiFile(buf) {
+		const d = new DataView(buf);
+		let pos = 0;
+		const readStr = (n) => { let s = ""; for (let i = 0; i < n && pos < d.byteLength; i++) s += String.fromCharCode(d.getUint8(pos++)); return s; };
+		const readU16 = () => { const v = d.getUint16(pos); pos += 2; return v; };
+		const readU32 = () => { const v = d.getUint32(pos); pos += 4; return v; };
+		const readVlq = () => { let v = 0, b; do { b = d.getUint8(pos++); v = (v << 7) | (b & 0x7f); } while (b & 0x80 && pos < d.byteLength); return v; };
+		if (readStr(4) !== "MThd") return [];
+		const hdrLen = readU32();
+		pos += 2; // format
+		const nTracks = readU16();
+		const division = readU16();
+		pos = 8 + hdrLen;
+		const tpq = (division & 0x8000) ? 480 : Math.max(1, division);
+		const tempoEvents = [];
+		const trackEvents = [];
+		for (let t = 0; t < nTracks && pos + 8 <= d.byteLength; t++) {
+			const id = readStr(4);
+			const len = readU32();
+			const end = Math.min(d.byteLength, pos + len);
+			if (id !== "MTrk") { pos = end; continue; }
+			let tick = 0, status = 0;
+			const evs = [];
+			while (pos < end) {
+				tick += readVlq();
+				if (pos >= end) break;
+				let b = d.getUint8(pos);
+				if (b & 0x80) { status = b; pos++; }
+				else b = status;
+				const hi = status & 0xf0;
+				const ch = status & 0x0f;
+				if (status === 0xff) {
+					const type = d.getUint8(pos++);
+					const mLen = readVlq();
+					if (type === 0x51 && mLen === 3 && pos + 3 <= end) {
+						const usPerQ = (d.getUint8(pos) << 16) | (d.getUint8(pos + 1) << 8) | d.getUint8(pos + 2);
+						if (usPerQ > 0) tempoEvents.push({ tick, usPerQ });
+					}
+					pos += mLen;
+				} else if (status === 0xf0 || status === 0xf7) {
+					const sLen = readVlq(); pos += sLen;
+				} else if (hi === 0xc0 || hi === 0xd0) {
+					pos += 1;
+				} else if (hi === 0x90) {
+					const midi = d.getUint8(pos++);
+					const vel = d.getUint8(pos++);
+					if (ch !== 9 && midi >= 24 && midi <= 108) {
+						evs.push({ tick, ch, midi, on: vel > 0 });
+					}
+				} else if (hi === 0x80) {
+					const midi = d.getUint8(pos++);
+					pos += 1; // release vel
+					if (ch !== 9 && midi >= 24 && midi <= 108) {
+						evs.push({ tick, ch, midi, on: false });
+					}
+				} else if (hi === 0xa0 || hi === 0xb0 || hi === 0xe0) {
+					pos += 2;
+				} else {
+					break;
+				}
+			}
+			trackEvents.push(evs);
+			pos = end;
+		}
+		tempoEvents.sort((a, b) => a.tick - b.tick);
+		const tempoMap = [{ tick: 0, usPerQ: 500000, ms: 0 }];
+		for (const te of tempoEvents) {
+			const prev = tempoMap[tempoMap.length - 1];
+			if (te.tick === prev.tick) {
+				prev.usPerQ = te.usPerQ;
+			} else {
+				const deltaMs = ((te.tick - prev.tick) / tpq) * (prev.usPerQ / 1000);
+				tempoMap.push({ tick: te.tick, usPerQ: te.usPerQ, ms: prev.ms + deltaMs });
+			}
+		}
+		const tickToMs = (tick) => {
+			let lo = 0, hi = tempoMap.length - 1;
+			while (lo < hi) {
+				const mid = (lo + hi + 1) >> 1;
+				if (tempoMap[mid].tick <= tick) lo = mid;
+				else hi = mid - 1;
+			}
+			const seg = tempoMap[lo];
+			return seg.ms + ((tick - seg.tick) / tpq) * (seg.usPerQ / 1000);
+		};
+		const rawNotes = [];
+		for (let t = 0; t < trackEvents.length; t++) {
+			const open = new Map();
+			for (const ev of trackEvents[t]) {
+				const key = `${t}:${ev.ch}:${ev.midi}`;
+				const ms = tickToMs(ev.tick);
+				if (ev.on) {
+					let stack = open.get(key);
+					if (!stack) { stack = []; open.set(key, stack); }
+					stack.push({ startMs: ms, midi: ev.midi });
+				} else {
+					const stack = open.get(key);
+					if (stack && stack.length > 0) {
+						const start = stack.shift();
+						rawNotes.push({
+							startMs: start.startMs,
+							midi: start.midi,
+							durMs: Math.max(90, Math.min(1600, Math.round(ms - start.startMs)))
+						});
+					}
+				}
+			}
+			for (const stack of open.values()) {
+				for (const start of stack) {
+					rawNotes.push({ startMs: start.startMs, midi: start.midi, durMs: 320 });
+				}
+			}
+		}
+		rawNotes.sort((a, b) => a.startMs - b.startMs);
+		const firstMs = rawNotes.length ? rawNotes[0].startMs : 0;
+		const out = [];
+		for (const ev of rawNotes) {
+			const off = Math.round(ev.startMs - firstMs);
+			if (off > 180000 || out.length >= 3500) break;
+			out.push([Math.max(36, Math.min(96, ev.midi)), off, ev.durMs]);
+		}
+		return out;
+	}
+
+	function playNoteSequence(notes, opts = {}) {
+		if (!Array.isArray(notes) || notes.length === 0) return;
+		const isRemote = !!opts.isRemote;
+		if (!isRemote) stopSongs();
+		const inst = opts.inst || state.instrument;
+		const gain = typeof opts.gain === "number" ? opts.gain : 0.9;
+		const pan = typeof opts.pan === "number" ? opts.pan : 0;
+		const octaveShift = typeof opts.octaveShift === "number" ? opts.octaveShift : (isRemote ? 0 : state.octaveShift);
+		const targetSet = isRemote ? state.remoteSongIntervals : state.songIntervals;
+		const LOOKAHEAD_MS = 220;
+		const startTime = performance.now();
+		let idx = 0;
+		let lastFloatAt = 0;
+		let intervalId = null;
+
+		const tick = () => {
+			if (isRemote && (!state.hearOthers || window.spkmodCinemaActive)) {
+				if (intervalId !== null) {
+					clearInterval(intervalId);
+					targetSet.delete(intervalId);
+				}
+				return;
+			}
+			const elapsed = performance.now() - startTime;
+			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
+				const [midi, offsetMs, durMs] = notes[idx++];
+				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
+				const delay = Math.max(0, offsetMs - elapsed);
+				playSynthNote(shifted, durMs, inst, gain, pan, delay);
+				if (!isRemote) {
+					const tid = setTimeout(() => {
+						state.songTimers.delete(tid);
+						flashKey(shifted, Math.min(260, durMs));
+						const now = performance.now();
+						if (now - lastFloatAt >= 350) {
+							lastFloatAt = now;
+							const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+							if (gs?.playerContainer?.position) {
+								spawnFloatingNote(gs.playerContainer.position, "#f494d4");
+								window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position }
+								}));
+							}
+						}
+					}, delay);
+					state.songTimers.add(tid);
+				} else if (opts.worldPos) {
+					const now = performance.now();
+					if (now - lastFloatAt >= 500) {
+						lastFloatAt = now;
+						spawnFloatingNote(opts.worldPos, "#67e8f9");
+						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: opts.worldPos }
+						}));
+					}
+				}
+			}
+			if (idx >= notes.length && intervalId !== null) {
+				clearInterval(intervalId);
+				targetSet.delete(intervalId);
+			}
+		};
+
+		intervalId = setInterval(tick, 90);
+		targetSet.add(intervalId);
+		tick();
+		if (!isRemote) window.spkmodUnlockAchievement?.("maestro");
+	}
+
+	const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v !== null ? v : d; } catch (_) { return d; } };
+	const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+
+	const state = {
+		sessionId: Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4),
+		instrument: lsGet("spkmod-jam-inst", "piano"),
+		octaveShift: Math.max(-1, Math.min(1, parseInt(lsGet("spkmod-jam-octave", "0"), 10) || 0)),
+		volume: Math.max(0, Math.min(1, parseFloat(lsGet("spkmod-jam-vol", "0.55")) || 0.55)),
+		hearOthers: lsGet("spkmod-jam-hear", "true") !== "false",
+		pcKeysEnabled: true,
+		listeners: 0,
+		mutedPlayers: new Set(),
+		recentPlayers: new Map(), // key -> { name, playerId, lastAt }
+		pendingBatch: [],
+		batchTimer: null,
+		songTimers: new Set(),
+		songIntervals: new Set(),
+		remoteSongIntervals: new Set(),
+		loadingToken: 0,
+		heldKeys: new Map(), // code -> midi
+		activeKeyEls: new Map(), // midi -> Set<el>
+		sse: null,
+		sseRoom: null,
+		sseBackoffUntil: 0,
+		sseRetries: 0,
+		audioCtx: null,
+		floatingNotes: 0,
+		broadcastWarnShown: false
+	};
+
+	if (!INSTRUMENTS.some(i => i.id === state.instrument)) state.instrument = "piano";
+
+	// --- WebAudio Synth ---
+	function ensureAudioCtx() {
+		try {
+			if (!state.audioCtx) {
+				const AC = window.AudioContext || window.webkitAudioContext;
+				if (!AC) return null;
+				state.audioCtx = new AC();
+			}
+			if (state.audioCtx.state === "suspended") {
+				state.audioCtx.resume().catch(() => {});
+			}
+			return state.audioCtx;
+		} catch (_) {
+			return null;
+		}
+	}
+
+	function midiToFreq(midi) {
+		return 440 * Math.pow(2, (midi - 69) / 12);
+	}
+
+	function getSpatialGainAndPan(playerId, username) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (!gs || !gs.playerContainer) return { gain: 0.7, pan: 0, worldPos: null };
+		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		let targetPos = null;
+		if (rpMap && typeof rpMap.get === "function") {
+			if (playerId && rpMap.has(playerId)) {
+				targetPos = rpMap.get(playerId)?.container?.position || null;
+			}
+			if (!targetPos && username) {
+				const needle = String(username).trim().toLowerCase();
+				for (const rp of rpMap.values()) {
+					const n = String(rp?.info?.name || rp?.name || "").trim().toLowerCase();
+					if (n && n === needle) {
+						targetPos = rp?.container?.position || null;
+						break;
+					}
+				}
+			}
+		}
+		if (!targetPos) return { gain: 0.5, pan: 0, worldPos: null };
+		const myPos = gs.playerContainer.position;
+		const dx = targetPos.x - myPos.x;
+		const dz = targetPos.z - myPos.z;
+		const dist = Math.hypot(dx, dz);
+		const maxDist = 28;
+		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos };
+		const nearDist = 4;
+		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 1.6);
+		let pan = 0;
+		const cam = gs.camera;
+		if (cam && cam.matrixWorld && cam.matrixWorld.elements && dist > 0.1) {
+			const e = cam.matrixWorld.elements;
+			const dotRight = (dx * e[0] + dz * e[2]) / dist;
+			pan = Math.max(-0.85, Math.min(0.85, dotRight));
+		}
+		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos };
+	}
+
+	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
+		const finalVol = state.volume * gainScale;
+		if (finalVol <= 0.005) return;
+		const ac = ensureAudioCtx();
+		if (!ac) return;
+		const start = ac.currentTime + Math.max(0, delayMs) / 1000;
+		const dur = Math.max(0.06, Math.min(2.5, durMs / 1000));
+		const freq = midiToFreq(Math.max(24, Math.min(108, midi)));
+
+		const out = ac.createGain();
+		out.gain.setValueAtTime(0.0001, start);
+
+		let tail = out;
+		if (typeof ac.createStereoPanner === "function" && Math.abs(pan) > 0.02) {
+			const panner = ac.createStereoPanner();
+			panner.pan.setValueAtTime(pan, start);
+			out.connect(panner);
+			tail = panner;
+		}
+		tail.connect(ac.destination);
+
+		const osc1 = ac.createOscillator();
+		const osc2 = ac.createOscillator();
+		const osc2Gain = ac.createGain();
+
+		if (inst === "musicbox") {
+			osc1.type = "sine";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "triangle";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.22, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.28, start + 0.008);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.65);
+		} else if (inst === "chiptune") {
+			osc1.type = "square";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sawtooth";
+			osc2.frequency.setValueAtTime(freq * 0.5, start);
+			osc2Gain.gain.setValueAtTime(0.14, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.13, start + 0.006);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.95);
+		} else if (inst === "bell") {
+			osc1.type = "sine";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sine";
+			osc2.frequency.setValueAtTime(freq * 2.756, start);
+			osc2Gain.gain.setValueAtTime(0.28, start);
+			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.9);
+			out.gain.linearRampToValueAtTime(finalVol * 0.26, start + 0.006);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 2.0);
+		} else if (inst === "synth") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "triangle";
+			osc2.frequency.setValueAtTime(freq * 1.005, start);
+			osc2Gain.gain.setValueAtTime(0.4, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.16, start + 0.03);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.15);
+		} else {
+			// piano
+			osc1.type = "triangle";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sine";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.18, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.3, start + 0.01);
+			out.gain.exponentialRampToValueAtTime(finalVol * 0.12, start + 0.09);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.25);
+		}
+
+		osc1.connect(out);
+		osc2.connect(osc2Gain);
+		osc2Gain.connect(out);
+
+		const stopAt = start + dur * 2.1 + 0.05;
+		osc1.start(start);
+		osc2.start(start);
+		osc1.stop(stopAt);
+		osc2.stop(stopAt);
+	}
+
+	// --- Floating musical note overlay (lightweight DOM, capped) ---
+	const NOTE_GLYPHS = ["♪", "♫", "♬"];
+	function spawnFloatingNote(worldPos, color = "#f9a8d4") {
+		if (state.floatingNotes >= 12 || !worldPos) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const cam = gs && gs.camera;
+		if (!cam || typeof worldPos.clone !== "function") return;
+		try {
+			const v = worldPos.clone();
+			v.y += 2.1;
+			v.project(cam);
+			if (v.z < -1 || v.z > 1) return;
+			const x = (v.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 18;
+			const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+			const el = document.createElement("span");
+			el.textContent = NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)];
+			el.style.cssText = `position:fixed;left:${x}px;top:${y}px;color:${color};font-size:18px;font-weight:900;text-shadow:0 1px 4px rgba(0,0,0,0.85);pointer-events:none;z-index:2147483400;transition:transform 1.1s ease-out,opacity 1.1s ease-out;opacity:1;transform:translate(-50%,0);`;
+			document.body.appendChild(el);
+			state.floatingNotes++;
+			requestAnimationFrame(() => {
+				el.style.opacity = "0";
+				el.style.transform = `translate(${Math.round((Math.random() - 0.5) * 28)}px,-46px)`;
+			});
+			setTimeout(() => {
+				el.remove();
+				state.floatingNotes = Math.max(0, state.floatingNotes - 1);
+			}, 1150);
+		} catch (_) {}
+	}
+
+	// --- Game info & networking ---
+	function getMyInfo() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (lsGet("spkmod-last-player-name", "Player"));
+		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (lsGet("spkmod-last-player-id", ""));
+		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
+		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
+		return { username, playerId, level, channel, zone };
+	}
+
+	function flushBatch() {
+		state.batchTimer = null;
+		if (state.pendingBatch.length === 0) return;
+		const batch = state.pendingBatch.splice(0, 32);
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${baseUrl}/api/jam/play`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: info.username,
+				playerId: info.playerId,
+				sessionId: state.sessionId,
+				level: info.level,
+				channel: info.channel,
+				zone: info.zone,
+				instrument: state.instrument,
+				notes: batch
+			})
+		}).catch(() => {});
+	}
+
+	function queueLocalNote(midi, durMs = 360) {
+		const info = getMyInfo();
+		if (info.level < 3) {
+			if (!state.broadcastWarnShown && statusEl) {
+				state.broadcastWarnShown = true;
+				statusEl.textContent = tJam("jamLevelRequired");
+				statusEl.style.display = "block";
+				setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+			}
+			return;
+		}
+		const now = performance.now();
+		if (state.pendingBatch.length === 0) state.batchStartMs = now;
+		const offsetMs = Math.max(0, Math.min(4000, Math.round(now - (state.batchStartMs || now))));
+		state.pendingBatch.push([midi, offsetMs, durMs]);
+		if (!state.batchTimer) {
+			state.batchTimer = setTimeout(flushBatch, 80);
+		}
+	}
+
+	function broadcastSong(songId) {
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${baseUrl}/api/jam/play`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: info.username,
+				playerId: info.playerId,
+				sessionId: state.sessionId,
+				level: info.level,
+				channel: info.channel,
+				zone: info.zone,
+				instrument: state.instrument,
+				songId
+			})
+		}).catch(() => {});
+	}
+
+	function stopSongs() {
+		state.loadingToken++;
+		for (const id of state.songTimers) clearTimeout(id);
+		state.songTimers.clear();
+		for (const id of state.songIntervals) clearInterval(id);
+		state.songIntervals.clear();
+		for (const id of state.remoteSongIntervals) clearInterval(id);
+		state.remoteSongIntervals.clear();
+	}
+
+	function playSong(songId, broadcast = true) {
+		if (SONGS[songId]) {
+			playNoteSequence(SONGS[songId].notes);
+			if (broadcast) broadcastSong(songId);
+			return;
+		}
+		if (TRICKCAL_MIDI_SONGS[songId]) {
+			const token = ++state.loadingToken;
+			const cached = midiSongCache.has(songId);
+			if (!cached && statusEl) {
+				statusEl.style.color = "#fbcfe8";
+				statusEl.textContent = "⏳ Loading...";
+				statusEl.style.display = "block";
+			}
+			loadTrickcalSong(songId).then((notes) => {
+				if (token !== state.loadingToken) return;
+				if (!cached && statusEl) statusEl.style.display = "none";
+				if (!notes.length) {
+					if (statusEl) {
+						statusEl.style.color = "#fca5a5";
+						statusEl.textContent = "Failed to load MIDI.";
+						statusEl.style.display = "block";
+						setTimeout(() => { if (statusEl && token === state.loadingToken) statusEl.style.display = "none"; }, 2500);
+					}
+					return;
+				}
+				playNoteSequence(notes);
+				if (broadcast) broadcastSong(songId);
+				window.spkmodUnlockAchievement?.("trickcal_fan");
+			});
+		}
+	}
+
+	function flashKey(midi, ms = 180) {
+		const set = state.activeKeyEls.get(midi);
+		if (!set) return;
+		for (const el of set) el.classList.add("spkmod-jam-key-active");
+		setTimeout(() => {
+			for (const el of set) el.classList.remove("spkmod-jam-key-active");
+		}, ms);
+	}
+
+	function triggerLocalNote(midi, durMs = 380) {
+		playSynthNote(midi, durMs, state.instrument, 1, 0, 0);
+		flashKey(midi, 180);
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.playerContainer?.position) {
+			spawnFloatingNote(gs.playerContainer.position, "#fde047");
+			window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position }
+			}));
+		}
+		queueLocalNote(midi, durMs);
+		window.spkmodUnlockAchievement?.("musician");
+	}
+
+	function handleIncomingJam(evt) {
+		if (!evt || !state.hearOthers || window.spkmodCinemaActive) return;
+		if (evt.sessionId && evt.sessionId === state.sessionId) return;
+		const key = String(evt.playerId || evt.username || "").trim();
+		if (!key) return;
+		state.recentPlayers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", lastAt: Date.now() });
+		if (state.recentPlayers.size > 16) {
+			const oldest = [...state.recentPlayers.entries()].sort((a, b) => a[1].lastAt - b[1].lastAt)[0];
+			if (oldest) state.recentPlayers.delete(oldest[0]);
+		}
+		renderPlayersList();
+		if (state.mutedPlayers.has(key)) return;
+
+		const spatial = getSpatialGainAndPan(evt.playerId, evt.username);
+		if (spatial.gain <= 0.01) return;
+		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
+
+		if (evt.songId && SONGS[evt.songId]) {
+			playNoteSequence(SONGS[evt.songId].notes, {
+				isRemote: true,
+				inst,
+				gain: spatial.gain * 0.85,
+				pan: spatial.pan,
+				worldPos: spatial.worldPos,
+				playerId: evt.playerId || "",
+				username: evt.username || ""
+			});
+			return;
+		}
+		if (evt.songId && TRICKCAL_MIDI_SONGS[evt.songId]) {
+			loadTrickcalSong(evt.songId).then((notes) => {
+				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
+				playNoteSequence(notes, {
+					isRemote: true,
+					inst,
+					gain: spatial.gain * 0.85,
+					pan: spatial.pan,
+					worldPos: spatial.worldPos,
+					playerId: evt.playerId || "",
+					username: evt.username || ""
+				});
+			});
+			return;
+		}
+		if (Array.isArray(evt.notes)) {
+			for (const n of evt.notes) {
+				if (!Array.isArray(n)) continue;
+				const midi = n[0], off = n[1] || 0, dur = n[2] || 320;
+				playSynthNote(midi, dur, inst, spatial.gain, spatial.pan, off);
+			}
+			if (spatial.worldPos) {
+				spawnFloatingNote(spatial.worldPos, "#67e8f9");
+				window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+					detail: { isLocal: false, playerId: evt.playerId || "", username: evt.username || "", worldPos: spatial.worldPos }
+				}));
+			}
+		}
+	}
+
+	function closeSse() {
+		if (state.sse) {
+			try { state.sse.close(); } catch (_) {}
+			state.sse = null;
+			state.sseRoom = null;
+		}
+	}
+
+	function syncSse() {
+		const wantSpectate = lsGet("spkmod-social-spectate", "true") !== "false";
+		if ((!state.hearOthers && !wantSpectate) || typeof EventSource !== "function") {
+			closeSse();
+			return;
+		}
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (!gs || !gs.zoneId) {
+			closeSse();
+			return;
+		}
+		const info = getMyInfo();
+		const room = `${info.channel}:${info.zone}`;
+		if (state.sse && state.sseRoom === room) return;
+		if (Date.now() < state.sseBackoffUntil) return;
+		closeSse();
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		try {
+			const es = new EventSource(`${baseUrl}/api/jam/stream?channel=${info.channel}&zone=${info.zone}`);
+			state.sse = es;
+			state.sseRoom = room;
+			es.addEventListener("hello", (e) => {
+				state.sseRetries = 0;
+				state.sseBackoffUntil = 0;
+				try {
+					const d = JSON.parse(e.data || "{}");
+					state.listeners = Math.max(1, parseInt(d.listeners, 10) || 1);
+					if (listenerBadge) listenerBadge.textContent = `👥 ${state.listeners}`;
+					window.dispatchEvent(new CustomEvent("spkmod-jam-hello", { detail: d }));
+				} catch (_) {}
+			});
+			es.addEventListener("jam", (e) => {
+				try { handleIncomingJam(JSON.parse(e.data || "{}")); } catch (_) {}
+			});
+			es.addEventListener("social", (e) => {
+				try {
+					const d = JSON.parse(e.data || "{}");
+					window.dispatchEvent(new CustomEvent("spkmod-social-event", { detail: d }));
+				} catch (_) {}
+			});
+			es.onerror = () => {
+				if (state.sse === es && es.readyState === EventSource.CLOSED) {
+					state.sse = null;
+					state.sseRoom = null;
+					const delay = Math.min(60000, 3000 * Math.pow(2, state.sseRetries)) + Math.floor(Math.random() * 1500);
+					state.sseRetries = Math.min(8, state.sseRetries + 1);
+					state.sseBackoffUntil = Date.now() + delay;
+				}
+			};
+		} catch (_) {}
+	}
+
+	setInterval(() => {
+		syncSse();
+		const now = Date.now();
+		let pruned = false;
+		for (const [k, v] of state.recentPlayers) {
+			if (now - v.lastAt > 120000) {
+				state.recentPlayers.delete(k);
+				pruned = true;
+			}
+		}
+		if (pruned) renderPlayersList();
+	}, 2000);
+
+	// --- Styles & Modal UI ---
+	if (!document.getElementById("spkmod-jam-style")) {
+		const st = document.createElement("style");
+		st.id = "spkmod-jam-style";
+		st.textContent = `
+			#spkmod-jam-modal {
+				position: fixed;
+				top: 18%;
+				left: 50%;
+				width: 560px;
+				max-width: 96vw;
+				color: #f8fafc;
+				background: rgba(18, 22, 34, 0.96);
+				border: 2px solid #f494d4;
+				border-radius: 12px;
+				padding: 10px 12px 12px;
+				box-sizing: border-box;
+				box-shadow: 0 12px 32px rgba(0,0,0,0.75);
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+				user-select: none;
+				font-family: inherit;
+			}
+			#spkmod-jam-modal.hidden { display: none !important; }
+			#spkmod-jam-modal.spkmod-jam-rhythm-full {
+				top: 16px !important;
+				height: calc(100vh - 32px);
+				max-height: 96vh;
+				width: 440px;
+			}
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano,
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-songs,
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-players {
+				display: none !important;
+			}
+			.spkmod-jam-head { display: flex; align-items: center; justify-content: space-between; cursor: move; gap: 8px; }
+			.spkmod-jam-title { font-weight: 800; font-size: 13px; color: #fbcfe8; display: inline-flex; align-items: center; gap: 6px; }
+			.spkmod-jam-badge { background: rgba(244,148,212,0.2); border: 1px solid rgba(244,148,212,0.45); color: #fce7f3; border-radius: 999px; font-size: 10px; padding: 1px 7px; font-weight: 700; }
+			.spkmod-jam-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
+			.spkmod-jam-ctrl { background: #262b3d; border: 1px solid #475569; color: #e2e8f0; border-radius: 6px; padding: 2px 6px; font-size: 11px; cursor: pointer; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; }
+			.spkmod-jam-ctrl.active { background: rgba(244,148,212,0.28); border-color: #f494d4; color: #fff; }
+			.spkmod-jam-piano { position: relative; display: flex; height: 116px; width: 100%; background: #0f172a; border-radius: 8px; padding: 4px; box-sizing: border-box; overflow: hidden; border: 1px solid #334155; }
+			.spkmod-jam-white { flex: 1 1 0; height: 100%; background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%); border: 1px solid #94a3b8; border-radius: 0 0 5px 5px; position: relative; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; box-sizing: border-box; color: #475569; font-size: 9px; font-weight: 700; }
+			.spkmod-jam-white.spkmod-jam-key-active, .spkmod-jam-white:active { background: linear-gradient(180deg, #fbcfe8 0%, #f472b6 100%); color: #1e1b24; }
+			.spkmod-jam-black { position: absolute; top: 4px; width: 4.4%; height: 60%; background: linear-gradient(180deg, #334155 0%, #0f172a 100%); border: 1px solid #020617; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #cbd5e1; font-size: 8px; font-weight: 700; box-sizing: border-box; }
+			.spkmod-jam-black.spkmod-jam-key-active, .spkmod-jam-black:active { background: linear-gradient(180deg, #f472b6 0%, #be185d 100%); color: #fff; }
+			.spkmod-jam-songs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; }
+			.spkmod-jam-players { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 10.5px; color: #94a3b8; min-height: 20px; }
+			.spkmod-jam-player-pill { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; border-radius: 999px; padding: 2px 8px; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+			.spkmod-jam-player-pill.muted { opacity: 0.55; border-color: #ef4444; color: #fca5a5; text-decoration: line-through; }
+		`;
+		document.head.appendChild(st);
+	}
+
+	const modal = document.createElement("div");
+	modal.id = "spkmod-jam-modal";
+	modal.className = "hidden";
+	modal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+
+	const head = document.createElement("div");
+	head.className = "spkmod-jam-head";
+	const titleWrap = document.createElement("div");
+	titleWrap.className = "spkmod-jam-title";
+	const titleEl = document.createElement("span");
+	titleEl.textContent = "🎹 " + tJam("jamTitle");
+	const listenerBadge = document.createElement("span");
+	listenerBadge.className = "spkmod-jam-badge";
+	listenerBadge.textContent = "👥 0";
+	titleWrap.append(titleEl, listenerBadge);
+	const closeBtn = document.createElement("button");
+	closeBtn.type = "button";
+	closeBtn.className = "spkmod-jam-ctrl";
+	closeBtn.textContent = "✕";
+	closeBtn.onclick = (e) => { e.stopPropagation(); toggleModal(false); };
+	head.append(titleWrap, closeBtn);
+
+	const controls = document.createElement("div");
+	controls.className = "spkmod-jam-controls";
+	const instSel = document.createElement("select");
+	instSel.className = "spkmod-jam-ctrl";
+	for (const inst of INSTRUMENTS) {
+		const opt = document.createElement("option");
+		opt.value = inst.id;
+		opt.textContent = inst.label;
+		instSel.appendChild(opt);
+	}
+	instSel.value = state.instrument;
+	instSel.onchange = (e) => { e.stopPropagation(); state.instrument = instSel.value; lsSet("spkmod-jam-inst", state.instrument); };
+
+	const octWrap = document.createElement("span");
+	octWrap.className = "spkmod-jam-ctrl";
+	const octMinus = document.createElement("button");
+	octMinus.type = "button";
+	octMinus.textContent = "−";
+	octMinus.style.cssText = "background:none;border:none;color:#fff;cursor:pointer;font-weight:bold;padding:0 3px;";
+	const octLabel = document.createElement("span");
+	const updateOctLabel = () => { octLabel.textContent = `${tJam("jamOctave")}: ${state.octaveShift >= 0 ? "+" : ""}${state.octaveShift}`; };
+	updateOctLabel();
+	const octPlus = document.createElement("button");
+	octPlus.type = "button";
+	octPlus.textContent = "+";
+	octPlus.style.cssText = "background:none;border:none;color:#fff;cursor:pointer;font-weight:bold;padding:0 3px;";
+	octMinus.onclick = (e) => { e.stopPropagation(); state.octaveShift = Math.max(-1, state.octaveShift - 1); lsSet("spkmod-jam-octave", String(state.octaveShift)); updateOctLabel(); buildKeys(); };
+	octPlus.onclick = (e) => { e.stopPropagation(); state.octaveShift = Math.min(1, state.octaveShift + 1); lsSet("spkmod-jam-octave", String(state.octaveShift)); updateOctLabel(); buildKeys(); };
+	octWrap.append(octMinus, octLabel, octPlus);
+
+	const volWrap = document.createElement("label");
+	volWrap.className = "spkmod-jam-ctrl";
+	const volIcon = document.createElement("span");
+	volIcon.textContent = "🔊";
+	const volSlider = document.createElement("input");
+	volSlider.type = "range";
+	volSlider.min = "0"; volSlider.max = "100"; volSlider.step = "5";
+	volSlider.value = String(Math.round(state.volume * 100));
+	volSlider.style.width = "64px";
+	volSlider.oninput = () => { state.volume = volSlider.value / 100; lsSet("spkmod-jam-vol", String(state.volume)); };
+	volWrap.append(volIcon, volSlider);
+
+	const keysBtn = document.createElement("button");
+	keysBtn.type = "button";
+	const updateKeysBtn = () => {
+		keysBtn.className = "spkmod-jam-ctrl" + (state.pcKeysEnabled ? " active" : "");
+		keysBtn.textContent = "⌨️ " + (state.pcKeysEnabled ? tJam("jamKeysOn") : tJam("jamKeysOff"));
+	};
+	updateKeysBtn();
+	keysBtn.onclick = (e) => { e.stopPropagation(); state.pcKeysEnabled = !state.pcKeysEnabled; updateKeysBtn(); };
+
+	const syncWrap = document.createElement("label");
+	syncWrap.className = "spkmod-jam-ctrl";
+	const syncChk = document.createElement("input");
+	syncChk.type = "checkbox";
+	syncChk.checked = state.hearOthers;
+	syncChk.onchange = () => {
+		state.hearOthers = !!syncChk.checked;
+		lsSet("spkmod-jam-hear", state.hearOthers ? "true" : "false");
+		syncSse();
+	};
+	const syncLabel = document.createElement("span");
+	syncLabel.textContent = tJam("jamLiveSync");
+	syncWrap.append(syncChk, syncLabel);
+
+	const rhythmToggleBtn = document.createElement("button");
+	rhythmToggleBtn.type = "button";
+	rhythmToggleBtn.className = "spkmod-jam-ctrl";
+	rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
+
+	controls.append(instSel, octWrap, volWrap, keysBtn, syncWrap, rhythmToggleBtn);
+
+	// --- Piano Rhythm Minigame Panel (4K & 5K + Rankings) ---
+	const RHYTHM_MODES = {
+		4: { keys: ["D", "F", "J", "K"], codes: { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 }, colors: ["#f472b6", "#22d3ee", "#fbbf24", "#c084fc"] },
+		5: { keys: ["S", "E", "J", "I", "L"], codes: { KeyS: 0, KeyE: 1, KeyJ: 2, KeyI: 3, KeyL: 4 }, colors: ["#f472b6", "#22d3ee", "#4ade80", "#fbbf24", "#c084fc"] }
+	};
+	const RHYTHM_DIFFS = {
+		easy: { label: "Easy", minGlobalGap: 340, minLaneGap: 340, hitWin: 230, perfWin: 95, mult: 1.0 },
+		normal: { label: "Normal", minGlobalGap: 110, minLaneGap: 170, hitWin: 190, perfWin: 75, mult: 1.25 },
+		hard: { label: "Hard", minGlobalGap: 0, minLaneGap: 100, hitWin: 155, perfWin: 60, mult: 1.5 },
+		extreme: { label: "Extreme", minGlobalGap: 0, minLaneGap: 65, hitWin: 125, perfWin: 45, mult: 2.0 }
+	};
+	const initialDiff = lsGet("spkmod-jam-rhythm-diff", "normal");
+	const rhythmState = {
+		open: false,
+		playing: false,
+		ranksOpen: false,
+		keyMode: lsGet("spkmod-jam-rhythm-keys", "4") === "5" ? 5 : 4,
+		diff: RHYTHM_DIFFS[initialDiff] ? initialDiff : "normal",
+		speed: Math.max(0.5, Math.min(2.0, parseFloat(lsGet("spkmod-jam-rhythm-speed", "1.0")) || 1.0)),
+		rafId: null,
+		startTime: 0,
+		chart: [],
+		score: 0,
+		combo: 0,
+		maxCombo: 0,
+		hits: 0,
+		misses: 0,
+		lastJudge: "",
+		lastJudgeAt: 0,
+		lastJudgeColor: "#fff",
+		laneFlash: [0, 0, 0, 0, 0],
+		token: 0
+	};
+	const getRhythmMode = () => RHYTHM_MODES[rhythmState.keyMode] || RHYTHM_MODES[4];
+	const getRhythmDiff = () => RHYTHM_DIFFS[rhythmState.diff] || RHYTHM_DIFFS.normal;
+
+	const rhythmPanel = document.createElement("div");
+	rhythmPanel.id = "spkmod-jam-rhythm";
+	rhythmPanel.style.cssText = "display:none;flex-direction:column;flex:1;min-height:0;gap:6px;background:#0b1020;border:1.5px solid #f472b6;border-radius:8px;padding:8px;box-sizing:border-box;";
+
+	const rhythmHead = document.createElement("div");
+	rhythmHead.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11px;";
+	const rhythmSongSel = document.createElement("select");
+	rhythmSongSel.className = "spkmod-jam-ctrl";
+	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
+		const o = document.createElement("option");
+		o.value = id; o.textContent = s.label;
+		rhythmSongSel.appendChild(o);
+	}
+	for (const [id, s] of Object.entries(SONGS)) {
+		const o = document.createElement("option");
+		o.value = id; o.textContent = s.label;
+		rhythmSongSel.appendChild(o);
+	}
+	const rhythmKeysSel = document.createElement("select");
+	rhythmKeysSel.className = "spkmod-jam-ctrl";
+	for (const [kv, kl] of [["4", "4K"], ["5", "5K"]]) {
+		const o = document.createElement("option");
+		o.value = kv; o.textContent = kl;
+		rhythmKeysSel.appendChild(o);
+	}
+	rhythmKeysSel.value = String(rhythmState.keyMode);
+
+	const rhythmDiffSel = document.createElement("select");
+	rhythmDiffSel.className = "spkmod-jam-ctrl";
+	rhythmDiffSel.title = "Difficulty";
+	for (const [dk, dv] of Object.entries(RHYTHM_DIFFS)) {
+		const o = document.createElement("option");
+		o.value = dk; o.textContent = dv.label;
+		rhythmDiffSel.appendChild(o);
+	}
+	rhythmDiffSel.value = rhythmState.diff;
+	rhythmDiffSel.onchange = () => {
+		rhythmState.diff = RHYTHM_DIFFS[rhythmDiffSel.value] ? rhythmDiffSel.value : "normal";
+		lsSet("spkmod-jam-rhythm-diff", rhythmState.diff);
+		stopRhythm();
+		if (rhythmState.ranksOpen) void fetchRhythmRankings();
+	};
+
+	const rhythmSpeedSel = document.createElement("select");
+	rhythmSpeedSel.className = "spkmod-jam-ctrl";
+	rhythmSpeedSel.title = "Scroll Speed";
+	for (const sv of ["0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"]) {
+		const o = document.createElement("option");
+		o.value = sv; o.textContent = `${sv}x`;
+		rhythmSpeedSel.appendChild(o);
+	}
+	rhythmSpeedSel.value = String(rhythmState.speed);
+	if (!rhythmSpeedSel.value) rhythmSpeedSel.value = "1";
+	rhythmSpeedSel.onchange = () => {
+		rhythmState.speed = Math.max(0.5, Math.min(2.0, parseFloat(rhythmSpeedSel.value) || 1.0));
+		lsSet("spkmod-jam-rhythm-speed", String(rhythmState.speed));
+	};
+
+	const rhythmPlayBtn = document.createElement("button");
+	rhythmPlayBtn.type = "button";
+	rhythmPlayBtn.className = "spkmod-jam-ctrl";
+	rhythmPlayBtn.style.cssText = "border-color:#34d399;color:#a7f3d0;font-weight:800;";
+	rhythmPlayBtn.textContent = "▶ " + tJam("jamRhythmPlay");
+
+	const rhythmRankBtn = document.createElement("button");
+	rhythmRankBtn.type = "button";
+	rhythmRankBtn.className = "spkmod-jam-ctrl";
+	rhythmRankBtn.style.cssText = "border-color:#fbbf24;color:#fde68a;font-weight:800;";
+	rhythmRankBtn.textContent = "🏆";
+	rhythmRankBtn.title = tJam("jamRhythmRanks");
+
+	const rhythmHud = document.createElement("span");
+	rhythmHud.style.cssText = "margin-left:auto;font-weight:800;color:#fde68a;font-size:10.5px;";
+	rhythmHud.textContent = `${tJam("jamRhythmScore")}: 0 · ${tJam("jamRhythmCombo")}: 0`;
+	rhythmHead.append(rhythmSongSel, rhythmKeysSel, rhythmDiffSel, rhythmSpeedSel, rhythmPlayBtn, rhythmRankBtn, rhythmHud);
+
+	const rCanvas = document.createElement("canvas");
+	rCanvas.width = 412;
+	rCanvas.height = 560;
+	rCanvas.style.cssText = "width:100%;flex:1;min-height:360px;display:block;border-radius:6px;background:#070a14;border:1px solid #1e293b;";
+	const rCtx = rCanvas.getContext("2d");
+
+	function syncRhythmCanvasSize() {
+		const cw = Math.round(rCanvas.clientWidth) || 412;
+		const ch = Math.round(rCanvas.clientHeight) || 560;
+		if (rCanvas.width !== cw || rCanvas.height !== ch) {
+			rCanvas.width = cw;
+			rCanvas.height = ch;
+		}
+	}
+	window.addEventListener("resize", () => {
+		if (rhythmState.open && !modal.classList.contains("hidden")) {
+			syncRhythmCanvasSize();
+			if (!rhythmState.playing) drawRhythmFrame(0);
+		}
+	});
+
+	const rPads = document.createElement("div");
+	let rPadEls = [];
+	function rebuildRhythmPads() {
+		const mode = getRhythmMode();
+		rPads.innerHTML = "";
+		rPads.style.cssText = `display:grid;grid-template-columns:repeat(${mode.keys.length},1fr);gap:6px;`;
+		rPadEls = mode.keys.map((lbl, lane) => {
+			const p = document.createElement("button");
+			p.type = "button";
+			p.textContent = lbl;
+			p.style.cssText = `height:38px;border-radius:6px;border:1.5px solid ${mode.colors[lane]};background:rgba(15,23,42,0.9);color:${mode.colors[lane]};font-weight:900;font-size:13px;cursor:pointer;`;
+			p.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); hitRhythmLane(lane); });
+			rPads.appendChild(p);
+			return p;
+		});
+	}
+	rebuildRhythmPads();
+
+	const rhythmRanksEl = document.createElement("div");
+	rhythmRanksEl.id = "spkmod-jam-rhythm-ranks";
+	rhythmRanksEl.style.cssText = "display:none;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto;background:#070a14;border:1px solid #334155;border-radius:6px;padding:6px 8px;font-size:10.5px;color:#e2e8f0;";
+
+	async function fetchRhythmRankings() {
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		rhythmRanksEl.textContent = "⏳ Loading...";
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const url = `${baseUrl}/api/social/rankings?type=rhythm&songId=${encodeURIComponent(rhythmSongSel.value)}&keys=${rhythmState.keyMode}&diff=${encodeURIComponent(rhythmState.diff)}`;
+			const res = await safeFetch(url, {}, 6000);
+			const data = await res.json();
+			rhythmRanksEl.innerHTML = "";
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "font-weight:800;color:#fde68a;margin-bottom:2px;";
+			hdr.textContent = `🏆 ${rhythmSongSel.options[rhythmSongSel.selectedIndex]?.text || rhythmSongSel.value} (${rhythmState.keyMode}K · ${getRhythmDiff().label})`;
+			rhythmRanksEl.appendChild(hdr);
+			if (!data || !Array.isArray(data.entries) || data.entries.length === 0) {
+				const emp = document.createElement("div");
+				emp.style.color = "#64748b";
+				emp.textContent = "No scores yet.";
+				rhythmRanksEl.appendChild(emp);
+				return;
+			}
+			data.entries.slice(0, 10).forEach((e, i) => {
+				const row = document.createElement("div");
+				row.style.cssText = "display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.05);";
+				const left = document.createElement("span");
+				left.textContent = `${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`} ${e.username}`;
+				const right = document.createElement("span");
+				right.style.color = "#a7f3d0";
+				right.textContent = `${e.score} · ${e.acc}% · ${e.maxCombo}x · ${e.speed || 1}x`;
+				row.append(left, right);
+				rhythmRanksEl.appendChild(row);
+			});
+		} catch (_) {
+			rhythmRanksEl.textContent = "Failed to load rankings.";
+		}
+	}
+
+	function submitRhythmScore(songId, keys, diff, speed, score, acc, maxCombo) {
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${baseUrl}/api/social/rankings`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				type: "rhythm",
+				username: info.username,
+				playerId: info.playerId,
+				level: info.level,
+				songId,
+				keys,
+				diff,
+				speed,
+				score,
+				acc,
+				maxCombo
+			})
+		}).then(() => {
+			if (rhythmState.ranksOpen) void fetchRhythmRankings();
+		}).catch(() => {});
+	}
+
+	rhythmSongSel.onchange = () => { if (rhythmState.ranksOpen) void fetchRhythmRankings(); };
+	rhythmKeysSel.onchange = () => {
+		rhythmState.keyMode = rhythmKeysSel.value === "5" ? 5 : 4;
+		lsSet("spkmod-jam-rhythm-keys", String(rhythmState.keyMode));
+		stopRhythm();
+		rebuildRhythmPads();
+		drawRhythmFrame(0);
+		if (rhythmState.ranksOpen) void fetchRhythmRankings();
+	};
+	rhythmRankBtn.onclick = (e) => {
+		e.stopPropagation();
+		rhythmState.ranksOpen = !rhythmState.ranksOpen;
+		rhythmRanksEl.style.display = rhythmState.ranksOpen ? "flex" : "none";
+		rhythmRankBtn.classList.toggle("active", rhythmState.ranksOpen);
+		if (rhythmState.ranksOpen) void fetchRhythmRankings();
+	};
+
+	rhythmPanel.append(rhythmHead, rCanvas, rPads, rhythmRanksEl);
+
+	function buildRhythmChart(notes, keyMode = 4, diffKey = "normal") {
+		const diff = RHYTHM_DIFFS[diffKey] || RHYTHM_DIFFS.normal;
+		const LEAD_IN = 1800;
+		const lastLaneTime = new Array(keyMode).fill(-9999);
+		let lastGlobalTime = -9999;
+		const chart = [];
+		for (const [midi, off, dur] of notes) {
+			const lane = keyMode === 5
+				? (midi < 55 ? 0 : midi <= 60 ? 1 : midi <= 66 ? 2 : midi <= 73 ? 3 : 4)
+				: (midi < 57 ? 0 : midi <= 64 ? 1 : midi <= 72 ? 2 : 3);
+			const t = off + LEAD_IN;
+			if (diff.minGlobalGap > 0 && t - lastGlobalTime < diff.minGlobalGap) continue;
+			if (t - lastLaneTime[lane] < diff.minLaneGap) continue;
+			lastLaneTime[lane] = t;
+			lastGlobalTime = t;
+			chart.push({ lane, midi, t, dur: dur || 240, state: "pending", played: false });
+		}
+		return chart;
+	}
+
+	function updateRhythmHud() {
+		const total = rhythmState.hits + rhythmState.misses;
+		const acc = total > 0 ? Math.round((rhythmState.hits / total) * 100) : 100;
+		rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${tJam("jamRhythmCombo")}: ${rhythmState.combo} · ${acc}%`;
+	}
+
+	function stopRhythm() {
+		rhythmState.token++;
+		rhythmState.playing = false;
+		if (rhythmState.rafId) {
+			cancelAnimationFrame(rhythmState.rafId);
+			rhythmState.rafId = null;
+		}
+		rhythmPlayBtn.textContent = "▶ " + tJam("jamRhythmPlay");
+		rhythmPlayBtn.style.borderColor = "#34d399";
+		rhythmPlayBtn.style.color = "#a7f3d0";
+	}
+
+	function drawRhythmFrame(elapsed) {
+		syncRhythmCanvasSize();
+		const mode = getRhythmMode();
+		const laneCount = mode.keys.length;
+		const W = rCanvas.width, H = rCanvas.height;
+		const HIT_Y = H - 34;
+		const SPEED = 0.42 * rhythmState.speed; // px per ms (classic VSRG vertical scroll)
+		const maxLookahead = (HIT_Y + 40) / SPEED;
+		const laneW = W / laneCount;
+		rCtx.clearRect(0, 0, W, H);
+		rCtx.fillStyle = "#070a14";
+		rCtx.fillRect(0, 0, W, H);
+
+		for (let i = 0; i < laneCount; i++) {
+			const flash = Math.max(0, 1 - (performance.now() - rhythmState.laneFlash[i]) / 140);
+			if (flash > 0) {
+				rCtx.fillStyle = mode.colors[i] + Math.round(flash * 52).toString(16).padStart(2, "0");
+				rCtx.fillRect(i * laneW, 0, laneW, H);
+			}
+			rCtx.strokeStyle = "#1e293b";
+			rCtx.lineWidth = 1;
+			if (i > 0) {
+				rCtx.beginPath();
+				rCtx.moveTo(i * laneW, 0);
+				rCtx.lineTo(i * laneW, H);
+				rCtx.stroke();
+			}
+			// Lane receptor bar at hit line
+			rCtx.fillStyle = mode.colors[i] + "2e";
+			rCtx.fillRect(i * laneW + 6, HIT_Y - 10, laneW - 12, 20);
+			rCtx.strokeStyle = mode.colors[i] + "aa";
+			rCtx.lineWidth = 1.5;
+			rCtx.strokeRect(i * laneW + 6, HIT_Y - 10, laneW - 12, 20);
+		}
+
+		// Hit line
+		rCtx.fillStyle = "rgba(255,255,255,0.18)";
+		rCtx.fillRect(0, HIT_Y - 2, W, 4);
+		rCtx.strokeStyle = "#f472b6";
+		rCtx.lineWidth = 2;
+		rCtx.beginPath();
+		rCtx.moveTo(0, HIT_Y);
+		rCtx.lineTo(W, HIT_Y);
+		rCtx.stroke();
+
+		// Notes
+		for (const n of rhythmState.chart) {
+			if (n.state === "hit" || n.lane >= laneCount) continue;
+			const dt = n.t - elapsed;
+			if (dt > maxLookahead || dt < -240) continue;
+			const y = HIT_Y - dt * SPEED;
+			const x = n.lane * laneW + 6;
+			const nw = laneW - 12;
+			rCtx.fillStyle = n.state === "miss" ? "#475569" : mode.colors[n.lane];
+			rCtx.fillRect(x, y - 9, nw, 18);
+			if (n.state !== "miss") {
+				rCtx.fillStyle = "rgba(255,255,255,0.35)";
+				rCtx.fillRect(x + 2, y - 7, nw - 4, 5);
+			}
+			rCtx.strokeStyle = "#ffffff";
+			rCtx.lineWidth = 1;
+			rCtx.strokeRect(x, y - 9, nw, 18);
+		}
+
+		// Translucent combo counter in upper-center of highway
+		if (rhythmState.combo > 1) {
+			rCtx.font = "900 44px sans-serif";
+			rCtx.textAlign = "center";
+			rCtx.fillStyle = "rgba(255,255,255,0.22)";
+			rCtx.fillText(String(rhythmState.combo), W / 2, H * 0.28);
+		}
+
+		// Judgment text right below combo
+		if (rhythmState.lastJudge && performance.now() - rhythmState.lastJudgeAt < 650) {
+			rCtx.font = "900 22px sans-serif";
+			rCtx.textAlign = "center";
+			rCtx.fillStyle = rhythmState.lastJudgeColor;
+			rCtx.fillText(rhythmState.lastJudge, W / 2, H * 0.28 + 34);
+		}
+	}
+
+	function hitRhythmLane(lane) {
+		const mode = getRhythmMode();
+		if (!rhythmState.playing || lane < 0 || lane >= mode.keys.length || !rPadEls[lane]) return;
+		rhythmState.laneFlash[lane] = performance.now();
+		rPadEls[lane].style.background = mode.colors[lane];
+		rPadEls[lane].style.color = "#0f172a";
+		setTimeout(() => {
+			if (!rPadEls[lane]) return;
+			rPadEls[lane].style.background = "rgba(15,23,42,0.9)";
+			rPadEls[lane].style.color = mode.colors[lane];
+		}, 110);
+
+		const diff = getRhythmDiff();
+		const elapsed = performance.now() - rhythmState.startTime;
+		let best = null, bestAbs = 9999;
+		for (const n of rhythmState.chart) {
+			if (n.state !== "pending" || n.lane !== lane) continue;
+			const adt = Math.abs(n.t - elapsed);
+			if (adt < bestAbs && adt <= diff.hitWin) {
+				best = n;
+				bestAbs = adt;
+			}
+		}
+		if (!best) return;
+		best.state = "hit";
+		if (!best.played) {
+			best.played = true;
+			playSynthNote(best.midi, Math.min(420, best.dur), state.instrument, 0.9, 0, 0);
+		}
+		rhythmState.hits++;
+		rhythmState.combo++;
+		if (rhythmState.combo > rhythmState.maxCombo) rhythmState.maxCombo = rhythmState.combo;
+		if (bestAbs <= diff.perfWin) {
+			rhythmState.score += Math.round((300 + Math.min(200, rhythmState.combo * 10)) * diff.mult);
+			rhythmState.lastJudge = "PERFECT!";
+			rhythmState.lastJudgeColor = "#fde047";
+		} else {
+			rhythmState.score += Math.round((150 + Math.min(100, rhythmState.combo * 5)) * diff.mult);
+			rhythmState.lastJudge = "GOOD!";
+			rhythmState.lastJudgeColor = "#67e8f9";
+		}
+		rhythmState.lastJudgeAt = performance.now();
+		updateRhythmHud();
+	}
+
+	async function startRhythm() {
+		stopSongs();
+		stopRhythm();
+		const token = ++rhythmState.token;
+		const songId = rhythmSongSel.value;
+		let notes = [];
+		if (SONGS[songId]) {
+			notes = SONGS[songId].notes;
+		} else if (TRICKCAL_MIDI_SONGS[songId]) {
+			rhythmHud.textContent = "⏳ Loading...";
+			notes = await loadTrickcalSong(songId);
+			if (token !== rhythmState.token) return;
+		}
+		if (!notes.length) {
+			rhythmHud.textContent = "Load failed";
+			return;
+		}
+		ensureAudioCtx();
+		const runDiff = rhythmState.diff;
+		const runDiffCfg = getRhythmDiff();
+		const runSpeed = rhythmState.speed;
+		rhythmState.chart = buildRhythmChart(notes, rhythmState.keyMode, runDiff);
+		rhythmState.score = 0;
+		rhythmState.combo = 0;
+		rhythmState.maxCombo = 0;
+		rhythmState.hits = 0;
+		rhythmState.misses = 0;
+		rhythmState.lastJudge = "";
+		rhythmState.startTime = performance.now();
+		rhythmState.playing = true;
+		rhythmPlayBtn.textContent = "⏹ " + tJam("jamRhythmStop");
+		rhythmPlayBtn.style.borderColor = "#ef4444";
+		rhythmPlayBtn.style.color = "#fca5a5";
+		updateRhythmHud();
+
+		const loop = () => {
+			if (!rhythmState.playing || token !== rhythmState.token) return;
+			const elapsed = performance.now() - rhythmState.startTime;
+			let remaining = 0;
+			for (const n of rhythmState.chart) {
+				if (n.state === "pending") {
+					if (elapsed - n.t > runDiffCfg.hitWin) {
+						n.state = "miss";
+						rhythmState.misses++;
+						rhythmState.combo = 0;
+						rhythmState.lastJudge = "MISS";
+						rhythmState.lastJudgeColor = "#f87171";
+						rhythmState.lastJudgeAt = performance.now();
+						updateRhythmHud();
+					} else {
+						remaining++;
+					}
+				}
+			}
+			drawRhythmFrame(elapsed);
+			if (remaining === 0) {
+				const total = rhythmState.hits + rhythmState.misses;
+				const acc = total > 0 ? Math.round((rhythmState.hits / total) * 100) : 0;
+				stopRhythm();
+				rhythmState.lastJudge = `FINISH! ${acc}%`;
+				rhythmState.lastJudgeColor = "#4ade80";
+				rhythmState.lastJudgeAt = performance.now();
+				drawRhythmFrame(elapsed);
+				if (rhythmState.hits >= 5) {
+					submitRhythmScore(songId, rhythmState.keyMode, runDiff, runSpeed, rhythmState.score, acc, rhythmState.maxCombo);
+				}
+				if (acc >= 75 && rhythmState.hits >= 15) window.spkmodUnlockAchievement?.("rhythm_star");
+				if (rhythmState.keyMode === 5 && rhythmState.hits >= 15) window.spkmodUnlockAchievement?.("rhythm_5k");
+				if ((runDiff === "hard" || runDiff === "extreme") && rhythmState.hits >= 15) window.spkmodUnlockAchievement?.("rhythm_hard");
+				if (rhythmState.misses === 0 && rhythmState.hits >= 15) window.spkmodUnlockAchievement?.("rhythm_fc");
+				return;
+			}
+			rhythmState.rafId = requestAnimationFrame(loop);
+		};
+		rhythmState.rafId = requestAnimationFrame(loop);
+	}
+
+	rhythmPlayBtn.onclick = (e) => {
+		e.stopPropagation();
+		if (rhythmState.playing) stopRhythm();
+		else void startRhythm();
+	};
+	function setRhythmMode(open) {
+		rhythmState.open = !!open;
+		rhythmPanel.style.display = rhythmState.open ? "flex" : "none";
+		rhythmToggleBtn.classList.toggle("active", rhythmState.open);
+		modal.classList.toggle("spkmod-jam-rhythm-full", rhythmState.open);
+		if (!rhythmState.open) {
+			stopRhythm();
+		} else {
+			modal.style.left = Math.max(12, Math.round((window.innerWidth - 440) / 2)) + "px";
+			requestAnimationFrame(() => {
+				syncRhythmCanvasSize();
+				drawRhythmFrame(0);
+			});
+		}
+	}
+
+	rhythmToggleBtn.onclick = (e) => {
+		e.stopPropagation();
+		setRhythmMode(!rhythmState.open);
+	};
+
+	const pianoEl = document.createElement("div");
+	pianoEl.className = "spkmod-jam-piano";
+
+	const WHITE_LAYOUT = [
+		{ offset: 0, label: "Z" }, { offset: 2, label: "X" }, { offset: 4, label: "C" },
+		{ offset: 5, label: "V" }, { offset: 7, label: "B" }, { offset: 9, label: "N" }, { offset: 11, label: "M" },
+		{ offset: 12, label: "Q" }, { offset: 14, label: "W" }, { offset: 16, label: "E" },
+		{ offset: 17, label: "R" }, { offset: 19, label: "T" }, { offset: 21, label: "Y" }, { offset: 23, label: "U" },
+		{ offset: 24, label: "I" }
+	];
+	const BLACK_LAYOUT = [
+		{ afterWhite: 0, offset: 1, label: "S" }, { afterWhite: 1, offset: 3, label: "D" },
+		{ afterWhite: 3, offset: 6, label: "G" }, { afterWhite: 4, offset: 8, label: "H" }, { afterWhite: 5, offset: 10, label: "J" },
+		{ afterWhite: 7, offset: 13, label: "2" }, { afterWhite: 8, offset: 15, label: "3" },
+		{ afterWhite: 10, offset: 18, label: "5" }, { afterWhite: 11, offset: 20, label: "6" }, { afterWhite: 12, offset: 22, label: "7" }
+	];
+	const CODE_TO_OFFSET = {
+		KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11,
+		KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18, KeyT: 19, Digit6: 20, KeyY: 21, Digit7: 22, KeyU: 23, KeyI: 24
+	};
+
+	function registerKeyEl(midi, el) {
+		if (!state.activeKeyEls.has(midi)) state.activeKeyEls.set(midi, new Set());
+		state.activeKeyEls.get(midi).add(el);
+	}
+
+	function buildKeys() {
+		pianoEl.innerHTML = "";
+		state.activeKeyEls.clear();
+		const baseMidi = 60 + state.octaveShift * 12;
+		const totalWhite = WHITE_LAYOUT.length;
+		for (const k of WHITE_LAYOUT) {
+			const midi = baseMidi + k.offset;
+			const el = document.createElement("div");
+			el.className = "spkmod-jam-white";
+			el.textContent = k.label;
+			const hit = (e) => { e.preventDefault(); e.stopPropagation(); triggerLocalNote(midi); };
+			el.addEventListener("pointerdown", hit);
+			registerKeyEl(midi, el);
+			pianoEl.appendChild(el);
+		}
+		for (const b of BLACK_LAYOUT) {
+			const midi = baseMidi + b.offset;
+			const el = document.createElement("div");
+			el.className = "spkmod-jam-black";
+			el.style.left = `${((b.afterWhite + 1) / totalWhite) * 100}%`;
+			el.textContent = b.label;
+			const hit = (e) => { e.preventDefault(); e.stopPropagation(); triggerLocalNote(midi); };
+			el.addEventListener("pointerdown", hit);
+			registerKeyEl(midi, el);
+			pianoEl.appendChild(el);
+		}
+	}
+	buildKeys();
+
+	const trickcalBar = document.createElement("div");
+	trickcalBar.className = "spkmod-jam-songs";
+	const trickcalLabel = document.createElement("span");
+	trickcalLabel.style.cssText = "color:#f9a8d4;font-weight:700;margin-right:2px;";
+	trickcalLabel.textContent = "🎀 Trickcal OST:";
+	trickcalBar.appendChild(trickcalLabel);
+	for (const [id, s] of Object.entries(TRICKCAL_MIDI_SONGS)) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "spkmod-jam-ctrl";
+		btn.style.borderColor = "rgba(244,148,212,0.55)";
+		btn.textContent = s.label;
+		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+		trickcalBar.appendChild(btn);
+	}
+
+	const songsBar = document.createElement("div");
+	songsBar.className = "spkmod-jam-songs";
+	const songsLabel = document.createElement("span");
+	songsLabel.style.cssText = "color:#fbcfe8;font-weight:700;margin-right:2px;";
+	songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
+	songsBar.appendChild(songsLabel);
+	for (const [id, s] of Object.entries(SONGS)) {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "spkmod-jam-ctrl";
+		btn.textContent = s.label;
+		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
+		songsBar.appendChild(btn);
+	}
+	const midiInput = document.createElement("input");
+	midiInput.type = "file";
+	midiInput.accept = ".mid,.midi";
+	midiInput.style.display = "none";
+	midiInput.onchange = async () => {
+		const file = midiInput.files && midiInput.files[0];
+		midiInput.value = "";
+		if (!file) return;
+		try {
+			const notes = parseMidiFile(await file.arrayBuffer());
+			if (notes.length > 0) playNoteSequence(notes);
+		} catch (_) {}
+	};
+	const midiBtn = document.createElement("button");
+	midiBtn.type = "button";
+	midiBtn.className = "spkmod-jam-ctrl";
+	midiBtn.textContent = "📂 .mid";
+	midiBtn.title = "Import MIDI (.mid) file (e.g. from OnlineSequencer Export MIDI)";
+	midiBtn.onclick = (e) => { e.stopPropagation(); midiInput.click(); };
+	songsBar.append(midiBtn, midiInput);
+
+	const stopBtn = document.createElement("button");
+	stopBtn.type = "button";
+	stopBtn.className = "spkmod-jam-ctrl";
+	stopBtn.style.cssText = "border-color:#ef4444;color:#fca5a5;";
+	stopBtn.textContent = "⏹ " + tJam("jamStop");
+	stopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(); };
+	songsBar.appendChild(stopBtn);
+
+	const playersBar = document.createElement("div");
+	playersBar.className = "spkmod-jam-players";
+	function renderPlayersList() {
+		playersBar.innerHTML = "";
+		if (state.recentPlayers.size === 0) {
+			const empty = document.createElement("span");
+			empty.textContent = tJam("jamEmptyPlayers");
+			playersBar.appendChild(empty);
+			return;
+		}
+		for (const p of state.recentPlayers.values()) {
+			const isMuted = state.mutedPlayers.has(p.key);
+			const pill = document.createElement("button");
+			pill.type = "button";
+			pill.className = "spkmod-jam-player-pill" + (isMuted ? " muted" : "");
+			pill.textContent = (isMuted ? "🔇 " : "🔊 ") + p.name;
+			pill.title = isMuted ? tJam("jamUnmute") : tJam("jamMuted");
+			pill.onclick = (e) => {
+				e.stopPropagation();
+				if (state.mutedPlayers.has(p.key)) state.mutedPlayers.delete(p.key);
+				else state.mutedPlayers.add(p.key);
+				renderPlayersList();
+			};
+			playersBar.appendChild(pill);
+		}
+	}
+	renderPlayersList();
+
+	const statusEl = document.createElement("div");
+	statusEl.style.cssText = "display:none;color:#fca5a5;font-size:10.5px;text-align:center;";
+
+	modal.append(head, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, playersBar, statusEl);
+	document.body.appendChild(modal);
+
+	setTimeout(() => {
+		if (typeof makeDraggable === "function") makeDraggable(modal, [head, titleEl]);
+	}, 100);
+
+	// PC keyboard input when modal is open & not typing in an input
+	window.addEventListener("keydown", (e) => {
+		if (modal.classList.contains("hidden") || e.repeat) return;
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+		if (rhythmState.playing && getRhythmMode().codes[e.code] !== undefined) {
+			e.preventDefault();
+			e.stopPropagation();
+			hitRhythmLane(getRhythmMode().codes[e.code]);
+			return;
+		}
+		if (!state.pcKeysEnabled) return;
+		const off = CODE_TO_OFFSET[e.code];
+		if (off === undefined) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const midi = 60 + state.octaveShift * 12 + off;
+		state.heldKeys.set(e.code, midi);
+		triggerLocalNote(midi, 420);
+	}, true);
+
+	window.addEventListener("keyup", (e) => {
+		state.heldKeys.delete(e.code);
+	}, true);
+
+	function getSongLabel(songId) {
+		return (TRICKCAL_MIDI_SONGS[songId] || SONGS[songId])?.label || songId;
+	}
+
+	function toggleModal(force) {
+		if (force === undefined && !modal.classList.contains("hidden") && rhythmState.open) {
+			setRhythmMode(false);
+			if (!modal.dataset.userDragged) {
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";
+				modal.style.top = Math.max(48, Math.round(window.innerHeight * 0.18)) + "px";
+			}
+			return;
+		}
+		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		if (willShow) setRhythmMode(false);
+		modal.classList.toggle("hidden", !willShow);
+		if (!willShow && rhythmState.playing) stopRhythm();
+		if (willShow) {
+			if (typeof bringToFront === "function") bringToFront(modal);
+			if (!modal.dataset.userDragged) {
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";
+				modal.style.top = Math.max(48, Math.round(window.innerHeight * 0.18)) + "px";
+			}
+			ensureAudioCtx();
+			syncSse();
+		}
+	}
+
+	function toggleRhythmModal(force) {
+		if (force === undefined && !modal.classList.contains("hidden") && !rhythmState.open) {
+			setRhythmMode(true);
+			if (typeof bringToFront === "function") bringToFront(modal);
+			ensureAudioCtx();
+			syncSse();
+			return;
+		}
+		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		modal.classList.toggle("hidden", !willShow);
+		if (willShow) {
+			setRhythmMode(true);
+			if (typeof bringToFront === "function") bringToFront(modal);
+			ensureAudioCtx();
+			syncSse();
+		} else if (rhythmState.playing) {
+			stopRhythm();
+		}
+	}
+
+	function updateI18n() {
+		titleEl.textContent = "🎹 " + tJam("jamTitle");
+		updateOctLabel();
+		updateKeysBtn();
+		syncLabel.textContent = tJam("jamLiveSync");
+		songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
+		stopBtn.textContent = "⏹ " + tJam("jamStop");
+		rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
+		rhythmPlayBtn.textContent = rhythmState.playing ? ("⏹ " + tJam("jamRhythmStop")) : ("▶ " + tJam("jamRhythmPlay"));
+		rhythmRankBtn.title = tJam("jamRhythmRanks");
+		updateRhythmHud();
+		renderPlayersList();
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.jamBtn) {
+			if (typeof setSpkmodRichTooltip === "function") {
+				setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tJam("jamBtnTooltip"));
+			} else {
+				lunPanelElements.jamBtn.title = tJam("jamBtnTooltip");
+			}
+		}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.rhythmBtn) {
+			if (typeof setSpkmodRichTooltip === "function") {
+				setSpkmodRichTooltip(lunPanelElements.rhythmBtn, "🎼 " + tJam("jamRhythm") + " (4K/5K)");
+			} else {
+				lunPanelElements.rhythmBtn.title = tJam("jamRhythm") + " (4K/5K)";
+			}
+		}
+	}
+
+	if (typeof spkmodI18nRenderers !== "undefined") {
+		spkmodI18nRenderers.push(updateI18n);
+	}
+
+	window.spkmodToggleMusicJamModal = toggleModal;
+	window.spkmodToggleRhythmModal = toggleRhythmModal;
+	return { toggleModal, toggleRhythmModal, getSongLabel, playSong, stopSongs, state };
+})();
+window.spkmodMusicJam = spkmodMusicJam;
+
+
+const spkmodSocialHub = (() => {
+	const SOCIAL_I18N = {
+		en: {
+			socialBtnTooltip: "Social Hub & Emote Wheel (Alt+E)",
+			socialTitle: "Social Hub",
+			socialEmoteWheel: "Open Emote Wheel (Alt+E)",
+			socialSyncDance: "Start Sync Dance",
+			socialSyncJoin: "Join",
+			socialSyncStarted: "{0} started Sync Dance!",
+			socialGames: "Quick Minigames",
+			socialRps: "RPS",
+			socialDice: "Dice (1-6)",
+			socialCoin: "Coin Flip",
+			socialHeads: "Heads",
+			socialTails: "Tails",
+			socialRock: "Rock",
+			socialPaper: "Paper",
+			socialScissors: "Scissors",
+			socialSlots: "Slots",
+			socialBall8: "8-Ball",
+			socialCard: "High Card",
+			socialRoll100: "Roll 100",
+			socialFortune: "Fortune",
+			socialSpectate: "See nearby games",
+			social8_0: "Yes, definitely!",
+			social8_1: "Ask again later",
+			social8_2: "Not likely...",
+			social8_3: "Stars say YES",
+			social8_4: "No way!",
+			social8_5: "Most likely",
+			social8_6: "Hard to tell",
+			social8_7: "100%!",
+			socialFort_0: "Terrible Luck",
+			socialFort_1: "Bad Luck",
+			socialFort_2: "Normal Luck",
+			socialFort_3: "Good Luck",
+			socialFort_4: "Great Blessing!",
+			socialStatusLabel: "Status",
+			socialStatusNone: "None",
+			socialFwLabel: "FX Burst",
+			socialDuelLabel: "1v1 Duel",
+			socialDuelBtn: "Challenge",
+			socialDuelAccept: "Accept",
+			socialDuelChallenge: "{0} challenges to {1}!",
+			socialDuelWin: "You won vs {0}!",
+			socialDuelLose: "{0} won the duel!",
+			socialDuelDraw: "Draw vs {0}!",
+			socialDuelRanks: "Duel Rankings",
+			socialChatBtn: "Chat Search (Alt+H)",
+			socialChatTitle: "Chat History & Search",
+			socialChatSearch: "Search messages...",
+			socialChatAll: "All",
+			socialChatMentions: "@Mentions",
+			socialChatMine: "Mine",
+			socialEventsTitle: "Live Events Hub",
+			socialEventsAll: "All",
+			socialEventsRecords: "Records",
+			socialEventsAch: "Trophies",
+			socialEventsDuels: "Duels",
+			socialEventsGames: "Games",
+			socialEventsClear: "Clear",
+			socialEventsEmpty: "No events yet.",
+			socialClose: "Close"
+		},
+		ja: {
+			socialBtnTooltip: "ソーシャル＆エモートホイール (Alt+E)",
+			socialTitle: "ソーシャルハブ",
+			socialEmoteWheel: "エモートホイール (Alt+E)",
+			socialSyncDance: "シンクロダンス開始",
+			socialSyncJoin: "参加",
+			socialSyncStarted: "{0} がシンクロダンスを開始！",
+			socialGames: "ミニゲーム",
+			socialRps: "じゃんけん",
+			socialDice: "サイコロ (1-6)",
+			socialCoin: "コイントス",
+			socialHeads: "表",
+			socialTails: "裏",
+			socialRock: "グー",
+			socialPaper: "パー",
+			socialScissors: "チョキ",
+			socialSlots: "スロット",
+			socialBall8: "マジック8",
+			socialCard: "カード",
+			socialRoll100: "100ダイス",
+			socialFortune: "おみくじ",
+			socialSpectate: "周囲のゲームを見る",
+			social8_0: "間違いなくYES!",
+			social8_1: "後でまた聞いて",
+			social8_2: "微妙かも…",
+			social8_3: "星はYESと言ってる",
+			social8_4: "絶対ムリ！",
+			social8_5: "たぶんYES",
+			social8_6: "今はわからない",
+			social8_7: "100%確定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "中吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "ステータス",
+			socialStatusNone: "なし",
+			socialFwLabel: "エフェクト",
+			socialDuelLabel: "1v1デュエル",
+			socialDuelBtn: "挑戦",
+			socialDuelAccept: "承諾",
+			socialDuelChallenge: "{0} が {1} を挑んできた！",
+			socialDuelWin: "{0} に勝利！",
+			socialDuelLose: "{0} の勝利！",
+			socialDuelDraw: "{0} と引き分け！",
+			socialDuelRanks: "デュエル順位",
+			socialChatBtn: "チャット検索 (Alt+H)",
+			socialChatTitle: "チャット履歴・検索",
+			socialChatSearch: "メッセージを検索...",
+			socialChatAll: "すべて",
+			socialChatMentions: "@メンション",
+			socialChatMine: "自分",
+			socialEventsTitle: "ライブイベントハブ",
+			socialEventsAll: "すべて",
+			socialEventsRecords: "新記録",
+			socialEventsAch: "実績",
+			socialEventsDuels: "デュエル",
+			socialEventsGames: "ゲーム",
+			socialEventsClear: "消去",
+			socialEventsEmpty: "イベントはまだありません。",
+			socialClose: "閉じる"
+		},
+		ko: {
+			socialBtnTooltip: "소셜 & 이모트 휠 (Alt+E)",
+			socialTitle: "소셜 허브",
+			socialEmoteWheel: "이모트 휠 열기 (Alt+E)",
+			socialSyncDance: "싱크 댄스 시작",
+			socialSyncJoin: "참여",
+			socialSyncStarted: "{0} 님이 싱크 댄스를 시작했어요!",
+			socialGames: "미니게임",
+			socialRps: "가위바위보",
+			socialDice: "주사위 (1-6)",
+			socialCoin: "동전 던지기",
+			socialHeads: "앞면",
+			socialTails: "뒷면",
+			socialRock: "바위",
+			socialPaper: "보",
+			socialScissors: "가위",
+			socialSlots: "슬롯",
+			socialBall8: "매직 8볼",
+			socialCard: "카드 뽑기",
+			socialRoll100: "주사위 100",
+			socialFortune: "운세",
+			socialSpectate: "주변 게임 보기",
+			social8_0: "확실히 YES!",
+			social8_1: "나중에 다시 물어봐",
+			social8_2: "글쎄...",
+			social8_3: "운명은 YES",
+			social8_4: "절대 아니야!",
+			social8_5: "아마도 YES",
+			social8_6: "알 수 없어",
+			social8_7: "100% 맞아!",
+			socialFort_0: "대흉",
+			socialFort_1: "흉",
+			socialFort_2: "보통",
+			socialFort_3: "길",
+			socialFort_4: "대길!",
+			socialStatusLabel: "상태",
+			socialStatusNone: "없음",
+			socialFwLabel: "이펙트",
+			socialDuelLabel: "1v1 듀얼",
+			socialDuelBtn: "도전",
+			socialDuelAccept: "수락",
+			socialDuelChallenge: "{0} 님의 {1} 도전!",
+			socialDuelWin: "{0} 님에게 승리!",
+			socialDuelLose: "{0} 님 승리!",
+			socialDuelDraw: "{0} 님과 무승부!",
+			socialDuelRanks: "듀얼 랭킹",
+			socialChatBtn: "채팅 검색 (Alt+H)",
+			socialChatTitle: "채팅 기록 & 검색",
+			socialChatSearch: "메시지 검색...",
+			socialChatAll: "전체",
+			socialChatMentions: "@멘션",
+			socialChatMine: "내 글",
+			socialEventsTitle: "실시간 이벤트 허브",
+			socialEventsAll: "전체",
+			socialEventsRecords: "신기록",
+			socialEventsAch: "업적",
+			socialEventsDuels: "듀얼",
+			socialEventsGames: "게임",
+			socialEventsClear: "지우기",
+			socialEventsEmpty: "아직 이벤트가 없습니다.",
+			socialClose: "닫기"
+		},
+		"zh-TW": {
+			socialBtnTooltip: "社交與動作轉盤 (Alt+E)",
+			socialTitle: "社交中心",
+			socialEmoteWheel: "開啟動作轉盤 (Alt+E)",
+			socialSyncDance: "發起同步熱舞",
+			socialSyncJoin: "加入",
+			socialSyncStarted: "{0} 發起了同步熱舞！",
+			socialGames: "小遊戲",
+			socialRps: "猜拳",
+			socialDice: "骰子 (1-6)",
+			socialCoin: "擲硬幣",
+			socialHeads: "正面",
+			socialTails: "反面",
+			socialRock: "石頭",
+			socialPaper: "布",
+			socialScissors: "剪刀",
+			socialSlots: "拉霸機",
+			socialBall8: "神奇8號球",
+			socialCard: "抽撲克牌",
+			socialRoll100: "百面骰",
+			socialFortune: "抽籤運勢",
+			socialSpectate: "顯示附近小遊戲",
+			social8_0: "絕對是！",
+			social8_1: "晚點再問一次",
+			social8_2: "不太可能…",
+			social8_3: "星象說是！",
+			social8_4: "想都別想！",
+			social8_5: "很有可能",
+			social8_6: "很難說",
+			social8_7: "100%確定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "平吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "狀態",
+			socialStatusNone: "無",
+			socialFwLabel: "特效",
+			socialDuelLabel: "1v1 對決",
+			socialDuelBtn: "發起挑戰",
+			socialDuelAccept: "接受",
+			socialDuelChallenge: "{0} 發起了 {1} 挑戰！",
+			socialDuelWin: "你擊敗了 {0}！",
+			socialDuelLose: "{0} 贏得了對決！",
+			socialDuelDraw: "與 {0} 平手！",
+			socialDuelRanks: "對決排行",
+			socialChatBtn: "聊天搜尋 (Alt+H)",
+			socialChatTitle: "聊天紀錄與搜尋",
+			socialChatSearch: "搜尋訊息...",
+			socialChatAll: "全部",
+			socialChatMentions: "@提及",
+			socialChatMine: "我",
+			socialEventsTitle: "即時動態中心",
+			socialEventsAll: "全部",
+			socialEventsRecords: "新紀錄",
+			socialEventsAch: "成就",
+			socialEventsDuels: "對決",
+			socialEventsGames: "遊戲",
+			socialEventsClear: "清除",
+			socialEventsEmpty: "尚無動態。",
+			socialClose: "關閉"
+		},
+		"zh-CN": {
+			socialBtnTooltip: "社交与动作转盘 (Alt+E)",
+			socialTitle: "社交中心",
+			socialEmoteWheel: "打开动作转盘 (Alt+E)",
+			socialSyncDance: "发起同步热舞",
+			socialSyncJoin: "加入",
+			socialSyncStarted: "{0} 发起了同步热舞！",
+			socialGames: "小游戏",
+			socialRps: "猜拳",
+			socialDice: "骰子 (1-6)",
+			socialCoin: "抛硬币",
+			socialHeads: "正面",
+			socialTails: "反面",
+			socialRock: "石头",
+			socialPaper: "布",
+			socialScissors: "剪刀",
+			socialSlots: "老虎机",
+			socialBall8: "神奇8号球",
+			socialCard: "抽扑克牌",
+			socialRoll100: "百面骰",
+			socialFortune: "抽签运势",
+			socialSpectate: "显示附近小游戏",
+			social8_0: "绝对是！",
+			social8_1: "晚点再问一次",
+			social8_2: "不太可能…",
+			social8_3: "星象说是！",
+			social8_4: "想都别想！",
+			social8_5: "很有可能",
+			social8_6: "很难说",
+			social8_7: "100%确定！",
+			socialFort_0: "大凶",
+			socialFort_1: "凶",
+			socialFort_2: "平吉",
+			socialFort_3: "吉",
+			socialFort_4: "大吉！",
+			socialStatusLabel: "状态",
+			socialStatusNone: "无",
+			socialFwLabel: "特效",
+			socialDuelLabel: "1v1 对决",
+			socialDuelBtn: "发起挑战",
+			socialDuelAccept: "接受",
+			socialDuelChallenge: "{0} 发起了 {1} 挑战！",
+			socialDuelWin: "你击败了 {0}！",
+			socialDuelLose: "{0} 赢得了对决！",
+			socialDuelDraw: "与 {0} 平局！",
+			socialDuelRanks: "对决排行",
+			socialChatBtn: "聊天搜索 (Alt+H)",
+			socialChatTitle: "聊天记录与搜索",
+			socialChatSearch: "搜索消息...",
+			socialChatAll: "全部",
+			socialChatMentions: "@提及",
+			socialChatMine: "我",
+			socialEventsTitle: "实时动态中心",
+			socialEventsAll: "全部",
+			socialEventsRecords: "新纪录",
+			socialEventsAch: "成就",
+			socialEventsDuels: "对决",
+			socialEventsGames: "游戏",
+			socialEventsClear: "清除",
+			socialEventsEmpty: "暂无动态。",
+			socialClose: "关闭"
+		},
+		"es-419": {
+			socialBtnTooltip: "Social y Rueda de Emotes (Alt+E)",
+			socialTitle: "Centro Social",
+			socialEmoteWheel: "Rueda de Emotes (Alt+E)",
+			socialSyncDance: "Iniciar Sync Dance",
+			socialSyncJoin: "Unirse",
+			socialSyncStarted: "¡{0} inició Sync Dance!",
+			socialGames: "Minijuegos rápidos",
+			socialRps: "PPT",
+			socialDice: "Dado (1-6)",
+			socialCoin: "Moneda",
+			socialHeads: "Cara",
+			socialTails: "Cruz",
+			socialRock: "Piedra",
+			socialPaper: "Papel",
+			socialScissors: "Tijera",
+			socialSlots: "Tragamonedas",
+			socialBall8: "Bola 8",
+			socialCard: "Carta Alta",
+			socialRoll100: "Dado 100",
+			socialFortune: "Fortuna",
+			socialSpectate: "Ver juegos cercanos",
+			social8_0: "¡Sí, seguro!",
+			social8_1: "Pregunta luego",
+			social8_2: "Poco probable...",
+			social8_3: "Las estrellas dicen SÍ",
+			social8_4: "¡Ni de broma!",
+			social8_5: "Muy probable",
+			social8_6: "Difícil saberlo",
+			social8_7: "¡100%!",
+			socialFort_0: "Mala suerte total",
+			socialFort_1: "Mala suerte",
+			socialFort_2: "Suerte normal",
+			socialFort_3: "Buena suerte",
+			socialFort_4: "¡Gran bendición!",
+			socialStatusLabel: "Estado",
+			socialStatusNone: "Ninguno",
+			socialFwLabel: "Efectos",
+			socialDuelLabel: "Duelo 1v1",
+			socialDuelBtn: "Retar",
+			socialDuelAccept: "Aceptar",
+			socialDuelChallenge: "¡{0} reta a {1}!",
+			socialDuelWin: "¡Ganaste vs {0}!",
+			socialDuelLose: "¡{0} ganó el duelo!",
+			socialDuelDraw: "¡Empate vs {0}!",
+			socialDuelRanks: "Ranking de Duelos",
+			socialChatBtn: "Buscar Chat (Alt+H)",
+			socialChatTitle: "Historial y Búsqueda",
+			socialChatSearch: "Buscar mensajes...",
+			socialChatAll: "Todo",
+			socialChatMentions: "@Menciones",
+			socialChatMine: "Míos",
+			socialEventsTitle: "Centro de Eventos en Vivo",
+			socialEventsAll: "Todo",
+			socialEventsRecords: "Récords",
+			socialEventsAch: "Logros",
+			socialEventsDuels: "Duelos",
+			socialEventsGames: "Juegos",
+			socialEventsClear: "Limpiar",
+			socialEventsEmpty: "Aún no hay eventos.",
+			socialClose: "Cerrar"
+		}
+	};
+
+	function tSoc(key, ...args) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		let str = (tr[lang] && tr[lang][key])
+			|| (SOCIAL_I18N[lang] && SOCIAL_I18N[lang][key])
+			|| (tr.en && tr.en[key])
+			|| (SOCIAL_I18N.en && SOCIAL_I18N.en[key])
+			|| key;
+		args.forEach((a, i) => { str = str.split(`{${i}}`).join(a); });
+		return str;
+	}
+
+	const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)
+		? spkmodMusicJam.state.sessionId
+		: Math.random().toString(36).slice(2, 12);
+
+	function getMyInfo() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (localStorage.getItem("spkmod-last-player-name") || "Player");
+		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (localStorage.getItem("spkmod-last-player-id") || "");
+		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
+		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
+		return { username, playerId, level, channel, zone };
+	}
+
+	function broadcastSocial(kind, value, extra = null) {
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		const socialPayload = { kind, value: String(value ?? "").slice(0, 32) };
+		if (extra && typeof extra === "object") Object.assign(socialPayload, extra);
+		safeFetch(`${baseUrl}/api/jam/play`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: info.username,
+				playerId: info.playerId,
+				sessionId,
+				level: info.level,
+				channel: info.channel,
+				zone: info.zone,
+				social: socialPayload
+			})
+		}).catch(() => {});
+	}
+
+	const STATUS_OPTS = [
+		["", "—"],
+		["afk", "☕ AFK"],
+		["lfp", "⚔️ LFP"],
+		["photo", "📸 Photo"],
+		["music", "🎧 Music"],
+		["chill", "✨ Chill"],
+		["busy", "🔴 Busy"]
+	];
+	let myStatus = (() => {
+		try {
+			const s = localStorage.getItem("spkmod-social-status") || "";
+			return STATUS_OPTS.some(o => o[0] === s) ? s : "";
+		} catch (_) { return ""; }
+	})();
+	window.spkmodMyStatus = myStatus;
+	function setMyStatus(val) {
+		if (!STATUS_OPTS.some(o => o[0] === val)) val = "";
+		myStatus = val;
+		window.spkmodMyStatus = myStatus;
+		try { localStorage.setItem("spkmod-social-status", myStatus); } catch (_) {}
+		window.dispatchEvent(new CustomEvent("spkmod-status-changed", { detail: { status: myStatus } }));
+		broadcastSocial("status", myStatus);
+	}
+
+	// --- Synced 3D Fireworks / Confetti ---
+	const FW_PALETTES = {
+		firework: [0xfbbf24, 0xf472b6, 0x38bdf8, 0x4ade80, 0xf87171],
+		confetti: [0xf43f5e, 0xfacc15, 0x22d3ee, 0xa855f7, 0x34d399, 0xfb923c],
+		sakura: [0xfbcfe8, 0xf9a8d4, 0xfda4af, 0xfff1f2],
+		hearts: [0xf43f5e, 0xec4899, 0xfb7185, 0xf9a8d4]
+	};
+	let activeFwBursts = 0;
+	function spawnFireworkBurst(worldPos, kind = "firework") {
+		if (activeFwBursts >= 6 || !worldPos) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs?.scene || !THREE) return;
+		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
+		const N = 48;
+		const positions = new Float32Array(N * 3);
+		const colors = new Float32Array(N * 3);
+		const vels = [];
+		const baseX = worldPos.x;
+		const baseY = worldPos.y + (kind === "sakura" || kind === "confetti" ? 3.2 : 1.9);
+		const baseZ = worldPos.z;
+		const col = new THREE.Color();
+		for (let i = 0; i < N; i++) {
+			positions[i * 3] = baseX;
+			positions[i * 3 + 1] = baseY;
+			positions[i * 3 + 2] = baseZ;
+			col.setHex(palette[i % palette.length]);
+			colors[i * 3] = col.r;
+			colors[i * 3 + 1] = col.g;
+			colors[i * 3 + 2] = col.b;
+			if (kind === "sakura" || kind === "confetti") {
+				const a = Math.random() * Math.PI * 2;
+				const spd = 0.6 + Math.random() * 1.8;
+				vels.push([Math.cos(a) * spd, 0.3 + Math.random() * 1.2, Math.sin(a) * spd]);
+			} else {
+				const theta = Math.random() * Math.PI * 2;
+				const phi = Math.acos(2 * Math.random() - 1);
+				const spd = 1.6 + Math.random() * 2.4;
+				vels.push([
+					Math.sin(phi) * Math.cos(theta) * spd,
+					Math.cos(phi) * spd * 0.8 + 1.2,
+					Math.sin(phi) * Math.sin(theta) * spd
+				]);
+			}
+		}
+		const geo = new THREE.BufferGeometry();
+		geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+		geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+		const mat = new THREE.PointsMaterial({
+			size: kind === "hearts" ? 0.3 : 0.22,
+			vertexColors: true,
+			transparent: true,
+			opacity: 1,
+			depthWrite: false
+		});
+		const pts = new THREE.Points(geo, mat);
+		pts.name = "spkmod_fw_burst";
+		gs.scene.add(pts);
+		activeFwBursts++;
+		const start = performance.now();
+		let prev = start;
+		const DUR = 2100;
+		const gravity = (kind === "sakura" || kind === "confetti") ? 1.4 : 3.2;
+		const step = () => {
+			const now = performance.now();
+			const dt = Math.min(0.05, (now - prev) / 1000);
+			prev = now;
+			const t = (now - start) / DUR;
+			if (t >= 1 || !pts.parent) {
+				try {
+					pts.removeFromParent();
+					geo.dispose();
+					mat.dispose();
+				} catch (_) {}
+				activeFwBursts = Math.max(0, activeFwBursts - 1);
+				return;
+			}
+			const arr = geo.attributes.position.array;
+			for (let i = 0; i < N; i++) {
+				vels[i][1] -= gravity * dt;
+				arr[i * 3] += vels[i][0] * dt;
+				arr[i * 3 + 1] += vels[i][1] * dt;
+				arr[i * 3 + 2] += vels[i][2] * dt;
+			}
+			geo.attributes.position.needsUpdate = true;
+			mat.opacity = Math.max(0, 1 - Math.pow(t, 1.5));
+			requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
+	}
+
+	// --- Live 1v1 Duels ---
+	let activeDuel = null; // { duelId, game, oppName, oppId, myScore, oppScore, myMove, oppMove }
+	const CARD_RANK_VAL = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, J: 11, Q: 12, K: 13, A: 14, JOKER: 15 };
+	function duelLabel(game) {
+		return game === "rps" ? "✊ RPS Bo3" : game === "roll" ? "🎯 Roll 100" : "🃏 High Card";
+	}
+	function randomCardCode() {
+		if (Math.random() < 0.04) return "JOKER";
+		const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+		const suits = ["S", "H", "D", "C"];
+		return ranks[Math.floor(Math.random() * ranks.length)] + suits[Math.floor(Math.random() * suits.length)];
+	}
+	function cardNumeric(code) {
+		if (code === "JOKER") return 15;
+		return CARD_RANK_VAL[code.slice(0, -1)] || 0;
+	}
+	function showDuelToast(text, accent = "#fbbf24") {
+		const el = document.createElement("div");
+		el.textContent = text;
+		el.style.cssText = `position:fixed;top:106px;left:50%;transform:translateX(-50%);z-index:2147483645;background:rgba(24,18,32,0.96);border:2px solid ${accent};border-radius:999px;padding:6px 16px;color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.65);pointer-events:none;`;
+		document.body.appendChild(el);
+		setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.5s"; }, 3200);
+		setTimeout(() => el.remove(), 3800);
+	}
+	const duelBox = document.createElement("div");
+	duelBox.id = "spkmod-duel-box";
+	duelBox.style.cssText = "display:none;position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:2147483644;background:rgba(20,16,32,0.96);border:2px solid #fbbf24;border-radius:12px;padding:10px 14px;color:#fff;min-width:250px;box-shadow:0 8px 28px rgba(0,0,0,0.7);flex-direction:column;gap:8px;align-items:center;";
+	document.body.appendChild(duelBox);
+
+	// --- 3D Challenge Aura & Walk-Up Enter Button ---
+	const pendingChallenges = new Map(); // duelId -> { duelId, game, fromName, fromId, expiresAt, aura, container, isMine }
+
+	function createDuelAura(THREE) {
+		const g = new THREE.Group();
+		g.name = "spkmod_duel_aura";
+		const ring1 = new THREE.Mesh(
+			new THREE.RingGeometry(1.75, 2.05, 32),
+			new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+		);
+		ring1.rotation.x = -Math.PI / 2;
+		ring1.position.y = 0.08;
+		g.add(ring1);
+		const ring2 = new THREE.Mesh(
+			new THREE.RingGeometry(2.1, 2.22, 32),
+			new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false })
+		);
+		ring2.rotation.x = -Math.PI / 2;
+		ring2.position.y = 0.09;
+		g.add(ring2);
+		const wall = new THREE.Mesh(
+			new THREE.CylinderGeometry(2.05, 2.05, 0.35, 32, 1, true),
+			new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })
+		);
+		wall.position.y = 0.18;
+		g.add(wall);
+		return g;
+	}
+
+	function disposeDuelAura(aura) {
+		if (!aura) return;
+		try {
+			aura.removeFromParent();
+			aura.traverse(o => {
+				if (o.geometry) o.geometry.dispose();
+				if (o.material) o.material.dispose();
+			});
+		} catch (_) {}
+	}
+
+	function removePendingChallenge(duelId) {
+		const entry = pendingChallenges.get(duelId);
+		if (!entry) return;
+		disposeDuelAura(entry.aura);
+		pendingChallenges.delete(duelId);
+	}
+
+	function findContainer(playerId, username, isMine = false) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (!gs) return null;
+		if (isMine) return gs.playerContainer || null;
+		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		if (rpMap && typeof rpMap.get === "function") {
+			if (playerId && rpMap.has(playerId)) return rpMap.get(playerId)?.container || null;
+			if (username) {
+				const needle = String(username).trim().toLowerCase();
+				for (const rp of rpMap.values()) {
+					const n = String(rp?.info?.name || rp?.name || "").trim().toLowerCase();
+					if (n && n === needle) return rp?.container || null;
+				}
+			}
+		}
+		return null;
+	}
+
+	function registerPendingChallenge(duelId, game, fromName, fromId, isMine = false) {
+		removePendingChallenge(duelId);
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		const container = findContainer(fromId, fromName, isMine);
+		let aura = null;
+		if (THREE && container) {
+			aura = createDuelAura(THREE);
+			container.add(aura);
+		}
+		pendingChallenges.set(duelId, {
+			duelId,
+			game,
+			fromName,
+			fromId,
+			expiresAt: Date.now() + 20000,
+			aura,
+			container,
+			isMine
+		});
+	}
+
+	const duelEnterBtn = document.createElement("button");
+	duelEnterBtn.id = "spkmod-duel-enter-btn";
+	duelEnterBtn.type = "button";
+	duelEnterBtn.style.cssText = "display:none;position:fixed;bottom:136px;left:50%;transform:translateX(-50%);z-index:2147483645;background:linear-gradient(135deg,#b45309,#be123c);border:2px solid #fbbf24;color:#fff;border-radius:999px;padding:8px 18px;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,0.7);";
+	document.body.appendChild(duelEnterBtn);
+	let nearbyDuelEntry = null;
+	duelEnterBtn.onclick = () => {
+		if (!nearbyDuelEntry) return;
+		const { duelId, game, fromName, fromId } = nearbyDuelEntry;
+		removePendingChallenge(duelId);
+		duelEnterBtn.style.display = "none";
+		nearbyDuelEntry = null;
+		activeDuel = { duelId, game, oppName: fromName, oppId: fromId, myScore: 0, oppScore: 0, myMove: null, oppMove: null };
+		broadcastSocial("duel", "accept", { duelId, game, target: fromName });
+		if (game === "rps") {
+			renderDuelBox();
+		} else {
+			const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
+			activeDuel.myMove = mv;
+			setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+		}
+	};
+
+	setInterval(() => {
+		const now = Date.now();
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myPos = gs?.playerContainer?.position;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		let closest = null;
+		let closestDist = 2.8;
+		for (const [id, entry] of [...pendingChallenges]) {
+			if (now >= entry.expiresAt) {
+				removePendingChallenge(id);
+				continue;
+			}
+			// Reattach aura if container streamed in later
+			if (!entry.aura && THREE) {
+				const c = findContainer(entry.fromId, entry.fromName, entry.isMine);
+				if (c) {
+					entry.container = c;
+					entry.aura = createDuelAura(THREE);
+					c.add(entry.aura);
+				}
+			}
+			// Pulse aura
+			if (entry.aura && entry.aura.children[0]) {
+				const s = 1 + Math.sin(now / 260) * 0.05;
+				entry.aura.scale.set(s, 1, s);
+			}
+			if (!entry.isMine && myPos && entry.container && entry.container.position) {
+				const d = Math.hypot(entry.container.position.x - myPos.x, entry.container.position.z - myPos.z);
+				if (d < closestDist) {
+					closestDist = d;
+					closest = entry;
+				}
+			}
+		}
+		if (closest && !activeDuel) {
+			nearbyDuelEntry = closest;
+			duelEnterBtn.textContent = `⚔️ Enter Duel vs ${closest.fromName} (${duelLabel(closest.game)})`;
+			duelEnterBtn.style.display = "block";
+		} else {
+			nearbyDuelEntry = null;
+			duelEnterBtn.style.display = "none";
+		}
+	}, 250);
+
+	function closeDuelBox() {
+		if (activeDuel && activeDuel.duelId) removePendingChallenge(activeDuel.duelId);
+		activeDuel = null;
+		duelBox.style.display = "none";
+		duelBox.innerHTML = "";
+	}
+	function renderDuelBox() {
+		if (!activeDuel || activeDuel.game !== "rps") { duelBox.style.display = "none"; return; }
+		duelBox.style.display = "flex";
+		duelBox.innerHTML = "";
+		const hdr = document.createElement("div");
+		hdr.style.cssText = "display:flex;width:100%;justify-content:space-between;align-items:center;font-weight:800;font-size:12px;color:#fde68a;gap:8px;";
+		hdr.textContent = `⚔️ You ${activeDuel.myScore} - ${activeDuel.oppScore} ${activeDuel.oppName}`;
+		const x = document.createElement("button");
+		x.type = "button"; x.textContent = "✕";
+		x.style.cssText = "background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:900;";
+		x.onclick = closeDuelBox;
+		hdr.appendChild(x);
+		const sub = document.createElement("div");
+		sub.style.cssText = "font-size:10.5px;color:#cbd5e1;";
+		sub.textContent = activeDuel.myMove ? `Picked: ${activeDuel.myMove} (waiting...)` : "Pick your move (First to 2)";
+		const row = document.createElement("div");
+		row.style.cssText = "display:flex;gap:6px;";
+		for (const [m, lbl] of [["rock", "✊"], ["paper", "✋"], ["scissors", "✌️"]]) {
+			const b = document.createElement("button");
+			b.type = "button"; b.textContent = lbl;
+			b.disabled = !!activeDuel.myMove;
+			b.style.cssText = "background:#1e3a8a;border:1.5px solid #60a5fa;color:#fff;border-radius:8px;padding:6px 14px;font-size:18px;cursor:pointer;";
+			b.onclick = () => {
+				if (!activeDuel || activeDuel.myMove) return;
+				activeDuel.myMove = m;
+				broadcastSocial("duel", "pick", { duelId: activeDuel.duelId, game: "rps", target: activeDuel.oppName, move: m });
+				renderDuelBox();
+				resolveDuelIfReady();
+			};
+			row.appendChild(b);
+		}
+		duelBox.append(hdr, sub, row);
+	}
+	function resolveDuelIfReady() {
+		if (!activeDuel || !activeDuel.myMove || !activeDuel.oppMove) return;
+		const d = activeDuel;
+		const myM = d.myMove, opM = d.oppMove;
+		d.myMove = null; d.oppMove = null;
+		if (d.game === "rps") {
+			const map = { rock: "✊", paper: "✋", scissors: "✌️" };
+			showOverheadBubble({ isLocal: true }, `${map[myM]}`, "#fde047");
+			showOverheadBubble({ playerId: d.oppId, username: d.oppName }, `${d.oppName}: ${map[opM]}`, "#67e8f9");
+			if (myM === opM) {
+				showDuelToast(tSoc("socialDuelDraw", d.oppName), "#94a3b8");
+			} else if ((myM === "rock" && opM === "scissors") || (myM === "paper" && opM === "rock") || (myM === "scissors" && opM === "paper")) {
+				d.myScore++;
+			} else {
+				d.oppScore++;
+			}
+			if (d.myScore >= 2) {
+				showDuelToast(tSoc("socialDuelWin", d.oppName), "#4ade80");
+				submitDuelResult("win");
+				window.spkmodUnlockAchievement?.("duelist");
+				closeDuelBox();
+				return;
+			}
+			if (d.oppScore >= 2) {
+				showDuelToast(tSoc("socialDuelLose", d.oppName), "#f87171");
+				submitDuelResult("loss");
+				window.spkmodUnlockAchievement?.("duelist");
+				closeDuelBox();
+				return;
+			}
+			renderDuelBox();
+		} else {
+			let myV = 0, opV = 0, myLbl = "", opLbl = "";
+			if (d.game === "roll") {
+				myV = parseInt(myM, 10) || 0; opV = parseInt(opM, 10) || 0;
+				myLbl = `🎯 ${myV}`; opLbl = `${d.oppName}: 🎯 ${opV}`;
+			} else {
+				myV = cardNumeric(myM); opV = cardNumeric(opM);
+				myLbl = `🃏 ${formatCard(myM)}`; opLbl = `${d.oppName}: 🃏 ${formatCard(opM)}`;
+			}
+			showOverheadBubble({ isLocal: true }, myLbl, "#fde047");
+			showOverheadBubble({ playerId: d.oppId, username: d.oppName }, opLbl, "#67e8f9");
+			if (myV > opV) { showDuelToast(tSoc("socialDuelWin", d.oppName), "#4ade80"); submitDuelResult("win"); }
+			else if (opV > myV) { showDuelToast(tSoc("socialDuelLose", d.oppName), "#f87171"); submitDuelResult("loss"); }
+			else { showDuelToast(tSoc("socialDuelDraw", d.oppName), "#94a3b8"); submitDuelResult("draw"); }
+			window.spkmodUnlockAchievement?.("duelist");
+			closeDuelBox();
+		}
+	}
+
+	function submitDuelResult(result) {
+		if (result === "win") {
+			try {
+				const w = (parseInt(localStorage.getItem("spkmod-duel-wins") || "0", 10) || 0) + 1;
+				localStorage.setItem("spkmod-duel-wins", String(w));
+				if (w >= 5) window.spkmodUnlockAchievement?.("duel_win5");
+				if (w >= 15) window.spkmodUnlockAchievement?.("duel_win15");
+			} catch (_) {}
+		}
+		const info = getMyInfo();
+		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		if (!baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${baseUrl}/api/social/rankings`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				type: "duel",
+				result,
+				username: info.username,
+				playerId: info.playerId,
+				level: info.level
+			})
+		}).catch(() => {});
+	}
+
+	const duelRanksModal = document.createElement("div");
+	duelRanksModal.id = "spkmod-duel-ranks-modal";
+	duelRanksModal.className = "hidden";
+	duelRanksModal.style.cssText = "position:fixed;top:22%;left:50%;width:320px;max-width:94vw;color:#f8fafc;background:rgba(18,22,34,0.97);border:2px solid #fbbf24;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:6px;";
+	duelRanksModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const drHead = document.createElement("div");
+	drHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;";
+	const drTitle = document.createElement("span");
+	drTitle.style.cssText = "font-weight:800;font-size:13px;color:#fde68a;";
+	drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
+	const drClose = document.createElement("button");
+	drClose.type = "button"; drClose.textContent = "✕";
+	drClose.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	drClose.onclick = () => duelRanksModal.classList.add("hidden");
+	drHead.append(drTitle, drClose);
+	const drList = document.createElement("div");
+	drList.style.cssText = "max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11.5px;";
+	duelRanksModal.append(drHead, drList);
+	document.body.appendChild(duelRanksModal);
+	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(duelRanksModal, [drHead, drTitle]); }, 120);
+
+	async function openDuelRankings() {
+		duelRanksModal.classList.remove("hidden");
+		if (typeof bringToFront === "function") bringToFront(duelRanksModal);
+		if (!duelRanksModal.dataset.userDragged) {
+			duelRanksModal.style.left = Math.max(12, Math.round((window.innerWidth - 320) / 2)) + "px";
+			duelRanksModal.style.top = Math.max(60, Math.round(window.innerHeight * 0.22)) + "px";
+		}
+		drList.textContent = "⏳ Loading...";
+		try {
+			const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${baseUrl}/api/social/rankings?type=duels`, {}, 6000);
+			const data = await res.json();
+			drList.innerHTML = "";
+			if (!data || !Array.isArray(data.entries) || data.entries.length === 0) {
+				const emp = document.createElement("div");
+				emp.style.cssText = "color:#64748b;text-align:center;padding:12px;";
+				emp.textContent = "No duels recorded yet.";
+				drList.appendChild(emp);
+				return;
+			}
+			data.entries.slice(0, 15).forEach((e, i) => {
+				const tot = (e.wins || 0) + (e.losses || 0) + (e.draws || 0);
+				const wr = tot > 0 ? Math.round(((e.wins || 0) / tot) * 100) : 0;
+				const row = document.createElement("div");
+				row.style.cssText = "display:flex;justify-content:space-between;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.04);";
+				const left = document.createElement("span");
+				left.textContent = `${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`} ${e.username}`;
+				const right = document.createElement("span");
+				right.style.cssText = "color:#fde68a;font-weight:700;";
+				right.textContent = `${e.wins}W / ${e.losses}L (${wr}%)`;
+				row.append(left, right);
+				drList.appendChild(row);
+			});
+		} catch (_) {
+			drList.textContent = "Failed to load rankings.";
+		}
+	}
+	function showChallengeToast(fromName, fromId, duelId, game) {
+		const old = document.getElementById("spkmod-duel-toast");
+		if (old) old.remove();
+		const toast = document.createElement("div");
+		toast.id = "spkmod-duel-toast";
+		toast.style.cssText = "position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:2147483645;display:flex;align-items:center;gap:8px;background:rgba(32,20,38,0.95);border:1.5px solid #fbbf24;border-radius:999px;padding:6px 12px;color:#fff;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		const msg = document.createElement("span");
+		msg.textContent = "⚔️ " + tSoc("socialDuelChallenge", fromName, duelLabel(game));
+		const accBtn = document.createElement("button");
+		accBtn.type = "button"; accBtn.textContent = tSoc("socialDuelAccept");
+		accBtn.style.cssText = "background:#d97706;color:#fff;border:none;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+		accBtn.onclick = () => {
+			activeDuel = { duelId, game, oppName: fromName, oppId: fromId, myScore: 0, oppScore: 0, myMove: null, oppMove: null };
+			broadcastSocial("duel", "accept", { duelId, game, target: fromName });
+			if (game === "rps") {
+				renderDuelBox();
+			} else {
+				const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
+				activeDuel.myMove = mv;
+				setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: fromName, move: mv }), 420);
+			}
+			toast.remove();
+		};
+		const xBtn = document.createElement("span");
+		xBtn.textContent = "✕"; xBtn.style.cssText = "cursor:pointer;opacity:0.7;font-size:11px;padding:0 2px;";
+		xBtn.onclick = () => toast.remove();
+		toast.append(msg, accBtn, xBtn);
+		document.body.appendChild(toast);
+		setTimeout(() => { if (toast.isConnected) toast.remove(); }, 12000);
+	}
+
+	function findWorldPos(playerId, username) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (!gs) return null;
+		const myInfo = getMyInfo();
+		if ((!playerId || playerId === myInfo.playerId) && (!username || username === myInfo.username)) {
+			return gs.playerContainer?.position || null;
+		}
+		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		if (rpMap && typeof rpMap.get === "function") {
+			if (playerId && rpMap.has(playerId)) return rpMap.get(playerId)?.container?.position || null;
+			if (username) {
+				const needle = String(username).trim().toLowerCase();
+				for (const rp of rpMap.values()) {
+					const n = String(rp?.info?.name || rp?.name || "").trim().toLowerCase();
+					if (n && n === needle) return rp?.container?.position || null;
+				}
+			}
+		}
+		return null;
+	}
+
+	const SLOT_SYMS = ["🍒", "🍋", "🔔", "💎", "⭐", "🍀"];
+	const SUIT_MAP = { S: "♠", H: "♥", D: "♦", C: "♣" };
+	let spectateNearby = (() => {
+		try { return localStorage.getItem("spkmod-social-spectate") !== "false"; } catch (_) { return true; }
+	})();
+	const playedGames = (() => {
+		try {
+			const arr = JSON.parse(localStorage.getItem("spkmod-social-played") || "[]");
+			return new Set(Array.isArray(arr) ? arr : []);
+		} catch (_) { return new Set(); }
+	})();
+	function recordPlayedGame(kind) {
+		if (!kind || playedGames.has(kind)) return;
+		playedGames.add(kind);
+		try { localStorage.setItem("spkmod-social-played", JSON.stringify([...playedGames])); } catch (_) {}
+		if (playedGames.size >= 5) window.spkmodUnlockAchievement?.("chatter");
+	}
+
+	function formatCard(code) {
+		if (code === "JOKER") return "🃏 Joker";
+		const suit = code.slice(-1);
+		const rank = code.slice(0, -1);
+		return `${rank}${SUIT_MAP[suit] || ""}`;
+	}
+
+	function showOverheadBubble(target, text, accent = "#f494d4") {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const resolvePos = () => {
+			if (!target) return null;
+			if (typeof target.clone === "function") return target;
+			if (target.isLocal) return gs?.playerContainer?.position || null;
+			return findWorldPos(target.playerId, target.username);
+		};
+		const b = document.createElement("div");
+		b.textContent = text;
+		b.style.cssText = `position:fixed;left:${window.innerWidth / 2}px;top:${window.innerHeight * 0.35}px;transform:translate(-50%,-100%);background:rgba(24,18,28,0.94);color:#fff;border:2px solid ${accent};border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:2147483640;box-shadow:0 4px 14px rgba(0,0,0,0.55);transition:opacity 0.5s ease;`;
+		document.body.appendChild(b);
+
+		const start = performance.now();
+		const TOTAL_MS = 3200;
+		const FADE_MS = 2600;
+		let faded = false;
+		const step = () => {
+			if (!b.isConnected) return;
+			const elapsed = performance.now() - start;
+			const wp = resolvePos();
+			const lift = Math.min(28, (elapsed / TOTAL_MS) * 28);
+			if (wp && gs?.camera && typeof wp.clone === "function") {
+				try {
+					const v = wp.clone();
+					v.y += 2.75;
+					v.project(gs.camera);
+					if (v.z >= -1 && v.z <= 1) {
+						b.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+						b.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight - lift}px`;
+						b.style.visibility = "visible";
+					} else {
+						b.style.visibility = "hidden";
+					}
+				} catch (_) {}
+			} else {
+				b.style.top = `${window.innerHeight * 0.35 - lift}px`;
+			}
+			if (!faded && elapsed >= FADE_MS) {
+				faded = true;
+				b.style.opacity = "0";
+			}
+			if (elapsed < TOTAL_MS) requestAnimationFrame(step);
+			else b.remove();
+		};
+		requestAnimationFrame(step);
+	}
+
+	function triggerDance() {
+		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.danceBtn) || document.getElementById("spkmod-dance-btn");
+		if (btn && typeof btn.click === "function") {
+			btn.click();
+			return true;
+		}
+		if (typeof toggleDance === "function") {
+			toggleDance();
+			return true;
+		}
+		return false;
+	}
+
+	function showSyncDanceToast(username) {
+		const existing = document.getElementById("spkmod-syncdance-toast");
+		if (existing) existing.remove();
+		const toast = document.createElement("div");
+		toast.id = "spkmod-syncdance-toast";
+		toast.style.cssText = "position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2147483645;display:flex;align-items:center;gap:8px;background:rgba(32,20,38,0.95);border:1.5px solid #f494d4;border-radius:999px;padding:6px 12px;color:#fff;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		const msg = document.createElement("span");
+		msg.textContent = "💃 " + tSoc("socialSyncStarted", username || "Player");
+		const joinBtn = document.createElement("button");
+		joinBtn.type = "button";
+		joinBtn.textContent = tSoc("socialSyncJoin");
+		joinBtn.style.cssText = "background:#ec4899;color:#fff;border:none;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+		joinBtn.onclick = () => {
+			triggerDance();
+			window.spkmodUnlockAchievement?.("social");
+			toast.remove();
+		};
+		const xBtn = document.createElement("span");
+		xBtn.textContent = "✕";
+		xBtn.style.cssText = "cursor:pointer;opacity:0.7;font-size:11px;padding:0 2px;";
+		xBtn.onclick = () => toast.remove();
+		toast.append(msg, joinBtn, xBtn);
+		document.body.appendChild(toast);
+		setTimeout(() => { if (toast.isConnected) toast.remove(); }, 9000);
+	}
+
+	function playMinigame(kind) {
+		let label = "";
+		let val = "";
+		let accent = "#fde047";
+		if (kind === "rps") {
+			const opts = [["rock", "✊ " + tSoc("socialRock")], ["paper", "✋ " + tSoc("socialPaper")], ["scissors", "✌️ " + tSoc("socialScissors")]];
+			const pick = opts[Math.floor(Math.random() * opts.length)];
+			val = pick[0]; label = pick[1];
+		} else if (kind === "dice") {
+			const n = 1 + Math.floor(Math.random() * 6);
+			val = String(n); label = `🎲 ${n}`;
+		} else if (kind === "coin") {
+			const isHeads = Math.random() < 0.5;
+			val = isHeads ? "heads" : "tails";
+			label = "🪙 " + (isHeads ? tSoc("socialHeads") : tSoc("socialTails"));
+		} else if (kind === "slots") {
+			const a = Math.floor(Math.random() * 6);
+			const b = Math.floor(Math.random() * 6);
+			const c = Math.floor(Math.random() * 6);
+			val = `${a}-${b}-${c}`;
+			const syms = `${SLOT_SYMS[a]} ${SLOT_SYMS[b]} ${SLOT_SYMS[c]}`;
+			if (a === b && b === c) {
+				label = `🎰 JACKPOT! ${syms}`;
+				accent = "#fbbf24";
+				window.spkmodUnlockAchievement?.("jackpot");
+			} else {
+				label = `🎰 ${syms}`;
+			}
+		} else if (kind === "ball8") {
+			const idx = Math.floor(Math.random() * 8);
+			val = String(idx);
+			label = `🎱 ${tSoc("social8_" + idx)}`;
+			accent = "#a78bfa";
+			window.spkmodUnlockAchievement?.("oracle");
+		} else if (kind === "card") {
+			if (Math.random() < 0.04) {
+				val = "JOKER";
+				accent = "#f472b6";
+				window.spkmodUnlockAchievement?.("cardshark");
+			} else {
+				const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+				const suits = ["S", "H", "D", "C"];
+				const r = ranks[Math.floor(Math.random() * ranks.length)];
+				const s = suits[Math.floor(Math.random() * suits.length)];
+				val = r + s;
+				if (r === "A" || r === "K") window.spkmodUnlockAchievement?.("cardshark");
+				accent = (s === "H" || s === "D") ? "#fb7185" : "#e2e8f0";
+			}
+			label = `🃏 ${formatCard(val)}`;
+		} else if (kind === "roll100") {
+			const n = 1 + Math.floor(Math.random() * 100);
+			val = String(n);
+			label = `🎯 ${n}/100`;
+			if (n >= 90 || n === 77) {
+				accent = "#fbbf24";
+				if (n >= 90) window.spkmodUnlockAchievement?.("jackpot");
+			} else if (n === 1) {
+				accent = "#ef4444";
+			}
+		} else if (kind === "fortune") {
+			const idx = Math.floor(Math.random() * 5);
+			val = String(idx);
+			label = `🔮 ${tSoc("socialFort_" + idx)}`;
+			accent = idx === 4 ? "#fbbf24" : idx === 0 ? "#f87171" : "#c084fc";
+			window.spkmodUnlockAchievement?.("oracle");
+		} else {
+			return;
+		}
+		showOverheadBubble({ isLocal: true }, label, accent);
+		broadcastSocial(kind, val);
+		recordPlayedGame(kind);
+		pushEvent("games", "🎲", `${getMyInfo().username}: ${label}`);
+		window.spkmodUnlockAchievement?.("lucky");
+	}
+
+	window.addEventListener("spkmod-social-event", (e) => {
+		const evt = e.detail;
+		if (!evt || !evt.social || evt.sessionId === sessionId) return;
+		const { kind, value } = evt.social;
+		if (kind === "title" || kind === "profile" || kind === "status" || kind === "props") return;
+		const name = evt.username || "Player";
+		if (kind === "record") {
+			const s = evt.social;
+			const sName = window.spkmodMusicJam?.getSongLabel?.(s.songId) || s.songId;
+			pushEvent("record", "🏆", `NEW RECORD! ${name} scored ${s.score} (${s.acc}%) on ${sName} [${s.keys}K · ${s.diff} · ${s.speed || 1}x]`);
+			return;
+		}
+		if (kind === "ach") {
+			const s = evt.social;
+			pushEvent("ach", s.icon || "🏅", `${name} unlocked ${s.icon || "🏅"} ${value} (${s.count}/${s.total})`);
+			return;
+		}
+		if (kind === "syncDance") {
+			showSyncDanceToast(name);
+			pushEvent("games", "💃", tSoc("socialSyncStarted", name));
+			return;
+		}
+		if (kind === "firework") {
+			const pos = findWorldPos(evt.playerId, name);
+			if (pos) spawnFireworkBurst(pos, value);
+			pushEvent("games", "🎆", `${name} launched ${value}!`);
+			return;
+		}
+		if (kind === "duel") {
+			const { duelId, game, move } = evt.social;
+			if (value === "challenge") {
+				registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
+				pushEvent("duel", "⚔️", `${name} is looking for a ${duelLabel(game)} duel!`);
+			} else if (value === "accept" && activeDuel && activeDuel.duelId === duelId && !activeDuel.oppName) {
+				removePendingChallenge(duelId);
+				activeDuel.oppName = name;
+				activeDuel.oppId = evt.playerId || "";
+				if (game === "rps") {
+					renderDuelBox();
+				} else {
+					const mv = game === "roll" ? String(1 + Math.floor(Math.random() * 100)) : randomCardCode();
+					activeDuel.myMove = mv;
+					setTimeout(() => broadcastSocial("duel", "pick", { duelId, game, target: name, move: mv }), 420);
+					resolveDuelIfReady();
+				}
+			} else if (value === "pick" && activeDuel && activeDuel.duelId === duelId) {
+				if (!activeDuel.oppName) { activeDuel.oppName = name; activeDuel.oppId = evt.playerId || ""; }
+				activeDuel.oppMove = move;
+				resolveDuelIfReady();
+			}
+			return;
+		}
+		if (!spectateNearby) return;
+		const target = { playerId: evt.playerId, username: name };
+		if (kind === "rps") {
+			const map = { rock: "✊ " + tSoc("socialRock"), paper: "✋ " + tSoc("socialPaper"), scissors: "✌️ " + tSoc("socialScissors") };
+			if (map[value]) {
+				showOverheadBubble(target, `${name}: ${map[value]}`, "#67e8f9");
+				pushEvent("games", "✊", `${name}: ${map[value]}`);
+			}
+		} else if (kind === "dice") {
+			showOverheadBubble(target, `${name}: 🎲 ${value}`, "#67e8f9");
+			pushEvent("games", "🎲", `${name}: 🎲 ${value}`);
+		} else if (kind === "coin") {
+			const face = value === "heads" ? tSoc("socialHeads") : tSoc("socialTails");
+			showOverheadBubble(target, `${name}: 🪙 ${face}`, "#67e8f9");
+			pushEvent("games", "🪙", `${name}: 🪙 ${face}`);
+		} else if (kind === "slots") {
+			const parts = String(value || "").split("-").map(n => parseInt(n, 10));
+			if (parts.length === 3 && parts.every(n => n >= 0 && n < 6)) {
+				const syms = `${SLOT_SYMS[parts[0]]} ${SLOT_SYMS[parts[1]]} ${SLOT_SYMS[parts[2]]}`;
+				const jp = parts[0] === parts[1] && parts[1] === parts[2];
+				showOverheadBubble(target, `${name}: 🎰 ${jp ? "JACKPOT! " : ""}${syms}`, jp ? "#fbbf24" : "#67e8f9");
+				pushEvent("games", "🎰", `${name}: 🎰 ${jp ? "JACKPOT! " : ""}${syms}`);
+			}
+		} else if (kind === "ball8") {
+			const idx = parseInt(value, 10);
+			if (idx >= 0 && idx <= 7) {
+				showOverheadBubble(target, `${name}: 🎱 ${tSoc("social8_" + idx)}`, "#a78bfa");
+				pushEvent("games", "🎱", `${name}: 🎱 ${tSoc("social8_" + idx)}`);
+			}
+		} else if (kind === "card") {
+			showOverheadBubble(target, `${name}: 🃏 ${formatCard(String(value || ""))}`, "#67e8f9");
+			pushEvent("games", "🃏", `${name}: 🃏 ${formatCard(String(value || ""))}`);
+		} else if (kind === "roll100") {
+			const n = parseInt(value, 10);
+			const col = (n >= 90 || n === 77) ? "#fbbf24" : n === 1 ? "#ef4444" : "#67e8f9";
+			showOverheadBubble(target, `${name}: 🎯 ${n}/100`, col);
+			pushEvent("games", "🎯", `${name}: 🎯 ${n}/100`);
+		} else if (kind === "fortune") {
+			const idx = parseInt(value, 10);
+			if (idx >= 0 && idx <= 4) {
+				showOverheadBubble(target, `${name}: 🔮 ${tSoc("socialFort_" + idx)}`, idx === 4 ? "#fbbf24" : "#c084fc");
+				pushEvent("games", "🔮", `${name}: 🔮 ${tSoc("socialFort_" + idx)}`);
+			}
+		}
+	});
+
+	// --- Radial Emote Wheel ---
+	const WHEEL_ITEMS = [
+		{ label: "Dance", icon: "💃", key: "danceBtn" },
+		{ label: "Faint", icon: "😵", key: "faintBtn" },
+		{ label: "Hearts", icon: "💕", key: "heartsBtn" },
+		{ label: "Situps", icon: "🏋️", key: "situpsBtn" },
+		{ label: "Mop", icon: "🧹", key: "mopBtn" },
+		{ label: "Spin", icon: "🌀", key: "spinBtn" },
+		{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
+		{ label: "Ritual", icon: "✨", key: "ritualBtn" }
+	];
+
+	const wheel = document.createElement("div");
+	wheel.id = "spkmod-emote-wheel";
+	wheel.className = "hidden";
+	wheel.style.cssText = "position:fixed;inset:0;z-index:2147483642;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.28);";
+	const wheelRing = document.createElement("div");
+	wheelRing.style.cssText = "position:relative;width:270px;height:270px;border-radius:50%;background:rgba(18,20,32,0.82);border:2px solid #f494d4;box-shadow:0 0 28px rgba(244,148,212,0.35);";
+	WHEEL_ITEMS.forEach((item, i) => {
+		const angle = (i / WHEEL_ITEMS.length) * Math.PI * 2 - Math.PI / 2;
+		const rx = 135 + Math.cos(angle) * 95;
+		const ry = 135 + Math.sin(angle) * 95;
+		const b = document.createElement("button");
+		b.type = "button";
+		b.innerHTML = `<span style="font-size:20px;line-height:1;">${item.icon}</span><span style="font-size:9.5px;font-weight:700;">${item.label}</span>`;
+		b.style.cssText = `position:absolute;left:${rx}px;top:${ry}px;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#262b3d;border:1.5px solid rgba(244,148,212,0.5);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform 0.1s,background 0.15s;`;
+		b.onmouseenter = () => { b.style.transform = "translate(-50%,-50%) scale(1.12)"; b.style.background = "#9d174d"; };
+		b.onmouseleave = () => { b.style.transform = "translate(-50%,-50%) scale(1)"; b.style.background = "#262b3d"; };
+		b.onclick = (e) => {
+			e.stopPropagation();
+			const el = (typeof lunPanelElements !== "undefined" && lunPanelElements[item.key]) || null;
+			if (el && typeof el.click === "function") el.click();
+			else {
+				const allBtns = document.querySelectorAll("#spkmod-hud .spkmod-panel-btn");
+				for (const hb of allBtns) {
+					if ((hb.textContent || "").trim().toLowerCase().includes(item.label.toLowerCase())) { hb.click(); break; }
+				}
+			}
+			toggleWheel(false);
+		};
+		wheelRing.appendChild(b);
+	});
+	const wheelCenter = document.createElement("button");
+	wheelCenter.type = "button";
+	wheelCenter.textContent = "✕";
+	wheelCenter.style.cssText = "position:absolute;left:135px;top:135px;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#1e293b;border:1.5px solid #94a3b8;color:#fff;font-weight:900;cursor:pointer;";
+	wheelCenter.onclick = (e) => { e.stopPropagation(); toggleWheel(false); };
+	wheelRing.appendChild(wheelCenter);
+	wheel.appendChild(wheelRing);
+	wheel.onclick = () => toggleWheel(false);
+	document.body.appendChild(wheel);
+
+	function toggleWheel(force) {
+		const isHidden = wheel.classList.contains("hidden");
+		const show = typeof force === "boolean" ? force : isHidden;
+		wheel.classList.toggle("hidden", !show);
+		wheel.style.display = show ? "flex" : "none";
+	}
+
+	window.addEventListener("keydown", (e) => {
+		if (e.altKey && e.key.toLowerCase() === "e" && !e.repeat) {
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			e.preventDefault();
+			toggleWheel();
+		} else if (e.altKey && e.key.toLowerCase() === "h" && !e.repeat) {
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			e.preventDefault();
+			toggleChatHistory();
+		} else if (e.key === "Escape" && !wheel.classList.contains("hidden")) {
+			toggleWheel(false);
+		}
+	});
+
+	// --- Enhanced Chat History & Search (Alt+H) ---
+	const chatHistory = [];
+	let chatFilter = "all";
+	let chatObservedEl = null;
+	let chatHistObserver = null;
+
+	const chatModal = document.createElement("div");
+	chatModal.id = "spkmod-chat-history-modal";
+	chatModal.className = "hidden";
+	chatModal.style.cssText = "position:fixed;top:16%;left:50%;width:420px;max-width:95vw;max-height:70vh;color:#f8fafc;background:rgba(16,18,30,0.96);border:2px solid #38bdf8;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:7px;";
+	chatModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const chHead = document.createElement("div");
+	chHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;";
+	const chTitle = document.createElement("span");
+	chTitle.style.cssText = "font-weight:800;font-size:13px;color:#7dd3fc;";
+	chTitle.textContent = "🔎 " + tSoc("socialChatTitle");
+	const chClose = document.createElement("button");
+	chClose.type = "button"; chClose.textContent = "✕";
+	chClose.style.cssText = "background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	chClose.onclick = () => toggleChatHistory(false);
+	chHead.append(chTitle, chClose);
+
+	const chSearch = document.createElement("input");
+	chSearch.type = "text"; chSearch.placeholder = tSoc("socialChatSearch");
+	chSearch.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fff;padding:5px 8px;font-size:11.5px;outline:none;";
+	chSearch.onkeydown = e => e.stopPropagation();
+	chSearch.oninput = () => renderChatHistory();
+
+	const chFilters = document.createElement("div");
+	chFilters.style.cssText = "display:flex;gap:5px;";
+	const chFilterBtns = {};
+	for (const [id, key] of [["all", "socialChatAll"], ["mentions", "socialChatMentions"], ["mine", "socialChatMine"]]) {
+		const b = document.createElement("button");
+		b.type = "button"; b.textContent = tSoc(key);
+		b.style.cssText = "flex:1;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:700;cursor:pointer;";
+		b.onclick = () => { chatFilter = id; renderChatHistory(); };
+		chFilterBtns[id] = b;
+		chFilters.appendChild(b);
+	}
+	const chList = document.createElement("div");
+	chList.style.cssText = "flex:1;min-height:160px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;";
+	chatModal.append(chHead, chSearch, chFilters, chList);
+	document.body.appendChild(chatModal);
+	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(chatModal, [chHead, chTitle]); }, 120);
+
+	function renderChatHistory() {
+		for (const [id, b] of Object.entries(chFilterBtns)) {
+			b.style.background = id === chatFilter ? "#0369a1" : "#1e293b";
+			b.style.borderColor = id === chatFilter ? "#38bdf8" : "#334155";
+		}
+		const q = chSearch.value.trim().toLowerCase();
+		chList.innerHTML = "";
+		let shown = 0;
+		for (let i = chatHistory.length - 1; i >= 0 && shown < 150; i--) {
+			const m = chatHistory[i];
+			if (chatFilter === "mentions" && !m.isMention) continue;
+			if (chatFilter === "mine" && !m.isMine) continue;
+			if (q && !m.text.toLowerCase().includes(q) && !m.sender.toLowerCase().includes(q)) continue;
+			shown++;
+			const row = document.createElement("div");
+			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-radius:6px;background:${m.isMention ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.04)"};border:1px solid ${m.isMention ? "rgba(251,191,36,0.5)" : "transparent"};`;
+			const txt = document.createElement("div");
+			txt.style.cssText = "flex:1;word-break:break-word;line-height:1.3;";
+			const tSpan = document.createElement("span");
+			tSpan.style.cssText = "color:#64748b;font-size:10px;margin-right:4px;";
+			tSpan.textContent = m.time;
+			const sSpan = document.createElement("span");
+			sSpan.style.cssText = "color:#7dd3fc;font-weight:700;margin-right:4px;";
+			sSpan.textContent = m.sender ? (m.sender + ":") : "";
+			const mSpan = document.createElement("span");
+			mSpan.textContent = m.text;
+			txt.append(tSpan, sSpan, mSpan);
+			const cp = document.createElement("button");
+			cp.type = "button"; cp.textContent = "📋"; cp.title = "Copy";
+			cp.style.cssText = "background:none;border:none;color:#94a3b8;cursor:pointer;font-size:11px;padding:0 2px;";
+			cp.onclick = () => { try { navigator.clipboard.writeText(m.sender ? `${m.sender}: ${m.text}` : m.text); } catch (_) {} };
+			row.append(txt, cp);
+			chList.appendChild(row);
+		}
+		if (!shown) {
+			const emp = document.createElement("div");
+			emp.style.cssText = "color:#64748b;text-align:center;padding:18px;";
+			emp.textContent = "No matching messages.";
+			chList.appendChild(emp);
+		}
+	}
+
+	function toggleChatHistory(force) {
+		const show = typeof force === "boolean" ? force : chatModal.classList.contains("hidden");
+		chatModal.classList.toggle("hidden", !show);
+		if (show) {
+			renderChatHistory();
+			if (typeof bringToFront === "function") bringToFront(chatModal);
+			if (!chatModal.dataset.userDragged) {
+				chatModal.style.left = Math.max(12, Math.round((window.innerWidth - 420) / 2)) + "px";
+				chatModal.style.top = Math.max(50, Math.round(window.innerHeight * 0.16)) + "px";
+			}
+		}
+	}
+
+	function ensureChatHistoryObserver() {
+		const el = document.querySelector(".sr-chatbox__log");
+		if (!el || el === chatObservedEl) return;
+		if (chatHistObserver) chatHistObserver.disconnect();
+		chatObservedEl = el;
+		chatHistObserver = new MutationObserver((muts) => {
+			const myName = (getMyInfo().username || "").toLowerCase();
+			for (const mut of muts) {
+				for (const node of mut.addedNodes) {
+					if (node.nodeType !== 1) continue;
+					const bodyEl = node.classList?.contains("sr-chatbox__body-text") ? node : node.querySelector?.(".sr-chatbox__body-text");
+					const text = (bodyEl ? bodyEl.textContent : node.textContent || "").trim();
+					if (!text) continue;
+					const senderEl = node.querySelector?.(".sr-chatbox__sender, .sr-chatbox__name, strong");
+					const sender = senderEl ? senderEl.textContent.replace(/[:：]\s*$/, "").trim() : "";
+					const now = new Date();
+					const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+					const isMine = !!(myName && sender && sender.toLowerCase() === myName);
+					const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
+					chatHistory.push({ time, sender, text, isMention, isMine });
+					if (chatHistory.length > 400) chatHistory.shift();
+				}
+			}
+			if (!chatModal.classList.contains("hidden")) renderChatHistory();
+		});
+		chatHistObserver.observe(el, { childList: true });
+	}
+	setInterval(ensureChatHistoryObserver, 3000);
+	ensureChatHistoryObserver();
+
+	// --- Social Hub Modal ---
+	const modal = document.createElement("div");
+	modal.id = "spkmod-social-modal";
+	modal.className = "hidden";
+	modal.style.cssText = "position:fixed;top:14%;left:50%;width:330px;max-width:94vw;max-height:78vh;overflow-y:auto;color:#f8fafc;background:rgba(18,22,34,0.96);border:2px solid #f494d4;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	modal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+
+	const head = document.createElement("div");
+	head.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
+	const titleEl = document.createElement("span");
+	titleEl.style.cssText = "font-weight:800;font-size:13px;color:#fbcfe8;";
+	titleEl.textContent = "🎲 " + tSoc("socialTitle");
+	const closeBtn = document.createElement("button");
+	closeBtn.type = "button";
+	closeBtn.textContent = "✕";
+	closeBtn.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	closeBtn.onclick = () => toggleModal(false);
+	head.append(titleEl, closeBtn);
+
+	const mkBtn = (label, bg, fn) => {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = label;
+		b.style.cssText = `background:${bg};border:1px solid rgba(255,255,255,0.22);color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;width:100%;`;
+		b.onclick = (e) => { e.stopPropagation(); fn(); };
+		return b;
+	};
+
+	const wheelBtn = mkBtn("🎡 " + tSoc("socialEmoteWheel"), "#334155", () => { toggleModal(false); toggleWheel(true); });
+	wheelBtn.id = "spkmod-soc-wheel";
+	const syncBtn = mkBtn("💃 " + tSoc("socialSyncDance"), "#9d174d", () => {
+		triggerDance();
+		broadcastSocial("syncDance", "dance");
+		showOverheadBubble({ isLocal: true }, "💃 Sync Dance!", "#f494d4");
+		window.spkmodUnlockAchievement?.("social");
+	});
+	syncBtn.id = "spkmod-soc-dance";
+	const gamesLabel = document.createElement("div");
+	gamesLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;margin-top:2px;";
+	gamesLabel.textContent = tSoc("socialGames");
+	const gamesRow = document.createElement("div");
+	gamesRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;";
+	const rpsBtn = mkBtn("✊ " + tSoc("socialRps"), "#1e3a8a", () => playMinigame("rps"));
+	rpsBtn.id = "spkmod-soc-rps";
+	const diceBtn = mkBtn("🎲 " + tSoc("socialDice"), "#065f46", () => playMinigame("dice"));
+	diceBtn.id = "spkmod-soc-dice";
+	const coinBtn = mkBtn("🪙 " + tSoc("socialCoin"), "#92400e", () => playMinigame("coin"));
+	coinBtn.id = "spkmod-soc-coin";
+	const slotsBtn = mkBtn("🎰 " + tSoc("socialSlots"), "#7e22ce", () => playMinigame("slots"));
+	slotsBtn.id = "spkmod-soc-slots";
+	const ball8Btn = mkBtn("🎱 " + tSoc("socialBall8"), "#312e81", () => playMinigame("ball8"));
+	ball8Btn.id = "spkmod-soc-ball8";
+	const cardBtn = mkBtn("🃏 " + tSoc("socialCard"), "#881337", () => playMinigame("card"));
+	cardBtn.id = "spkmod-soc-card";
+	const roll100Btn = mkBtn("🎯 " + tSoc("socialRoll100"), "#0f766e", () => playMinigame("roll100"));
+	roll100Btn.id = "spkmod-soc-roll100";
+	const fortuneBtn = mkBtn("🔮 " + tSoc("socialFortune"), "#581c87", () => playMinigame("fortune"));
+	fortuneBtn.id = "spkmod-soc-fortune";
+	gamesRow.append(rpsBtn, diceBtn, coinBtn, slotsBtn, ball8Btn, cardBtn, roll100Btn, fortuneBtn);
+
+	const statusRow = document.createElement("label");
+	statusRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#cbd5e1;";
+	const statusLbl = document.createElement("span");
+	statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
+	const statusSel = document.createElement("select");
+	statusSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [val, lbl] of STATUS_OPTS) {
+		const o = document.createElement("option");
+		o.value = val; o.textContent = lbl;
+		statusSel.appendChild(o);
+	}
+	statusSel.value = myStatus;
+	statusSel.onchange = () => setMyStatus(statusSel.value);
+	statusRow.append(statusLbl, statusSel);
+
+	const fwLabel = document.createElement("div");
+	fwLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
+	const fwRow = document.createElement("div");
+	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	for (const [fk, icon] of [["firework", "🎆"], ["confetti", "🎉"], ["sakura", "🌸"], ["hearts", "💖"]]) {
+		const fb = mkBtn(icon, "#3b273c", () => {
+			spawnFireworkBurst(findWorldPos(null, null), fk);
+			broadcastSocial("firework", fk);
+			window.spkmodUnlockAchievement?.("firestarter");
+		});
+		fb.id = "spkmod-soc-fw-" + fk;
+		fb.title = fk;
+		fwRow.appendChild(fb);
+	}
+
+	const stickerLabel = document.createElement("div");
+	stickerLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	stickerLabel.textContent = "💬 3D Reaction Stickers";
+	const stickerRow = document.createElement("div");
+	stickerRow.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:4px;";
+	for (const [sIdx, stk] of ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢", ":SPK_01:", ":SPK_33:"].entries()) {
+		const sb = mkBtn(stk.startsWith(":") ? "" : stk, "#1e293b", () => window.spkmodSendSticker?.(stk));
+		sb.id = "spkmod-soc-stk-" + sIdx;
+		sb.style.padding = "4px 2px";
+		sb.style.fontSize = "13px";
+		sb.title = stk;
+		if (stk.startsWith(":")) {
+			sb.innerHTML = typeof renderSpkmodInlineEmojis === "function"
+				? renderSpkmodInlineEmojis(stk, "width:18px;height:18px;object-fit:contain;vertical-align:middle;")
+				: "🙂";
+		}
+		stickerRow.appendChild(sb);
+	}
+
+	const heldRow = document.createElement("div");
+	heldRow.style.cssText = "display:flex;align-items:center;gap:6px;";
+	const heldLbl = document.createElement("span");
+	heldLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;";
+	heldLbl.textContent = "🪄 Held Toy:";
+	const heldSel = document.createElement("select");
+	heldSel.id = "spkmod-soc-held-toy";
+	heldSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [tid, tlbl] of [
+		["", "None"], ["glowstick", "🔦 Glowstick"], ["lollipop", "🍭 Lollipop"],
+		["wand", "🪄 Magic Wand"], ["umbrella", "☂️ Umbrella"], ["mic", "🎤 Microphone"], ["signboard", "🪧 Signboard"]
+	]) {
+		const o = document.createElement("option");
+		o.value = tid; o.textContent = tlbl;
+		heldSel.appendChild(o);
+	}
+	try { heldSel.value = localStorage.getItem("spkmod-held-toy") || ""; } catch (_) {}
+	heldSel.onchange = () => window.spkmodSetHeldToy?.(heldSel.value);
+	heldRow.append(heldLbl, heldSel);
+
+	const pairLabel = document.createElement("div");
+	pairLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	pairLabel.textContent = "🤝 Paired Emotes (Walk-up)";
+	const pairRow = document.createElement("div");
+	pairRow.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:4px;";
+	for (const [pk, plbl] of [["highfive", "🙌 High-5"], ["hug", "🤗 Hug"], ["headpat", "👋 Pat"]]) {
+		const pb = mkBtn(plbl, "#4c1d4a", () => window.spkmodOfferPairedEmote?.(pk));
+		pb.id = "spkmod-soc-pair-" + pk;
+		pb.style.padding = "5px 4px";
+		pb.style.fontSize = "11px";
+		pairRow.appendChild(pb);
+	}
+
+	const toyLabel = document.createElement("div");
+	toyLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	toyLabel.textContent = "⚽ Group Toys & Pet Tricks";
+	const toyRow = document.createElement("div");
+	toyRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	const ballBtn = mkBtn("⚽ Ball", "#065f46", () => window.spkmodSpawnToyBall?.());
+	ballBtn.id = "spkmod-soc-ball"; ballBtn.style.padding = "5px 2px"; ballBtn.style.fontSize = "10.5px";
+	ballBtn.title = "Spawn kickable beach ball (Right-click to remove)";
+	ballBtn.oncontextmenu = (ev) => { ev.preventDefault(); window.spkmodRemoveToyBall?.(); };
+	const bubBtn = mkBtn("🫧 Bubble", "#0e7490", () => window.spkmodThrowToy?.("bubble"));
+	bubBtn.id = "spkmod-soc-bubble"; bubBtn.style.padding = "5px 2px"; bubBtn.style.fontSize = "10.5px";
+	const snowBtn = mkBtn("❄️ Throw", "#1d4ed8", () => window.spkmodThrowToy?.("snowball"));
+	snowBtn.id = "spkmod-soc-snowball"; snowBtn.style.padding = "5px 2px"; snowBtn.style.fontSize = "10.5px";
+	const grpBtn = mkBtn("📸 Photo", "#854d0e", () => window.spkmodStartGroupPhoto?.());
+	grpBtn.id = "spkmod-soc-grpphoto"; grpBtn.style.padding = "5px 2px"; grpBtn.style.fontSize = "10.5px";
+	toyRow.append(ballBtn, bubBtn, snowBtn, grpBtn);
+
+	const petRow = document.createElement("div");
+	petRow.style.cssText = "display:flex;gap:6px;";
+	const petSel = document.createElement("select");
+	petSel.id = "spkmod-soc-pet-sel";
+	petSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [pk, plbl] of [["backflip", "🐾 Backflip"], ["spin", "🌀 Spin"], ["hearts", "💗 Hearts"], ["bark", "💬 Bark"]]) {
+		const o = document.createElement("option");
+		o.value = pk; o.textContent = plbl;
+		petSel.appendChild(o);
+	}
+	const petBtn = mkBtn("🐾 Trick", "#6d28d9", () => window.spkmodTriggerPetTrick?.(petSel.value));
+	petBtn.id = "spkmod-soc-pet-trick";
+	petBtn.style.width = "auto";
+	petBtn.style.padding = "5px 12px";
+	petRow.append(petSel, petBtn);
+
+	const duelHeaderEl = document.createElement("div");
+	duelHeaderEl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	duelHeaderEl.textContent = "⚔️ " + tSoc("socialDuelLabel");
+	const duelRow = document.createElement("div");
+	duelRow.style.cssText = "display:flex;gap:6px;";
+	const duelSel = document.createElement("select");
+	duelSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	for (const [dg, dl] of [["rps", "✊ RPS Bo3"], ["roll", "🎯 Roll 100"], ["card", "🃏 High Card"]]) {
+		const o = document.createElement("option");
+		o.value = dg; o.textContent = dl;
+		duelSel.appendChild(o);
+	}
+	const duelBtn = mkBtn("⚔️ " + tSoc("socialDuelBtn"), "#b45309", () => {
+		const duelId = Math.random().toString(36).slice(2, 10);
+		const game = duelSel.value;
+		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
+		registerPendingChallenge(duelId, game, getMyInfo().username, getMyInfo().playerId, true);
+		broadcastSocial("duel", "challenge", { duelId, game });
+		pushEvent("duel", "⚔️", `${getMyInfo().username} is looking for a ${duelLabel(game)} duel!`);
+		showDuelToast(`⚔️ Duel aura active! Wait for a player to enter.`, "#fbbf24");
+	});
+	duelBtn.id = "spkmod-soc-duel";
+	duelBtn.style.width = "auto";
+	duelBtn.style.padding = "5px 12px";
+	const duelRanksBtn = mkBtn("🏆", "#78350f", () => void openDuelRankings());
+	duelRanksBtn.id = "spkmod-soc-duel-ranks";
+	duelRanksBtn.style.width = "auto";
+	duelRanksBtn.style.padding = "5px 10px";
+	duelRanksBtn.title = tSoc("socialDuelRanks");
+	duelRow.append(duelSel, duelBtn, duelRanksBtn);
+
+	const chatSearchBtn = mkBtn("🔎 " + tSoc("socialChatBtn"), "#0369a1", () => toggleChatHistory(true));
+	chatSearchBtn.id = "spkmod-soc-chat";
+
+	const spectateRow = document.createElement("label");
+	spectateRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;margin-top:2px;";
+	const spectateChk = document.createElement("input");
+	spectateChk.type = "checkbox";
+	spectateChk.checked = spectateNearby;
+	spectateChk.onchange = () => {
+		spectateNearby = !!spectateChk.checked;
+		try { localStorage.setItem("spkmod-social-spectate", spectateNearby ? "true" : "false"); } catch (_) {}
+	};
+	const spectateLbl = document.createElement("span");
+	spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
+	spectateRow.append(spectateChk, spectateLbl);
+
+	modal.append(head, statusRow, wheelBtn, syncBtn, gamesLabel, gamesRow, fwLabel, fwRow, stickerLabel, stickerRow, heldRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, chatSearchBtn, spectateRow);
+	document.body.appendChild(modal);
+
+	setTimeout(() => {
+		if (typeof makeDraggable === "function") makeDraggable(modal, [head, titleEl]);
+	}, 100);
+
+	function toggleModal(force) {
+		const show = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		modal.classList.toggle("hidden", !show);
+		if (show) {
+			if (typeof bringToFront === "function") bringToFront(modal);
+			if (!modal.dataset.userDragged) {
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - 320) / 2)) + "px";
+				modal.style.top = Math.max(60, Math.round(window.innerHeight * 0.22)) + "px";
+			}
+		}
+	}
+
+	// --- Live Events Hub Modal ---
+	const eventFeed = [];
+	let eventsFilter = "all";
+	let eventsUnread = 0;
+
+	const eventsModal = document.createElement("div");
+	eventsModal.id = "spkmod-events-modal";
+	eventsModal.className = "hidden";
+	eventsModal.style.cssText = "position:fixed;top:16%;left:50%;width:390px;max-width:95vw;max-height:72vh;z-index:2147483600;color:#f8fafc;background:rgba(18,16,28,0.97);border:2px solid #f472b6;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:7px;";
+	eventsModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const evHead = document.createElement("div");
+	evHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none;gap:6px;";
+	const evTitle = document.createElement("span");
+	evTitle.style.cssText = "font-weight:800;font-size:13px;color:#fbcfe8;";
+	evTitle.textContent = "📢 " + tSoc("socialEventsTitle");
+	const evHeadRight = document.createElement("div");
+	evHeadRight.style.cssText = "display:flex;gap:4px;";
+	const evClear = document.createElement("button");
+	evClear.type = "button"; evClear.textContent = tSoc("socialEventsClear");
+	evClear.style.cssText = "background:#3f1d2e;border:1px solid #f472b6;color:#fbcfe8;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:10.5px;font-weight:700;";
+	evClear.onclick = () => { eventFeed.length = 0; renderEventsFeed(); };
+	const evClose = document.createElement("button");
+	evClose.type = "button"; evClose.textContent = "✕";
+	evClose.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	evClose.onclick = () => toggleEventsModal(false);
+	evHeadRight.append(evClear, evClose);
+	evHead.append(evTitle, evHeadRight);
+
+	const evFilters = document.createElement("div");
+	evFilters.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+	const evFilterBtns = {};
+	for (const [id, key, ico] of [
+		["all", "socialEventsAll", ""],
+		["record", "socialEventsRecords", "🏆 "],
+		["ach", "socialEventsAch", "🏅 "],
+		["duel", "socialEventsDuels", "⚔️ "],
+		["games", "socialEventsGames", "🎲 "]
+	]) {
+		const b = document.createElement("button");
+		b.type = "button"; b.textContent = ico + tSoc(key);
+		b.style.cssText = "flex:1 1 auto;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:3px 6px;font-size:10.5px;font-weight:700;cursor:pointer;";
+		b.onclick = () => { eventsFilter = id; renderEventsFeed(); };
+		evFilterBtns[id] = b;
+		evFilters.appendChild(b);
+	}
+	const evList = document.createElement("div");
+	evList.style.cssText = "flex:1;min-height:170px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;";
+	eventsModal.append(evHead, evFilters, evList);
+	document.body.appendChild(eventsModal);
+	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(eventsModal, [evHead, evTitle]); }, 120);
+
+	const EV_COLORS = {
+		record: { bg: "rgba(251,191,36,0.16)", bd: "#fbbf24" },
+		ach: { bg: "rgba(52,211,153,0.14)", bd: "#34d399" },
+		duel: { bg: "rgba(244,63,94,0.14)", bd: "#fb7185" },
+		games: { bg: "rgba(56,189,248,0.12)", bd: "#38bdf8" }
+	};
+
+	function updateEventsBadge() {
+		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
+		if (!btn) return;
+		let badge = btn.querySelector(".spkmod-events-badge");
+		if (eventsUnread <= 0) {
+			if (badge) badge.remove();
+			return;
+		}
+		if (!badge) {
+			badge = document.createElement("span");
+			badge.className = "spkmod-events-badge";
+			badge.style.cssText = "position:absolute;top:-3px;right:-3px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#ec4899;color:#fff;font-size:9px;font-weight:900;line-height:14px;text-align:center;pointer-events:none;";
+			btn.appendChild(badge);
+		}
+		badge.textContent = eventsUnread > 99 ? "99+" : String(eventsUnread);
+	}
+
+	function renderEventsFeed() {
+		for (const [id, b] of Object.entries(evFilterBtns)) {
+			b.style.background = id === eventsFilter ? "#9d174d" : "#1e293b";
+			b.style.borderColor = id === eventsFilter ? "#f472b6" : "#334155";
+		}
+		evList.innerHTML = "";
+		let shown = 0;
+		for (let i = eventFeed.length - 1; i >= 0; i--) {
+			const ev = eventFeed[i];
+			if (eventsFilter !== "all" && ev.cat !== eventsFilter) continue;
+			shown++;
+			const c = EV_COLORS[ev.cat] || { bg: "rgba(255,255,255,0.05)", bd: "#475569" };
+			const row = document.createElement("div");
+			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:5px 7px;border-radius:7px;background:${c.bg};border:1px solid ${c.bd};word-break:break-word;line-height:1.3;`;
+			const tSpan = document.createElement("span");
+			tSpan.style.cssText = "color:#94a3b8;font-size:10px;flex-shrink:0;";
+			tSpan.textContent = ev.time;
+			const msgSpan = document.createElement("span");
+			msgSpan.textContent = `${ev.icon} ${ev.text}`;
+			row.append(tSpan, msgSpan);
+			evList.appendChild(row);
+		}
+		if (!shown) {
+			const emp = document.createElement("div");
+			emp.style.cssText = "color:#64748b;text-align:center;padding:20px;";
+			emp.textContent = tSoc("socialEventsEmpty");
+			evList.appendChild(emp);
+		}
+	}
+
+	function pushEvent(cat, icon, text) {
+		if (!text) return;
+		const now = new Date();
+		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+		eventFeed.push({ cat: cat || "games", icon: icon || "📢", text: String(text), time });
+		if (eventFeed.length > 120) eventFeed.shift();
+		if (eventsModal.classList.contains("hidden")) {
+			eventsUnread = Math.min(999, eventsUnread + 1);
+			updateEventsBadge();
+		} else {
+			renderEventsFeed();
+		}
+	}
+	window.spkmodPushEvent = pushEvent;
+
+	function toggleEventsModal(force) {
+		const show = typeof force === "boolean" ? force : eventsModal.classList.contains("hidden");
+		eventsModal.classList.toggle("hidden", !show);
+		if (show) {
+			eventsUnread = 0;
+			updateEventsBadge();
+			renderEventsFeed();
+			if (typeof bringToFront === "function") bringToFront(eventsModal);
+			if (!eventsModal.dataset.userDragged) {
+				eventsModal.style.left = Math.max(12, Math.round((window.innerWidth - 390) / 2)) + "px";
+				eventsModal.style.top = Math.max(50, Math.round(window.innerHeight * 0.16)) + "px";
+			}
+		}
+	}
+
+	function updateI18n() {
+		titleEl.textContent = "🎲 " + tSoc("socialTitle");
+		wheelBtn.textContent = "🎡 " + tSoc("socialEmoteWheel");
+		syncBtn.textContent = "💃 " + tSoc("socialSyncDance");
+		gamesLabel.textContent = tSoc("socialGames");
+		rpsBtn.textContent = "✊ " + tSoc("socialRps");
+		diceBtn.textContent = "🎲 " + tSoc("socialDice");
+		coinBtn.textContent = "🪙 " + tSoc("socialCoin");
+		slotsBtn.textContent = "🎰 " + tSoc("socialSlots");
+		ball8Btn.textContent = "🎱 " + tSoc("socialBall8");
+		cardBtn.textContent = "🃏 " + tSoc("socialCard");
+		roll100Btn.textContent = "🎯 " + tSoc("socialRoll100");
+		fortuneBtn.textContent = "🔮 " + tSoc("socialFortune");
+		spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
+		statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
+		fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
+		duelHeaderEl.textContent = "⚔️ " + tSoc("socialDuelLabel");
+		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
+		duelRanksBtn.title = tSoc("socialDuelRanks");
+		drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
+		chatSearchBtn.textContent = "🔎 " + tSoc("socialChatBtn");
+		chTitle.textContent = "🔎 " + tSoc("socialChatTitle");
+		chSearch.placeholder = tSoc("socialChatSearch");
+		chFilterBtns.all.textContent = tSoc("socialChatAll");
+		chFilterBtns.mentions.textContent = tSoc("socialChatMentions");
+		chFilterBtns.mine.textContent = tSoc("socialChatMine");
+		evTitle.textContent = "📢 " + tSoc("socialEventsTitle");
+		evClear.textContent = tSoc("socialEventsClear");
+		evFilterBtns.all.textContent = tSoc("socialEventsAll");
+		evFilterBtns.record.textContent = "🏆 " + tSoc("socialEventsRecords");
+		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
+		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
+		evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tSoc("socialBtnTooltip"));
+			else lunPanelElements.socialBtn.title = tSoc("socialBtnTooltip");
+		}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.eventsBtn, "📢 " + tSoc("socialEventsTitle"));
+			else lunPanelElements.eventsBtn.title = tSoc("socialEventsTitle");
+		}
+	}
+	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.spkmodToggleSocialHubModal = toggleModal;
+	window.spkmodToggleEmoteWheel = toggleWheel;
+	window.spkmodToggleChatHistory = toggleChatHistory;
+	window.spkmodToggleEventsModal = toggleEventsModal;
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus };
+})();
+window.spkmodSocialHub = spkmodSocialHub;
+
+
+const spkmodPhotoWeather = (() => {
+	const PHOTO_I18N = {
+		en: {
+			photoBtnTooltip: "Photo Mode & Local Weather",
+			photoTitle: "Photo & Weather",
+			photoEnter: "Enter Photo Mode",
+			photoExit: "Exit Photo Mode",
+			photoCapture: "Capture PNG",
+			photoFilter: "Filter",
+			photoFov: "FOV",
+			photoRoll: "Tilt",
+			photoWeather: "Local Weather & Time",
+			photoSaved: "Photo saved!"
+		},
+		ja: {
+			photoBtnTooltip: "フォトモード＆天候変更",
+			photoTitle: "フォト＆天候",
+			photoEnter: "フォトモード開始",
+			photoExit: "終了",
+			photoCapture: "PNG保存",
+			photoFilter: "フィルター",
+			photoFov: "FOV",
+			photoRoll: "傾き",
+			photoWeather: "ローカル天候・時間",
+			photoSaved: "写真を保存しました！"
+		},
+		ko: {
+			photoBtnTooltip: "포토 모드 & 로컬 날씨",
+			photoTitle: "포토 & 날씨",
+			photoEnter: "포토 모드 시작",
+			photoExit: "종료",
+			photoCapture: "PNG 저장",
+			photoFilter: "필터",
+			photoFov: "FOV",
+			photoRoll: "기울기",
+			photoWeather: "로컬 날씨 & 시간",
+			photoSaved: "사진 저장 완료!"
+		},
+		"zh-TW": {
+			photoBtnTooltip: "拍照模式與本地天氣",
+			photoTitle: "拍照與天氣",
+			photoEnter: "進入拍照模式",
+			photoExit: "結束",
+			photoCapture: "儲存 PNG",
+			photoFilter: "濾鏡",
+			photoFov: "FOV",
+			photoRoll: "傾斜",
+			photoWeather: "本地天氣與時間",
+			photoSaved: "已儲存照片！"
+		},
+		"zh-CN": {
+			photoBtnTooltip: "拍照模式与本地天气",
+			photoTitle: "拍照与天气",
+			photoEnter: "进入拍照模式",
+			photoExit: "退出",
+			photoCapture: "保存 PNG",
+			photoFilter: "滤镜",
+			photoFov: "FOV",
+			photoRoll: "倾斜",
+			photoWeather: "本地天气与时间",
+			photoSaved: "已保存照片！"
+		},
+		"es-419": {
+			photoBtnTooltip: "Modo Foto y Clima Local",
+			photoTitle: "Foto y Clima",
+			photoEnter: "Entrar Modo Foto",
+			photoExit: "Salir",
+			photoCapture: "Capturar PNG",
+			photoFilter: "Filtro",
+			photoFov: "FOV",
+			photoRoll: "Inclinación",
+			photoWeather: "Clima y Hora Local",
+			photoSaved: "¡Foto guardada!"
+		}
+	};
+
+	function tPw(key) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		return (tr[lang] && tr[lang][key])
+			|| (PHOTO_I18N[lang] && PHOTO_I18N[lang][key])
+			|| (tr.en && tr.en[key])
+			|| (PHOTO_I18N.en && PHOTO_I18N.en[key])
+			|| key;
+	}
+
+	const FILTERS = {
+		none: { label: "Normal", css: "none" },
+		warm: { label: "Warm", css: "sepia(0.24) saturate(1.2) brightness(1.04)" },
+		cool: { label: "Cool", css: "hue-rotate(185deg) saturate(0.85) brightness(1.02)" },
+		noir: { label: "Noir", css: "grayscale(1) contrast(1.18)" },
+		pastel: { label: "Pastel", css: "brightness(1.08) contrast(0.92) saturate(1.22)" },
+		retro: { label: "Retro", css: "sepia(0.45) contrast(1.08) brightness(0.96)" }
+	};
+
+	const WEATHERS = {
+		default: { label: "Default", tint: null, particles: null },
+		sunny: { label: "☀️ Sunny", tint: 0xfff3c4, intensity: 0.72, particles: null },
+		sunset: { label: "🌅 Sunset", tint: 0xffa066, intensity: 0.65, particles: null },
+		night: { label: "🌙 Night", tint: 0x3b4d8a, intensity: 0.42, particles: null },
+		rain: { label: "🌧️ Rain", tint: 0x7c8ea6, intensity: 0.55, particles: "rain" },
+		sakura: { label: "🌸 Sakura", tint: 0xffd1e6, intensity: 0.68, particles: "sakura" },
+		snow: { label: "❄️ Snow", tint: 0xdbeafe, intensity: 0.62, particles: "snow" }
+	};
+
+	let photoActive = false;
+	let activeFilter = "none";
+	let activeWeather = "default";
+	let origFov = null;
+	let origFilter = "";
+	let origTransform = "";
+	let origLights = null;
+	let photoBar = null;
+	let weatherCanvas = null;
+	let weatherRaf = null;
+	let particles = [];
+	let hiddenHudEls = [];
+
+	function getGameCanvas() {
+		return document.querySelector(".sr-game-canvas") || document.querySelector("canvas");
+	}
+
+	function applyPhotoTransform(fovVal, rollDeg, filterId) {
+		const c = getGameCanvas();
+		if (c) {
+			c.style.filter = FILTERS[filterId]?.css || "none";
+			const rad = Math.abs(rollDeg) * Math.PI / 180;
+			const scale = rollDeg === 0 ? 1 : (1 + Math.sin(rad) * 0.65);
+			c.style.transform = rollDeg === 0 ? origTransform : `rotate(${rollDeg}deg) scale(${scale.toFixed(3)})`;
+		}
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.camera && Number.isFinite(fovVal)) {
+			if (origFov === null) origFov = gs.camera.fov;
+			gs.camera.fov = fovVal;
+			gs.camera.updateProjectionMatrix();
+		}
+	}
+
+	function capturePng() {
+		const src = getGameCanvas();
+		if (!src) return;
+		try {
+			const out = document.createElement("canvas");
+			out.width = src.width || window.innerWidth;
+			out.height = src.height || window.innerHeight;
+			const ctx = out.getContext("2d");
+			ctx.filter = FILTERS[activeFilter]?.css || "none";
+			ctx.drawImage(src, 0, 0, out.width, out.height);
+			const url = out.toDataURL("image/png");
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = `speakimod-photo-${Date.now()}.png`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			window.spkmodUnlockAchievement?.("photographer");
+			if (typeof chatLog === "function") chatLog("📸 " + tPw("photoSaved"));
+		} catch (err) {
+			console.warn("[SpeakiMod+] Photo capture failed:", err);
+		}
+	}
+
+	function setPhotoMode(on) {
+		if (on === photoActive) return;
+		photoActive = !!on;
+		const c = getGameCanvas();
+		if (photoActive) {
+			origFilter = c ? c.style.filter : "";
+			origTransform = c ? c.style.transform : "";
+			hiddenHudEls = [];
+			document.querySelectorAll("#app > *:not(canvas):not(.sr-game-canvas), #spkmod-hud, #spkmod-pq, #spkmod-photo-modal").forEach(el => {
+				if (el.style.visibility !== "hidden") {
+					hiddenHudEls.push([el, el.style.visibility]);
+					el.style.visibility = "hidden";
+				}
+			});
+			ensurePhotoBar();
+			photoBar.style.display = "flex";
+		} else {
+			hiddenHudEls.forEach(([el, prev]) => { el.style.visibility = prev; });
+			hiddenHudEls = [];
+			if (c) {
+				c.style.filter = origFilter;
+				c.style.transform = origTransform;
+			}
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			if (gs?.camera && origFov !== null) {
+				gs.camera.fov = origFov;
+				gs.camera.updateProjectionMatrix();
+				origFov = null;
+			}
+			if (photoBar) photoBar.style.display = "none";
+		}
+	}
+
+	function ensurePhotoBar() {
+		if (photoBar) return;
+		photoBar = document.createElement("div");
+		photoBar.id = "spkmod-photo-bar";
+		photoBar.style.cssText = "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:2147483645;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:rgba(15,23,42,0.92);border:1.5px solid #f494d4;border-radius:999px;padding:7px 14px;color:#fff;font-size:11px;box-shadow:0 8px 24px rgba(0,0,0,0.65);";
+
+		let curFov = 55;
+		let curRoll = 0;
+
+		const fovLabel = document.createElement("label");
+		fovLabel.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
+		fovLabel.textContent = tPw("photoFov");
+		const fovSlider = document.createElement("input");
+		fovSlider.type = "range"; fovSlider.min = "30"; fovSlider.max = "100"; fovSlider.value = "55"; fovSlider.style.width = "64px";
+		fovSlider.oninput = () => { curFov = parseInt(fovSlider.value, 10); applyPhotoTransform(curFov, curRoll, activeFilter); };
+		fovLabel.appendChild(fovSlider);
+
+		const rollLabel = document.createElement("label");
+		rollLabel.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
+		rollLabel.textContent = tPw("photoRoll");
+		const rollSlider = document.createElement("input");
+		rollSlider.type = "range"; rollSlider.min = "-25"; rollSlider.max = "25"; rollSlider.value = "0"; rollSlider.style.width = "60px";
+		rollSlider.oninput = () => { curRoll = parseInt(rollSlider.value, 10); applyPhotoTransform(curFov, curRoll, activeFilter); };
+		rollLabel.appendChild(rollSlider);
+
+		const filterSel = document.createElement("select");
+		filterSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
+		for (const [id, f] of Object.entries(FILTERS)) {
+			const opt = document.createElement("option");
+			opt.value = id; opt.textContent = f.label;
+			filterSel.appendChild(opt);
+		}
+		filterSel.onchange = () => { activeFilter = filterSel.value; applyPhotoTransform(curFov, curRoll, activeFilter); };
+
+		const capBtn = document.createElement("button");
+		capBtn.type = "button";
+		capBtn.textContent = "📸 " + tPw("photoCapture");
+		capBtn.style.cssText = "background:#ec4899;color:#fff;border:none;border-radius:999px;padding:4px 12px;font-weight:800;cursor:pointer;font-size:11px;";
+		capBtn.onclick = capturePng;
+
+		const exitBtn = document.createElement("button");
+		exitBtn.type = "button";
+		exitBtn.textContent = "✕ " + tPw("photoExit");
+		exitBtn.style.cssText = "background:#334155;color:#fff;border:1px solid #64748b;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
+		exitBtn.onclick = () => setPhotoMode(false);
+
+		photoBar.append(fovLabel, rollLabel, filterSel, capBtn, exitBtn);
+		document.body.appendChild(photoBar);
+	}
+
+	// --- Local Weather & Time of Day ---
+	function stopWeatherLoop() {
+		if (weatherRaf) { cancelAnimationFrame(weatherRaf); weatherRaf = null; }
+		if (weatherCanvas) weatherCanvas.style.display = "none";
+	}
+
+	function startWeatherLoop(mode) {
+		if (!mode) { stopWeatherLoop(); return; }
+		if (!weatherCanvas) {
+			weatherCanvas = document.createElement("canvas");
+			weatherCanvas.id = "spkmod-weather-canvas";
+			weatherCanvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50;";
+			document.body.appendChild(weatherCanvas);
+		}
+		weatherCanvas.width = window.innerWidth;
+		weatherCanvas.height = window.innerHeight;
+		weatherCanvas.style.display = "block";
+		const count = mode === "rain" ? 55 : 36;
+		particles = Array.from({ length: count }, () => ({
+			x: Math.random() * weatherCanvas.width,
+			y: Math.random() * weatherCanvas.height,
+			vy: mode === "rain" ? (8 + Math.random() * 5) : (0.8 + Math.random() * 1.4),
+			vx: mode === "rain" ? -1.4 : (mode === "sakura" ? (-0.7 + Math.random() * 1.4) : (Math.random() - 0.5) * 0.5),
+			size: mode === "snow" ? (2 + Math.random() * 2.5) : (3 + Math.random() * 3)
+		}));
+		const ctx = weatherCanvas.getContext("2d");
+		const step = () => {
+			if (!activeWeather || !WEATHERS[activeWeather]?.particles) { stopWeatherLoop(); return; }
+			if (!document.hidden && !(window.spkmodFpsBoostState?.extremeFx)) {
+				const w = weatherCanvas.width, h = weatherCanvas.height;
+				ctx.clearRect(0, 0, w, h);
+				if (mode === "rain") {
+					ctx.strokeStyle = "rgba(186,230,253,0.48)";
+					ctx.lineWidth = 1.2;
+					ctx.beginPath();
+					for (const p of particles) {
+						ctx.moveTo(p.x, p.y);
+						ctx.lineTo(p.x + p.vx * 2.2, p.y + p.vy * 1.9);
+						p.x += p.vx; p.y += p.vy;
+						if (p.y > h) { p.y = -10; p.x = Math.random() * w; }
+						if (p.x < 0) p.x = w;
+					}
+					ctx.stroke();
+				} else {
+					ctx.fillStyle = mode === "sakura" ? "rgba(249,168,212,0.82)" : "rgba(255,255,255,0.82)";
+					for (const p of particles) {
+						ctx.beginPath();
+						ctx.ellipse(p.x, p.y, p.size, mode === "sakura" ? p.size * 0.6 : p.size, 0.4, 0, Math.PI * 2);
+						ctx.fill();
+						p.x += p.vx; p.y += p.vy;
+						if (p.y > h) { p.y = -8; p.x = Math.random() * w; }
+						if (p.x < 0) p.x = w;
+						if (p.x > w) p.x = 0;
+					}
+				}
+			}
+			weatherRaf = requestAnimationFrame(step);
+		};
+		if (weatherRaf) cancelAnimationFrame(weatherRaf);
+		weatherRaf = requestAnimationFrame(step);
+	}
+
+	function setWeather(id) {
+		const w = WEATHERS[id] || WEATHERS.default;
+		activeWeather = WEATHERS[id] ? id : "default";
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const scene = gs && gs.scene;
+		if (scene) {
+			if (!origLights) {
+				origLights = [];
+				scene.traverse(o => {
+					if (o.isAmbientLight || o.isHemisphereLight || o.isDirectionalLight) {
+						origLights.push({ obj: o, hex: o.color?.getHex?.(), intensity: o.intensity });
+					}
+				});
+			}
+			if (activeWeather === "default") {
+				for (const item of origLights) {
+					if (item.obj.color && item.hex !== undefined) item.obj.color.setHex(item.hex);
+					if (item.intensity !== undefined) item.obj.intensity = item.intensity;
+				}
+			} else if (w.tint !== null) {
+				for (const item of origLights) {
+					if (item.obj.color) item.obj.color.setHex(w.tint);
+					if (item.intensity !== undefined && item.obj.isDirectionalLight) item.obj.intensity = item.intensity * 1.4;
+				}
+			}
+		}
+		startWeatherLoop(w.particles);
+		if (activeWeather !== "default") window.spkmodUnlockAchievement?.("weather");
+	}
+
+	// --- Panel Modal ---
+	const modal = document.createElement("div");
+	modal.id = "spkmod-photo-modal";
+	modal.className = "hidden";
+	modal.style.cssText = "position:fixed;top:20%;left:50%;width:310px;max-width:94vw;color:#f8fafc;background:rgba(18,22,34,0.96);border:2px solid #38bdf8;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	modal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+
+	const head = document.createElement("div");
+	head.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
+	const titleEl = document.createElement("span");
+	titleEl.style.cssText = "font-weight:800;font-size:13px;color:#bae6fd;";
+	titleEl.textContent = "📸 " + tPw("photoTitle");
+	const closeBtn = document.createElement("button");
+	closeBtn.type = "button";
+	closeBtn.textContent = "✕";
+	closeBtn.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	closeBtn.onclick = () => toggleModal(false);
+	head.append(titleEl, closeBtn);
+
+	const enterBtn = document.createElement("button");
+	enterBtn.type = "button";
+	enterBtn.textContent = "📸 " + tPw("photoEnter");
+	enterBtn.style.cssText = "background:#0284c7;border:1px solid rgba(255,255,255,0.22);color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:800;cursor:pointer;width:100%;";
+	enterBtn.onclick = () => setPhotoMode(true);
+
+	const wLabel = document.createElement("div");
+	wLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;margin-top:2px;";
+	wLabel.textContent = tPw("photoWeather");
+
+	const wGrid = document.createElement("div");
+	wGrid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:5px;";
+	const wBtns = {};
+	for (const [id, w] of Object.entries(WEATHERS)) {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = w.label;
+		b.style.cssText = "background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:7px;padding:5px 6px;font-size:11px;font-weight:700;cursor:pointer;";
+		b.onclick = () => {
+			setWeather(id);
+			for (const [k, btn] of Object.entries(wBtns)) {
+				btn.style.borderColor = k === id ? "#38bdf8" : "#334155";
+				btn.style.background = k === id ? "#0c4a6e" : "#1e293b";
+			}
+		};
+		wBtns[id] = b;
+		wGrid.appendChild(b);
+	}
+
+	modal.append(head, enterBtn, wLabel, wGrid);
+	document.body.appendChild(modal);
+
+	setTimeout(() => {
+		if (typeof makeDraggable === "function") makeDraggable(modal, [head, titleEl]);
+	}, 100);
+
+	window.addEventListener("keydown", (e) => {
+		if (e.key === "Escape" && photoActive) setPhotoMode(false);
+	});
+
+	function toggleModal(force) {
+		const show = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		modal.classList.toggle("hidden", !show);
+		if (show) {
+			if (typeof bringToFront === "function") bringToFront(modal);
+			if (!modal.dataset.userDragged) {
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - 310) / 2)) + "px";
+				modal.style.top = Math.max(60, Math.round(window.innerHeight * 0.22)) + "px";
+			}
+		}
+	}
+
+	function updateI18n() {
+		titleEl.textContent = "📸 " + tPw("photoTitle");
+		enterBtn.textContent = "📸 " + tPw("photoEnter");
+		wLabel.textContent = tPw("photoWeather");
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.photoBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tPw("photoBtnTooltip"));
+			else lunPanelElements.photoBtn.title = tPw("photoBtnTooltip");
+		}
+	}
+	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.spkmodTogglePhotoWeatherModal = toggleModal;
+	return { toggleModal, setPhotoMode, setWeather, capturePng };
+})();
+window.spkmodPhotoWeather = spkmodPhotoWeather;
+
+
+const spkmodProfileHub = (() => {
+	const PROF_I18N = {
+		en: {
+			profileBtnTooltip: "Speaki Card, Props & Achievements",
+			profTitle: "Profile · Props · Trophies",
+			profTabCard: "🪪 Card",
+			profTabProps: "🏕️ Props",
+			profTabAch: "🏆 Trophies",
+			profBioPlaceholder: "Write a short bio...",
+			profTitleLabel: "Title",
+			profClearProp: "Clear Prop",
+			profSignPlaceholder: "Sign text (max 16)",
+			profAchUnlocked: "Achievement Unlocked!",
+			profThemeLabel: "Card Theme",
+			profTitleColorLabel: "Title Style",
+			profAvatarLabel: "Avatar",
+			profShowOverhead: "Show title above head",
+			profUndoProp: "Undo",
+			profTabOutfits: "👗 Outfits",
+			profPropsSync: "Show others' props",
+			profSave: "Save",
+			profApply: "Apply",
+			profNearbyCards: "Nearby Mod Cards (Alt+Click player)",
+			profPropsTitle: "Placeable 3D Props",
+			profPropTooClose: "Too close to another prop!"
+		},
+		ja: {
+			profileBtnTooltip: "プロフィール・小道具・実績",
+			profTitle: "カード・小道具・実績",
+			profTabCard: "🪪 カード",
+			profTabProps: "🏕️ 小道具",
+			profTabAch: "🏆 実績",
+			profBioPlaceholder: "自己紹介を書こう...",
+			profTitleLabel: "称号",
+			profClearProp: "小道具を全消去",
+			profSignPlaceholder: "看板テキスト(16文字)",
+			profAchUnlocked: "実績解除！",
+			profThemeLabel: "テーマ",
+			profTitleColorLabel: "称号スタイル",
+			profAvatarLabel: "アイコン",
+			profShowOverhead: "頭上に称号を表示",
+			profUndoProp: "戻す",
+			profTabOutfits: "👗 衣装",
+			profPropsSync: "他人の小道具を表示",
+			profSave: "保存",
+			profApply: "適用",
+			profNearbyCards: "近くのカード (Alt+クリック)",
+			profPropsTitle: "配置できる3D小道具",
+			profPropTooClose: "他の小道具と近すぎます！"
+		},
+		ko: {
+			profileBtnTooltip: "프로필 · 소품 · 업적",
+			profTitle: "카드 · 소품 · 업적",
+			profTabCard: "🪪 카드",
+			profTabProps: "🏕️ 소품",
+			profTabAch: "🏆 업적",
+			profBioPlaceholder: "짧은 소개를 입력하세요...",
+			profTitleLabel: "칭호",
+			profClearProp: "모두 제거",
+			profSignPlaceholder: "표지판 텍스트(16자)",
+			profAchUnlocked: "업적 달성!",
+			profThemeLabel: "카드 테마",
+			profTitleColorLabel: "칭호 스타일",
+			profAvatarLabel: "아바타",
+			profShowOverhead: "머리 위에 칭호 표시",
+			profUndoProp: "실행 취소",
+			profTabOutfits: "👗 코디",
+			profPropsSync: "다른 유저 소품 보기",
+			profSave: "저장",
+			profApply: "적용",
+			profNearbyCards: "주변 카드 (Alt+클릭)",
+			profPropsTitle: "배치형 3D 소품",
+			profPropTooClose: "다른 소품과 너무 가깝습니다!"
+		},
+		"zh-TW": {
+			profileBtnTooltip: "名片 · 擺飾 · 成就",
+			profTitle: "名片 · 擺飾 · 成就",
+			profTabCard: "🪪 名片",
+			profTabProps: "🏕️ 擺飾",
+			profTabAch: "🏆 成就",
+			profBioPlaceholder: "輸入簡短自我介紹...",
+			profTitleLabel: "稱號",
+			profClearProp: "全部移除",
+			profSignPlaceholder: "告示牌文字(16字)",
+			profAchUnlocked: "成就解鎖！",
+			profThemeLabel: "名片主題",
+			profTitleColorLabel: "稱號樣式",
+			profAvatarLabel: "頭像",
+			profShowOverhead: "頭頂顯示稱號",
+			profUndoProp: "復原",
+			profTabOutfits: "👗 穿搭",
+			profPropsSync: "顯示其他玩家擺飾",
+			profSave: "儲存",
+			profApply: "套用",
+			profNearbyCards: "附近名片 (Alt+點擊玩家)",
+			profPropsTitle: "可放置 3D 擺飾",
+			profPropTooClose: "離其他擺飾太近了！"
+		},
+		"zh-CN": {
+			profileBtnTooltip: "名片 · 摆饰 · 成就",
+			profTitle: "名片 · 摆饰 · 成就",
+			profTabCard: "🪪 名片",
+			profTabProps: "🏕️ 摆饰",
+			profTabAch: "🏆 成就",
+			profBioPlaceholder: "输入简短自我介绍...",
+			profTitleLabel: "称号",
+			profClearProp: "全部移除",
+			profSignPlaceholder: "告示牌文字(16字)",
+			profAchUnlocked: "成就解锁！",
+			profThemeLabel: "名片主题",
+			profTitleColorLabel: "称号样式",
+			profAvatarLabel: "头像",
+			profShowOverhead: "头顶显示称号",
+			profUndoProp: "撤销",
+			profTabOutfits: "👗 穿搭",
+			profPropsSync: "显示其他玩家摆饰",
+			profSave: "保存",
+			profApply: "应用",
+			profNearbyCards: "附近名片 (Alt+点击玩家)",
+			profPropsTitle: "可放置 3D 摆饰",
+			profPropTooClose: "离其他摆饰太近了！"
+		},
+		"es-419": {
+			profileBtnTooltip: "Tarjeta, Props y Logros",
+			profTitle: "Tarjeta · Props · Logros",
+			profTabCard: "🪪 Tarjeta",
+			profTabProps: "🏕️ Props",
+			profTabAch: "🏆 Logros",
+			profBioPlaceholder: "Escribe una bio corta...",
+			profTitleLabel: "Título",
+			profClearProp: "Quitar todo",
+			profSignPlaceholder: "Texto cartel (máx 16)",
+			profAchUnlocked: "¡Logro desbloqueado!",
+			profThemeLabel: "Tema",
+			profTitleColorLabel: "Estilo título",
+			profAvatarLabel: "Avatar",
+			profShowOverhead: "Mostrar título sobre cabeza",
+			profUndoProp: "Deshacer",
+			profTabOutfits: "👗 Outfits",
+			profPropsSync: "Ver props de otros",
+			profSave: "Guardar",
+			profApply: "Aplicar",
+			profNearbyCards: "Tarjetas cercanas (Alt+Clic)",
+			profPropsTitle: "Props 3D Colocables",
+			profPropTooClose: "¡Demasiado cerca de otro prop!"
+		}
+	};
+
+	function tPr(key) {
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		return (tr[lang] && tr[lang][key])
+			|| (PROF_I18N[lang] && PROF_I18N[lang][key])
+			|| (tr.en && tr.en[key])
+			|| (PROF_I18N.en && PROF_I18N.en[key])
+			|| key;
+	}
+
+	const ACHIEVEMENTS = [
+		{ id: "darknet", icon: "💬", name: "DarkNet Regular", desc: "Post on DarkNet BBS", title: "DarkNet Regular" },
+		{ id: "musician", icon: "🎹", name: "Street Musician", desc: "Play a note in Jam", title: "Street Musician" },
+		{ id: "maestro", icon: "🎼", name: "Music Box Maestro", desc: "Play a Music Box or MIDI", title: "Maestro" },
+		{ id: "trickcal_fan", icon: "🎀", name: "Trickcal Fan", desc: "Play a Trickcal OST track", title: "Trickcal Fan" },
+		{ id: "photographer", icon: "📸", name: "Photographer", desc: "Capture a Photo Mode PNG", title: "Photographer" },
+		{ id: "weather", icon: "🌤️", name: "Weather Mage", desc: "Change local weather or time", title: "Sky Weaver" },
+		{ id: "lucky", icon: "🎲", name: "Lucky Roller", desc: "Play RPS, Dice, or Coin Flip", title: "Lucky Roller" },
+		{ id: "jackpot", icon: "🎰", name: "High Roller", desc: "Hit Slots jackpot or roll 90+", title: "High Roller" },
+		{ id: "oracle", icon: "🔮", name: "Mystic Oracle", desc: "Use Magic 8-Ball or Fortune", title: "Oracle" },
+		{ id: "cardshark", icon: "🃏", name: "Card Shark", desc: "Draw an Ace, King, or Joker", title: "Card Shark" },
+		{ id: "chatter", icon: "📢", name: "Life of the Party", desc: "Play 5 different social minigames", title: "Life of the Party" },
+		{ id: "builder", icon: "🏕️", name: "Camp Builder", desc: "Place a temporary 3D prop", title: "Camp Builder" },
+		{ id: "raider", icon: "⚔️", name: "Raid Fighter", desc: "Deal damage in a Raid", title: "Raid Fighter" },
+		{ id: "social", icon: "💃", name: "Social Butterfly", desc: "Start or join a Sync Dance", title: "Social Butterfly" },
+		{ id: "stylist", icon: "🎨", name: "Card Stylist", desc: "Customize your Card or Title style", title: "Stylist" },
+		{ id: "fashion", icon: "👕", name: "Fashionista", desc: "Equip any custom skin", title: "Trendsetter" },
+		{ id: "driver", icon: "🛹", name: "Road Runner", desc: "Equip any custom vehicle", title: "Speedster" },
+		{ id: "petlover", icon: "🐾", name: "Pet Whisperer", desc: "Summon any custom pet", title: "Pet Tamer" },
+		{ id: "aura_glow", icon: "✨", name: "Radiant Aura", desc: "Equip any custom aura", title: "Radiant" },
+		{ id: "darknet_hacker", icon: "💻", name: "DarkNet Agent", desc: "Equip DarkNet skin, hoverboard, or aura", title: "DarkNet Agent" },
+		{ id: "night_owl", icon: "🌙", name: "Night Owl", desc: "Play between 00:00 and 05:00", title: "Night Owl" },
+		{ id: "lv5", icon: "🐣", name: "Hatchling", desc: "Reach Level 5", title: "Hatchling" },
+		{ id: "lv10", icon: "🌱", name: "First Steps", desc: "Reach Level 10", title: "Rookie" },
+		{ id: "lv15", icon: "🌿", name: "Pathfinder", desc: "Reach Level 15", title: "Pathfinder" },
+		{ id: "lv25", icon: "⭐", name: "Rising Speaki", desc: "Reach Level 25", title: "Adventurer" },
+		{ id: "lv40", icon: "⚔️", name: "Vanguard", desc: "Reach Level 40", title: "Vanguard" },
+		{ id: "lv50", icon: "🌟", name: "Seasoned Hero", desc: "Reach Level 50", title: "Monatium Hero" },
+		{ id: "lv60", icon: "🔮", name: "Arcane Master", desc: "Reach Level 60", title: "Arcane Master" },
+		{ id: "lv75", icon: "💫", name: "Elite Legend", desc: "Reach Level 75", title: "Elite" },
+		{ id: "lv85", icon: "🌠", name: "Astral Knight", desc: "Reach Level 85", title: "Astral Knight" },
+		{ id: "lv100", icon: "👑", name: "Max Level Sovereign", desc: "Reach Level 100", title: "Sovereign" },
+		{ id: "collector", icon: "🏅", name: "Trophy Hunter", desc: "Unlock 5 achievements", title: "Collector" },
+		{ id: "collector10", icon: "🏆", name: "Grand Collector", desc: "Unlock 10 achievements", title: "Grand Collector" },
+		{ id: "collector20", icon: "👑", name: "Completionist", desc: "Unlock 20 achievements", title: "Completionist" },
+		{ id: "collector35", icon: "💎", name: "Legend of Monatium", desc: "Unlock 35 achievements", title: "Legend" },
+		{ id: "collector50", icon: "🌟", name: "Grandmaster", desc: "Unlock 50 achievements", title: "Grandmaster" },
+		{ id: "kills_1", icon: "🗡️", name: "First Blood", desc: "Defeat 1 enemy", title: "Novice Hunter" },
+		{ id: "kills_10", icon: "⚔️", name: "Skirmisher", desc: "Defeat 10 enemies", title: "Skirmisher" },
+		{ id: "kills_25", icon: "🏹", name: "Tracker", desc: "Defeat 25 enemies", title: "Tracker" },
+		{ id: "kills_50", icon: "🛡️", name: "Monster Hunter", desc: "Defeat 50 enemies", title: "Monster Hunter" },
+		{ id: "kills_100", icon: "🔥", name: "Centurion", desc: "Defeat 100 enemies", title: "Centurion" },
+		{ id: "kills_250", icon: "💀", name: "Slayer", desc: "Defeat 250 enemies", title: "Slayer" },
+		{ id: "kills_500", icon: "⚡", name: "Vanquisher", desc: "Defeat 500 enemies", title: "Vanquisher" },
+		{ id: "kills_1000", icon: "🐉", name: "Bane of Monsters", desc: "Defeat 1,000 enemies", title: "Monster Bane" },
+		{ id: "kills_2500", icon: "☠️", name: "Apex Predator", desc: "Defeat 2,500 enemies", title: "Apex Predator" },
+		{ id: "kills_5000", icon: "🌌", name: "Living Calamity", desc: "Defeat 5,000 enemies", title: "Living Calamity" },
+		{ id: "dmg_10k", icon: "💥", name: "Heavy Hitter", desc: "Deal 10,000 damage in a session", title: "Heavy Hitter" },
+		{ id: "dmg_100k", icon: "🌋", name: "Raid Destroyer", desc: "Deal 100,000 damage in a session", title: "Destroyer" },
+		{ id: "dmg_1m", icon: "☄️", name: "World Breaker", desc: "Deal 1,000,000 damage in a session", title: "World Breaker" },
+		{ id: "healer", icon: "💚", name: "Guardian Angel", desc: "Heal in combat", title: "Guardian" },
+		{ id: "gold_10k", icon: "🪙", name: "Pocket Change", desc: "Hold 10,000 Gold", title: "Merchant" },
+		{ id: "gold_100k", icon: "💰", name: "Wealthy", desc: "Hold 100,000 Gold", title: "Tycoon" },
+		{ id: "gold_1m", icon: "🏦", name: "Millionaire", desc: "Hold 1,000,000 Gold", title: "Millionaire" },
+		{ id: "traveler_3", icon: "🧭", name: "Wanderer", desc: "Visit 3 different zones", title: "Wanderer" },
+		{ id: "traveler_8", icon: "🌍", name: "World Explorer", desc: "Visit 8 different zones", title: "World Explorer" },
+		{ id: "duelist", icon: "⚔️", name: "Duelist", desc: "Finish a 1v1 social duel", title: "Duelist" },
+		{ id: "duel_win5", icon: "🥇", name: "Champion Duelist", desc: "Win 5 social duels", title: "Champion" },
+		{ id: "duel_win15", icon: "🔱", name: "Duel Overlord", desc: "Win 15 social duels", title: "Duel Overlord" },
+		{ id: "rhythm_star", icon: "🎵", name: "Rhythm Star", desc: "75%+ accuracy in Piano Rhythm", title: "Rhythm Star" },
+		{ id: "rhythm_5k", icon: "🎹", name: "Five-Key Pro", desc: "Clear a 5K Rhythm track", title: "Five-Key Pro" },
+		{ id: "rhythm_hard", icon: "🎸", name: "Virtuoso", desc: "Clear Hard or Extreme Rhythm", title: "Virtuoso" },
+		{ id: "rhythm_fc", icon: "🌟", name: "Full Combo", desc: "Clear a Rhythm track with 0 misses", title: "Perfectionist" },
+		{ id: "camp_master", icon: "🏕️", name: "Camp Master", desc: "Place 5 props at once", title: "Architect" },
+		{ id: "wardrobe", icon: "👗", name: "Wardrobe Ready", desc: "Save an outfit preset", title: "Fashionista" },
+		{ id: "early_bird", icon: "🌅", name: "Early Bird", desc: "Play between 05:00 and 09:00", title: "Early Bird" },
+		{ id: "bio_writer", icon: "✍️", name: "Storyteller", desc: "Write a Speaki Card bio", title: "Storyteller" },
+		{ id: "status_setter", icon: "💬", name: "Mood Setter", desc: "Set an overhead status", title: "Trendy" },
+		{ id: "inspector", icon: "🔍", name: "People Watcher", desc: "Inspect another player's Card", title: "Inspector" },
+		{ id: "firestarter", icon: "🎆", name: "Party Starter", desc: "Launch Fireworks or Confetti", title: "Party Starter" },
+		{ id: "explorer", icon: "🗺️", name: "SpeakiMod+ Veteran", desc: "Open your Profile Card", title: "Veteran" }
+	];
+
+	function getSpecialTitles(playerName) {
+		const out = [];
+		const lower = String(playerName || "").trim().toLowerCase();
+		if (lower === "glas") {
+			out.push({ icon: "🛠️", title: "Mod Developer" });
+		}
+		if (typeof window.spkmodIsVipUser === "function" && window.spkmodIsVipUser(playerName)) {
+			out.push({ icon: "👑", title: "VIP" });
+		}
+		return out;
+	}
+
+	const STATUS_BADGES = {
+		afk: "☕ AFK",
+		lfp: "⚔️ LFP",
+		photo: "📸 Photo",
+		music: "🎧 Music",
+		chill: "✨ Chill",
+		busy: "🔴 Busy"
+	};
+
+	const CARD_THEMES = {
+		darknet: { label: "DarkNet", bg: "linear-gradient(135deg,#2d1f30 0%,#442a42 100%)", border: "#f494d4", name: "#fbcfe8" },
+		gold: { label: "Royal Gold", bg: "linear-gradient(135deg,#2c2210 0%,#523b12 100%)", border: "#fbbf24", name: "#fde68a" },
+		cyber: { label: "Cyber", bg: "linear-gradient(135deg,#0c1e2c 0%,#163b52 100%)", border: "#22d3ee", name: "#a5f3fc" },
+		sakura: { label: "Sakura", bg: "linear-gradient(135deg,#3b1d2e 0%,#632c48 100%)", border: "#fb7185", name: "#fecdd3" },
+		midnight: { label: "Midnight", bg: "linear-gradient(135deg,#13162b 0%,#262c59 100%)", border: "#818cf8", name: "#c7d2fe" },
+		emerald: { label: "Emerald", bg: "linear-gradient(135deg,#0d2620 0%,#174a3c 100%)", border: "#34d399", name: "#a7f3d0" }
+	};
+
+	const TITLE_COLORS = {
+		pink: { label: "Pink", fg: "#fbcfe8", border: "#f472b6" },
+		gold: { label: "Gold", fg: "#fde68a", border: "#fbbf24" },
+		cyan: { label: "Cyan", fg: "#a5f3fc", border: "#22d3ee" },
+		emerald: { label: "Emerald", fg: "#a7f3d0", border: "#34d399" },
+		purple: { label: "Purple", fg: "#e9d5ff", border: "#a855f7" },
+		crimson: { label: "Crimson", fg: "#fecaca", border: "#ef4444" },
+		rainbow: { label: "Rainbow", fg: "#ffffff", border: "#f472b6", rainbow: true },
+		glitch: { label: "Glitch", fg: "#f8fafc", border: "#22d3ee", glitch: true }
+	};
+
+	const CARD_AVATARS = [":t_280:", ":SPK_33:", ":t_275:", ":t_276:", ":t_277:", ":t_278:", ":t_279:", ":t_281:"];
+
+	const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v !== null ? v : d; } catch (_) { return d; } };
+	const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+
+	let unlocked = new Set();
+	try {
+		const raw = lsGet("spkmod-achievements", "[]");
+		const arr = JSON.parse(raw);
+		if (Array.isArray(arr)) unlocked = new Set(arr);
+	} catch (_) {}
+
+	let selectedTitle = lsGet("spkmod-profile-title", "");
+	let bioText = lsGet("spkmod-profile-bio", "");
+	let selectedTheme = lsGet("spkmod-profile-theme", "darknet");
+	if (!CARD_THEMES[selectedTheme]) selectedTheme = "darknet";
+	let titleColor = lsGet("spkmod-profile-tcolor", "pink");
+	if (!TITLE_COLORS[titleColor]) titleColor = "pink";
+	let selectedAvatar = lsGet("spkmod-profile-avatar", CARD_AVATARS[0]);
+	if (!CARD_AVATARS.includes(selectedAvatar)) selectedAvatar = CARD_AVATARS[0];
+	let showOverheadTitle = lsGet("spkmod-profile-show-title", "true") !== "false";
+	let showOthersProps = lsGet("spkmod-props-sync", "true") !== "false";
+	const MAX_PROPS = 5;
+	const activeProps = []; // { group, kind, x, y, z, yaw, sign }
+	let activePropZone = null;
+	let bioBroadcastTimer = null;
+
+	let outfitPresets = (() => {
+		try {
+			const arr = JSON.parse(lsGet("spkmod-outfit-presets", "[]"));
+			if (Array.isArray(arr) && arr.length === 5) return arr;
+		} catch (_) {}
+		return [null, null, null, null, null];
+	})();
+
+	const remoteTitles = new Map(); // key -> { playerId, username, level, title, color, status, theme, avatar, bio, achCount }
+	const remoteProps = new Map(); // key -> Group[]
+	const attachedSprites = new Map(); // container -> { sprite, sig }
+
+	function saveAchievements() {
+		lsSet("spkmod-achievements", JSON.stringify([...unlocked]));
+	}
+
+	function showAchToast(ach) {
+		const t = document.createElement("div");
+		t.style.cssText = "position:fixed;bottom:78px;right:18px;z-index:2147483646;background:rgba(24,18,32,0.96);border:2px solid #fbbf24;border-radius:10px;padding:8px 14px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:flex;align-items:center;gap:10px;font-size:12px;";
+		t.innerHTML = `<span style="font-size:22px;">${ach.icon}</span><div><div style="color:#fde68a;font-weight:800;font-size:10.5px;">${tPr("profAchUnlocked")}</div><div style="font-weight:700;">${ach.name}</div></div>`;
+		document.body.appendChild(t);
+		setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity 0.5s"; }, 3500);
+		setTimeout(() => t.remove(), 4100);
+	}
+
+	function getEnemyKillCount() {
+		let stored = 0;
+		try { stored = Math.max(0, parseInt(lsGet("spkmod-enemy-kills", "0"), 10) || 0); } catch (_) {}
+		let native = 0;
+		try {
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const st = gs && gs.myStat;
+			if (st) {
+				for (const k of ["killCount", "totalKills", "monsterKills", "kills"]) {
+					if (typeof st[k] === "number" && st[k] > native) native = st[k];
+				}
+			}
+			for (const mapKey of ["monsterBook", "bestiary", "killCounts"]) {
+				const obj = gs && gs[mapKey];
+				if (obj && typeof obj === "object") {
+					let sum = 0;
+					const vals = obj instanceof Map ? [...obj.values()] : Object.values(obj);
+					for (const v of vals) {
+						if (typeof v === "number") sum += v;
+						else if (v && typeof v.kills === "number") sum += v.kills;
+						else if (v && typeof v.count === "number") sum += v.count;
+					}
+					if (sum > native) native = sum;
+				}
+			}
+		} catch (_) {}
+		return Math.max(stored, native);
+	}
+
+	function checkKillAchievements(count) {
+		for (const [req, id] of [
+			[1, "kills_1"], [10, "kills_10"], [25, "kills_25"], [50, "kills_50"], [100, "kills_100"],
+			[250, "kills_250"], [500, "kills_500"], [1000, "kills_1000"], [2500, "kills_2500"], [5000, "kills_5000"]
+		]) {
+			if (count >= req) unlockAchievement(id);
+		}
+	}
+
+	window.spkmodRecordEnemyKill = function (n = 1) {
+		const add = Math.max(1, parseInt(n, 10) || 1);
+		const cur = (parseInt(lsGet("spkmod-enemy-kills", "0"), 10) || 0) + add;
+		lsSet("spkmod-enemy-kills", String(cur));
+		checkKillAchievements(Math.max(cur, getEnemyKillCount()));
+	};
+
+	function checkPassiveAchievements() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const lv = (gs && gs.myStat && Number(gs.myStat.level)) || 0;
+		if (lv >= 5) unlockAchievement("lv5");
+		if (lv >= 10) unlockAchievement("lv10");
+		if (lv >= 15) unlockAchievement("lv15");
+		if (lv >= 25) unlockAchievement("lv25");
+		if (lv >= 40) unlockAchievement("lv40");
+		if (lv >= 50) unlockAchievement("lv50");
+		if (lv >= 60) unlockAchievement("lv60");
+		if (lv >= 75) unlockAchievement("lv75");
+		if (lv >= 85) unlockAchievement("lv85");
+		if (lv >= 100) unlockAchievement("lv100");
+		if (gs && gs.zoneId) {
+			try {
+				const arr = JSON.parse(lsGet("spkmod-visited-zones", "[]"));
+				const zSet = new Set(Array.isArray(arr) ? arr : []);
+				if (!zSet.has(gs.zoneId)) {
+					zSet.add(gs.zoneId);
+					lsSet("spkmod-visited-zones", JSON.stringify([...zSet]));
+				}
+				if (zSet.size >= 3) unlockAchievement("traveler_3");
+				if (zSet.size >= 8) unlockAchievement("traveler_8");
+			} catch (_) {}
+		}
+		if (typeof lunLastGold === "number") {
+			if (lunLastGold >= 10000) unlockAchievement("gold_10k");
+			if (lunLastGold >= 100000) unlockAchievement("gold_100k");
+			if (lunLastGold >= 1000000) unlockAchievement("gold_1m");
+		}
+		checkKillAchievements(getEnemyKillCount());
+		const skinId = window.spkmodSkinSettings?.equippedId || "";
+		const vehId = window.spkmodVehicleSettings?.equippedId || "";
+		const auraTier = (typeof spkmodAuraState !== "undefined" && spkmodAuraState?.tier) ? spkmodAuraState.tier : null;
+		if (skinId) unlockAchievement("fashion");
+		if (vehId) unlockAchievement("driver");
+		if (window.spkmodPetSettings?.equippedId) unlockAchievement("petlover");
+		if (auraTier) unlockAchievement("aura_glow");
+		if (skinId === "costume_darknet_hacker" || skinId === "costume_xion_clerk" || vehId === "darknet_hoverboard" || auraTier === 101) {
+			unlockAchievement("darknet_hacker");
+		}
+		const hr = new Date().getHours();
+		if (hr >= 0 && hr < 5) unlockAchievement("night_owl");
+		if (hr >= 5 && hr < 9) unlockAchievement("early_bird");
+		if (bioText && bioText.trim().length > 0) unlockAchievement("bio_writer");
+		if (window.spkmodMyStatus) unlockAchievement("status_setter");
+		if (unlocked.size >= 5) unlockAchievement("collector");
+		if (unlocked.size >= 10) unlockAchievement("collector10");
+		if (unlocked.size >= 20) unlockAchievement("collector20");
+		if (unlocked.size >= 35) unlockAchievement("collector35");
+		if (unlocked.size >= 50) unlockAchievement("collector50");
+	}
+
+	function unlockAchievement(id) {
+		if (!id || unlocked.has(id)) return false;
+		const ach = ACHIEVEMENTS.find(a => a.id === id);
+		if (!ach) return false;
+		unlocked.add(id);
+		saveAchievements();
+		showAchToast(ach);
+		const broadcastAch = (aObj) => {
+			try {
+				const ctx = getRoomCtx();
+				const label = `${ctx.username || "Player"} unlocked ${aObj.icon} ${aObj.name} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+				window.spkmodPushEvent?.("ach", aObj.icon, label);
+				if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3 && ctx.baseUrl) {
+					const safeFetch = window.spkmodSafeFetch || window.fetch;
+					safeFetch(`${ctx.baseUrl}/api/jam/play`, {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							username: ctx.username,
+							playerId: ctx.playerId,
+							sessionId: ctx.sessionId,
+							level: ctx.level,
+							channel: ctx.channel,
+							zone: ctx.zone,
+							social: { kind: "ach", value: aObj.name, icon: aObj.icon, count: unlocked.size, total: ACHIEVEMENTS.length }
+						})
+					}).catch(() => {});
+				}
+			} catch (_) {}
+		};
+		broadcastAch(ach);
+		for (const [minCount, cid, delay] of [[5, "collector", 400], [10, "collector10", 650], [20, "collector20", 900], [35, "collector35", 1150], [50, "collector50", 1400]]) {
+			if (id !== cid && unlocked.size >= minCount && !unlocked.has(cid)) {
+				const cAch = ACHIEVEMENTS.find(a => a.id === cid);
+				if (cAch) {
+					unlocked.add(cid);
+					saveAchievements();
+					setTimeout(() => { showAchToast(cAch); broadcastAch(cAch); }, delay);
+				}
+			}
+		}
+		if (tabBtns?.ach) tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+		if (!modal.classList.contains("hidden")) renderActiveTab();
+		return true;
+	}
+	window.spkmodUnlockAchievement = unlockAchievement;
+
+	// --- Visible 3D Overhead Titles (Local + Remote Mod Users) ---
+	function disposeSprite(sprite) {
+		try {
+			sprite.removeFromParent();
+			if (sprite.material) {
+				if (sprite.material.map) sprite.material.map.dispose();
+				sprite.material.dispose();
+			}
+		} catch (_) {}
+	}
+
+	function createTitleSprite(THREE, title, colorKey, statusKey = "") {
+		const style = TITLE_COLORS[colorKey] || TITLE_COLORS.pink;
+		const canvas = document.createElement("canvas");
+		canvas.width = 512;
+		canvas.height = 96;
+		const ctx = canvas.getContext("2d");
+		ctx.clearRect(0, 0, 512, 96);
+
+		const sBadge = statusKey && STATUS_BADGES[statusKey] ? STATUS_BADGES[statusKey] : "";
+		const tText = title ? `« ${String(title).slice(0, 22)} »` : "";
+		const text = (sBadge && tText) ? `${sBadge} · ${tText}` : (tText || sBadge);
+		ctx.font = "900 30px sans-serif";
+		const metrics = ctx.measureText(text);
+		const padX = 28;
+		const pillW = Math.min(496, Math.max(160, Math.ceil(metrics.width + padX * 2)));
+		const pillH = 60;
+		const px = Math.round((512 - pillW) / 2);
+		const py = Math.round((96 - pillH) / 2);
+		const r = pillH / 2;
+
+		ctx.beginPath();
+		ctx.moveTo(px + r, py);
+		ctx.lineTo(px + pillW - r, py);
+		ctx.quadraticCurveTo(px + pillW, py, px + pillW, py + r);
+		ctx.lineTo(px + pillW, py + pillH - r);
+		ctx.quadraticCurveTo(px + pillW, py + pillH, px + pillW - r, py + pillH);
+		ctx.lineTo(px + r, py + pillH);
+		ctx.quadraticCurveTo(px, py + pillH, px, py + pillH - r);
+		ctx.lineTo(px, py + r);
+		ctx.quadraticCurveTo(px, py, px + r, py);
+		ctx.closePath();
+
+		ctx.fillStyle = "rgba(18, 12, 24, 0.84)";
+		ctx.fill();
+
+		if (style.rainbow) {
+			const grad = ctx.createLinearGradient(px, 0, px + pillW, 0);
+			grad.addColorStop(0, "#fb7185");
+			grad.addColorStop(0.25, "#fbbf24");
+			grad.addColorStop(0.5, "#34d399");
+			grad.addColorStop(0.75, "#38bdf8");
+			grad.addColorStop(1, "#c084fc");
+			ctx.strokeStyle = grad;
+		} else {
+			ctx.strokeStyle = (!tText && sBadge) ? "#fde047" : style.border;
+		}
+		ctx.lineWidth = 4;
+		ctx.stroke();
+
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		if (style.glitch && tText) {
+			ctx.fillStyle = "#ec4899";
+			ctx.fillText(text, 256 - 2, 48);
+			ctx.fillStyle = "#22d3ee";
+			ctx.fillText(text, 256 + 2, 48);
+			ctx.fillStyle = "#ffffff";
+			ctx.fillText(text, 256, 48);
+		} else if (style.rainbow && tText) {
+			const grad = ctx.createLinearGradient(px + 20, 0, px + pillW - 20, 0);
+			grad.addColorStop(0, "#fda4af");
+			grad.addColorStop(0.25, "#fde68a");
+			grad.addColorStop(0.5, "#6ee7b7");
+			grad.addColorStop(0.75, "#7dd3fc");
+			grad.addColorStop(1, "#d8b4fe");
+			ctx.fillStyle = grad;
+			ctx.fillText(text, 256, 48);
+		} else {
+			ctx.shadowColor = "rgba(0,0,0,0.9)";
+			ctx.shadowBlur = 6;
+			ctx.fillStyle = (!tText && sBadge) ? "#fef08a" : style.fg;
+			ctx.fillText(text, 256, 48);
+		}
+
+		const tex = new THREE.CanvasTexture(canvas);
+		const mat = new THREE.SpriteMaterial({
+			map: tex,
+			transparent: true,
+			depthTest: false,
+			depthWrite: false
+		});
+		const sprite = new THREE.Sprite(mat);
+		sprite.name = "spkmod_overhead_title";
+		sprite.scale.set(2.55, 0.48, 1);
+		sprite.position.set(0, 2.55, 0);
+		sprite.renderOrder = 999;
+		return sprite;
+	}
+
+	function applyTitleToContainer(THREE, container, title, colorKey, statusKey = "") {
+		if (!container || typeof container.add !== "function") return;
+		const existing = attachedSprites.get(container);
+		const clean = title ? String(title).trim().slice(0, 28) : "";
+		const cleanStatus = (statusKey && STATUS_BADGES[statusKey]) ? statusKey : "";
+		if (!clean && !cleanStatus) {
+			if (existing) {
+				disposeSprite(existing.sprite);
+				attachedSprites.delete(container);
+			}
+			return;
+		}
+		const sig = `${colorKey}:${cleanStatus}:${clean}`;
+		if (existing && existing.sig === sig && existing.sprite.parent === container) return;
+		if (existing) disposeSprite(existing.sprite);
+		const sprite = createTitleSprite(THREE, clean, colorKey, cleanStatus);
+		container.add(sprite);
+		attachedSprites.set(container, { sprite, sig });
+	}
+
+	function syncOverheadTitles() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs || !THREE) return;
+
+		const liveContainers = new Set();
+
+		if (gs.playerContainer) {
+			liveContainers.add(gs.playerContainer);
+			applyTitleToContainer(
+				THREE,
+				gs.playerContainer,
+				showOverheadTitle ? selectedTitle : "",
+				titleColor,
+				window.spkmodMyStatus || ""
+			);
+		}
+
+		const rpMap = gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		if (rpMap && typeof rpMap.forEach === "function" && remoteTitles.size > 0) {
+			rpMap.forEach((rp, key) => {
+				const container = rp && rp.container;
+				if (!container) return;
+				const pid = String(rp.info?.id || rp.id || key || "").trim();
+				const uname = String(rp.info?.name || rp.name || "").trim().toLowerCase();
+				let entry = pid ? remoteTitles.get(pid) : null;
+				if (!entry && uname) {
+					for (const v of remoteTitles.values()) {
+						if (v.username && v.username.toLowerCase() === uname) {
+							entry = v;
+							break;
+						}
+					}
+				}
+				if (entry && (entry.title || entry.status)) {
+					liveContainers.add(container);
+					applyTitleToContainer(THREE, container, entry.title, entry.color, entry.status || "");
+				}
+			});
+		}
+
+		for (const [container, entry] of attachedSprites) {
+			if (!liveContainers.has(container) || !container.parent) {
+				disposeSprite(entry.sprite);
+				attachedSprites.delete(container);
+			}
+		}
+	}
+
+	function getRoomCtx() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (lsGet("spkmod-last-player-name", ""));
+		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (lsGet("spkmod-last-player-id", ""));
+		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
+		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)
+			? spkmodMusicJam.state.sessionId
+			: "prof";
+		return { username, playerId, level, channel, zone, baseUrl, sessionId };
+	}
+
+	function broadcastMyProfile() {
+		const ctx = getRoomCtx();
+		if (!ctx.username || ctx.username === "Anonymous" || ctx.level < 3 || !ctx.baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${ctx.baseUrl}/api/jam/play`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: ctx.username,
+				playerId: ctx.playerId,
+				sessionId: ctx.sessionId,
+				level: ctx.level,
+				channel: ctx.channel,
+				zone: ctx.zone,
+				social: {
+					kind: "profile",
+					title: showOverheadTitle ? selectedTitle : "",
+					color: titleColor,
+					status: window.spkmodMyStatus || "",
+					theme: selectedTheme,
+					avatar: selectedAvatar,
+					bio: bioText.slice(0, 120),
+					achCount: unlocked.size
+				}
+			})
+		}).catch(() => {});
+	}
+	const broadcastMyTitle = broadcastMyProfile;
+
+	function broadcastMyProps() {
+		const ctx = getRoomCtx();
+		if (!ctx.username || ctx.username === "Anonymous" || ctx.level < 3 || !ctx.baseUrl) return;
+		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		safeFetch(`${ctx.baseUrl}/api/jam/play`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				username: ctx.username,
+				playerId: ctx.playerId,
+				sessionId: ctx.sessionId,
+				level: ctx.level,
+				channel: ctx.channel,
+				zone: ctx.zone,
+				social: {
+					kind: "props",
+					value: "sync",
+					props: activeProps.map(p => ({ kind: p.kind, x: p.x, y: p.y, z: p.z, yaw: p.yaw, sign: p.sign || "" }))
+				}
+			})
+		}).catch(() => {});
+	}
+
+	function clearRemotePropsFor(pKey) {
+		const list = remoteProps.get(pKey);
+		if (list) {
+			for (const g of list) disposePropGroup(g);
+			remoteProps.delete(pKey);
+		}
+	}
+
+	function clearAllRemoteProps() {
+		for (const k of [...remoteProps.keys()]) clearRemotePropsFor(k);
+	}
+
+	function applyRemoteProps(pKey, propList) {
+		clearRemotePropsFor(pKey);
+		if (!showOthersProps || !Array.isArray(propList) || propList.length === 0) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs?.scene || !THREE) return;
+		const created = [];
+		for (const p of propList.slice(0, MAX_PROPS)) {
+			if (!p || !p.kind) continue;
+			const g = buildPropGroup(THREE, p.kind, p.sign || "");
+			if (!g) continue;
+			g.position.set(Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0);
+			g.rotation.y = Number(p.yaw) || 0;
+			g.userData = g.userData || {};
+			g.userData.propKind = p.kind;
+			gs.scene.add(g);
+			created.push(g);
+		}
+		if (created.length > 0) remoteProps.set(pKey, created);
+	}
+
+	window.spkmodGetStagePositions = function () {
+		const out = [];
+		for (const p of activeProps) {
+			if (p && p.kind === "stage") out.push({ x: Number(p.x) || 0, y: Number(p.y) || 0, z: Number(p.z) || 0 });
+		}
+		for (const list of remoteProps.values()) {
+			if (!Array.isArray(list)) continue;
+			for (const g of list) {
+				if (g && g.userData && g.userData.propKind === "stage" && g.position) {
+					out.push({ x: g.position.x, y: g.position.y, z: g.position.z });
+				}
+			}
+		}
+		return out;
+	};
+
+	// --- Inspectable Speaki Cards ---
+	const inspectModal = document.createElement("div");
+	inspectModal.id = "spkmod-inspect-card";
+	inspectModal.style.cssText = "display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:2147483645;width:270px;border-radius:12px;padding:12px;box-sizing:border-box;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,0.8);flex-direction:column;gap:8px;";
+	document.body.appendChild(inspectModal);
+
+	function openInspectCard(prof) {
+		if (!prof) return;
+		unlockAchievement("inspector");
+		const th = CARD_THEMES[prof.theme] || CARD_THEMES.darknet;
+		const tc = TITLE_COLORS[prof.color] || TITLE_COLORS.pink;
+		inspectModal.style.background = th.bg;
+		inspectModal.style.border = `2px solid ${th.border}`;
+		inspectModal.style.display = "flex";
+		const titleStyle = tc.rainbow
+			? "background:linear-gradient(90deg,#fda4af,#fde68a,#6ee7b7,#7dd3fc,#d8b4fe);-webkit-background-clip:text;color:transparent;font-weight:800;"
+			: tc.glitch
+				? "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;"
+				: `color:${tc.fg};font-weight:700;`;
+		const avHtml = typeof renderSpkmodInlineEmojis === "function"
+			? renderSpkmodInlineEmojis(CARD_AVATARS.includes(prof.avatar) ? prof.avatar : CARD_AVATARS[0], "width:100%;height:100%;object-fit:cover;display:block;")
+			: "👾";
+		const esc = s => String(s || "").replace(/[<>&]/g, "");
+		inspectModal.innerHTML = "";
+		const top = document.createElement("div");
+		top.style.cssText = "display:flex;align-items:center;gap:10px;";
+		const av = document.createElement("div");
+		av.style.cssText = `width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid ${th.border};background:#1e1620;flex-shrink:0;`;
+		av.innerHTML = avHtml;
+		const info = document.createElement("div");
+		info.style.cssText = "flex:1;min-width:0;";
+		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${STATUS_BADGES[prof.status]}</span>` : "";
+		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${prof.title ? `« ${esc(prof.title)} »` : "SpeakiMod+ Player"}${stBadge}</div>`;
+		const xBtn = document.createElement("button");
+		xBtn.type = "button"; xBtn.textContent = "✕";
+		xBtn.style.cssText = "background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;align-self:flex-start;";
+		xBtn.onclick = () => { inspectModal.style.display = "none"; };
+		top.append(av, info, xBtn);
+		inspectModal.appendChild(top);
+		if (prof.bio) {
+			const bio = document.createElement("div");
+			bio.style.cssText = "background:rgba(0,0,0,0.28);border-radius:8px;padding:6px 8px;font-size:11px;color:#f1f5f9;word-break:break-word;";
+			bio.textContent = prof.bio;
+			inspectModal.appendChild(bio);
+		}
+		if (typeof prof.achCount === "number" && prof.achCount > 0) {
+			const foot = document.createElement("div");
+			foot.style.cssText = "font-size:10.5px;font-weight:700;color:#fde68a;text-align:right;";
+			foot.textContent = `🏆 ${prof.achCount} / ${ACHIEVEMENTS.length}`;
+			inspectModal.appendChild(foot);
+		}
+	}
+
+	function isRadialVisible() {
+		const w = document.querySelector(".sr-emote-radial");
+		return !!w && getComputedStyle(w).display !== "none";
+	}
+
+	function tryInspectAt(clientX, clientY) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
+		if (!rpMap || !gs.camera) return false;
+		let best = null, bestDist = 52;
+		rpMap.forEach((rp, key) => {
+			const pos = rp && rp.container && rp.container.position;
+			if (!pos || typeof pos.clone !== "function") return;
+			try {
+				const v = pos.clone();
+				v.y += 1.0;
+				v.project(gs.camera);
+				if (v.z < -1 || v.z > 1) return;
+				const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+				const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+				const d = Math.hypot(sx - clientX, sy - clientY);
+				if (d < bestDist) {
+					bestDist = d;
+					best = { rp, key };
+				}
+			} catch (_) {}
+		});
+		if (!best) return false;
+		const pid = String(best.rp.info?.id || best.rp.id || best.key || "").trim();
+		const uname = String(best.rp.info?.name || best.rp.name || "Player").trim();
+		const lv = best.rp.info?.level || best.rp.level || "?";
+		let prof = pid ? remoteTitles.get(pid) : null;
+		if (!prof) {
+			for (const v of remoteTitles.values()) {
+				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
+			}
+		}
+		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 });
+		return true;
+	}
+
+	let rcDown = null;
+	let suppressCtxUntil = 0;
+
+	window.addEventListener("pointerdown", (e) => {
+		if (e.target && e.target.tagName !== "CANVAS") return;
+		if (e.altKey && e.button === 0) {
+			tryInspectAt(e.clientX, e.clientY);
+			return;
+		}
+		if (e.button === 2 && !isRadialVisible()) {
+			rcDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+		}
+	}, true);
+
+	window.addEventListener("pointerup", (e) => {
+		if (e.button !== 2 || !rcDown) return;
+		const down = rcDown;
+		rcDown = null;
+		if (isRadialVisible()) return;
+		if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && performance.now() - down.t < 350) {
+			if (tryInspectAt(e.clientX, e.clientY)) {
+				suppressCtxUntil = performance.now() + 250;
+			}
+		}
+	}, true);
+
+	window.addEventListener("contextmenu", (e) => {
+		if (performance.now() < suppressCtxUntil) {
+			e.preventDefault();
+			e.stopPropagation();
+		}
+	}, true);
+
+	window.addEventListener("spkmod-status-changed", () => {
+		if (window.spkmodMyStatus) unlockAchievement("status_setter");
+		syncOverheadTitles();
+		broadcastMyProfile();
+	});
+
+	window.addEventListener("spkmod-jam-hello", (e) => {
+		const d = e.detail;
+		remoteTitles.clear();
+		clearAllRemoteProps();
+		if (d && Array.isArray(d.titles)) {
+			for (const t of d.titles) {
+				if (!t) continue;
+				const k = String(t.playerId || (t.username || "").toLowerCase()).trim();
+				if (k) remoteTitles.set(k, {
+					playerId: t.playerId || "",
+					username: t.username || "",
+					level: t.level || 1,
+					title: t.title || "",
+					color: t.color || "pink",
+					status: t.status || "",
+					theme: t.theme || "darknet",
+					avatar: t.avatar || CARD_AVATARS[0],
+					bio: t.bio || "",
+					achCount: Number(t.achCount) || 0
+				});
+			}
+		}
+		if (d && Array.isArray(d.props)) {
+			for (const entry of d.props) {
+				if (!entry) continue;
+				const k = String(entry.playerId || (entry.username || "").toLowerCase()).trim();
+				if (k) applyRemoteProps(k, entry.props);
+			}
+		}
+		syncOverheadTitles();
+		if ((showOverheadTitle && selectedTitle) || window.spkmodMyStatus || bioText) {
+			setTimeout(broadcastMyProfile, 600);
+		}
+		if (activeProps.length > 0) {
+			setTimeout(broadcastMyProps, 900);
+		}
+	});
+
+	window.addEventListener("spkmod-social-event", (e) => {
+		const evt = e.detail;
+		if (!evt || !evt.social) return;
+		const mySession = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId) ? spkmodMusicJam.state.sessionId : "";
+		if (mySession && evt.sessionId === mySession) return;
+		const k = String(evt.playerId || (evt.username || "").toLowerCase()).trim();
+		if (!k) return;
+		const { kind } = evt.social;
+		if (kind === "profile" || kind === "title") {
+			const prev = remoteTitles.get(k) || { playerId: evt.playerId || "", username: evt.username || "", level: 1, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 };
+			const next = {
+				...prev,
+				playerId: evt.playerId || prev.playerId,
+				username: evt.username || prev.username,
+				level: evt.social.level || prev.level,
+				title: (kind === "title" ? String(evt.social.value || "") : String(evt.social.title ?? evt.social.value ?? prev.title)).trim().slice(0, 28),
+				color: evt.social.color || prev.color,
+				status: kind === "profile" && evt.social.status !== undefined ? String(evt.social.status) : prev.status,
+				theme: evt.social.theme || prev.theme,
+				avatar: evt.social.avatar || prev.avatar,
+				bio: kind === "profile" && evt.social.bio !== undefined ? String(evt.social.bio) : prev.bio,
+				achCount: evt.social.achCount !== undefined ? Number(evt.social.achCount) : prev.achCount
+			};
+			if (next.title || next.status || next.bio) remoteTitles.set(k, next);
+			else remoteTitles.delete(k);
+			syncOverheadTitles();
+		} else if (kind === "status") {
+			const prev = remoteTitles.get(k) || { playerId: evt.playerId || "", username: evt.username || "", level: 1, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 };
+			prev.status = String(evt.social.value || "");
+			if (prev.title || prev.status || prev.bio) remoteTitles.set(k, prev);
+			else remoteTitles.delete(k);
+			syncOverheadTitles();
+		} else if (kind === "props") {
+			applyRemoteProps(k, evt.social.props || []);
+		}
+	});
+
+	setInterval(syncOverheadTitles, 1200);
+	setInterval(checkPassiveAchievements, 15000);
+
+	// --- Placeable 3D Props ---
+	function disposePropGroup(group) {
+		if (!group) return;
+		try {
+			group.removeFromParent();
+			group.traverse(o => {
+				if (o.geometry) o.geometry.dispose();
+				if (o.material) {
+					const mats = Array.isArray(o.material) ? o.material : [o.material];
+					for (const m of mats) {
+						if (m.map) m.map.dispose();
+						m.dispose();
+					}
+				}
+			});
+		} catch (_) {}
+	}
+
+	function clearProp() {
+		while (activeProps.length > 0) {
+			disposePropGroup(activeProps.pop().group);
+		}
+		activePropZone = null;
+		broadcastMyProps();
+		if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
+	}
+
+	function undoProp() {
+		if (activeProps.length === 0) return;
+		disposePropGroup(activeProps.pop().group);
+		if (activeProps.length === 0) activePropZone = null;
+		broadcastMyProps();
+		if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
+	}
+
+	function buildPropGroup(THREE, kind, signText = "") {
+		const group = new THREE.Group();
+		group.name = "spkmod_temp_prop";
+
+		if (kind === "campfire") {
+			for (let i = 0; i < 6; i++) {
+				const a = (i / 6) * Math.PI * 2;
+				const stone = new THREE.Mesh(
+					new THREE.DodecahedronGeometry(0.14, 0),
+					new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 })
+				);
+				stone.position.set(Math.cos(a) * 0.42, 0.08, Math.sin(a) * 0.42);
+				group.add(stone);
+			}
+			const flame = new THREE.Mesh(
+				new THREE.ConeGeometry(0.24, 0.65, 7),
+				new THREE.MeshBasicMaterial({ color: 0xf97316 })
+			);
+			flame.position.y = 0.36;
+			group.add(flame);
+			const core = new THREE.Mesh(
+				new THREE.ConeGeometry(0.13, 0.4, 7),
+				new THREE.MeshBasicMaterial({ color: 0xfde047 })
+			);
+			core.position.y = 0.28;
+			group.add(core);
+		} else if (kind === "chair") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 });
+			const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), wood);
+			seat.position.y = 0.38;
+			group.add(seat);
+			const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 0.07), wood);
+			back.position.set(0, 0.64, -0.22);
+			group.add(back);
+			for (const [lx, lz] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]]) {
+				const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.06), wood);
+				leg.position.set(lx, 0.19, lz);
+				group.add(leg);
+			}
+		} else if (kind === "picnic") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 });
+			const cloth = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+			const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.75), wood);
+			top.position.y = 0.58;
+			group.add(top);
+			const runner = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.77), cloth);
+			runner.position.y = 0.585;
+			group.add(runner);
+			for (const [lx, lz] of [[-0.5, -0.26], [0.5, -0.26], [-0.5, 0.26], [0.5, 0.26]]) {
+				const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.08), wood);
+				leg.position.set(lx, 0.28, lz);
+				group.add(leg);
+			}
+		} else if (kind === "sign") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+			const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.74, 0.1), wood);
+			post.position.y = 0.37;
+			group.add(post);
+			const canvas = document.createElement("canvas");
+			canvas.width = 256; canvas.height = 96;
+			const ctx = canvas.getContext("2d");
+			ctx.fillStyle = "#fef3c7";
+			ctx.fillRect(0, 0, 256, 96);
+			ctx.strokeStyle = "#78350f";
+			ctx.lineWidth = 8;
+			ctx.strokeRect(4, 4, 248, 88);
+			ctx.fillStyle = "#1f2937";
+			ctx.font = "bold 28px sans-serif";
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.fillText((signText || "Hello!").slice(0, 16), 128, 48);
+			const tex = new THREE.CanvasTexture(canvas);
+			const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+			const board = new THREE.Mesh(
+				new THREE.BoxGeometry(1.18, 0.46, 0.08),
+				[wood, wood, wood, wood, faceMat, faceMat]
+			);
+			board.position.y = 0.95;
+			group.add(board);
+		} else if (kind === "tent") {
+			const fabric = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.85 });
+			const body = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.35, 4), fabric);
+			body.position.y = 0.675;
+			body.rotation.y = Math.PI / 4;
+			group.add(body);
+			const peakCap = new THREE.Mesh(
+				new THREE.ConeGeometry(0.28, 0.3, 4),
+				new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
+			);
+			peakCap.position.y = 1.22;
+			peakCap.rotation.y = Math.PI / 4;
+			group.add(peakCap);
+			const finial = new THREE.Mesh(
+				new THREE.SphereGeometry(0.07, 8, 8),
+				new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
+			);
+			finial.position.y = 1.38;
+			group.add(finial);
+			const flap = new THREE.Mesh(
+				new THREE.BoxGeometry(0.5, 0.62, 0.06),
+				new THREE.MeshBasicMaterial({ color: 0x111827 })
+			);
+			flap.position.set(0, 0.31, 0.66);
+			group.add(flap);
+			const lamp = new THREE.Mesh(
+				new THREE.SphereGeometry(0.1, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xfde047 })
+			);
+			lamp.position.set(0, 0.72, 0.72);
+			group.add(lamp);
+		} else if (kind === "sakura") {
+			const trunk = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.13, 0.2, 1.4, 8),
+				new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
+			);
+			trunk.position.y = 0.7;
+			group.add(trunk);
+			const pink1 = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.75 });
+			const pink2 = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.75 });
+			for (const [x, y, z, r, m] of [
+				[0, 1.65, 0, 0.75, pink1],
+				[-0.45, 1.42, 0.2, 0.5, pink2],
+				[0.45, 1.45, -0.18, 0.48, pink2],
+				[0.05, 1.98, 0.12, 0.46, pink2]
+			]) {
+				const leaf = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), m);
+				leaf.position.set(x, y, z);
+				group.add(leaf);
+			}
+			const petals = new THREE.Mesh(
+				new THREE.RingGeometry(0.32, 1.05, 16),
+				new THREE.MeshBasicMaterial({ color: 0xfbcfe8, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+			);
+			petals.rotation.x = -Math.PI / 2;
+			petals.position.y = 0.02;
+			group.add(petals);
+		} else if (kind === "lantern") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+			const capMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+			const pole = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.85, 0.09), wood);
+			pole.position.y = 0.925;
+			group.add(pole);
+			const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.55), wood);
+			arm.position.set(0, 1.75, 0.25);
+			group.add(arm);
+			const lantern = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.2, 0.2, 0.42, 12),
+				new THREE.MeshBasicMaterial({ color: 0xf97316 })
+			);
+			lantern.position.set(0, 1.44, 0.46);
+			group.add(lantern);
+			const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 12), capMat);
+			topCap.position.set(0, 1.66, 0.46);
+			group.add(topCap);
+			const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 12), capMat);
+			botCap.position.set(0, 1.22, 0.46);
+			group.add(botCap);
+		} else if (kind === "bench") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.75 });
+			const iron = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.4 });
+			const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.46), wood);
+			seat.position.y = 0.4;
+			group.add(seat);
+			const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 0.07), wood);
+			back.position.set(0, 0.68, -0.2);
+			back.rotation.x = -0.14;
+			group.add(back);
+			for (const lx of [-0.58, 0.58]) {
+				const legF = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.4, 0.07), iron);
+				legF.position.set(lx, 0.2, 0.16);
+				group.add(legF);
+				const legB = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.07), iron);
+				legB.position.set(lx, 0.36, -0.18);
+				group.add(legB);
+				const armR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.44), iron);
+				armR.position.set(lx, 0.56, 0);
+				group.add(armR);
+			}
+		} else if (kind === "arcade") {
+			const cabMat = new THREE.MeshStandardMaterial({ color: 0x1e112a, roughness: 0.45, metalness: 0.25 });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.55, 0.62), cabMat);
+			body.position.y = 0.775;
+			group.add(body);
+			const marquee = new THREE.Mesh(
+				new THREE.BoxGeometry(0.68, 0.16, 0.08),
+				new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+			);
+			marquee.position.set(0, 1.4, 0.31);
+			group.add(marquee);
+			const screen = new THREE.Mesh(
+				new THREE.BoxGeometry(0.58, 0.42, 0.04),
+				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+			);
+			screen.position.set(0, 1.04, 0.31);
+			group.add(screen);
+			const deck = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.28), cabMat);
+			deck.position.set(0, 0.74, 0.4);
+			group.add(deck);
+			const stick = new THREE.Mesh(
+				new THREE.SphereGeometry(0.045, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xef4444 })
+			);
+			stick.position.set(-0.18, 0.85, 0.44);
+			group.add(stick);
+			for (const [bx, col] of [[0.08, 0x22d3ee], [0.22, 0xfbbf24]]) {
+				const btn = new THREE.Mesh(
+					new THREE.CylinderGeometry(0.035, 0.035, 0.04, 8),
+					new THREE.MeshBasicMaterial({ color: col })
+				);
+				btn.position.set(bx, 0.81, 0.44);
+				group.add(btn);
+			}
+		} else if (kind === "stage") {
+			const base = new THREE.Mesh(
+				new THREE.CylinderGeometry(1.1, 1.2, 0.48, 16),
+				new THREE.MeshStandardMaterial({ color: 0x271b33, roughness: 0.6 })
+			);
+			base.position.y = 0.24;
+			group.add(base);
+			const rim = new THREE.Mesh(
+				new THREE.TorusGeometry(1.12, 0.045, 8, 28),
+				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+			);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = 0.48;
+			group.add(rim);
+			const metal = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.7, roughness: 0.25 });
+			const micPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.15, 8), metal);
+			micPole.position.set(0, 1.05, 0.25);
+			group.add(micPole);
+			const micHead = new THREE.Mesh(
+				new THREE.SphereGeometry(0.08, 10, 8),
+				new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.4, metalness: 0.5 })
+			);
+			micHead.position.set(0, 1.66, 0.25);
+			group.add(micHead);
+		} else if (kind === "snowman") {
+			const snow = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+			const dark = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+			const bot = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), snow);
+			bot.position.y = 0.38;
+			group.add(bot);
+			const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), snow);
+			head.position.y = 0.94;
+			group.add(head);
+			const scarf = new THREE.Mesh(
+				new THREE.TorusGeometry(0.24, 0.055, 8, 14),
+				new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.7 })
+			);
+			scarf.rotation.x = Math.PI / 2;
+			scarf.position.y = 0.72;
+			group.add(scarf);
+			const nose = new THREE.Mesh(
+				new THREE.ConeGeometry(0.045, 0.22, 8),
+				new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 })
+			);
+			nose.rotation.x = Math.PI / 2;
+			nose.position.set(0, 0.95, 0.34);
+			group.add(nose);
+			for (const ex of [-0.09, 0.09]) {
+				const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), dark);
+				eye.position.set(ex, 1.01, 0.25);
+				group.add(eye);
+			}
+			const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 12), dark);
+			brim.position.y = 1.19;
+			group.add(brim);
+			const topHat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.28, 12), dark);
+			topHat.position.y = 1.34;
+			group.add(topHat);
+		} else if (kind === "cake") {
+			const stand = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.56, 0.42, 0.14, 16),
+				new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.3 })
+			);
+			stand.position.y = 0.07;
+			group.add(stand);
+			const pink = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.55 });
+			const white = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.6 });
+			const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.28, 16), pink);
+			t1.position.y = 0.28;
+			group.add(t1);
+			const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16), white);
+			t2.position.y = 0.54;
+			group.add(t2);
+			const t3 = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.2, 16), pink);
+			t3.position.y = 0.76;
+			group.add(t3);
+			for (const [cx, cz] of [[-0.08, 0], [0.08, 0], [0, 0.08]]) {
+				const c = new THREE.Mesh(
+					new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6),
+					new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+				);
+				c.position.set(cx, 0.94, cz);
+				group.add(c);
+				const f = new THREE.Mesh(
+					new THREE.ConeGeometry(0.03, 0.09, 6),
+					new THREE.MeshBasicMaterial({ color: 0xfde047 })
+				);
+				f.position.set(cx, 1.06, cz);
+				group.add(f);
+			}
+		} else if (kind === "fountain") {
+			const stone = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 });
+			const water = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.8 });
+			const outer = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.92, 0.34, 18), stone);
+			outer.position.y = 0.17;
+			group.add(outer);
+			const pool = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 18), water);
+			pool.position.y = 0.34;
+			group.add(pool);
+			const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.82, 12), stone);
+			col.position.y = 0.56;
+			group.add(col);
+			const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.18, 0.18, 14), stone);
+			bowl.position.y = 0.96;
+			group.add(bowl);
+			const spout = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 10), water);
+			spout.position.y = 1.22;
+			group.add(spout);
+			const splash = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.04, 6, 16), water);
+			splash.rotation.x = Math.PI / 2;
+			splash.position.y = 1.04;
+			group.add(splash);
+		} else if (kind === "torii") {
+			const red = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+			const dark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+			const gold = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+			for (const sx of [-0.72, 0.72]) {
+				const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.24, 10), dark);
+				base.position.set(sx, 0.12, 0);
+				group.add(base);
+				const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 1.85, 10), red);
+				pillar.position.set(sx, 1.04, 0);
+				group.add(pillar);
+			}
+			const nuki = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.12), red);
+			nuki.position.y = 1.56;
+			group.add(nuki);
+			const kasagi = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.14, 0.24), red);
+			kasagi.position.y = 1.98;
+			group.add(kasagi);
+			const cap = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.07, 0.28), dark);
+			cap.position.y = 2.08;
+			group.add(cap);
+			const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.06), dark);
+			plaque.position.set(0, 1.76, 0.06);
+			group.add(plaque);
+			const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.07), gold);
+			emblem.position.set(0, 1.76, 0.065);
+			group.add(emblem);
+		} else if (kind === "vending") {
+			const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.45 });
+			const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.55, 0.52), bodyMat);
+			body.position.y = 0.775;
+			group.add(body);
+			const win = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.72, 0.04), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+			win.position.set(0, 1.06, 0.26);
+			group.add(win);
+			const canCols = [0xef4444, 0x38bdf8, 0xfbbf24, 0x34d399];
+			for (let r = 0; r < 3; r++) {
+				for (let c = 0; c < 4; c++) {
+					const can = new THREE.Mesh(
+						new THREE.CylinderGeometry(0.042, 0.042, 0.13, 8),
+						new THREE.MeshBasicMaterial({ color: canCols[(r + c) % canCols.length] })
+					);
+					can.position.set(-0.22 + c * 0.145, 0.84 + r * 0.21, 0.27);
+					group.add(can);
+				}
+			}
+			const tray = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.06), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 }));
+			tray.position.set(0, 0.34, 0.25);
+			group.add(tray);
+			const trim = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.08, 0.54), white);
+			trim.position.y = 1.55;
+			group.add(trim);
+		} else if (kind === "parasol") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1.8, 8), wood);
+			pole.position.y = 0.9;
+			group.add(pole);
+			const canopy = new THREE.Mesh(
+				new THREE.ConeGeometry(1.15, 0.42, 8),
+				new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.65 })
+			);
+			canopy.position.y = 1.72;
+			group.add(canopy);
+			const stripe = new THREE.Mesh(
+				new THREE.ConeGeometry(1.16, 0.16, 8),
+				new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 })
+			);
+			stripe.position.y = 1.82;
+			group.add(stripe);
+			const towel = new THREE.Mesh(
+				new THREE.BoxGeometry(1.2, 0.04, 0.75),
+				new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.85 })
+			);
+			towel.position.set(0, 0.02, 0.18);
+			group.add(towel);
+		} else if (kind === "crystal") {
+			const base = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.45, 0.58, 0.18, 7),
+				new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })
+			);
+			base.position.y = 0.09;
+			group.add(base);
+			const cyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.88 });
+			const violet = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.86 });
+			const main = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), cyan);
+			main.scale.set(0.75, 2.2, 0.75);
+			main.position.y = 0.84;
+			group.add(main);
+			for (const [x, y, z, rz, m] of [[-0.28, 0.52, 0.12, 0.35, violet], [0.28, 0.55, -0.1, -0.32, violet]]) {
+				const side = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), m);
+				side.scale.set(0.7, 1.9, 0.7);
+				side.position.set(x, y, z);
+				side.rotation.z = rz;
+				group.add(side);
+			}
+			const halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 6, 24), cyan);
+			halo.rotation.x = Math.PI / 2;
+			halo.position.y = 0.9;
+			group.add(halo);
+		} else if (kind === "mailbox") {
+			const wood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+			const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+			const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.92, 0.09), wood);
+			post.position.y = 0.46;
+			group.add(post);
+			const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.58), red);
+			box.position.y = 1.02;
+			group.add(box);
+			const top = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.58, 12, 1, false, 0, Math.PI), red);
+			top.rotation.z = Math.PI / 2;
+			top.rotation.y = Math.PI / 2;
+			top.position.y = 1.16;
+			group.add(top);
+			const slot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.03), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+			slot.position.set(0, 1.08, 0.29);
+			group.add(slot);
+			const flag = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.14), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+			flag.position.set(0.23, 1.16, 0.08);
+			group.add(flag);
+		} else if (kind === "piano") {
+			const black = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.2 });
+			const white = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.12, 0.48), black);
+			body.position.set(0, 0.56, -0.1);
+			group.add(body);
+			const keybed = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 0.34), black);
+			keybed.position.set(0, 0.64, 0.22);
+			group.add(keybed);
+			const keys = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.04, 0.24), white);
+			keys.position.set(0, 0.71, 0.24);
+			group.add(keys);
+			const stand = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.28, 0.04), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 }));
+			stand.position.set(0, 0.96, 0.15);
+			stand.rotation.x = -0.25;
+			group.add(stand);
+			const stool = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.3), black);
+			stool.position.set(0, 0.22, 0.62);
+			group.add(stool);
+		} else if (kind === "balloon") {
+			const weight = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.18, 0.22, 0.16, 6),
+				new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.5, roughness: 0.35 })
+			);
+			weight.position.y = 0.08;
+			group.add(weight);
+			const stringMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+			const bData = [
+				[0, 1.72, 0, 0xf472b6],
+				[-0.32, 1.48, 0.12, 0x38bdf8],
+				[0.32, 1.54, -0.1, 0xfbbf24],
+				[-0.18, 1.88, -0.16, 0x34d399],
+				[0.2, 1.82, 0.18, 0xc084fc]
+			];
+			for (const [bx, by, bz, col] of bData) {
+				const h = by - 0.18;
+				const str = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, h, 4), stringMat);
+				str.position.set(bx * 0.5, 0.14 + h * 0.5, bz * 0.5);
+				str.rotation.z = -Math.atan2(bx, h);
+				str.rotation.x = Math.atan2(bz, h);
+				group.add(str);
+				const bal = new THREE.Mesh(
+					new THREE.SphereGeometry(0.22, 12, 10),
+					new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 })
+				);
+				bal.scale.set(1, 1.15, 1);
+				bal.position.set(bx, by, bz);
+				group.add(bal);
+			}
+		}
+		return group;
+	}
+
+	function showPropWarnToast(msg) {
+		const t = document.createElement("div");
+		t.textContent = "⚠️ " + msg;
+		t.style.cssText = "position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:2147483646;background:rgba(127,29,29,0.95);border:1.5px solid #ef4444;border-radius:999px;padding:6px 14px;color:#fff;font-size:12px;font-weight:800;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		document.body.appendChild(t);
+		setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity 0.4s"; }, 1800);
+		setTimeout(() => t.remove(), 2250);
+	}
+
+	function spawnProp(kind, signText = "") {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
+		const p = gs.playerContainer.position;
+		const yaw = gs.playerContainer.rotation?.y || 0;
+		const dist = (kind === "tent" || kind === "sakura" || kind === "stage" || kind === "fountain" || kind === "torii" || kind === "parasol") ? 2.0 : 1.55;
+		const px = Math.round((p.x + Math.sin(yaw) * dist) * 100) / 100;
+		const py = Math.round(p.y * 100) / 100;
+		const pz = Math.round((p.z + Math.cos(yaw) * dist) * 100) / 100;
+		const MIN_PROP_DIST = 1.8;
+		for (const other of activeProps) {
+			if (Math.hypot(px - other.x, pz - other.z) < MIN_PROP_DIST) {
+				showPropWarnToast(tPr("profPropTooClose"));
+				return;
+			}
+		}
+		for (const list of remoteProps.values()) {
+			for (const rg of list) {
+				if (rg && rg.position && Math.hypot(px - rg.position.x, pz - rg.position.z) < MIN_PROP_DIST) {
+					showPropWarnToast(tPr("profPropTooClose"));
+					return;
+				}
+			}
+		}
+		if (activeProps.length >= MAX_PROPS) {
+			disposePropGroup(activeProps.shift().group);
+		}
+		const group = buildPropGroup(THREE, kind, signText);
+		const pyaw = Math.round((yaw + Math.PI) * 100) / 100;
+		group.position.set(px, py, pz);
+		group.rotation.y = pyaw;
+		gs.scene.add(group);
+		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16) });
+		activePropZone = gs.zoneId;
+		broadcastMyProps();
+		unlockAchievement("builder");
+		if (activeProps.length >= MAX_PROPS) unlockAchievement("camp_master");
+		if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
+	}
+
+	setInterval(() => {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs && activePropZone !== null && gs.zoneId !== activePropZone) {
+			clearProp();
+			clearAllRemoteProps();
+		}
+	}, 2000);
+
+	// --- Tabbed Modal UI ---
+	const modal = document.createElement("div");
+	modal.id = "spkmod-profile-modal";
+	modal.className = "hidden";
+	modal.style.cssText = "position:fixed;top:18%;left:50%;width:350px;max-width:95vw;color:#f8fafc;background:rgba(28,20,30,0.96);border:2px solid #fbbf24;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	modal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+
+	const head = document.createElement("div");
+	head.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
+	const titleEl = document.createElement("span");
+	titleEl.style.cssText = "font-weight:800;font-size:13px;color:#fde68a;";
+	titleEl.textContent = "🏆 " + tPr("profTitle");
+	const closeBtn = document.createElement("button");
+	closeBtn.type = "button";
+	closeBtn.textContent = "✕";
+	closeBtn.style.cssText = "background:#2e2432;border:1px solid #594156;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	closeBtn.onclick = () => toggleModal(false);
+	head.append(titleEl, closeBtn);
+
+	let activeTab = "card";
+	const tabsRow = document.createElement("div");
+	tabsRow.style.cssText = "display:flex;gap:5px;";
+	const tabBtns = {};
+	for (const [id, key] of [["card", "profTabCard"], ["outfits", "profTabOutfits"], ["ach", "profTabAch"]]) {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = tPr(key);
+		b.style.cssText = "flex:1;background:#2e2432;border:1px solid #594156;color:#e2e8f0;border-radius:7px;padding:5px;font-size:11px;font-weight:700;cursor:pointer;";
+		b.onclick = () => { activeTab = id; renderActiveTab(); };
+		tabBtns[id] = b;
+		tabsRow.appendChild(b);
+	}
+
+	const body = document.createElement("div");
+	body.style.cssText = "display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;";
+
+	function renderActiveTab() {
+		for (const [id, b] of Object.entries(tabBtns)) {
+			b.style.background = id === activeTab ? "#92400e" : "#2e2432";
+			b.style.borderColor = id === activeTab ? "#fbbf24" : "#594156";
+		}
+		body.innerHTML = "";
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const pName = (gs && gs.myPlayerName) ? String(gs.myPlayerName) : (lsGet("spkmod-last-player-name", "Player"));
+		const pLv = (gs && gs.myStat && gs.myStat.level) ? gs.myStat.level : 1;
+
+		if (activeTab === "card") {
+			const th = CARD_THEMES[selectedTheme] || CARD_THEMES.darknet;
+			const tc = TITLE_COLORS[titleColor] || TITLE_COLORS.pink;
+			const card = document.createElement("div");
+			card.style.cssText = `background:${th.bg};border:1.5px solid ${th.border};border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;`;
+			const top = document.createElement("div");
+			top.style.cssText = "display:flex;align-items:center;gap:10px;";
+			const av = document.createElement("div");
+			av.style.cssText = `width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid ${th.border};background:#1e1620;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;`;
+			av.innerHTML = typeof renderSpkmodInlineEmojis === "function"
+				? renderSpkmodInlineEmojis(selectedAvatar, "width:100%;height:100%;object-fit:cover;display:block;")
+				: "👾";
+			const meta = document.createElement("div");
+			const titleTextStyle = tc.rainbow
+				? "background:linear-gradient(90deg,#fda4af,#fde68a,#6ee7b7,#7dd3fc,#d8b4fe);-webkit-background-clip:text;color:transparent;font-weight:800;"
+				: tc.glitch
+					? "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;"
+					: `color:${tc.fg};font-weight:700;`;
+			meta.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${String(pName).replace(/[<>&]/g, "")} <span style="font-size:11px;color:#fde68a;">Lv.${pLv}</span></div><div style="font-size:11px;${titleTextStyle}">${selectedTitle ? ("« " + selectedTitle.replace(/[<>&]/g, "") + " »") : "SpeakiMod+ Player"}</div>`;
+			top.append(av, meta);
+
+			const titleRow = document.createElement("label");
+			titleRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;";
+			titleRow.textContent = tPr("profTitleLabel") + ":";
+			const tSel = document.createElement("select");
+			tSel.style.cssText = "flex:1;background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 6px;font-size:11px;";
+			const noneOpt = document.createElement("option");
+			noneOpt.value = ""; noneOpt.textContent = "—";
+			tSel.appendChild(noneOpt);
+			for (const st of getSpecialTitles(pName)) {
+				const o = document.createElement("option");
+				o.value = st.title; o.textContent = `${st.icon} ${st.title}`;
+				tSel.appendChild(o);
+			}
+			for (const a of ACHIEVEMENTS) {
+				if (!unlocked.has(a.id)) continue;
+				const o = document.createElement("option");
+				o.value = a.title; o.textContent = `${a.icon} ${a.title}`;
+				tSel.appendChild(o);
+			}
+			tSel.value = selectedTitle;
+			tSel.onchange = () => {
+				selectedTitle = tSel.value;
+				lsSet("spkmod-profile-title", selectedTitle);
+				syncOverheadTitles();
+				broadcastMyTitle();
+				renderActiveTab();
+			};
+			titleRow.appendChild(tSel);
+
+			const styleGrid = document.createElement("div");
+			styleGrid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;";
+
+			const themeWrap = document.createElement("label");
+			themeWrap.style.cssText = "display:flex;flex-direction:column;gap:2px;font-size:10px;color:#cbd5e1;";
+			themeWrap.textContent = tPr("profThemeLabel");
+			const themeSel = document.createElement("select");
+			themeSel.style.cssText = "background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 5px;font-size:10.5px;";
+			for (const [tk, tv] of Object.entries(CARD_THEMES)) {
+				const o = document.createElement("option");
+				o.value = tk; o.textContent = tv.label;
+				themeSel.appendChild(o);
+			}
+			themeSel.value = selectedTheme;
+			themeSel.onchange = () => {
+				selectedTheme = themeSel.value;
+				lsSet("spkmod-profile-theme", selectedTheme);
+				unlockAchievement("stylist");
+				renderActiveTab();
+			};
+			themeWrap.appendChild(themeSel);
+
+			const tColorWrap = document.createElement("label");
+			tColorWrap.style.cssText = "display:flex;flex-direction:column;gap:2px;font-size:10px;color:#cbd5e1;";
+			tColorWrap.textContent = tPr("profTitleColorLabel");
+			const tColorSel = document.createElement("select");
+			tColorSel.style.cssText = "background:#1f1622;color:#fff;border:1px solid #594156;border-radius:6px;padding:3px 5px;font-size:10.5px;";
+			for (const [ck, cv] of Object.entries(TITLE_COLORS)) {
+				const o = document.createElement("option");
+				o.value = ck; o.textContent = cv.label;
+				tColorSel.appendChild(o);
+			}
+			tColorSel.value = titleColor;
+			tColorSel.onchange = () => {
+				titleColor = tColorSel.value;
+				lsSet("spkmod-profile-tcolor", titleColor);
+				unlockAchievement("stylist");
+				syncOverheadTitles();
+				broadcastMyTitle();
+				renderActiveTab();
+			};
+			tColorWrap.appendChild(tColorSel);
+			styleGrid.append(themeWrap, tColorWrap);
+
+			const avRow = document.createElement("div");
+			avRow.style.cssText = "display:flex;align-items:center;gap:4px;flex-wrap:wrap;";
+			const avLbl = document.createElement("span");
+			avLbl.style.cssText = "font-size:10px;color:#cbd5e1;margin-right:2px;";
+			avLbl.textContent = tPr("profAvatarLabel") + ":";
+			avRow.appendChild(avLbl);
+			for (const code of CARD_AVATARS) {
+				const ab = document.createElement("button");
+				ab.type = "button";
+				const isSel = code === selectedAvatar;
+				ab.style.cssText = `width:28px;height:28px;border-radius:50%;overflow:hidden;padding:0;cursor:pointer;background:#1f1622;border:2px solid ${isSel ? th.border : "#594156"};display:flex;align-items:center;justify-content:center;font-size:13px;`;
+				ab.innerHTML = typeof renderSpkmodInlineEmojis === "function"
+					? renderSpkmodInlineEmojis(code, "width:100%;height:100%;object-fit:cover;display:block;")
+					: "👾";
+				ab.onclick = () => {
+					selectedAvatar = code;
+					lsSet("spkmod-profile-avatar", selectedAvatar);
+					unlockAchievement("stylist");
+					renderActiveTab();
+				};
+				avRow.appendChild(ab);
+			}
+
+			const ohRow = document.createElement("label");
+			ohRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:10.5px;color:#e2e8f0;cursor:pointer;";
+			const ohChk = document.createElement("input");
+			ohChk.type = "checkbox";
+			ohChk.checked = showOverheadTitle;
+			ohChk.onchange = () => {
+				showOverheadTitle = !!ohChk.checked;
+				lsSet("spkmod-profile-show-title", showOverheadTitle ? "true" : "false");
+				syncOverheadTitles();
+				broadcastMyTitle();
+			};
+			const ohLbl = document.createElement("span");
+			ohLbl.textContent = tPr("profShowOverhead");
+			ohRow.append(ohChk, ohLbl);
+
+			const bioInput = document.createElement("textarea");
+			bioInput.rows = 2;
+			bioInput.maxLength = 120;
+			bioInput.value = bioText;
+			bioInput.placeholder = tPr("profBioPlaceholder");
+			bioInput.style.cssText = "width:100%;box-sizing:border-box;background:#1f1622;border:1px solid #594156;border-radius:6px;color:#fff;padding:6px;font-size:11px;resize:none;outline:none;";
+			bioInput.oninput = () => {
+				bioText = bioInput.value;
+				lsSet("spkmod-profile-bio", bioText);
+				if (bioText.trim().length > 0) unlockAchievement("bio_writer");
+				if (bioBroadcastTimer) clearTimeout(bioBroadcastTimer);
+				bioBroadcastTimer = setTimeout(broadcastMyProfile, 1200);
+			};
+			bioInput.onkeydown = e => e.stopPropagation();
+
+			card.append(top, titleRow, styleGrid, avRow, ohRow, bioInput);
+			body.appendChild(card);
+
+			if (remoteTitles.size > 0) {
+				const nbWrap = document.createElement("div");
+				nbWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+				const nbLbl = document.createElement("div");
+				nbLbl.style.cssText = "font-size:10px;font-weight:700;color:#cbd5e1;";
+				nbLbl.textContent = "👥 " + tPr("profNearbyCards");
+				const nbRow = document.createElement("div");
+				nbRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+				for (const prof of remoteTitles.values()) {
+					const pill = document.createElement("button");
+					pill.type = "button";
+					pill.textContent = prof.username || "Player";
+					pill.style.cssText = "background:#2e2432;border:1px solid #f494d4;color:#fbcfe8;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;cursor:pointer;";
+					pill.onclick = () => openInspectCard(prof);
+					nbRow.appendChild(pill);
+				}
+				nbWrap.append(nbLbl, nbRow);
+				body.appendChild(nbWrap);
+			}
+		} else if (activeTab === "outfits") {
+			for (let i = 0; i < 5; i++) {
+				const slot = outfitPresets[i];
+				const row = document.createElement("div");
+				row.style.cssText = "display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid #594156;";
+				const info = document.createElement("div");
+				info.style.cssText = "flex:1;min-width:0;";
+				const summary = slot
+					? [slot.skinId && "👕", slot.vehicleId && "🛹", slot.petId && "🐾", slot.auraTier && "✨", slot.title && `«${slot.title}»`].filter(Boolean).join(" ") || "Empty"
+					: "Empty";
+				info.innerHTML = `<div style="font-weight:800;font-size:11.5px;color:#fde68a;">Slot ${i + 1}</div><div style="font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${summary}</div>`;
+				const saveBtn = document.createElement("button");
+				saveBtn.type = "button"; saveBtn.textContent = tPr("profSave");
+				saveBtn.style.cssText = "background:#0369a1;border:1px solid #38bdf8;color:#fff;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:700;cursor:pointer;";
+				saveBtn.onclick = () => {
+					outfitPresets[i] = {
+						skinId: window.spkmodSkinSettings?.equippedId || "",
+						vehicleId: window.spkmodVehicleSettings?.equippedId || "",
+						petId: window.spkmodPetSettings?.equippedId || "",
+						auraTier: (typeof spkmodAuraState !== "undefined" && spkmodAuraState?.tier) ? spkmodAuraState.tier : 0,
+						title: selectedTitle,
+						titleColor
+					};
+					lsSet("spkmod-outfit-presets", JSON.stringify(outfitPresets));
+					unlockAchievement("wardrobe");
+					renderActiveTab();
+				};
+				const applyBtn = document.createElement("button");
+				applyBtn.type = "button"; applyBtn.textContent = tPr("profApply");
+				applyBtn.disabled = !slot;
+				applyBtn.style.cssText = `background:${slot ? "#059669" : "#334155"};border:1px solid ${slot ? "#34d399" : "#475569"};color:#fff;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:700;cursor:${slot ? "pointer" : "default"};opacity:${slot ? "1" : "0.55"};`;
+				applyBtn.onclick = () => {
+					if (!slot) return;
+					if (typeof spkmodEquipLocalSkin === "function") void spkmodEquipLocalSkin(slot.skinId || "");
+					if (typeof spkmodEquipLocalVehicle === "function") void spkmodEquipLocalVehicle(slot.vehicleId || "");
+					if (typeof spkmodEquipLocalPet === "function") void spkmodEquipLocalPet(slot.petId || "");
+					if (typeof spkmodEquipAura === "function") void spkmodEquipAura(slot.auraTier || 0);
+					selectedTitle = slot.title || "";
+					titleColor = TITLE_COLORS[slot.titleColor] ? slot.titleColor : "pink";
+					lsSet("spkmod-profile-title", selectedTitle);
+					lsSet("spkmod-profile-tcolor", titleColor);
+					syncOverheadTitles();
+					broadcastMyProfile();
+				};
+				row.append(info, saveBtn, applyBtn);
+				body.appendChild(row);
+			}
+		} else {
+			const pct = Math.round((unlocked.size / ACHIEVEMENTS.length) * 100);
+			const prog = document.createElement("div");
+			prog.style.cssText = "display:flex;flex-direction:column;gap:3px;padding:2px 2px 4px;";
+			prog.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#fde68a;"><span>${unlocked.size} / ${ACHIEVEMENTS.length} · ⚔️ ${getEnemyKillCount()}</span><span>${pct}%</span></div><div style="height:6px;border-radius:999px;background:#1f1622;overflow:hidden;border:1px solid #594156;"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#f59e0b,#f472b6);transition:width 0.3s;"></div></div>`;
+			body.appendChild(prog);
+			if (typeof window.__spkmodAchFilter !== "string") window.__spkmodAchFilter = "all";
+			const fRow = document.createElement("div");
+			fRow.style.cssText = "display:flex;gap:4px;";
+			for (const [fid, flbl] of [["all", "All"], ["done", "Unlocked"], ["todo", "Locked"]]) {
+				const fb = document.createElement("button");
+				fb.type = "button"; fb.textContent = flbl;
+				const act = window.__spkmodAchFilter === fid;
+				fb.style.cssText = `flex:1;background:${act ? "#92400e" : "#2e2432"};border:1px solid ${act ? "#fbbf24" : "#594156"};color:#fff;border-radius:6px;padding:3px;font-size:10px;font-weight:700;cursor:pointer;`;
+				fb.onclick = () => { window.__spkmodAchFilter = fid; renderActiveTab(); };
+				fRow.appendChild(fb);
+			}
+			body.appendChild(fRow);
+			for (const a of ACHIEVEMENTS) {
+				const done = unlocked.has(a.id);
+				if (window.__spkmodAchFilter === "done" && !done) continue;
+				if (window.__spkmodAchFilter === "todo" && done) continue;
+				const row = document.createElement("div");
+				row.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:${done ? "rgba(251,191,36,0.16)" : "rgba(255,255,255,0.04)"};border:1px solid ${done ? "#fbbf24" : "#3f3342"};opacity:${done ? "1" : "0.65"};`;
+				row.innerHTML = `<span style="font-size:18px;">${a.icon}</span><div style="flex:1;"><div style="font-weight:700;font-size:11.5px;color:${done ? "#fde68a" : "#e2e8f0"};">${a.name}</div><div style="font-size:10px;color:#cbd5e1;">${a.desc}</div></div><span style="font-size:12px;">${done ? "✅" : "🔒"}</span>`;
+				body.appendChild(row);
+			}
+		}
+	}
+
+	modal.append(head, tabsRow, body);
+	document.body.appendChild(modal);
+
+	// --- Standalone Placeable 3D Props Modal ---
+	const propsModal = document.createElement("div");
+	propsModal.id = "spkmod-props-modal";
+	propsModal.className = "hidden";
+	propsModal.style.cssText = "position:fixed;top:20%;left:50%;width:340px;max-width:95vw;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	propsModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const pHead = document.createElement("div");
+	pHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
+	const pTitleEl = document.createElement("span");
+	pTitleEl.style.cssText = "font-weight:800;font-size:13px;color:#a7f3d0;";
+	pTitleEl.textContent = "🏕️ " + tPr("profPropsTitle");
+	const pCloseBtn = document.createElement("button");
+	pCloseBtn.type = "button"; pCloseBtn.textContent = "✕";
+	pCloseBtn.style.cssText = "background:#1f3232;border:1px solid #3f6b60;color:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;";
+	pCloseBtn.onclick = () => togglePropsModal(false);
+	pHead.append(pTitleEl, pCloseBtn);
+	const pBody = document.createElement("div");
+	pBody.style.cssText = "display:flex;flex-direction:column;gap:7px;max-height:360px;overflow-y:auto;";
+	propsModal.append(pHead, pBody);
+	document.body.appendChild(propsModal);
+	let lastSignText = "";
+
+	function renderPropsModal() {
+		pBody.innerHTML = "";
+		const countRow = document.createElement("div");
+		countRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:#fde68a;";
+		const cntSpan = document.createElement("span");
+		cntSpan.textContent = `🏕️ ${activeProps.length} / ${MAX_PROPS}`;
+		const syncLbl = document.createElement("label");
+		syncLbl.style.cssText = "display:flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;";
+		const syncChk = document.createElement("input");
+		syncChk.type = "checkbox"; syncChk.checked = showOthersProps;
+		syncChk.onchange = () => {
+			showOthersProps = !!syncChk.checked;
+			lsSet("spkmod-props-sync", showOthersProps ? "true" : "false");
+			if (!showOthersProps) clearAllRemoteProps();
+		};
+		const syncTxt = document.createElement("span");
+		syncTxt.textContent = tPr("profPropsSync");
+		syncLbl.append(syncChk, syncTxt);
+		countRow.append(cntSpan, syncLbl);
+		const signInput = document.createElement("input");
+		signInput.type = "text"; signInput.maxLength = 16; signInput.value = lastSignText;
+		signInput.placeholder = tPr("profSignPlaceholder");
+		signInput.style.cssText = "width:100%;box-sizing:border-box;background:#132020;border:1px solid #3f6b60;border-radius:6px;color:#fff;padding:5px 8px;font-size:11px;outline:none;";
+		signInput.onkeydown = e => e.stopPropagation();
+		signInput.oninput = () => { lastSignText = signInput.value; };
+		const grid = document.createElement("div");
+		grid.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;";
+		const PROPS_LIST = [
+			["campfire", "🔥 Campfire"],
+			["chair", "🪑 Chair"],
+			["picnic", "🧺 Picnic Table"],
+			["sign", "🪧 Signpost"],
+			["tent", "⛺ Cozy Tent"],
+			["sakura", "🌸 Sakura Tree"],
+			["lantern", "🏮 Paper Lantern"],
+			["bench", "🛋️ Park Bench"],
+			["arcade", "🕹️ DarkNet Arcade"],
+			["stage", "🎤 Mini Stage"],
+			["snowman", "⛄ Mini Snowman"],
+			["cake", "🎂 Party Cake"],
+			["fountain", "⛲ Fountain"],
+			["torii", "⛩️ Torii Gate"],
+			["vending", "🥤 Vending Machine"],
+			["parasol", "⛱️ Beach Parasol"],
+			["crystal", "💎 Giant Crystal"],
+			["mailbox", "📮 Cute Mailbox"],
+			["piano", "🎹 Mini Piano"],
+			["balloon", "🎈 Balloons"]
+		];
+		for (const [id, label] of PROPS_LIST) {
+			const b = document.createElement("button");
+			b.id = "spkmod-prop-" + id;
+			b.type = "button"; b.textContent = label;
+			b.style.cssText = "background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:7px;font-size:11.5px;font-weight:700;cursor:pointer;";
+			b.onclick = () => spawnProp(id, lastSignText);
+			grid.appendChild(b);
+		}
+		const actions = document.createElement("div");
+		actions.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;";
+		const undoBtn = document.createElement("button");
+		undoBtn.id = "spkmod-prop-undo";
+		undoBtn.type = "button"; undoBtn.textContent = "↩ " + tPr("profUndoProp");
+		undoBtn.style.cssText = "background:#334155;border:1px solid #64748b;color:#fff;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;";
+		undoBtn.onclick = undoProp;
+		const clr = document.createElement("button");
+		clr.id = "spkmod-prop-clear";
+		clr.type = "button"; clr.textContent = "🗑 " + tPr("profClearProp");
+		clr.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;";
+		clr.onclick = clearProp;
+		actions.append(undoBtn, clr);
+		pBody.append(countRow, signInput, grid, actions);
+	}
+
+	function togglePropsModal(force) {
+		const show = typeof force === "boolean" ? force : propsModal.classList.contains("hidden");
+		propsModal.classList.toggle("hidden", !show);
+		if (show) {
+			renderPropsModal();
+			if (typeof bringToFront === "function") bringToFront(propsModal);
+			if (!propsModal.dataset.userDragged) {
+				propsModal.style.left = Math.max(12, Math.round((window.innerWidth - 340) / 2)) + "px";
+				propsModal.style.top = Math.max(60, Math.round(window.innerHeight * 0.2)) + "px";
+			}
+		}
+	}
+
+	setTimeout(() => {
+		if (typeof makeDraggable === "function") {
+			makeDraggable(modal, [head, titleEl]);
+			makeDraggable(propsModal, [pHead, pTitleEl]);
+		}
+	}, 100);
+
+	function toggleModal(force) {
+		const show = typeof force === "boolean" ? force : modal.classList.contains("hidden");
+		modal.classList.toggle("hidden", !show);
+		if (show) {
+			unlockAchievement("explorer");
+			checkPassiveAchievements();
+			tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+			renderActiveTab();
+			if (typeof bringToFront === "function") bringToFront(modal);
+			if (!modal.dataset.userDragged) {
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - 350) / 2)) + "px";
+				modal.style.top = Math.max(60, Math.round(window.innerHeight * 0.2)) + "px";
+			}
+		}
+	}
+
+	function updateI18n() {
+		titleEl.textContent = "🏆 " + tPr("profTitle");
+		pTitleEl.textContent = "🏕️ " + tPr("profPropsTitle");
+		tabBtns.card.textContent = tPr("profTabCard");
+		tabBtns.outfits.textContent = tPr("profTabOutfits");
+		tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.profileBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.profileBtn, "🏆 " + tPr("profileBtnTooltip"));
+			else lunPanelElements.profileBtn.title = tPr("profileBtnTooltip");
+		}
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.propsBtn) {
+			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.propsBtn, "🏕️ " + tPr("profPropsTitle"));
+			else lunPanelElements.propsBtn.title = tPr("profPropsTitle");
+		}
+		if (!modal.classList.contains("hidden")) renderActiveTab();
+		if (!propsModal.classList.contains("hidden")) renderPropsModal();
+	}
+	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
+
+	window.spkmodToggleProfileHubModal = toggleModal;
+	window.spkmodTogglePropsModal = togglePropsModal;
+	return { toggleModal, togglePropsModal, unlockAchievement, spawnProp, undoProp, clearProp };
+})();
+window.spkmodProfileHub = spkmodProfileHub;
+
+
+const spkmodSyncedSocialFx = (function () {
+	"use strict";
+
+	const EMOTES = [
+		{ id: "sleep", icon: "💤", label: "Sleep", loop: true },
+		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
+		{ id: "cheer", icon: "🎉", label: "Cheer", loop: true },
+		{ id: "panic", icon: "😱", label: "Panic", loop: true },
+		{ id: "levitate", icon: "🧘", label: "Levitate", loop: true },
+		{ id: "faint", icon: "💀", label: "Faint", loop: true },
+		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
+		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
+		{ id: "sit", icon: "🪑", label: "Sit", loop: true }
+	];
+	const EMOTE_SET = new Set(EMOTES.map(e => e.id));
+	window.spkmodSyncedEmotesList = EMOTES;
+
+	const STICKER_PRESETS = ["❤️", "😂", "👏", "🔥", "❓", "⭐", "🎵", "✨", "😭", "💢"];
+	const HELD_TOYS = [
+		{ id: "", icon: "✖", label: "None" },
+		{ id: "glowstick", icon: "🔦", label: "Glowstick" },
+		{ id: "lollipop", icon: "🍭", label: "Lollipop" },
+		{ id: "wand", icon: "🪄", label: "Magic Wand" },
+		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
+		{ id: "mic", icon: "🎤", label: "Microphone" },
+		{ id: "signboard", icon: "🪧", label: "Signboard" }
+	];
+	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
+	const PAIRED_LABELS = {
+		highfive: "🙌 High-Five",
+		hug: "🤗 Hug",
+		headpat: "👋 Headpat"
+	};
+	const MOVE_EPS = 0.08;
+
+	const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v !== null ? v : d; } catch (_) { return d; } };
+	const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+	const getGS = () => (typeof gameState !== "undefined" ? gameState : window.gameState);
+	const getThree = () => (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+
+	function getRoomCtx() {
+		const gs = getGS();
+		const channel = Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? 1, 10) || 1);
+		const zone = Math.max(1, parseInt(gs?.zoneId ?? 1, 10) || 1);
+		const username = String(gs?.myPlayerName || gs?.playerName || "").trim();
+		const playerId = String(gs?.myPlayerId || gs?.playerId || "").trim();
+		const level = Number(gs?.myStat?.level) || 0;
+		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
+		return { gs, channel, zone, username, playerId, level, baseUrl };
+	}
+
+	function broadcastSocial(kind, value, extra) {
+		try {
+			const ctx = getRoomCtx();
+			if (!ctx.baseUrl || !ctx.username || ctx.username === "Anonymous" || ctx.level < 3) return;
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const social = Object.assign({ kind, value }, extra || {});
+			safeFetch(`${ctx.baseUrl}/api/jam/play`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					username: ctx.username,
+					playerId: ctx.playerId,
+					level: ctx.level,
+					channel: ctx.channel,
+					zone: ctx.zone,
+					social
+				})
+			}).catch(() => {});
+		} catch (_) {}
+	}
+
+	function findRemotePlayer(playerId, username) {
+		const gs = getGS();
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (!rpMap) return null;
+		const pid = String(playerId || "").trim();
+		if (pid && rpMap.has(pid)) return { key: pid, rp: rpMap.get(pid) };
+		const lower = String(username || "").trim().toLowerCase();
+		for (const [k, rp] of rpMap) {
+			const rid = String(rp?.info?.id || rp?.info?.playerId || rp?.id || "").trim();
+			if (pid && rid === pid) return { key: String(k), rp };
+			const rn = String(rp?.info?.__spkmodOrigName || rp?.info?.name || rp?.name || "").trim().toLowerCase();
+			if (lower && rn === lower) return { key: String(k), rp };
+		}
+		return null;
+	}
+
+	function getPlayerContainer(isLocal, playerId, username) {
+		const gs = getGS();
+		if (isLocal) return gs?.playerContainer || null;
+		const found = findRemotePlayer(playerId, username);
+		return found?.rp?.container || null;
+	}
+
+	function getPlayerVisual(container, avatar) {
+		if (avatar?.root && avatar.root.parent) return avatar.root;
+		if (!container || !container.children) return null;
+		for (const ch of container.children) {
+			if (ch && ch.userData && ch.userData.__spkmodFx) continue;
+			if (ch && (ch.isGroup || ch.isSkinnedMesh || ch.isMesh || (ch.children && ch.children.length > 0))) {
+				return ch;
+			}
+		}
+		return container;
+	}
+
+	function disposeObj3D(obj) {
+		if (!obj) return;
+		try {
+			obj.removeFromParent();
+			obj.traverse(c => {
+				if (c.geometry && typeof c.geometry.dispose === "function") c.geometry.dispose();
+				if (c.material) {
+					const mats = Array.isArray(c.material) ? c.material : [c.material];
+					for (const m of mats) {
+						if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+						if (typeof m.dispose === "function") m.dispose();
+					}
+				}
+			});
+		} catch (_) {}
+	}
+
+	function makeTextSprite(THREE, text, opts = {}) {
+		const size = opts.size || 128;
+		const canvas = document.createElement("canvas");
+		canvas.width = opts.width || size;
+		canvas.height = opts.height || size;
+		const ctx = canvas.getContext("2d");
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		if (opts.bg) {
+			ctx.fillStyle = opts.bg;
+			ctx.beginPath();
+			ctx.roundRect(4, 4, canvas.width - 8, canvas.height - 8, 18);
+			ctx.fill();
+			if (opts.border) {
+				ctx.strokeStyle = opts.border;
+				ctx.lineWidth = 4;
+				ctx.stroke();
+			}
+		}
+		ctx.font = opts.font || `bold ${Math.round(canvas.height * 0.62)}px sans-serif`;
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillStyle = opts.color || "#ffffff";
+		ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+		const tex = new THREE.CanvasTexture(canvas);
+		if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+		const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+		const sp = new THREE.Sprite(mat);
+		sp.userData = { __spkmodFx: true };
+		sp.renderOrder = 25;
+		const scaleX = opts.scaleX || opts.scale || 0.75;
+		const scaleY = opts.scaleY || opts.scale || 0.75;
+		sp.scale.set(scaleX, scaleY, 1);
+		return sp;
+	}
+
+	// =========================================================================
+	// Animation Loop Coordinator (runs only while something is active)
+	// =========================================================================
+	let animRaf = 0;
+	const activeEmotes = new Map(); // ownerKey -> state
+	const activeStickers = []; // { sprite, anchor, born, dur, baseY }
+	const activeBursts = []; // { obj, vel, born, dur, gravity }
+	const activePetTricks = []; // { inst, root, trick, born, dur, basePos, baseRot, fxSprites }
+	const pairedOffers = new Map(); // pairId -> { pairId, emote, ownerKey, ownerId, ownerName, isLocal, ring, born }
+	const activePairs = []; // { born, dur, cA, cB, vA, vB, baseA, baseB, emote, burstDone }
+	const activeProjectiles = []; // { mesh, kind, from, to, born, dur, extra }
+	const activeSpotlights = new Map(); // key -> { cone, pos, expiresAt, noteAt }
+	let toyBall = null; // { mesh, x, y, z, vx, vy, vz, lastKickBroadcast }
+	let heldToyId = lsGet("spkmod-held-toy", "");
+	const heldToyMeshes = new Map(); // ownerKey -> { group, toyId }
+	let activeGroupPhoto = null; // { photoId, x, y, z, yaw, endAt, joined: Set<string>, isLocalOwner }
+
+	function hasActiveWork() {
+		return activeEmotes.size > 0
+			|| activeStickers.length > 0
+			|| activeBursts.length > 0
+			|| activePetTricks.length > 0
+			|| pairedOffers.size > 0
+			|| activePairs.length > 0
+			|| activeProjectiles.length > 0
+			|| activeSpotlights.size > 0
+			|| !!toyBall
+			|| heldToyMeshes.size > 0
+			|| !!activeGroupPhoto;
+	}
+
+	function ensureAnimLoop() {
+		if (!animRaf && hasActiveWork()) {
+			lastFrameAt = performance.now();
+			animRaf = requestAnimationFrame(stepAll);
+		}
+	}
+
+	let lastFrameAt = performance.now();
+
+	// =========================================================================
+	// 1. Synced Procedural Emotes (9)
+	// =========================================================================
+	function buildEmoteFx(THREE, id, container) {
+		const fx = new THREE.Group();
+		fx.userData = { __spkmodFx: true };
+		if (id === "sleep") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "Z", { size: 64, color: "#93c5fd", scale: 0.24 + i * 0.08 });
+				sp.userData.phase = i * 0.33;
+				fx.add(sp);
+			}
+		} else if (id === "spin") {
+			const ring = new THREE.Mesh(
+				new THREE.TorusGeometry(0.58, 0.035, 8, 28),
+				new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.72, depthWrite: false })
+			);
+			ring.rotation.x = Math.PI / 2;
+			ring.position.y = 0.28;
+			fx.add(ring);
+		} else if (id === "cheer") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "★", { size: 64, color: i === 1 ? "#fde047" : "#f472b6", scale: 0.26 });
+				sp.userData.phase = i * 2.1;
+				fx.add(sp);
+			}
+		} else if (id === "panic") {
+			const sp = makeTextSprite(THREE, "!", { size: 96, color: "#ef4444", scale: 0.42 });
+			sp.position.set(0.35, 1.35, 0);
+			fx.add(sp);
+			const sp2 = makeTextSprite(THREE, "💦", { size: 64, scale: 0.3 });
+			sp2.position.set(-0.35, 1.25, 0);
+			fx.add(sp2);
+		} else if (id === "levitate") {
+			const halo = new THREE.Mesh(
+				new THREE.RingGeometry(0.42, 0.56, 28),
+				new THREE.MeshBasicMaterial({ color: 0xc084fc, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false })
+			);
+			halo.rotation.x = -Math.PI / 2;
+			halo.position.y = 0.06;
+			fx.add(halo);
+			const inner = new THREE.Mesh(
+				new THREE.RingGeometry(0.2, 0.28, 12),
+				new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+			);
+			inner.rotation.x = -Math.PI / 2;
+			inner.position.y = 0.08;
+			fx.add(inner);
+		} else if (id === "faint") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "⭐", { size: 64, scale: 0.24 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "vibe") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "♪" : "♫", { size: 64, color: i === 0 ? "#f472b6" : "#38bdf8", scale: 0.28 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else {
+			return null;
+		}
+		container.add(fx);
+		return fx;
+	}
+
+	function stopEmoteForKey(ownerKey) {
+		const st = activeEmotes.get(ownerKey);
+		if (!st) return;
+		activeEmotes.delete(ownerKey);
+		if (st.visual && st.base) {
+			try {
+				st.visual.position.y = st.base.py;
+				st.visual.rotation.set(st.base.rx, st.base.ry, st.base.rz);
+				st.visual.scale.set(st.base.sx, st.base.sy, st.base.sz);
+			} catch (_) {}
+		}
+		if (st.fx) disposeObj3D(st.fx);
+	}
+
+	function startEmote(ownerKey, isLocal, playerId, username, id) {
+		if (!id) {
+			stopEmoteForKey(ownerKey);
+			return;
+		}
+		if (!EMOTE_SET.has(id)) return;
+		const gs = getGS();
+		const THREE = getThree();
+		const container = getPlayerContainer(isLocal, playerId, username);
+		if (!container || !THREE) return;
+		const prev = activeEmotes.get(ownerKey);
+		stopEmoteForKey(ownerKey);
+		if (isLocal && prev && prev.id === id) {
+			broadcastSocial("emote", "");
+			return;
+		}
+		const avatar = isLocal ? gs?.localAvatar : findRemotePlayer(playerId, username)?.rp?.avatar;
+		const visual = getPlayerVisual(container, avatar);
+		if (!visual) return;
+		const base = {
+			py: visual.position.y,
+			rx: visual.rotation.x,
+			ry: visual.rotation.y,
+			rz: visual.rotation.z,
+			sx: visual.scale.x,
+			sy: visual.scale.y,
+			sz: visual.scale.z
+		};
+		const fx = buildEmoteFx(THREE, id, container);
+		activeEmotes.set(ownerKey, {
+			ownerKey, isLocal, playerId, username, id, container, visual, base, fx,
+			t0: performance.now(),
+			x0: container.position.x,
+			z0: container.position.z,
+			dur: id === "bow" ? 1600 : 0
+		});
+		ensureAnimLoop();
+	}
+
+	function playLocalEmote(id) {
+		if (!id || !EMOTE_SET.has(id)) return;
+		if (typeof window.spkmodStopWinterEmote === "function") window.spkmodStopWinterEmote();
+		const wasSame = activeEmotes.get("local")?.id === id;
+		startEmote("local", true, "", "", id);
+		if (!wasSame) broadcastSocial("emote", id);
+	}
+
+	function stopLocalEmote(broadcast = true) {
+		if (!activeEmotes.has("local")) return;
+		stopEmoteForKey("local");
+		if (broadcast) broadcastSocial("emote", "");
+	}
+
+	window.spkmodPlaySyncedEmote = playLocalEmote;
+	window.spkmodStopSyncedEmote = () => stopLocalEmote(true);
+
+	// =========================================================================
+	// 2. Synced Reaction Pings / Floating 3D Stickers
+	// =========================================================================
+	function spawnStickerOn(container, val) {
+		const THREE = getThree();
+		if (!container || !THREE) return;
+		const makeFallback = () => makeTextSprite(THREE, String(val).slice(0, 4), {
+			size: 128,
+			bg: "rgba(24,16,32,0.82)",
+			border: "#f494d4",
+			font: "bold 74px sans-serif",
+			scale: 0.9
+		});
+		let sp = null;
+		if (typeof val === "string" && /^:[a-zA-Z0-9_]{1,14}:$/.test(val) && typeof spkmodEmojiMap !== "undefined" && spkmodEmojiMap && spkmodEmojiMap[val]) {
+			const url = spkmodEmojiMap[val];
+			const img = new Image();
+			img.crossOrigin = "anonymous";
+			sp = makeFallback();
+			img.onload = () => {
+				try {
+					const c = document.createElement("canvas");
+					c.width = 128; c.height = 128;
+					const ctx = c.getContext("2d");
+					ctx.fillStyle = "rgba(24,16,32,0.78)";
+					ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+					ctx.strokeStyle = "#f494d4"; ctx.lineWidth = 4; ctx.stroke();
+					ctx.save(); ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.clip();
+					ctx.drawImage(img, 10, 10, 108, 108); ctx.restore();
+					const tex = new THREE.CanvasTexture(c);
+					if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+					if (sp.material) {
+						if (sp.material.map) sp.material.map.dispose();
+						sp.material.map = tex;
+						sp.material.needsUpdate = true;
+					}
+				} catch (_) {}
+			};
+			img.src = url;
+		} else {
+			sp = makeFallback();
+		}
+		sp.position.set(0, 1.95, 0);
+		container.add(sp);
+		activeStickers.push({ sprite: sp, anchor: container, born: performance.now(), dur: 3200, baseY: 1.95 });
+		ensureAnimLoop();
+	}
+
+	window.spkmodSendSticker = function (val) {
+		const s = String(val || "").trim();
+		if (!s) return;
+		const gs = getGS();
+		if (gs?.playerContainer) spawnStickerOn(gs.playerContainer, s);
+		broadcastSocial("sticker", s);
+	};
+
+	// =========================================================================
+	// 3. Custom Held Toy Props
+	// =========================================================================
+	function buildHeldToyMesh(THREE, toyId) {
+		const g = new THREE.Group();
+		g.userData = { __spkmodFx: true };
+		if (toyId === "glowstick") {
+			const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+			const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.42, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			rod.position.y = 0.28;
+			const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.44, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.35, depthWrite: false }));
+			glow.position.y = 0.28;
+			g.add(handle, rod, glow);
+			g.rotation.z = -0.35;
+		} else if (toyId === "lollipop") {
+			const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+			stick.position.y = 0.18;
+			const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.055, 16), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
+			disc.rotation.x = Math.PI / 2;
+			disc.position.y = 0.46;
+			const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.02, 6, 16), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+			swirl.position.set(0, 0.46, 0.03);
+			g.add(stick, disc, swirl);
+			g.rotation.z = -0.25;
+		} else if (toyId === "wand") {
+			const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+			shaft.position.y = 0.22;
+			const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			star.position.y = 0.54;
+			const halo = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 16), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, transparent: true, opacity: 0.75 }));
+			halo.position.y = 0.54;
+			g.add(shaft, star, halo);
+			g.rotation.z = -0.35;
+		} else if (toyId === "umbrella") {
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.98, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
+			pole.position.y = 0.45;
+			const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, side: THREE.DoubleSide }));
+			canopy.position.y = 0.94;
+			const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+			tip.position.y = 1.1;
+			g.add(pole, canopy, tip);
+			g.rotation.z = -0.1;
+		} else if (toyId === "mic") {
+			const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.34, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+			body.position.y = 0.14;
+			const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }));
+			head.position.y = 0.34;
+			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.014, 6, 14), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+			ring.rotation.x = Math.PI / 2;
+			ring.position.y = 0.34;
+			g.add(body, head, ring);
+			g.rotation.z = -0.45;
+		} else if (toyId === "signboard") {
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+			pole.position.y = 0.24;
+			const board = makeTextSprite(THREE, "SPEAKI!", {
+				width: 192, height: 80, bg: "#fef9c3", border: "#92400e",
+				color: "#7c2d12", font: "bold 36px sans-serif", scaleX: 0.68, scaleY: 0.3
+			});
+			board.position.y = 0.6;
+			g.add(pole, board);
+		} else {
+			return null;
+		}
+		g.position.set(0.42, 0.52, 0.12);
+		return g;
+	}
+
+	function applyHeldToy(ownerKey, isLocal, playerId, username, toyId) {
+		const prev = heldToyMeshes.get(ownerKey);
+		if (prev) {
+			disposeObj3D(prev.group);
+			heldToyMeshes.delete(ownerKey);
+		}
+		if (!toyId || !HELD_TOY_SET.has(toyId)) return;
+		const THREE = getThree();
+		const container = getPlayerContainer(isLocal, playerId, username);
+		if (!container || !THREE) return;
+		const g = buildHeldToyMesh(THREE, toyId);
+		if (!g) return;
+		container.add(g);
+		heldToyMeshes.set(ownerKey, { group: g, toyId, isLocal, playerId, username, baseZ: g.rotation.z });
+		ensureAnimLoop();
+	}
+
+	window.spkmodSetHeldToy = function (toyId) {
+		const id = HELD_TOY_SET.has(toyId) ? toyId : "";
+		heldToyId = id;
+		lsSet("spkmod-held-toy", id);
+		applyHeldToy("local", true, "", "", id);
+		broadcastSocial("heldToy", id);
+	};
+	window.spkmodGetHeldToy = () => heldToyId;
+
+	// =========================================================================
+	// 4. Synced Pet Tricks
+	// =========================================================================
+	function findPetInstance(isLocal, playerId, username) {
+		if (isLocal) return typeof spkmodLocalPetInstance !== "undefined" ? spkmodLocalPetInstance : null;
+		if (typeof spkmodRemotePetInstances === "undefined" || !spkmodRemotePetInstances) return null;
+		const pid = String(playerId || "").trim();
+		const lower = String(username || "").trim().toLowerCase();
+		for (const [k, inst] of spkmodRemotePetInstances) {
+			if (!inst || inst.disposed) continue;
+			const rp = typeof inst.resolveRemotePlayer === "function" ? inst.resolveRemotePlayer() : null;
+			const rid = String(rp?.info?.id || rp?.info?.playerId || k || "").trim();
+			const rn = String(rp?.info?.__spkmodOrigName || rp?.info?.name || "").trim().toLowerCase();
+			if ((pid && rid === pid) || (lower && rn === lower)) return inst;
+		}
+		return null;
+	}
+
+	function runPetTrick(isLocal, playerId, username, trick) {
+		const inst = findPetInstance(isLocal, playerId, username);
+		const root = inst && (inst.root || inst.group || inst.mesh);
+		const THREE = getThree();
+		if (!inst || inst.disposed || !root || !THREE) return;
+		const fxSprites = [];
+		if (trick === "hearts") {
+			for (let i = 0; i < 4; i++) {
+				const sp = makeTextSprite(THREE, "💗", { size: 64, scale: 0.28 });
+				sp.position.set((Math.random() - 0.5) * 0.6, 0.5 + i * 0.12, (Math.random() - 0.5) * 0.6);
+				root.add(sp);
+				fxSprites.push(sp);
+			}
+		} else if (trick === "bark") {
+			const sp = makeTextSprite(THREE, "Woof! ✨", {
+				width: 192, height: 64, bg: "rgba(255,255,255,0.92)", border: "#f472b6",
+				color: "#be185d", font: "bold 30px sans-serif", scaleX: 0.9, scaleY: 0.3
+			});
+			sp.position.set(0, 1.15, 0);
+			root.add(sp);
+			fxSprites.push(sp);
+		}
+		activePetTricks.push({
+			inst, root, trick, born: performance.now(), dur: 1400,
+			basePy: root.position.y, baseRx: root.rotation.x, baseRy: root.rotation.y,
+			fxSprites
+		});
+		ensureAnimLoop();
+	}
+
+	window.spkmodTriggerPetTrick = function (trick) {
+		const t = ["backflip", "spin", "hearts", "bark"].includes(trick) ? trick : "backflip";
+		runPetTrick(true, "", "", t);
+		broadcastSocial("petTrick", t);
+	};
+
+	// =========================================================================
+	// 5. Paired Emotes (High-Five / Hug / Headpat)
+	// =========================================================================
+	const pairAcceptBtn = document.createElement("button");
+	pairAcceptBtn.id = "spkmod-pair-accept-btn";
+	pairAcceptBtn.type = "button";
+	pairAcceptBtn.style.cssText = "display:none;position:fixed;bottom:142px;left:50%;transform:translateX(-50%);z-index:2147483640;padding:8px 16px;border-radius:999px;border:2px solid #f472b6;background:linear-gradient(135deg,#831843,#db2777);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.65);";
+	document.body.appendChild(pairAcceptBtn);
+	let currentNearbyPair = null;
+
+	pairAcceptBtn.onclick = () => {
+		if (!currentNearbyPair) return;
+		const offer = currentNearbyPair;
+		pairAcceptBtn.style.display = "none";
+		currentNearbyPair = null;
+		pairedOffers.delete(offer.pairId);
+		if (offer.ring) disposeObj3D(offer.ring);
+		broadcastSocial("paired", "accept", { pairId: offer.pairId, emote: offer.emote, target: offer.ownerName });
+		startPairedAnim(true, "", "", false, offer.ownerId, offer.ownerName, offer.emote);
+	};
+
+	function registerPairedOffer(pairId, emote, isLocal, ownerId, ownerName) {
+		const THREE = getThree();
+		const container = getPlayerContainer(isLocal, ownerId, ownerName);
+		if (!container || !THREE) return;
+		const prev = pairedOffers.get(pairId);
+		if (prev?.ring) disposeObj3D(prev.ring);
+		const ring = new THREE.Mesh(
+			new THREE.RingGeometry(0.65, 0.85, 32),
+			new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+		);
+		ring.rotation.x = -Math.PI / 2;
+		ring.position.y = 0.08;
+		ring.userData = { __spkmodFx: true };
+		container.add(ring);
+		pairedOffers.set(pairId, { pairId, emote, isLocal, ownerId, ownerName, container, ring, born: performance.now() });
+		ensureAnimLoop();
+	}
+
+	function spawnBurstAt(THREE, pos, chars, count, speed = 2.2) {
+		const gs = getGS();
+		if (!gs?.scene) return;
+		for (let i = 0; i < count; i++) {
+			const ch = chars[i % chars.length];
+			const sp = makeTextSprite(THREE, ch, { size: 64, scale: 0.34 });
+			sp.position.set(pos.x, pos.y + 1.0, pos.z);
+			gs.scene.add(sp);
+			const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+			activeBursts.push({
+				obj: sp,
+				vel: { x: Math.cos(ang) * speed * (0.5 + Math.random() * 0.5), y: 2.0 + Math.random() * 1.8, z: Math.sin(ang) * speed * (0.5 + Math.random() * 0.5) },
+				born: performance.now(),
+				dur: 1100 + Math.random() * 400,
+				gravity: 4.5
+			});
+		}
+		ensureAnimLoop();
+	}
+
+	function startPairedAnim(aIsLocal, aId, aName, bIsLocal, bId, bName, emote) {
+		const gs = getGS();
+		const cA = getPlayerContainer(aIsLocal, aId, aName);
+		const cB = getPlayerContainer(bIsLocal, bId, bName);
+		if (!cA || !cB) return;
+		const vA = getPlayerVisual(cA, aIsLocal ? gs?.localAvatar : findRemotePlayer(aId, aName)?.rp?.avatar);
+		const vB = getPlayerVisual(cB, bIsLocal ? gs?.localAvatar : findRemotePlayer(bId, bName)?.rp?.avatar);
+		if (!vA || !vB) return;
+		activePairs.push({
+			born: performance.now(), dur: 1800, emote, cA, cB, vA, vB,
+			baseA: { py: vA.position.y, rx: vA.rotation.x, ry: vA.rotation.y },
+			baseB: { py: vB.position.y, rx: vB.rotation.x, ry: vB.rotation.y },
+			burstDone: false
+		});
+		ensureAnimLoop();
+	}
+
+	window.spkmodOfferPairedEmote = function (emote) {
+		const e = PAIRED_LABELS[emote] ? emote : "highfive";
+		const ctx = getRoomCtx();
+		const pairId = Math.random().toString(36).slice(2, 10);
+		registerPairedOffer(pairId, e, true, ctx.playerId, ctx.username);
+		broadcastSocial("paired", "offer", { pairId, emote: e });
+	};
+
+	// =========================================================================
+	// 6. Interactive Group Toys: Beach Ball, Bubbles/Snowball, Group Photo
+	// =========================================================================
+	function createBeachBall(THREE, x, y, z) {
+		const gs = getGS();
+		if (!gs?.scene) return;
+		removeBeachBall();
+		const canvas = document.createElement("canvas");
+		canvas.width = 256; canvas.height = 128;
+		const ctx = canvas.getContext("2d");
+		const cols = ["#f43f5e", "#facc15", "#38bdf8", "#4ade80", "#ffffff", "#c084fc"];
+		for (let i = 0; i < 6; i++) {
+			ctx.fillStyle = cols[i];
+			ctx.fillRect((i * 256) / 6, 0, 256 / 6 + 1, 128);
+		}
+		const tex = new THREE.CanvasTexture(canvas);
+		const mesh = new THREE.Mesh(
+			new THREE.SphereGeometry(0.42, 18, 14),
+			new THREE.MeshBasicMaterial({ map: tex })
+		);
+		mesh.position.set(x, y + 0.42, z);
+		gs.scene.add(mesh);
+		toyBall = { mesh, x, y: y + 0.42, z, groundY: y, vx: 0, vy: 2.8, vz: 0, lastKickAt: 0 };
+		ensureAnimLoop();
+	}
+
+	function removeBeachBall() {
+		if (!toyBall) return;
+		disposeObj3D(toyBall.mesh);
+		toyBall = null;
+	}
+
+	window.spkmodSpawnToyBall = function () {
+		const gs = getGS();
+		const p = gs?.playerContainer?.position;
+		const THREE = getThree();
+		if (!p || !THREE) return;
+		const x = p.x + 1.4, y = p.y, z = p.z;
+		createBeachBall(THREE, x, y, z);
+		broadcastSocial("toyBall", "spawn", { x, y, z, vx: 0, vy: 2.8, vz: 0 });
+	};
+	window.spkmodRemoveToyBall = function () {
+		removeBeachBall();
+		broadcastSocial("toyBall", "remove", { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
+	};
+
+	function spawnProjectile(kind, from, to) {
+		const THREE = getThree();
+		const gs = getGS();
+		if (!THREE || !gs?.scene) return;
+		if (kind === "bubble") {
+			for (let i = 0; i < 5; i++) {
+				const m = new THREE.Mesh(
+					new THREE.SphereGeometry(0.14 + Math.random() * 0.08, 10, 10),
+					new THREE.MeshBasicMaterial({ color: i % 2 ? 0x7dd3fc : 0xf9a8d4, transparent: true, opacity: 0.65, depthWrite: false })
+				);
+				m.position.set(from.x, from.y + 0.8, from.z);
+				gs.scene.add(m);
+				activeProjectiles.push({
+					mesh: m, kind,
+					from: { x: from.x, y: from.y + 0.8, z: from.z },
+					to: { x: to.x + (Math.random() - 0.5) * 1.1, y: to.y + 0.8 + Math.random() * 0.8, z: to.z + (Math.random() - 0.5) * 1.1 },
+					born: performance.now() + i * 80, dur: 900 + i * 100
+				});
+			}
+		} else {
+			const m = new THREE.Mesh(
+				new THREE.SphereGeometry(0.18, 10, 10),
+				new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+			);
+			m.position.set(from.x, from.y + 0.9, from.z);
+			gs.scene.add(m);
+			activeProjectiles.push({
+				mesh: m, kind,
+				from: { x: from.x, y: from.y + 0.9, z: from.z },
+				to: { x: to.x, y: to.y + 0.85, z: to.z },
+				born: performance.now(), dur: 620
+			});
+		}
+		ensureAnimLoop();
+	}
+
+	window.spkmodThrowToy = function (kind) {
+		const gs = getGS();
+		const p = gs?.playerContainer?.position;
+		if (!p) return;
+		let tx = p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * 6;
+		let ty = p.y;
+		let tz = p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * 6;
+		let bestD = 14;
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (rpMap) {
+			rpMap.forEach(rp => {
+				const rpPos = rp?.container?.position;
+				if (!rpPos) return;
+				const d = Math.hypot(rpPos.x - p.x, rpPos.z - p.z);
+				if (d > 0.3 && d < bestD) { bestD = d; tx = rpPos.x; ty = rpPos.y; tz = rpPos.z; }
+			});
+		}
+		const k = kind === "bubble" ? "bubble" : "snowball";
+		spawnProjectile(k, { x: p.x, y: p.y, z: p.z }, { x: tx, y: ty, z: tz });
+		broadcastSocial("throw", k, { x: p.x, y: p.y, z: p.z, tx, ty, tz });
+	};
+
+	const photoBanner = document.createElement("div");
+	photoBanner.style.cssText = "display:none;position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:2147483644;padding:8px 18px;border-radius:999px;background:rgba(15,23,42,0.9);border:2px solid #fde047;color:#fef08a;font-size:15px;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,0.65);";
+	document.body.appendChild(photoBanner);
+	const photoFlash = document.createElement("div");
+	photoFlash.style.cssText = "display:none;position:fixed;inset:0;background:#fff;z-index:2147483646;pointer-events:none;opacity:0;transition:opacity 0.35s ease;";
+	document.body.appendChild(photoFlash);
+	const photoJoinBtn = document.createElement("button");
+	photoJoinBtn.type = "button";
+	photoJoinBtn.textContent = "📸 Join Group Photo";
+	photoJoinBtn.style.cssText = "display:none;position:fixed;bottom:186px;left:50%;transform:translateX(-50%);z-index:2147483640;padding:8px 16px;border-radius:999px;border:2px solid #fde047;background:linear-gradient(135deg,#854d0e,#eab308);color:#111827;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.65);";
+	document.body.appendChild(photoJoinBtn);
+
+	photoJoinBtn.onclick = () => {
+		if (!activeGroupPhoto) return;
+		photoJoinBtn.style.display = "none";
+		activeGroupPhoto.joined.add("local");
+		const ctx = getRoomCtx();
+		const p = ctx.gs?.playerContainer?.position || { x: 0, y: 0, z: 0 };
+		broadcastSocial("groupPhoto", "join", { photoId: activeGroupPhoto.photoId, x: p.x, y: p.y, z: p.z, yaw: activeGroupPhoto.yaw });
+	};
+
+	window.spkmodStartGroupPhoto = function () {
+		const gs = getGS();
+		const p = gs?.playerContainer?.position;
+		if (!p) return;
+		const yaw = gs?.camera?.rotation?.y || 0;
+		const photoId = Math.random().toString(36).slice(2, 10);
+		activeGroupPhoto = { photoId, x: p.x, y: p.y, z: p.z, yaw, endAt: performance.now() + 3400, joined: new Set(["local"]), isLocalOwner: true };
+		broadcastSocial("groupPhoto", "start", { photoId, x: p.x, y: p.y, z: p.z, yaw });
+		ensureAnimLoop();
+	};
+
+	// =========================================================================
+	// 7. Stage Spotlight (when playing music on a placed Mini Stage)
+	// =========================================================================
+	function activateSpotlight(key, pos) {
+		const THREE = getThree();
+		const gs = getGS();
+		if (!THREE || !gs?.scene || !pos) return;
+		const stages = typeof window.spkmodGetStagePositions === "function" ? window.spkmodGetStagePositions() : [];
+		let onStage = false;
+		for (const s of stages) {
+			if (Math.hypot(pos.x - s.x, pos.z - s.z) <= 2.4) { onStage = true; break; }
+		}
+		if (!onStage) return;
+		const existing = activeSpotlights.get(key);
+		if (existing) {
+			existing.expiresAt = performance.now() + 5000;
+			existing.pos = { x: pos.x, y: pos.y, z: pos.z };
+			return;
+		}
+		const cone = new THREE.Mesh(
+			new THREE.ConeGeometry(1.55, 5.2, 24, 1, true),
+			new THREE.MeshBasicMaterial({
+				color: 0xfde047, transparent: true, opacity: 0.16,
+				side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+			})
+		);
+		cone.position.set(pos.x, pos.y + 2.6, pos.z);
+		gs.scene.add(cone);
+		activeSpotlights.set(key, { cone, pos: { x: pos.x, y: pos.y, z: pos.z }, expiresAt: performance.now() + 5000, noteAt: 0 });
+		ensureAnimLoop();
+	}
+
+	window.addEventListener("spkmod-jam-activity", (e) => {
+		const d = e.detail;
+		if (!d || !d.worldPos) return;
+		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
+		activateSpotlight(key, d.worldPos);
+	});
+
+	// =========================================================================
+	// Main Animation Tick
+	// =========================================================================
+	function stepAll(now) {
+		const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
+		lastFrameAt = now;
+		const t = now / 1000;
+		const THREE = getThree();
+		const gs = getGS();
+
+		// 1. Emotes
+		for (const [k, st] of [...activeEmotes.entries()]) {
+			if (!st.container || !st.visual) { stopEmoteForKey(k); continue; }
+			const moved = Math.hypot(st.container.position.x - st.x0, st.container.position.z - st.z0) > MOVE_EPS;
+			const elapsed = now - st.t0;
+			if (moved || (st.dur > 0 && elapsed >= st.dur)) {
+				stopEmoteForKey(k);
+				if (st.isLocal && moved) broadcastSocial("emote", "");
+				continue;
+			}
+			const v = st.visual, b = st.base;
+			if (st.id === "sleep") {
+				v.rotation.z = b.rz + Math.PI / 2 * 0.88;
+				v.position.y = b.py - 0.18;
+				const s = 1 + Math.sin(t * 1.8) * 0.04;
+				v.scale.set(b.sx * s, b.sy * (1 - Math.sin(t * 1.8) * 0.03), b.sz * s);
+				if (st.fx) st.fx.children.forEach((sp, i) => {
+					const ph = (t * 0.65 + (sp.userData.phase || 0)) % 1;
+					sp.position.set(0.25 + ph * 0.45, 0.7 + ph * 1.1, 0);
+					sp.material.opacity = 1 - ph;
+				});
+			} else if (st.id === "spin") {
+				v.rotation.y = b.ry + t * 11;
+				v.position.y = b.py + Math.abs(Math.sin(t * 6)) * 0.08;
+				if (st.fx) st.fx.rotation.y = -t * 7;
+			} else if (st.id === "cheer") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 7.5)) * 0.36;
+				const sc = 1 + Math.sin(t * 15) * 0.06;
+				v.scale.set(b.sx * sc, b.sy * (2 - sc), b.sz * sc);
+				if (st.fx) st.fx.children.forEach((sp, i) => {
+					const a = t * 3 + (sp.userData.phase || 0);
+					sp.position.set(Math.cos(a) * 0.55, 1.0 + Math.sin(t * 5 + i) * 0.25, Math.sin(a) * 0.55);
+				});
+			} else if (st.id === "panic") {
+				v.rotation.z = b.rz + Math.sin(t * 42) * 0.14;
+				v.rotation.x = b.rx + Math.cos(t * 36) * 0.08;
+				v.position.y = b.py + Math.abs(Math.sin(t * 18)) * 0.06;
+			} else if (st.id === "levitate") {
+				v.position.y = b.py + 0.46 + Math.sin(t * 2.6) * 0.12;
+				v.rotation.y = b.ry + Math.sin(t * 0.9) * 0.12;
+				if (st.fx) st.fx.rotation.y = t * 1.4;
+			} else if (st.id === "faint") {
+				v.rotation.x = b.rx - Math.PI / 2 * 0.92;
+				v.position.y = b.py - 0.15;
+				if (st.fx) st.fx.children.forEach(sp => {
+					const a = t * 4.2 + (sp.userData.phase || 0);
+					sp.position.set(Math.cos(a) * 0.42, 0.95, Math.sin(a) * 0.42);
+				});
+			} else if (st.id === "bow") {
+				const p = elapsed / st.dur;
+				const env = p < 0.3 ? p / 0.3 : (p > 0.7 ? (1 - p) / 0.3 : 1);
+				v.rotation.x = b.rx + env * 0.68;
+			} else if (st.id === "vibe") {
+				v.rotation.x = b.rx + Math.sin(t * 9.5) * 0.22;
+				v.position.y = b.py + Math.abs(Math.sin(t * 4.75)) * 0.1;
+				if (st.fx) st.fx.children.forEach(sp => {
+					const ph = (t * 0.9 + (sp.userData.phase || 0) / (Math.PI * 2)) % 1;
+					sp.position.set(Math.sin(ph * 6) * 0.42, 1.0 + ph * 0.85, 0);
+					sp.material.opacity = 1 - ph;
+				});
+			} else if (st.id === "sit") {
+				v.position.y = b.py - 0.24;
+				v.scale.set(b.sx * 1.04, b.sy * 0.86, b.sz * 1.04);
+			}
+		}
+
+		// 2. Stickers
+		for (let i = activeStickers.length - 1; i >= 0; i--) {
+			const s = activeStickers[i];
+			const p = (now - s.born) / s.dur;
+			if (p >= 1) { disposeObj3D(s.sprite); activeStickers.splice(i, 1); continue; }
+			const bounce = p < 0.12 ? Math.sin((p / 0.12) * Math.PI * 0.65) * 1.15 : 1 + Math.sin(t * 5) * 0.05;
+			s.sprite.position.y = s.baseY + Math.sin(p * Math.PI) * 0.28;
+			s.sprite.scale.set(0.9 * bounce, 0.9 * bounce, 1);
+			s.sprite.material.opacity = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
+		}
+
+		// 3. Held toy idle sway
+		for (const [k, ht] of [...heldToyMeshes.entries()]) {
+			if (!ht.group.parent) { heldToyMeshes.delete(k); continue; }
+			ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
+		}
+
+		// 4. Pet tricks
+		for (let i = activePetTricks.length - 1; i >= 0; i--) {
+			const pt = activePetTricks[i];
+			const p = (now - pt.born) / pt.dur;
+			if (p >= 1 || pt.inst.disposed || !pt.root.parent) {
+				try {
+					pt.root.position.y = pt.basePy;
+					pt.root.rotation.x = pt.baseRx;
+					pt.root.rotation.y = pt.baseRy;
+				} catch (_) {}
+				for (const sp of pt.fxSprites) disposeObj3D(sp);
+				activePetTricks.splice(i, 1);
+				continue;
+			}
+			if (pt.trick === "backflip") {
+				pt.root.position.y = pt.basePy + Math.sin(p * Math.PI) * 1.15;
+				pt.root.rotation.x = pt.baseRx - p * Math.PI * 2;
+			} else if (pt.trick === "spin") {
+				pt.root.rotation.y = pt.baseRy + p * Math.PI * 4;
+				pt.root.position.y = pt.basePy + Math.sin(p * Math.PI) * 0.3;
+			} else if (pt.trick === "hearts") {
+				pt.fxSprites.forEach(sp => { sp.position.y += dt * 0.9; sp.material.opacity = 1 - p; });
+			} else if (pt.trick === "bark") {
+				pt.root.position.y = pt.basePy + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
+				pt.fxSprites.forEach(sp => { sp.material.opacity = p > 0.7 ? (1 - p) / 0.3 : 1; });
+			}
+		}
+
+		// 5. Bursts
+		for (let i = activeBursts.length - 1; i >= 0; i--) {
+			const b = activeBursts[i];
+			const p = (now - b.born) / b.dur;
+			if (p >= 1) { disposeObj3D(b.obj); activeBursts.splice(i, 1); continue; }
+			b.vel.y -= b.gravity * dt;
+			b.obj.position.x += b.vel.x * dt;
+			b.obj.position.y += b.vel.y * dt;
+			b.obj.position.z += b.vel.z * dt;
+			b.obj.material.opacity = 1 - p;
+		}
+
+		// 6. Paired offers & walk-up button
+		let bestOffer = null;
+		let bestDist = 2.8;
+		const myPos = gs?.playerContainer?.position;
+		for (const [id, off] of [...pairedOffers.entries()]) {
+			if (now - off.born > 25000 || !off.container?.parent) {
+				if (off.ring) disposeObj3D(off.ring);
+				pairedOffers.delete(id);
+				continue;
+			}
+			const sc = 0.92 + Math.sin(t * 5) * 0.14;
+			off.ring.scale.set(sc, sc, 1);
+			if (!off.isLocal && myPos) {
+				const d = Math.hypot(off.container.position.x - myPos.x, off.container.position.z - myPos.z);
+				if (d < bestDist) { bestDist = d; bestOffer = off; }
+			}
+		}
+		if (bestOffer) {
+			currentNearbyPair = bestOffer;
+			pairAcceptBtn.textContent = `${PAIRED_LABELS[bestOffer.emote] || "🤝"} from ${bestOffer.ownerName}`;
+			pairAcceptBtn.style.display = "block";
+		} else {
+			currentNearbyPair = null;
+			pairAcceptBtn.style.display = "none";
+		}
+
+		// 7. Active paired animations
+		for (let i = activePairs.length - 1; i >= 0; i--) {
+			const ap = activePairs[i];
+			const p = (now - ap.born) / ap.dur;
+			if (p >= 1 || !ap.vA || !ap.vB) {
+				try {
+					ap.vA.position.y = ap.baseA.py; ap.vA.rotation.x = ap.baseA.rx;
+					ap.vB.position.y = ap.baseB.py; ap.vB.rotation.x = ap.baseB.rx;
+				} catch (_) {}
+				activePairs.splice(i, 1);
+				continue;
+			}
+			const pulse = Math.sin(p * Math.PI);
+			ap.vA.position.y = ap.baseA.py + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
+			ap.vB.position.y = ap.baseB.py + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
+			ap.vA.rotation.x = ap.baseA.rx + pulse * (ap.emote === "headpat" ? 0.25 : 0.16);
+			ap.vB.rotation.x = ap.baseB.rx + pulse * 0.16;
+			if (!ap.burstDone && p >= 0.35 && THREE) {
+				ap.burstDone = true;
+				const mid = {
+					x: (ap.cA.position.x + ap.cB.position.x) / 2,
+					y: Math.max(ap.cA.position.y, ap.cB.position.y),
+					z: (ap.cA.position.z + ap.cB.position.z) / 2
+				};
+				spawnBurstAt(THREE, mid, ap.emote === "highfive" ? ["✨", "⭐"] : ["💗", "✨"], 8, 1.8);
+			}
+		}
+
+		// 8. Kickable beach ball
+		if (toyBall) {
+			toyBall.vy -= 14 * dt;
+			toyBall.x += toyBall.vx * dt;
+			toyBall.y += toyBall.vy * dt;
+			toyBall.z += toyBall.vz * dt;
+			if (toyBall.y < toyBall.groundY + 0.42) {
+				toyBall.y = toyBall.groundY + 0.42;
+				toyBall.vy = Math.abs(toyBall.vy) > 0.8 ? Math.abs(toyBall.vy) * 0.58 : 0;
+				toyBall.vx *= Math.pow(0.28, dt);
+				toyBall.vz *= Math.pow(0.28, dt);
+			}
+			toyBall.mesh.position.set(toyBall.x, toyBall.y, toyBall.z);
+			toyBall.mesh.rotation.x += toyBall.vz * dt * 1.4;
+			toyBall.mesh.rotation.z -= toyBall.vx * dt * 1.4;
+			if (myPos && now - toyBall.lastKickAt > 300) {
+				const dx = toyBall.x - myPos.x, dz = toyBall.z - myPos.z;
+				const d = Math.hypot(dx, dz);
+				if (d < 0.98 && d > 0.01) {
+					const nx = dx / d, nz = dz / d;
+					toyBall.vx = nx * 7.2;
+					toyBall.vz = nz * 7.2;
+					toyBall.vy = 4.6;
+					toyBall.lastKickAt = now;
+					broadcastSocial("toyBall", "kick", { x: toyBall.x, y: toyBall.y - 0.42, z: toyBall.z, vx: toyBall.vx, vy: toyBall.vy, vz: toyBall.vz });
+				}
+			}
+		}
+
+		// 9. Projectiles (bubbles / snowballs)
+		for (let i = activeProjectiles.length - 1; i >= 0; i--) {
+			const pr = activeProjectiles[i];
+			if (now < pr.born) continue;
+			const p = (now - pr.born) / pr.dur;
+			if (p >= 1) {
+				if (THREE) spawnBurstAt(THREE, pr.to, pr.kind === "bubble" ? ["🫧", "✨"] : ["❄️", "✨"], pr.kind === "bubble" ? 3 : 6, 1.9);
+				disposeObj3D(pr.mesh);
+				activeProjectiles.splice(i, 1);
+				continue;
+			}
+			const x = pr.from.x + (pr.to.x - pr.from.x) * p;
+			const z = pr.from.z + (pr.to.z - pr.from.z) * p;
+			const arc = Math.sin(p * Math.PI) * (pr.kind === "bubble" ? 0.9 : 2.1);
+			const y = pr.from.y + (pr.to.y - pr.from.y) * p + arc;
+			pr.mesh.position.set(x, y, z);
+		}
+
+		// 10. Group Photo Countdown
+		if (activeGroupPhoto) {
+			const rem = activeGroupPhoto.endAt - now;
+			if (rem > 0) {
+				const sec = Math.ceil(rem / 1000);
+				photoBanner.style.display = "block";
+				photoBanner.textContent = sec > 0 ? `📸 Group Photo in ${sec}...` : "📸 SAY SPEAKI!";
+				if (!activeGroupPhoto.isLocalOwner && !activeGroupPhoto.joined.has("local") && myPos) {
+					const d = Math.hypot(myPos.x - activeGroupPhoto.x, myPos.z - activeGroupPhoto.z);
+					photoJoinBtn.style.display = d <= 10 ? "block" : "none";
+				} else {
+					photoJoinBtn.style.display = "none";
+				}
+			} else {
+				photoBanner.textContent = "📸 CHEEESE!";
+				photoJoinBtn.style.display = "none";
+				photoFlash.style.display = "block";
+				photoFlash.style.opacity = "0.85";
+				setTimeout(() => { photoFlash.style.opacity = "0"; setTimeout(() => { photoFlash.style.display = "none"; }, 380); }, 90);
+				setTimeout(() => { photoBanner.style.display = "none"; }, 1200);
+				if (activeGroupPhoto.joined.has("local")) playLocalEmote("cheer");
+				activeGroupPhoto = null;
+			}
+		}
+
+		// 11. Stage Spotlights
+		for (const [k, sl] of [...activeSpotlights.entries()]) {
+			if (now >= sl.expiresAt) {
+				disposeObj3D(sl.cone);
+				activeSpotlights.delete(k);
+				continue;
+			}
+			sl.cone.rotation.y += dt * 0.6;
+			sl.cone.material.opacity = 0.13 + Math.sin(t * 4) * 0.04;
+			if (THREE && now - sl.noteAt > 650) {
+				sl.noteAt = now;
+				spawnBurstAt(THREE, { x: sl.pos.x, y: sl.pos.y + 0.6, z: sl.pos.z }, ["♪", "♫"], 1, 0.8);
+			}
+		}
+
+		if (hasActiveWork()) animRaf = requestAnimationFrame(stepAll);
+		else animRaf = 0;
+	}
+
+	// =========================================================================
+	// SSE Event Handlers
+	// =========================================================================
+	window.addEventListener("spkmod-jam-hello", (e) => {
+		const d = e.detail;
+		// Clear remote held toys & emotes on room change
+		for (const [k] of [...heldToyMeshes.entries()]) {
+			if (k !== "local") { disposeObj3D(heldToyMeshes.get(k).group); heldToyMeshes.delete(k); }
+		}
+		for (const [k] of [...activeEmotes.entries()]) {
+			if (k !== "local") stopEmoteForKey(k);
+		}
+		if (d && Array.isArray(d.heldToys)) {
+			const ctx = getRoomCtx();
+			for (const ht of d.heldToys) {
+				if (!ht || !ht.toy) continue;
+				if (ht.playerId && ht.playerId === ctx.playerId) continue;
+				const k = String(ht.playerId || ht.username || "").trim();
+				if (k) applyHeldToy(k, false, ht.playerId, ht.username, ht.toy);
+			}
+		}
+		if (d && Array.isArray(d.emotes)) {
+			const ctx = getRoomCtx();
+			for (const em of d.emotes) {
+				if (!em || !em.emote) continue;
+				if (em.playerId && em.playerId === ctx.playerId) continue;
+				const k = String(em.playerId || em.username || "").trim();
+				if (k) startEmote(k, false, em.playerId, em.username, em.emote);
+			}
+		}
+		if (heldToyId) {
+			applyHeldToy("local", true, "", "", heldToyId);
+			setTimeout(() => broadcastSocial("heldToy", heldToyId), 600);
+		}
+	});
+
+	window.addEventListener("spkmod-social-event", (e) => {
+		const d = e.detail;
+		if (!d || !d.social) return;
+		const ctx = getRoomCtx();
+		const isMe = (d.playerId && ctx.playerId && String(d.playerId) === String(ctx.playerId))
+			|| (!d.playerId && d.username && ctx.username && d.username.toLowerCase() === ctx.username.toLowerCase());
+		if (isMe) return;
+		const s = d.social;
+		const k = String(d.playerId || d.username || "").trim();
+		const THREE = getThree();
+		if (s.kind === "emote") {
+			startEmote(k, false, d.playerId, d.username, s.value);
+		} else if (s.kind === "sticker") {
+			const c = getPlayerContainer(false, d.playerId, d.username);
+			if (c) spawnStickerOn(c, s.value);
+		} else if (s.kind === "heldToy") {
+			applyHeldToy(k, false, d.playerId, d.username, s.value);
+		} else if (s.kind === "petTrick") {
+			runPetTrick(false, d.playerId, d.username, s.value);
+		} else if (s.kind === "paired") {
+			if (s.value === "offer") {
+				registerPairedOffer(s.pairId, s.emote, false, d.playerId, d.username);
+			} else if (s.value === "accept") {
+				const off = pairedOffers.get(s.pairId);
+				const aLocal = !!(off?.isLocal);
+				if (off) {
+					if (off.ring) disposeObj3D(off.ring);
+					pairedOffers.delete(s.pairId);
+				}
+				startPairedAnim(aLocal, off?.ownerId || "", s.target || "", false, d.playerId, d.username, s.emote);
+			}
+		} else if (s.kind === "toyBall") {
+			if (s.value === "remove") {
+				removeBeachBall();
+			} else if (THREE) {
+				if (!toyBall || s.value === "spawn") createBeachBall(THREE, Number(s.x) || 0, Number(s.y) || 0, Number(s.z) || 0);
+				if (toyBall) {
+					toyBall.x = Number(s.x) || 0;
+					toyBall.y = (Number(s.y) || 0) + 0.42;
+					toyBall.z = Number(s.z) || 0;
+					toyBall.vx = Number(s.vx) || 0;
+					toyBall.vy = Number(s.vy) || 0;
+					toyBall.vz = Number(s.vz) || 0;
+				}
+			}
+		} else if (s.kind === "throw") {
+			spawnProjectile(s.value, { x: Number(s.x) || 0, y: Number(s.y) || 0, z: Number(s.z) || 0 }, { x: Number(s.tx) || 0, y: Number(s.ty) || 0, z: Number(s.tz) || 0 });
+		} else if (s.kind === "groupPhoto") {
+			if (s.value === "start") {
+				activeGroupPhoto = {
+					photoId: s.photoId,
+					x: Number(s.x) || 0, y: Number(s.y) || 0, z: Number(s.z) || 0,
+					yaw: Number(s.yaw) || 0,
+					endAt: performance.now() + 3400,
+					joined: new Set([k]),
+					isLocalOwner: false
+				};
+				ensureAnimLoop();
+			} else if (s.value === "join" && activeGroupPhoto && activeGroupPhoto.photoId === s.photoId) {
+				activeGroupPhoto.joined.add(k);
+			}
+		}
+	});
+
+	// Periodically re-attach saved local held toy once playerContainer loads
+	setInterval(() => {
+		if (!heldToyId) return;
+		const gs = getGS();
+		if (gs?.playerContainer && !heldToyMeshes.has("local")) {
+			applyHeldToy("local", true, "", "", heldToyId);
+		}
+	}, 4000);
+
+	return {
+		EMOTES,
+		STICKER_PRESETS,
+		HELD_TOYS,
+		PAIRED_LABELS,
+		playLocalEmote,
+		stopLocalEmote
+	};
+})();
+window.spkmodSyncedSocialFx = spkmodSyncedSocialFx;
 
 

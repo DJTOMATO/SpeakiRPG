@@ -361,6 +361,26 @@ MODULE_SPECS = [
     {
         "name": "35_train_timer.js",
         "anchors": ["\nconst spkDepartureLight = (() => {", "\nconst spkExpressTimer = (() => {"]
+    },
+    {
+        "name": "36_music_jam.js",
+        "anchors": ["const spkmodMusicJam = (() => {"]
+    },
+    {
+        "name": "37_social_hub.js",
+        "anchors": ["const spkmodSocialHub = (() => {"]
+    },
+    {
+        "name": "38_photo_weather.js",
+        "anchors": ["const spkmodPhotoWeather = (() => {"]
+    },
+    {
+        "name": "39_profile_props_achievements.js",
+        "anchors": ["const spkmodProfileHub = (() => {"]
+    },
+    {
+        "name": "40_synced_social_fx.js",
+        "anchors": ["const spkmodSyncedSocialFx = (function () {"]
     }
 ]
 

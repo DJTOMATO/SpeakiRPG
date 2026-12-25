@@ -178,7 +178,7 @@ function updateDynamicStyles() {
 		${customFontRules}
 		${filterRule !== "none" ? `#app { filter: ${filterRule}; }` : ""}
 		#app > *:not(.sr-game-canvas):not(canvas):not(.sr-click-ripple-layer) { zoom: ${lunGameUiScale} !important; }
-		#spkmod-hud, #spkmod-settings-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal { transform: scale(var(--spkmod-scale)); transform-origin: top left; }
+		#spkmod-hud, #spkmod-settings-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-jam-modal, #spkmod-social-modal, #spkmod-photo-modal, #spkmod-profile-modal, #spkmod-css-modal, #spkmod-resource-pack-modal { transform: scale(var(--spkmod-scale)); transform-origin: top left; }
 		#spkmod-pq, body > #spkmod-panel { transform: scale(var(--spkmod-scale)); transform-origin: top right; }
 		#spkmod-main, #spkmod-pq, #spkmod-settings-modal, #spkmod-gamepad-modal, #spkmod-players-modal, #spkmod-event-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal, #spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal, #spkmod-edits-modal, #spkmod-quests-modal, #spkmod-jukebox-modal, #spkmod-css-modal, #spkmod-resource-pack-modal, .spkmod-panel-btn, .spkmod-panel-counter, .spkmod-panel-combo, #spkmod-discord-btn, .spkmod-friend-panel-menu {
 			background: var(--spkmod-bg) !important;
@@ -195,7 +195,7 @@ function updateDynamicStyles() {
 		#spkmod-main > * {
 			text-shadow: 1px 1px 2px rgba(0,0,0,0.8), -1px -1px 2px rgba(0,0,0,0.8) !important;
 		}
-		.spkmod-panel-btn:not(:disabled):hover { background: rgba(255,255,255,0.1) !important; }
+		.spkmod-panel-btn:not(:disabled):hover { background: var(--spkmod-bg) !important; box-shadow: inset 0 0 0 999px rgba(255,255,255,0.14) !important; }
 		.spkmod-panel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 		.spkmod-custom-emoji { position: relative; display: inline-block; cursor: pointer; }
 	`;
@@ -983,7 +983,7 @@ document.head.appendChild(buildElement(
 			from { opacity: 0.7; transform: scale(0.98); }
 			to { opacity: 1.0; transform: scale(1.02); }
 		}
-		#spkmod-hud.hidden, .hidden, #spkmod-pq.hidden, #spkmod-settings-modal.hidden, #spkmod-gamepad-modal.hidden, #spkmod-players-modal.hidden, #spkmod-event-modal.hidden, #spkmod-stats-modal.hidden, #spkmod-effects-modal.hidden, #spkmod-edits-modal.hidden, #spkmod-quests-modal.hidden, #spkmod-jukebox-modal.hidden, #spkmod-css-modal.hidden, #spkmod-resource-pack-modal.hidden {
+		#spkmod-hud.hidden, .hidden, #spkmod-pq.hidden, #spkmod-settings-modal.hidden, #spkmod-gamepad-modal.hidden, #spkmod-players-modal.hidden, #spkmod-event-modal.hidden, #spkmod-stats-modal.hidden, #spkmod-effects-modal.hidden, #spkmod-edits-modal.hidden, #spkmod-quests-modal.hidden, #spkmod-jukebox-modal.hidden, #spkmod-jam-modal.hidden, #spkmod-social-modal.hidden, #spkmod-photo-modal.hidden, #spkmod-profile-modal.hidden, #spkmod-css-modal.hidden, #spkmod-resource-pack-modal.hidden {
 			display: none !important;
 		}
 		
@@ -994,7 +994,7 @@ document.head.appendChild(buildElement(
 		#spkmod-settings-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal,
 		#spkmod-info-modal, #spkmod-effects-modal, #spkmod-stats-modal,
 		#spkmod-edits-modal, #spkmod-quests-modal, #spkmod-map-modal,
-		#spkmod-jukebox-modal, #spkmod-css-modal, .spkmod-music-modal,
+		#spkmod-jukebox-modal, #spkmod-jam-modal, #spkmod-social-modal, #spkmod-photo-modal, #spkmod-profile-modal, #spkmod-css-modal, .spkmod-music-modal,
 		#spkmod-resource-pack-modal {
 			z-index: 2147483600 !important;
 		}

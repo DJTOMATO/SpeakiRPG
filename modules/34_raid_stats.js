@@ -65,8 +65,9 @@ function spkStatsBoot(gs) {
 	}
 
 	// ---- counting (always, whether or not the panel is visible)
-	let dirty = true;
-	const seenRes = new WeakSet(), seenKeys = new Map();
+	let dirty = true, raidStartMs = 0;
+	const seenRes = new WeakSet(), seenKeys = new Map(), recentKills = new Map();
+	let mySessionDmg = 0;
 	const healOf = r => { for (const k of ["healedAmount", "healAmount", "healed", "heal", "amountHealed", "hpHealed", "restored"]) if (typeof r[k] === "number" && r[k] > 0) return r[k]; return 0; };
 	const countRes = res => {          // one result is counted once, whichever game function delivers it first
 		if (!res || typeof res !== "object" || seenRes.has(res)) return; seenRes.add(res);
@@ -77,8 +78,27 @@ function spkStatsBoot(gs) {
 		if (typeof res.damage === "number" && res.damage > 0 && res.targetId != null && isPlayerId(res.targetId) && !fromPlayer) { takenTotals.set(res.targetId, (takenTotals.get(res.targetId) || 0) + res.damage); dirty = true; }
 		if (!fromPlayer) return;
 		const sr = roleOfSkill(res.skillId); if (sr && !seenSkillRole.has(res.casterId)) seenSkillRole.set(res.casterId, sr);
-		const h = healOf(res); if (h > 0) { healTotals.set(res.casterId, (healTotals.get(res.casterId) || 0) + h); dirty = true; }
-		if (typeof res.damage === "number" && res.damage > 0 && !isPlayerId(res.targetId)) { totals.set(res.casterId, (totals.get(res.casterId) || 0) + res.damage); dirty = true; }
+		const h = healOf(res); if (h > 0) { healTotals.set(res.casterId, (healTotals.get(res.casterId) || 0) + h); if (res.casterId === gs.myPlayerId) window.spkmodUnlockAchievement?.("healer"); dirty = true; }
+		if (typeof res.damage === "number" && res.damage > 0 && !isPlayerId(res.targetId)) {
+			if (!raidStartMs) raidStartMs = nowT;
+			totals.set(res.casterId, (totals.get(res.casterId) || 0) + res.damage);
+			if (res.casterId === gs.myPlayerId) {
+				mySessionDmg += res.damage;
+				window.spkmodUnlockAchievement?.("raider");
+				if (mySessionDmg >= 10000) window.spkmodUnlockAchievement?.("dmg_10k");
+				if (mySessionDmg >= 100000) window.spkmodUnlockAchievement?.("dmg_100k");
+				if (mySessionDmg >= 1000000) window.spkmodUnlockAchievement?.("dmg_1m");
+				if (res.targetHpAfter === 0 && res.targetId != null && res.targetId !== gs.myPlayerId) {
+					const lastK = recentKills.get(res.targetId) || 0;
+					if (nowT - lastK > 2500) {
+						recentKills.set(res.targetId, nowT);
+						if (recentKills.size > 200) for (const [tk, tt] of recentKills) if (nowT - tt > 5000) recentKills.delete(tk);
+						window.spkmodRecordEnemyKill?.(1);
+					}
+				}
+			}
+			dirty = true;
+		}
 	};
 	const cr = (gs.parts && gs.parts.combatResults) || gs;
 	const origHSR = cr.handleSkillResult;
@@ -119,10 +139,42 @@ function spkStatsBoot(gs) {
 		#spk-stats .spk-row__dmg { flex: 0 0 auto; margin-left: 8px; font-variant-numeric: tabular-nums; overflow: visible; text-overflow: clip; }   /* the damage text is never cut */`;
 	document.head.appendChild(css);
 	const root = document.createElement("div"); root.id = "spk-stats";
-	root.innerHTML = '<div class="sr-party__header spk-stats__head"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
+	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-copy" title="Copy summary" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;width:18px;height:14px;padding:0;font-size:9px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;">📋</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
 	document.body.appendChild(root);
 	const titleEl = root.querySelector(".sr-party__title"), countEl = root.querySelector(".sr-party__count"), rowsEl = root.querySelector(".spk-stats__rows");
+	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy");
 	const xBtn = root.querySelector(".spk-x"), healEl = root.querySelector(".spk-stats__heal"), healRowsEl = root.querySelector(".spk-stats__healrows"), takenRowsEl = root.querySelector(".spk-stats__takenrows"), ddBtn = root.querySelector(".spk-dd");
+	const POS_KEY = "spkmod-stats-pos";
+	let dragging = false, dOffX = 0, dOffY = 0;
+	headEl.addEventListener("mousedown", e => {
+		if (e.target === xBtn || e.target === copyBtn) return;
+		const r = root.getBoundingClientRect();
+		dragging = true; dOffX = e.clientX - r.left; dOffY = e.clientY - r.top;
+		e.stopPropagation(); e.preventDefault();
+	});
+	window.addEventListener("mousemove", e => {
+		if (!dragging) return;
+		const L = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - dOffX));
+		const T = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - dOffY));
+		root.style.left = Math.round(L) + "px"; root.style.top = Math.round(T) + "px";
+		lsSet(POS_KEY, JSON.stringify({ left: Math.round(L), top: Math.round(T) }));
+	});
+	window.addEventListener("mouseup", () => { dragging = false; });
+	headEl.addEventListener("dblclick", e => { if (e.target === xBtn || e.target === copyBtn) return; try { localStorage.removeItem(POS_KEY); } catch (_) {} place(); });
+	copyBtn.addEventListener("click", e => {
+		e.stopPropagation();
+		const elapsed = raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 0;
+		const lines = roster().map(n => {
+			const id = idOfName(n);
+			const d = id != null ? totals.get(id) || 0 : 0;
+			const dps = elapsed >= 1 ? ` (${fmtDps(d / elapsed)}/s)` : "";
+			return `${n}: ${fmt(d)}${dps}`;
+		});
+		const txt = `[Raid Damage] ` + lines.join(" | ");
+		try { navigator.clipboard?.writeText(txt); } catch (_) {}
+		copyBtn.textContent = "✓"; setTimeout(() => { copyBtn.textContent = "📋"; }, 1400);
+	});
+	copyBtn.addEventListener("mousedown", e => e.stopPropagation());
 	const announce = on => { try { window.dispatchEvent(new CustomEvent("spk-stats-enabled", { detail: !!on })); } catch (_) {} };
 	let forced = null, active = false, wasIn = false, healOpen = lsGet(OPEN_KEY) === "true", styled = null;
 	if (lsGet(X_KEY) === "true") xBtn.remove();            // dismissed once: the X never comes back, only the settings checkbox decides
@@ -166,12 +218,25 @@ function spkStatsBoot(gs) {
 		}
 		return bottom;
 	}
-	function place() {          // right edge of the screen, directly under the map UI
-		const mb = mapBottom(), T = mb !== null ? mb + CFG.gap : CFG.topFallback, L = Math.max(0, window.innerWidth - CFG.width - CFG.rightMargin);
+	function place() {          // saved pos if dragged, else directly under the map UI
 		const set = (k, v) => { if (root.style[k] !== v) root.style[k] = v; };
-		set("left", Math.round(L) + "px"); set("top", Math.round(T) + "px"); set("width", CFG.width + "px");
+		set("width", CFG.width + "px");
+		const saved = lsGet(POS_KEY);
+		if (saved) {
+			try {
+				const p = JSON.parse(saved);
+				if (Number.isFinite(p.left) && Number.isFinite(p.top)) {
+					set("left", Math.max(0, Math.min(window.innerWidth - 80, p.left)) + "px");
+					set("top", Math.max(0, Math.min(window.innerHeight - 40, p.top)) + "px");
+					return;
+				}
+			} catch (_) {}
+		}
+		const mb = mapBottom(), T = mb !== null ? mb + CFG.gap : CFG.topFallback, L = Math.max(0, window.innerWidth - CFG.width - CFG.rightMargin);
+		set("left", Math.round(L) + "px"); set("top", Math.round(T) + "px");
 	}
 	const fmt = n => Math.round(n).toLocaleString("en-US");
+	const fmtDps = n => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(Math.round(n));
 	const isVis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
 	function roster() {            // you + the members listed in the visible Party window (max 4)
 		const names = new Map(), add = n => { n = (n || "").trim(); if (n) names.set(lc(n), n); };
@@ -188,7 +253,8 @@ function spkStatsBoot(gs) {
 				el.innerHTML = '<div class="spk-row__fill"></div><span class="spk-row__name"></span><span class="spk-row__dmg"></span>';
 				r = { el, fill: el.firstChild, nm: el.children[1], dmg: el.children[2], name: "", dtxt: "", w: "", col: "" }; map.set(p.key, r); container.appendChild(el);
 			}
-			const w = (top > 0 ? Math.max(0, Math.min(100, p.val / top * 100)) : 0).toFixed(1) + "%", dtxt = fmt(p.val) + " (" + (sum > 0 ? Math.round(p.val / sum * 100) : 0) + "%)";
+			const dpsSuffix = (!small && raidStartMs && Date.now() - raidStartMs >= 1000) ? ` · ${fmtDps(p.val / ((Date.now() - raidStartMs) / 1000))}/s` : "";
+			const w = (top > 0 ? Math.max(0, Math.min(100, p.val / top * 100)) : 0).toFixed(1) + "%", dtxt = fmt(p.val) + " (" + (sum > 0 ? Math.round(p.val / sum * 100) : 0) + "%)" + dpsSuffix;
 			if (r.name !== p.name) { r.nm.textContent = p.name; r.name = p.name; }
 			if (r.dtxt !== dtxt) { r.dmg.textContent = dtxt; r.dtxt = dtxt; }
 			if (r.w !== w) { r.fill.style.width = w; r.w = w; }
@@ -220,8 +286,8 @@ function spkStatsBoot(gs) {
 	wasIn = inRaidNow();
 	function tick() {
 		const now = inRaidNow();
-		if (now && !wasIn) { totals.clear(); healTotals.clear(); takenTotals.clear(); active = true; dirty = true; }
-		if (!now && wasIn) { totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
+		if (now && !wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); active = true; dirty = true; }
+		if (!now && wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
 		wasIn = now;
 		const show = CFG.enabled && (forced !== null ? forced : active);
 		root.style.display = show ? "flex" : "none";
@@ -233,6 +299,6 @@ function spkStatsBoot(gs) {
 		cfg: CFG,
 		setEnabled(on) { CFG.enabled = !!on; lsSet(ON_KEY, String(!!on)); if (on && inRaidNow()) active = true; announce(on); tick(); },     // used by the settings checkbox
 		show() { forced = true; tick(); }, hide() { forced = false; tick(); }, auto() { forced = null; tick(); },
-		reset() { totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
+		reset() { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
 	};
 }

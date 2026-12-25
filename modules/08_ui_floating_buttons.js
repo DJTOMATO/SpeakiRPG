@@ -409,7 +409,7 @@ document.addEventListener("touchstart", (e) => {
     }
 
     const touch = e.touches[0];
-    const btn = touch.target && touch.target.closest ? touch.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, .spkmod-quick-btn, .spkmod-floating-button") : null;
+    const btn = touch.target && touch.target.closest ? touch.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, #spkmod-social-modal button, #spkmod-props-modal button, .spkmod-quick-btn, .spkmod-floating-button") : null;
     if (!btn) {
         if (spkmodTouchHoldTimer) {
             clearTimeout(spkmodTouchHoldTimer);
@@ -500,7 +500,7 @@ document.addEventListener("contextmenu", (e) => {
         return;
     }
 
-    const btn = e.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, .spkmod-quick-btn, .spkmod-floating-button");
+    const btn = e.target.closest("button.spkmod-panel-btn, #spkmod-effects-modal button, #spkmod-hud button, #spkmod-panel button, #spkmod-social-modal button, #spkmod-props-modal button, .spkmod-quick-btn, .spkmod-floating-button");
     if (!btn) return;
     
     // Ignore window close buttons, drag handles, or emoji picker items

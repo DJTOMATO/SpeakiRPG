@@ -17,9 +17,10 @@
 let spkmodAuraTab = "all", spkmodAuraSearch = "", spkmodAuraUiSignature = "";
 const spkmodAuraThumbnailCache = new Map();
 function spkmodAuraThumbnail(theme) {
-	if (spkmodAuraThumbnailCache.has(theme.level)) return spkmodAuraThumbnailCache.get(theme.level);
+	const cacheKey = theme.id || theme.level;
+	if (spkmodAuraThumbnailCache.has(cacheKey)) return spkmodAuraThumbnailCache.get(cacheKey);
 	const points = Array.from({length: 80}, (_, i) => {
-		const [x,y,z] = spkmodAuraParticlePosition(theme.level, i/80, 1.25, i);
+		const [x,y,z] = spkmodAuraParticlePosition(theme.shape || theme.level, i/80, 1.25, i);
 		return [x+z*0.35, -y+z*0.2];
 	});
 	const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
@@ -28,7 +29,7 @@ function spkmodAuraThumbnail(theme) {
 	const path = points.map(([x,y]) => `M${(8+(32-w*scale)/2+(x-minX)*scale).toFixed(2)} ${(8+(32-h*scale)/2+(y-minY)*scale).toFixed(2)}h.01`).join("");
 	const color = "#" + theme.colors[1].toString(16).padStart(6,"0");
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><path d="${path}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-	spkmodAuraThumbnailCache.set(theme.level,svg);
+	spkmodAuraThumbnailCache.set(cacheKey,svg);
 	return svg;
 }
 function spkmodAuraUiNode(tag, options = {}, children = []) {

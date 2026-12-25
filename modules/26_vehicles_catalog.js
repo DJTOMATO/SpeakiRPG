@@ -585,7 +585,13 @@ const SPKMOD_VEHICLE_CATALOG = [
 		paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
 		spec: { kind: "glb", url: character.url, targetHeight: character.vehicleHeight, yawOffset: character.yawOffset,
 			centerHorizontally: false, modelAnimations: true }
-	})))
+	}))),
+	// Append DarkNet collection vehicle with unused code 116
+	{
+		code: 116, id: "darknet_hoverboard", level: 25, category: "hover", icon: "🛹", accent: "#f494d4",
+		defaultName: "DarkNet Cyber Hoverboard", paintable: true, pose: "stand", hidePlayer: false, milestone: true, sfxType: "magic",
+		spec: { kind: "procedural", builder: "darknetHoverboard" }
+	}
 ];
 
 const SPKMOD_VEHICLES_BY_ID = new Map(SPKMOD_VEHICLE_CATALOG.map(v => [v.id, v]));
