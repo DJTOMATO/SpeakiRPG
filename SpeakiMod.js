@@ -81145,7 +81145,6 @@ const spkmodSocialHub = (() => {
 		showOverheadBubble({ isLocal: true }, label, accent);
 		broadcastSocial(kind, val);
 		recordPlayedGame(kind);
-		pushEvent("games", "🎲", `${getMyInfo().username}: ${label}`);
 		window.spkmodUnlockAchievement?.("lucky");
 		startGamesCooldown();
 	}
@@ -81175,7 +81174,6 @@ const spkmodSocialHub = (() => {
 			if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= SYNC_DANCE_NEARBY_DIST) {
 				showSyncDanceToast(name);
 			}
-			pushEvent("games", "💃", tSoc("socialSyncStarted", name));
 			return;
 		}
 		if (kind === "firework") {
@@ -81219,42 +81217,34 @@ const spkmodSocialHub = (() => {
 			const map = { rock: "✊ " + tSoc("socialRock"), paper: "✋ " + tSoc("socialPaper"), scissors: "✌️ " + tSoc("socialScissors") };
 			if (map[value]) {
 				showOverheadBubble(target, `${name}: ${map[value]}`, "#67e8f9");
-				pushEvent("games", "✊", `${name}: ${map[value]}`);
 			}
 		} else if (kind === "dice") {
 			showOverheadBubble(target, `${name}: 🎲 ${value}`, "#67e8f9");
-			pushEvent("games", "🎲", `${name}: 🎲 ${value}`);
 		} else if (kind === "coin") {
 			const face = value === "heads" ? tSoc("socialHeads") : tSoc("socialTails");
 			showOverheadBubble(target, `${name}: 💰 ${face}`, "#67e8f9");
-			pushEvent("games", "💰", `${name}: 💰 ${face}`);
 		} else if (kind === "slots") {
 			const parts = String(value || "").split("-").map(n => parseInt(n, 10));
 			if (parts.length === 3 && parts.every(n => n >= 0 && n < 6)) {
 				const syms = `${SLOT_SYMS[parts[0]]} ${SLOT_SYMS[parts[1]]} ${SLOT_SYMS[parts[2]]}`;
 				const jp = parts[0] === parts[1] && parts[1] === parts[2];
 				showOverheadBubble(target, `${name}: 🎰 ${jp ? "JACKPOT! " : ""}${syms}`, jp ? "#fbbf24" : "#67e8f9");
-				pushEvent("games", "🎰", `${name}: 🎰 ${jp ? "JACKPOT! " : ""}${syms}`);
 			}
 		} else if (kind === "ball8") {
 			const idx = parseInt(value, 10);
 			if (idx >= 0 && idx <= 7) {
 				showOverheadBubble(target, `${name}: 🎱 ${tSoc("social8_" + idx)}`, "#a78bfa");
-				pushEvent("games", "🎱", `${name}: 🎱 ${tSoc("social8_" + idx)}`);
 			}
 		} else if (kind === "card") {
 			showOverheadBubble(target, `${name}: 🃏 ${formatCard(String(value || ""))}`, "#67e8f9");
-			pushEvent("games", "🃏", `${name}: 🃏 ${formatCard(String(value || ""))}`);
 		} else if (kind === "roll100") {
 			const n = parseInt(value, 10);
 			const col = (n >= 90 || n === 77) ? "#fbbf24" : n === 1 ? "#ef4444" : "#67e8f9";
 			showOverheadBubble(target, `${name}: 🎯 ${n}/100`, col);
-			pushEvent("games", "🎯", `${name}: 🎯 ${n}/100`);
 		} else if (kind === "fortune") {
 			const idx = parseInt(value, 10);
 			if (idx >= 0 && idx <= 4) {
 				showOverheadBubble(target, `${name}: 🔮 ${tSoc("socialFort_" + idx)}`, idx === 4 ? "#fbbf24" : "#c084fc");
-				pushEvent("games", "🔮", `${name}: 🔮 ${tSoc("socialFort_" + idx)}`);
 			}
 		}
 	});
@@ -81865,8 +81855,7 @@ const spkmodSocialHub = (() => {
 		["all", "socialEventsAll", ""],
 		["record", "socialEventsRecords", "🏆 "],
 		["ach", "socialEventsAch", "🏅 "],
-		["duel", "socialEventsDuels", "⚔️ "],
-		["games", "socialEventsGames", "🎲 "]
+		["duel", "socialEventsDuels", "⚔️ "]
 	]) {
 		const b = document.createElement("button");
 		b.type = "button"; b.textContent = ico + tSoc(key);
@@ -82025,7 +82014,7 @@ const spkmodSocialHub = (() => {
 		evFilterBtns.record.textContent = "🏆 " + tSoc("socialEventsRecords");
 		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
 		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
-		evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
+		if (evFilterBtns.games) evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.socialBtn, "🎲 " + tSoc("socialBtnTooltip"));
 			else lunPanelElements.socialBtn.title = tSoc("socialBtnTooltip");
