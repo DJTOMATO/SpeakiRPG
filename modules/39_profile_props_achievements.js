@@ -53,7 +53,8 @@ const spkmodProfileHub = (() => {
 			prop_xmas_tree: "🎄 Christmas Tree", prop_gift_pile: "🎁 Gift Pile", prop_dj_booth: "🎧 DJ Booth", prop_bookshelf: "📚 Bookshelf", prop_hammock: "🌴 Hammock", prop_street_lamp: "💡 Street Lamp",
 			prop_hot_spring: "♨️ Hot Spring", prop_gacha_machine: "🎰 Gacha Machine", prop_coffee_cart: "☕ Coffee Cart", prop_photo_booth: "📷 Photo Booth", prop_cherry_arch: "🌸 Flower Arch", prop_cat_tree: "🐱 Cat Tower", prop_fireworks_crate: "🎇 Fireworks Box", prop_moon_chair: "🌙 Moon Seat",
 			prop_ice_cream_cart: "🍦 Ice Cream Cart", prop_shrine_bell: "🔔 Shrine Bell", prop_gaming_desk: "🖥️ Gaming Setup", prop_campfire_pot: "🍲 Soup Cauldron", prop_jukebox: "📻 Retro Jukebox", prop_bamboo_grove: "🎋 Bamboo Grove", prop_ferris_mini: "🎡 Mini Ferris", prop_treasure_chest: "👑 Treasure Chest", prop_picnic_blanket: "🍓 Picnic Mat", prop_neon_arch: "🌈 Rainbow Arch",
-			prop_mini_castle: "🏰 Mini Castle", prop_flower_bed: "🌷 Flower Bed", prop_sushi_bar: "🍣 Sushi Bar", prop_neon_sign: "⚡ Neon Sign", prop_giant_donut: "🍩 Giant Donut", prop_harp_stand: "🎻 Golden Harp", prop_drink_cooler: "🥤 Drink Cooler", prop_wizard_table: "🔮 Alchemy Desk", prop_skate_ramp: "🛹 Mini Ramp", prop_toy_rocket: "🚀 Toy Rocket"
+			prop_mini_castle: "🏰 Mini Castle", prop_flower_bed: "🌷 Flower Bed", prop_sushi_bar: "🍣 Sushi Bar", prop_neon_sign: "⚡ Neon Sign", prop_giant_donut: "🍩 Giant Donut", prop_harp_stand: "🎻 Golden Harp", prop_drink_cooler: "🥤 Drink Cooler", prop_wizard_table: "🔮 Alchemy Desk", prop_skate_ramp: "🛹 Mini Ramp", prop_toy_rocket: "🚀 Toy Rocket",
+			profPropsSearch: "🔍 Search props...", profPropsNoMatch: "No matching props."
 		},
 		ja: {
 			profileBtnTooltip: "プロフィール・実績",
@@ -93,7 +94,8 @@ const spkmodProfileHub = (() => {
 			prop_xmas_tree: "🎄 クリスマスツリー", prop_gift_pile: "🎁 プレゼントの山", prop_dj_booth: "🎧 DJブース", prop_bookshelf: "📚 本棚", prop_hammock: "🌴 ハンモック", prop_street_lamp: "💡 街灯",
 			prop_hot_spring: "♨️ 露天風呂", prop_gacha_machine: "🎰 ガチャマシーン", prop_coffee_cart: "☕ コーヒー屋台", prop_photo_booth: "📷 プリクラ", prop_cherry_arch: "🌸 花のアーチ", prop_cat_tree: "🐱 キャットタワー", prop_fireworks_crate: "🎇 花火箱", prop_moon_chair: "🌙 三日月チェア",
 			prop_ice_cream_cart: "🍦 アイス屋台", prop_shrine_bell: "🔔 賽銭箱・鈴", prop_gaming_desk: "🖥️ ゲーミング机", prop_campfire_pot: "🍲 焚き火鍋", prop_jukebox: "📻 ジュークボックス", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 ミニ観覧車", prop_treasure_chest: "👑 宝箱", prop_picnic_blanket: "🍓 ピクニックシート", prop_neon_arch: "🌈 虹のアーチ",
-			prop_mini_castle: "🏰 ミニお城", prop_flower_bed: "🌷 花壇", prop_sushi_bar: "🍣 寿司カウンター", prop_neon_sign: "⚡ ネオン看板", prop_giant_donut: "🍩 巨大ドーナツ", prop_harp_stand: "🎻 黄金ハープ", prop_drink_cooler: "🥤 クーラーボックス", prop_wizard_table: "🔮 錬金術デスク", prop_skate_ramp: "🛹 ミニランプ", prop_toy_rocket: "🚀 ミニロケット"
+			prop_mini_castle: "🏰 ミニお城", prop_flower_bed: "🌷 花壇", prop_sushi_bar: "🍣 寿司カウンター", prop_neon_sign: "⚡ ネオン看板", prop_giant_donut: "🍩 巨大ドーナツ", prop_harp_stand: "🎻 黄金ハープ", prop_drink_cooler: "🥤 クーラーボックス", prop_wizard_table: "🔮 錬金術デスク", prop_skate_ramp: "🛹 ミニランプ", prop_toy_rocket: "🚀 ミニロケット",
+			profPropsSearch: "🔍 小道具を検索...", profPropsNoMatch: "一致する小道具がありません。"
 		},
 		ko: {
 			profileBtnTooltip: "프로필 · 업적",
@@ -133,7 +135,8 @@ const spkmodProfileHub = (() => {
 			prop_xmas_tree: "🎄 크리스마스 트리", prop_gift_pile: "🎁 선물 더미", prop_dj_booth: "🎧 DJ 부스", prop_bookshelf: "📚 책장", prop_hammock: "🌴 해먹", prop_street_lamp: "💡 가로등",
 			prop_hot_spring: "♨️ 노천 온천", prop_gacha_machine: "🎰 가챠 머신", prop_coffee_cart: "☕ 커피 카트", prop_photo_booth: "📷 포토부스", prop_cherry_arch: "🌸 꽃 아치", prop_cat_tree: "🐱 캣타워", prop_fireworks_crate: "🎇 폭죽 상자", prop_moon_chair: "🌙 초승달 의자",
 			prop_ice_cream_cart: "🍦 아이스크림 카트", prop_shrine_bell: "🔔 신사 종", prop_gaming_desk: "🖥️ 게이밍 책상", prop_campfire_pot: "🍲 캠핑 가마솥", prop_jukebox: "📻 주크박스", prop_bamboo_grove: "🎋 대나무 숲", prop_ferris_mini: "🎡 미니 관람차", prop_treasure_chest: "👑 보물 상자", prop_picnic_blanket: "🍓 피크닉 매트", prop_neon_arch: "🌈 무지개 아치",
-			prop_mini_castle: "🏰 미니 성", prop_flower_bed: "🌷 화단", prop_sushi_bar: "🍣 초밥 바", prop_neon_sign: "⚡ 네온 사인", prop_giant_donut: "🍩 거대 도넛", prop_harp_stand: "🎻 황금 하프", prop_drink_cooler: "🥤 아이스박스", prop_wizard_table: "🔮 연금술 책상", prop_skate_ramp: "🛹 미니 램프", prop_toy_rocket: "🚀 미니 로켓"
+			prop_mini_castle: "🏰 미니 성", prop_flower_bed: "🌷 화단", prop_sushi_bar: "🍣 초밥 바", prop_neon_sign: "⚡ 네온 사인", prop_giant_donut: "🍩 거대 도넛", prop_harp_stand: "🎻 황금 하프", prop_drink_cooler: "🥤 아이스박스", prop_wizard_table: "🔮 연금술 책상", prop_skate_ramp: "🛹 미니 램프", prop_toy_rocket: "🚀 미니 로켓",
+			profPropsSearch: "🔍 소품 검색...", profPropsNoMatch: "일치하는 소품이 없습니다."
 		},
 		"zh-TW": {
 			profileBtnTooltip: "名片 · 成就",
@@ -173,7 +176,8 @@ const spkmodProfileHub = (() => {
 			prop_xmas_tree: "🎄 聖誕樹", prop_gift_pile: "🎁 禮物堆", prop_dj_booth: "🎧 DJ台", prop_bookshelf: "📚 書架", prop_hammock: "🌴 吊床", prop_street_lamp: "💡 路燈",
 			prop_hot_spring: "♨️ 露天溫泉", prop_gacha_machine: "🎰 扭蛋機", prop_coffee_cart: "☕ 咖啡餐車", prop_photo_booth: "📷 拍貼機", prop_cherry_arch: "🌸 花朵拱門", prop_cat_tree: "🐱 貓跳台", prop_fireworks_crate: "🎇 煙火箱", prop_moon_chair: "🌙 新月座椅",
 			prop_ice_cream_cart: "🍦 冰淇淋車", prop_shrine_bell: "🔔 神社搖鈴", prop_gaming_desk: "🖥️ 電競桌", prop_campfire_pot: "🍲 營火燉鍋", prop_jukebox: "📻 復古點唱機", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 迷你摩天輪", prop_treasure_chest: "👑 寶箱", prop_picnic_blanket: "🍓 野餐墊", prop_neon_arch: "🌈 彩虹拱門",
-			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 壽司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黃金豎琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 煉金術桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭"
+			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 壽司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黃金豎琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 煉金術桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭",
+			profPropsSearch: "🔍 搜尋道具...", profPropsNoMatch: "沒有符合的道具。"
 		},
 		"zh-CN": {
 			profileBtnTooltip: "名片 · 成就",
@@ -213,7 +217,8 @@ const spkmodProfileHub = (() => {
 			prop_xmas_tree: "🎄 圣诞树", prop_gift_pile: "🎁 礼物堆", prop_dj_booth: "🎧 DJ台", prop_bookshelf: "📚 书架", prop_hammock: "🌴 吊床", prop_street_lamp: "💡 路灯",
 			prop_hot_spring: "♨️ 露天温泉", prop_gacha_machine: "🎰 扭蛋机", prop_coffee_cart: "☕ 咖啡餐车", prop_photo_booth: "📷 大头贴机", prop_cherry_arch: "🌸 花朵拱门", prop_cat_tree: "🐱 猫爬架", prop_fireworks_crate: "🎇 烟花箱", prop_moon_chair: "🌙 新月座椅",
 			prop_ice_cream_cart: "🍦 冰淇淋车", prop_shrine_bell: "🔔 神社摇铃", prop_gaming_desk: "🖥️ 电竞桌", prop_campfire_pot: "🍲 营火炖锅", prop_jukebox: "📻 复古点唱机", prop_bamboo_grove: "🎋 竹林", prop_ferris_mini: "🎡 迷你摩天轮", prop_treasure_chest: "👑 宝箱", prop_picnic_blanket: "🍓 野餐垫", prop_neon_arch: "🌈 彩虹拱门",
-			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 寿司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黄金竖琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 炼金术桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭"
+			prop_mini_castle: "🏰 迷你城堡", prop_flower_bed: "🌷 花圃", prop_sushi_bar: "🍣 寿司吧", prop_neon_sign: "⚡ 霓虹立牌", prop_giant_donut: "🍩 巨型甜甜圈", prop_harp_stand: "🎻 黄金竖琴", prop_drink_cooler: "🥤 冰桶", prop_wizard_table: "🔮 炼金术桌", prop_skate_ramp: "🛹 滑板坡道", prop_toy_rocket: "🚀 迷你火箭",
+			profPropsSearch: "🔍 搜索道具...", profPropsNoMatch: "没有匹配的道具。"
 		},
 		"es-419": {
 			profileBtnTooltip: "Tarjeta y Logros",
@@ -253,7 +258,8 @@ const spkmodProfileHub = (() => {
 			prop_xmas_tree: "🎄 Árbol Navideño", prop_gift_pile: "🎁 Regalos", prop_dj_booth: "🎧 Cabina DJ", prop_bookshelf: "📚 Librero", prop_hammock: "🌴 Hamaca", prop_street_lamp: "💡 Farola",
 			prop_hot_spring: "♨️ Aguas Termales", prop_gacha_machine: "🎰 Máquina Gacha", prop_coffee_cart: "☕ Carrito Café", prop_photo_booth: "📷 Cabina Foto", prop_cherry_arch: "🌸 Arco Floral", prop_cat_tree: "🐱 Torre Gato", prop_fireworks_crate: "🎇 Caja Fuegos", prop_moon_chair: "🌙 Silla Luna",
 			prop_ice_cream_cart: "🍦 Carrito Helados", prop_shrine_bell: "🔔 Campana Templo", prop_gaming_desk: "🖥️ Setup Gamer", prop_campfire_pot: "🍲 Caldero Fuego", prop_jukebox: "📻 Rockola Retro", prop_bamboo_grove: "🎋 Bosque Bambú", prop_ferris_mini: "🎡 Mini Rueda", prop_treasure_chest: "👑 Cofre Tesoro", prop_picnic_blanket: "🍓 Mantel Picnic", prop_neon_arch: "🌈 Arcoíris",
-			prop_mini_castle: "🏰 Mini Castillo", prop_flower_bed: "🌷 Macetero", prop_sushi_bar: "🍣 Barra Sushi", prop_neon_sign: "⚡ Letrero Neón", prop_giant_donut: "🍩 Dona Gigante", prop_harp_stand: "🎻 Arpa Dorada", prop_drink_cooler: "🥤 Hielera", prop_wizard_table: "🔮 Mesa Alquimia", prop_skate_ramp: "🛹 Rampa Skate", prop_toy_rocket: "🚀 Mini Cohete"
+			prop_mini_castle: "🏰 Mini Castillo", prop_flower_bed: "🌷 Macetero", prop_sushi_bar: "🍣 Barra Sushi", prop_neon_sign: "⚡ Letrero Neón", prop_giant_donut: "🍩 Dona Gigante", prop_harp_stand: "🎻 Arpa Dorada", prop_drink_cooler: "🥤 Hielera", prop_wizard_table: "🔮 Mesa Alquimia", prop_skate_ramp: "🛹 Rampa Skate", prop_toy_rocket: "🚀 Mini Cohete",
+			profPropsSearch: "🔍 Buscar props...", profPropsNoMatch: "No hay props coincidentes."
 		}
 	};
 
@@ -337,14 +343,36 @@ const spkmodProfileHub = (() => {
 		{ id: "status_setter", icon: "💬", name: "Mood Setter", desc: "Set an overhead status", title: "Trendy" },
 		{ id: "inspector", icon: "🔍", name: "People Watcher", desc: "Inspect another player's Card", title: "Inspector" },
 		{ id: "firestarter", icon: "🎆", name: "Party Starter", desc: "Launch Fireworks or Confetti", title: "Party Starter" },
-		{ id: "explorer", icon: "🗺️", name: "SpeakiMod+ Veteran", desc: "Open your Profile Card", title: "Veteran" }
+		{ id: "explorer", icon: "🗺️", name: "SpeakiMod+ Veteran", desc: "Open your Profile Card", title: "Veteran" },
+		{ id: "cinema_5m", icon: "🎬", name: "Movie Goer", desc: "Watch Cinema for 5 minutes", title: "Movie Goer" },
+		{ id: "cinema_30m", icon: "🍿", name: "Popcorn Fan", desc: "Watch Cinema for 30 minutes", title: "Popcorn Fan" },
+		{ id: "cinema_2h", icon: "🎞️", name: "Cinephile", desc: "Watch Cinema for 2 hours", title: "Cinephile" },
+		{ id: "cinema_10h", icon: "🎥", name: "Film Critic", desc: "Watch Cinema for 10 hours", title: "Film Critic" },
+		{ id: "cinema_20h", icon: "🎞️", name: "Binge Watcher", desc: "Watch Cinema for 20 hours", title: "Binge Watcher" },
+		{ id: "cinema_30h", icon: "📽️", name: "Projectionist", desc: "Watch Cinema for 30 hours", title: "Projectionist" },
+		{ id: "cinema_40h", icon: "🎬", name: "Director", desc: "Watch Cinema for 40 hours", title: "Director" },
+		{ id: "cinema_50h", icon: "🏆", name: "Cinema Monarch", desc: "Watch Cinema for 50 hours", title: "Cinema Monarch" },
+		{ id: "radio_5m", icon: "📻", name: "Radio Listener", desc: "Listen to Radio/Jukebox for 5 minutes", title: "Radio Fan" },
+		{ id: "radio_30m", icon: "🎧", name: "Music Lover", desc: "Listen to Radio/Jukebox for 30 minutes", title: "Audiophile" },
+		{ id: "radio_2h", icon: "💿", name: "Vinyl Collector", desc: "Listen to Radio/Jukebox for 2 hours", title: "DJ Regular" },
+		{ id: "radio_10h", icon: "🎶", name: "Eternal Vibe", desc: "Listen to Radio/Jukebox for 10 hours", title: "Sound Master" },
+		{ id: "radio_20h", icon: "📡", name: "Radio Regular", desc: "Listen to Radio/Jukebox for 20 hours", title: "Radio Regular" },
+		{ id: "radio_30h", icon: "🎛️", name: "Sound Engineer", desc: "Listen to Radio/Jukebox for 30 hours", title: "Sound Engineer" },
+		{ id: "radio_40h", icon: "🎙️", name: "Broadcast Host", desc: "Listen to Radio/Jukebox for 40 hours", title: "Broadcast Host" },
+		{ id: "radio_50h", icon: "👑", name: "Music Deity", desc: "Listen to Radio/Jukebox for 50 hours", title: "Music Deity" },
+		{ id: "jam_10m", icon: "🎷", name: "Jam Veteran", desc: "Jam for 10 minutes total", title: "Jam Veteran" },
+		{ id: "jam_1h", icon: "🎸", name: "Band Legend", desc: "Jam for 1 hour total", title: "Band Legend" },
+		{ id: "session_1h", icon: "⏱️", name: "Dedicated", desc: "Play for 1 hour in one session", title: "Dedicated" },
+		{ id: "session_3h", icon: "🔥", name: "Marathoner", desc: "Play for 3 hours in one session", title: "Marathoner" },
+		{ id: "collector65", icon: "🌠", name: "Mythic Collector", desc: "Unlock 65 achievements", title: "Mythic" },
+		{ id: "collector80", icon: "👑", name: "Speaki Legend", desc: "Unlock 80 achievements", title: "Speaki Legend" }
 	];
 
 	function getSpecialTitles(playerName) {
 		const out = [];
 		const lower = String(playerName || "").trim().toLowerCase();
 		if (lower === "glas") {
-			out.push({ icon: "🛠️", title: "Mod Developer" });
+			out.push({ icon: "🛠️", title: "Mod Dev" });
 		}
 		if (typeof window.spkmodIsVipUser === "function" && window.spkmodIsVipUser(playerName)) {
 			out.push({ icon: "👑", title: "VIP" });
@@ -362,13 +390,144 @@ const spkmodProfileHub = (() => {
 		busy: "🔴 Busy"
 	};
 
+	const STATUS_I18N = {
+		en: { afk: "☕ AFK", sleeping: "💤 Sleeping", lfp: "⚔️ LFP", photo: "📸 Photo", music: "🎧 Music", chill: "✨ Chill", busy: "🔴 Busy" },
+		ja: { afk: "☕ 離席中", sleeping: "💤 睡眠中", lfp: "⚔️ PT募集", photo: "📸 撮影中", music: "🎧 音楽中", chill: "✨ まったり", busy: "🔴 取り込み中" },
+		ko: { afk: "☕ 자리비움", sleeping: "💤 수면 중", lfp: "⚔️ 파티구함", photo: "📸 촬영 중", music: "🎧 음악 감상", chill: "✨ 휴식 중", busy: "🔴 바쁨" },
+		"zh-TW": { afk: "☕ 暫離", sleeping: "💤 睡覺中", lfp: "⚔️ 徵隊友", photo: "📸 拍照中", music: "🎧 聽音樂", chill: "✨ 放鬆中", busy: "🔴 忙碌中" },
+		"zh-CN": { afk: "☕ 暂离", sleeping: "💤 睡觉中", lfp: "⚔️ 找队友", photo: "📸 拍照中", music: "🎧 听音乐", chill: "✨ 放松中", busy: "🔴 忙碌中" },
+		"es-419": { afk: "☕ AFK", sleeping: "💤 Durmiendo", lfp: "⚔️ Buscando PT", photo: "📸 Foto", music: "🎧 Música", chill: "✨ Relax", busy: "🔴 Ocupado" }
+	};
+
+	const TITLE_I18N = {
+		"Mod Developer": { ja: "Mod開発者", ko: "모드 개발자", "zh-TW": "模組開發者", "zh-CN": "模组开发者", "es-419": "Desarrollador" },
+		"VIP": { ja: "VIP", ko: "VIP", "zh-TW": "VIP", "zh-CN": "VIP", "es-419": "VIP" },
+		"DarkNet Regular": { ja: "ダークネット常連", ko: "다크넷 단골", "zh-TW": "暗網常客", "zh-CN": "暗网常客", "es-419": "Habitual DarkNet" },
+		"Street Musician": { ja: "路上ミュージシャン", ko: "거리의 악사", "zh-TW": "街頭樂手", "zh-CN": "街头乐手", "es-419": "Músico Callejero" },
+		"Maestro": { ja: "マエストロ", ko: "마에스트로", "zh-TW": "音樂大師", "zh-CN": "音乐大师", "es-419": "Maestro" },
+		"Trickcal Fan": { ja: "トリッカルファン", ko: "트릭컬 팬", "zh-TW": "嘟嘟臉粉", "zh-CN": "嘟嘟脸粉", "es-419": "Fan de Trickcal" },
+		"Photographer": { ja: "カメラマン", ko: "사진가", "zh-TW": "攝影師", "zh-CN": "摄影师", "es-419": "Fotógrafo" },
+		"Sky Weaver": { ja: "天候の魔導士", ko: "날씨 술사", "zh-TW": "司天法師", "zh-CN": "司天法师", "es-419": "Tejecielos" },
+		"Lucky Roller": { ja: "幸運のダイサー", ko: "행운의 주사위", "zh-TW": "幸運骰手", "zh-CN": "幸运骰手", "es-419": "Suerte Suprema" },
+		"High Roller": { ja: "ハイローラー", ko: "하이 롤러", "zh-TW": "賭神", "zh-CN": "赌神", "es-419": "Gran Apostador" },
+		"Oracle": { ja: "預言者", ko: "신탁자", "zh-TW": "先知", "zh-CN": "先知", "es-419": "Oráculo" },
+		"Card Shark": { ja: "カードシャーク", ko: "카드 타짜", "zh-TW": "撲克高手", "zh-CN": "扑克高手", "es-419": "As de Cartas" },
+		"Life of the Party": { ja: "盛り上げ役", ko: "분위기 메이커", "zh-TW": "派對焦點", "zh-CN": "派对焦点", "es-419": "Alma de la Fiesta" },
+		"Camp Builder": { ja: "キャンプビルダー", ko: "캠프 건축가", "zh-TW": "營地建造者", "zh-CN": "营地建造者", "es-419": "Constructor" },
+		"Raid Fighter": { ja: "レイドファイター", ko: "레이드 전사", "zh-TW": "團隊戰士", "zh-CN": "团队战士", "es-419": "Guerrero de Raid" },
+		"Social Butterfly": { ja: "社交家", ko: "사교왕", "zh-TW": "社交達人", "zh-CN": "社交达人", "es-419": "Alma Social" },
+		"Stylist": { ja: "スタイリスト", ko: "스타일리스트", "zh-TW": "造型師", "zh-CN": "造型师", "es-419": "Estilista" },
+		"Trendsetter": { ja: "流行の先駆け", ko: "트렌드세터", "zh-TW": "時尚指標", "zh-CN": "时尚指标", "es-419": "Icono de Moda" },
+		"Speedster": { ja: "スピードスター", ko: "스피드스터", "zh-TW": "極速狂飆", "zh-CN": "极速狂飙", "es-419": "Velocista" },
+		"Pet Tamer": { ja: "ペットテイマー", ko: "펫 조련사", "zh-TW": "馴寵師", "zh-CN": "驯宠师", "es-419": "Domador" },
+		"Radiant": { ja: "輝きし者", ko: "찬란한 자", "zh-TW": "耀眼光芒", "zh-CN": "耀眼光芒", "es-419": "Radiante" },
+		"DarkNet Agent": { ja: "ダークネット工作員", ko: "다크넷 요원", "zh-TW": "暗網特務", "zh-CN": "暗网特工", "es-419": "Agente DarkNet" },
+		"Night Owl": { ja: "夜ふかし", ko: "올빼미", "zh-TW": "夜貓子", "zh-CN": "夜猫子", "es-419": "Búho Nocturno" },
+		"Hatchling": { ja: "ひよっこ", ko: "병아리", "zh-TW": "小雛鳥", "zh-CN": "小雏鸟", "es-419": "Novato" },
+		"Rookie": { ja: "ルーキー", ko: "루키", "zh-TW": "菜鳥", "zh-CN": "菜鸟", "es-419": "Principiante" },
+		"Pathfinder": { ja: "開拓者", ko: "개척자", "zh-TW": "開拓者", "zh-CN": "开拓者", "es-419": "Explorador" },
+		"Adventurer": { ja: "冒険者", ko: "모험가", "zh-TW": "冒險家", "zh-CN": "冒险家", "es-419": "Aventurero" },
+		"Vanguard": { ja: "先鋒", ko: "선봉대", "zh-TW": "先鋒", "zh-CN": "先锋", "es-419": "Vanguardia" },
+		"Monatium Hero": { ja: "モナティアムの英雄", ko: "모나티엄의 영웅", "zh-TW": "莫納提亞姆英雄", "zh-CN": "莫纳提亚姆英雄", "es-419": "Héroe de Monatium" },
+		"Arcane Master": { ja: "秘術師", ko: "비전 대가", "zh-TW": "秘法大師", "zh-CN": "秘法大师", "es-419": "Maestro Arcano" },
+		"Elite": { ja: "エリート", ko: "엘리트", "zh-TW": "菁英", "zh-CN": "精英", "es-419": "Élite" },
+		"Astral Knight": { ja: "星界騎士", ko: "성계 기사", "zh-TW": "星界騎士", "zh-CN": "星界骑士", "es-419": "Caballero Astral" },
+		"Sovereign": { ja: "覇者", ko: "지배자", "zh-TW": "君王", "zh-CN": "君王", "es-419": "Soberano" },
+		"Collector": { ja: "コレクター", ko: "수집가", "zh-TW": "收藏家", "zh-CN": "收藏家", "es-419": "Coleccionista" },
+		"Grand Collector": { ja: "大コレクター", ko: "대수집가", "zh-TW": "大收藏家", "zh-CN": "大收藏家", "es-419": "Gran Coleccionista" },
+		"Completionist": { ja: "コンプリート", ko: "완벽 수집가", "zh-TW": "完美主義", "zh-CN": "完美主义", "es-419": "Completista" },
+		"Legend": { ja: "レジェンド", ko: "전설", "zh-TW": "傳說", "zh-CN": "传说", "es-419": "Leyenda" },
+		"Grandmaster": { ja: "グランドマスター", ko: "그랜드마스터", "zh-TW": "宗師", "zh-CN": "宗师", "es-419": "Gran Maestro" },
+		"Novice Hunter": { ja: "新米ハンター", ko: "초보 사냥꾼", "zh-TW": "新手獵人", "zh-CN": "新手猎人", "es-419": "Cazador Novato" },
+		"Skirmisher": { ja: "遊撃兵", ko: "척후병", "zh-TW": "游擊兵", "zh-CN": "游击兵", "es-419": "Escaramuzador" },
+		"Tracker": { ja: "追跡者", ko: "추적자", "zh-TW": "追蹤者", "zh-CN": "追踪者", "es-419": "Rastreador" },
+		"Monster Hunter": { ja: "モンスターハンター", ko: "몬스터 헌터", "zh-TW": "魔物獵人", "zh-CN": "魔物猎人", "es-419": "Cazamonstruos" },
+		"Centurion": { ja: "百人隊長", ko: "백인대장", "zh-TW": "百夫長", "zh-CN": "百夫长", "es-419": "Centurión" },
+		"Slayer": { ja: "スレイヤー", ko: "슬레이어", "zh-TW": "斬殺者", "zh-CN": "斩杀者", "es-419": "Exterminador" },
+		"Vanquisher": { ja: "征服者", ko: "정복자", "zh-TW": "征服者", "zh-CN": "征服者", "es-419": "Vencedor" },
+		"Monster Bane": { ja: "魔の天敵", ko: "마물의 천적", "zh-TW": "魔物剋星", "zh-CN": "魔物克星", "es-419": "Azote de Monstruos" },
+		"Apex Predator": { ja: "頂点捕食者", ko: "최상위 포식자", "zh-TW": "頂級掠食者", "zh-CN": "顶级掠食者", "es-419": "Depredador Alfa" },
+		"Living Calamity": { ja: "生ける災厄", ko: "살아있는 재앙", "zh-TW": "行走天災", "zh-CN": "行走天灾", "es-419": "Calamidad Viva" },
+		"Heavy Hitter": { ja: "剛腕", ko: "강타자", "zh-TW": "重擊手", "zh-CN": "重击手", "es-419": "Golpe Fuerte" },
+		"Destroyer": { ja: "破壊神", ko: "파괴자", "zh-TW": "破壞者", "zh-CN": "破坏者", "es-419": "Destructor" },
+		"World Breaker": { ja: "世界を砕く者", ko: "세계 파괴자", "zh-TW": "碎界者", "zh-CN": "碎界者", "es-419": "Rompemundos" },
+		"Guardian": { ja: "守護者", ko: "수호자", "zh-TW": "守護者", "zh-CN": "守护者", "es-419": "Guardián" },
+		"Merchant": { ja: "商人", ko: "상인", "zh-TW": "商人", "zh-CN": "商人", "es-419": "Mercader" },
+		"Tycoon": { ja: "大富豪", ko: "재벌", "zh-TW": "大亨", "zh-CN": "大亨", "es-419": "Magnate" },
+		"Millionaire": { ja: "億万長者", ko: "백만장자", "zh-TW": "百萬富翁", "zh-CN": "百万富翁", "es-419": "Millonario" },
+		"Wanderer": { ja: "放浪者", ko: "방랑자", "zh-TW": "流浪者", "zh-CN": "流浪者", "es-419": "Errante" },
+		"World Explorer": { ja: "世界探索者", ko: "세계 탐험가", "zh-TW": "世界探險家", "zh-CN": "世界探险家", "es-419": "Explorador Mundial" },
+		"Duelist": { ja: "決闘者", ko: "결투가", "zh-TW": "決鬥者", "zh-CN": "决斗者", "es-419": "Duelista" },
+		"Champion": { ja: "チャンピオン", ko: "챔피언", "zh-TW": "冠軍", "zh-CN": "冠军", "es-419": "Campeón" },
+		"Duel Overlord": { ja: "決闘覇王", ko: "결투 패왕", "zh-TW": "決鬥霸主", "zh-CN": "决斗霸主", "es-419": "Señor del Duelo" },
+		"Rhythm Star": { ja: "リズムスター", ko: "리듬 스타", "zh-TW": "節奏之星", "zh-CN": "节奏之星", "es-419": "Estrella del Ritmo" },
+		"Five-Key Pro": { ja: "5鍵プロ", ko: "5키 프로", "zh-TW": "五鍵高手", "zh-CN": "五键高手", "es-419": "Pro de 5 Teclas" },
+		"Virtuoso": { ja: "超絶技巧", ko: "비르투오소", "zh-TW": "演奏大師", "zh-CN": "演奏大师", "es-419": "Virtuoso" },
+		"Perfectionist": { ja: "完璧主義者", ko: "완벽주의자", "zh-TW": "零失誤大師", "zh-CN": "零失误大师", "es-419": "Perfeccionista" },
+		"Architect": { ja: "建築家", ko: "건축가", "zh-TW": "建築師", "zh-CN": "建筑师", "es-419": "Arquitecto" },
+		"Fashionista": { ja: "ファッショニスタ", ko: "패셔니스타", "zh-TW": "時尚達人", "zh-CN": "时尚达人", "es-419": "Fashionista" },
+		"Early Bird": { ja: "早起き鳥", ko: "아침형 인간", "zh-TW": "早起鳥", "zh-CN": "早起鸟", "es-419": "Madrugador" },
+		"Storyteller": { ja: "語り部", ko: "이야기꾼", "zh-TW": "說書人", "zh-CN": "说书人", "es-419": "Narrador" },
+		"Trendy": { ja: "トレンド", ko: "트렌디", "zh-TW": "潮流先鋒", "zh-CN": "潮流先锋", "es-419": "A la Moda" },
+		"Inspector": { ja: "観察者", ko: "감시자", "zh-TW": "觀察家", "zh-CN": "观察家", "es-419": "Inspector" },
+		"Party Starter": { ja: "パーティーメーカー", ko: "파티 스타터", "zh-TW": "派對啟動者", "zh-CN": "派对启动者", "es-419": "Rey de la Fiesta" },
+		"Veteran": { ja: "ベテラン", ko: "베테랑", "zh-TW": "資深玩家", "zh-CN": "资深玩家", "es-419": "Veterano" },
+		"Movie Goer": { ja: "映画ファン", ko: "영화 관객", "zh-TW": "影迷", "zh-CN": "影迷", "es-419": "Cinéfilo Novato" },
+		"Popcorn Fan": { ja: "ポップコーン党", ko: "팝콘 매니아", "zh-TW": "爆米花達人", "zh-CN": "爆米花达人", "es-419": "Fan de Palomitas" },
+		"Cinephile": { ja: "シネフィル", ko: "시네필", "zh-TW": "電影狂", "zh-CN": "电影狂", "es-419": "Cinéfilo" },
+		"Film Critic": { ja: "映画評論家", ko: "영화 평론가", "zh-TW": "影評人", "zh-CN": "影评人", "es-419": "Crítico de Cine" },
+		"Binge Watcher": { ja: "イッキ見マスター", ko: "정주행 마스터", "zh-TW": "追劇狂魔", "zh-CN": "追剧狂魔", "es-419": "Maratonero de Cine" },
+		"Projectionist": { ja: "映写技師", ko: "영사 기사", "zh-TW": "放映師", "zh-CN": "放映师", "es-419": "Proyeccionista" },
+		"Director": { ja: "映画監督", ko: "영화 감독", "zh-TW": "導演", "zh-CN": "导演", "es-419": "Director" },
+		"Cinema Monarch": { ja: "映画界の覇王", ko: "시네마 군주", "zh-TW": "影城之王", "zh-CN": "影城之王", "es-419": "Monarca del Cine" },
+		"Radio Fan": { ja: "ラジオリスナー", ko: "라디오 애청자", "zh-TW": "廣播迷", "zh-CN": "广播迷", "es-419": "Oyente de Radio" },
+		"Audiophile": { ja: "オーディオ愛好家", ko: "오디오파일", "zh-TW": "發燒友", "zh-CN": "发烧友", "es-419": "Audiófilo" },
+		"DJ Regular": { ja: "常連DJ", ko: "단골 DJ", "zh-TW": "DJ 常客", "zh-CN": "DJ 常客", "es-419": "DJ Habitual" },
+		"Sound Master": { ja: "サウンドマスター", ko: "사운드 마스터", "zh-TW": "音律大師", "zh-CN": "音律大师", "es-419": "Maestro del Sonido" },
+		"Radio Regular": { ja: "ラジオ常連", ko: "라디오 단골", "zh-TW": "電台常客", "zh-CN": "电台常客", "es-419": "Habitual de Radio" },
+		"Sound Engineer": { ja: "音響技師", ko: "음향 엔지니어", "zh-TW": "音效工程師", "zh-CN": "音效工程师", "es-419": "Ingeniero de Audio" },
+		"Broadcast Host": { ja: "パーソナリティ", ko: "라디오 DJ", "zh-TW": "廣播主持", "zh-CN": "广播主持", "es-419": "Locutor" },
+		"Music Deity": { ja: "音楽神", ko: "음악의 신", "zh-TW": "音樂之神", "zh-CN": "音乐之神", "es-419": "Deidad Musical" },
+		"Jam Veteran": { ja: "ジャム常連", ko: "잼 베테랑", "zh-TW": "合奏老手", "zh-CN": "合奏老手", "es-419": "Veterano del Jam" },
+		"Band Legend": { ja: "伝説のバンド", ko: "전설의 밴드", "zh-TW": "傳奇樂手", "zh-CN": "传奇乐手", "es-419": "Leyenda de Banda" },
+		"Dedicated": { ja: "熱心なプレイヤー", ko: "열정 플레이어", "zh-TW": "忠實玩家", "zh-CN": "忠实玩家", "es-419": "Dedicado" },
+		"Marathoner": { ja: "マラソン勢", ko: "마라토너", "zh-TW": "馬拉松玩家", "zh-CN": "马拉松玩家", "es-419": "Maratonista" },
+		"Mythic": { ja: "神話級", ko: "신화급", "zh-TW": "神話", "zh-CN": "神话", "es-419": "Mítico" },
+		"Speaki Legend": { ja: "スピーキーの伝説", ko: "스피키 전설", "zh-TW": "史皮基傳說", "zh-CN": "史皮基传说", "es-419": "Leyenda Speaki" }
+	};
+
+	function localizeStatus(statusKey) {
+		if (!statusKey || !STATUS_BADGES[statusKey]) return "";
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		return (STATUS_I18N[lang] && STATUS_I18N[lang][statusKey]) || STATUS_BADGES[statusKey];
+	}
+	function localizeTitle(rawTitle) {
+		const clean = rawTitle ? String(rawTitle).trim() : "";
+		if (!clean) return "";
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		if (lang === "en") return clean;
+		return (TITLE_I18N[clean] && TITLE_I18N[clean][lang]) || clean;
+	}
+	window.spkmodLocalizeStatus = localizeStatus;
+	window.spkmodLocalizeTitle = localizeTitle;
+
 	const CARD_THEMES = {
 		darknet: { label: "DarkNet", bg: "linear-gradient(135deg,#2d1f30 0%,#442a42 100%)", border: "#f494d4", name: "#fbcfe8" },
 		gold: { label: "Royal Gold", bg: "linear-gradient(135deg,#2c2210 0%,#523b12 100%)", border: "#fbbf24", name: "#fde68a" },
 		cyber: { label: "Cyber", bg: "linear-gradient(135deg,#0c1e2c 0%,#163b52 100%)", border: "#22d3ee", name: "#a5f3fc" },
 		sakura: { label: "Sakura", bg: "linear-gradient(135deg,#3b1d2e 0%,#632c48 100%)", border: "#fb7185", name: "#fecdd3" },
 		midnight: { label: "Midnight", bg: "linear-gradient(135deg,#13162b 0%,#262c59 100%)", border: "#818cf8", name: "#c7d2fe" },
-		emerald: { label: "Emerald", bg: "linear-gradient(135deg,#0d2620 0%,#174a3c 100%)", border: "#34d399", name: "#a7f3d0" }
+		emerald: { label: "Emerald", bg: "linear-gradient(135deg,#0d2620 0%,#174a3c 100%)", border: "#34d399", name: "#a7f3d0" },
+		sunset: { label: "🌅 Sunset", bg: "linear-gradient(135deg,#3b1824 0%,#7c2d12 55%,#451a03 100%)", border: "#fb923c", name: "#fed7aa" },
+		ocean: { label: "🌊 Ocean", bg: "linear-gradient(135deg,#082f49 0%,#0e7490 55%,#172554 100%)", border: "#38bdf8", name: "#bae6fd" },
+		galaxy: { label: "🌌 Galaxy", bg: "linear-gradient(135deg,#1e1b4b 0%,#4c1d95 55%,#0f172a 100%)", border: "#c084fc", name: "#e9d5ff" },
+		frost: { label: "❄️ Frost", bg: "linear-gradient(135deg,#1e293b 0%,#334155 55%,#0c4a6e 100%)", border: "#e0f2fe", name: "#f0f9ff" },
+		crimson: { label: "🔥 Crimson", bg: "linear-gradient(135deg,#2d0a12 0%,#7f1d1d 60%,#1c1917 100%)", border: "#f87171", name: "#fecaca" },
+		matcha: { label: "🍵 Matcha", bg: "linear-gradient(135deg,#1a2e05 0%,#365314 55%,#14532d 100%)", border: "#a3e635", name: "#ecfccb" },
+		lavender: { label: "💜 Lavender", bg: "linear-gradient(135deg,#2e1065 0%,#581c87 55%,#3b0764 100%)", border: "#d8b4fe", name: "#f3e8ff" },
+		obsidian: { label: "🖤 Obsidian", bg: "linear-gradient(135deg,#09090b 0%,#18181b 60%,#27272a 100%)", border: "#a1a1aa", name: "#f4f4f5" },
+		pastel: { label: "🍭 Pastel", bg: "linear-gradient(135deg,#4a1d3f 0%,#1e3a5f 50%,#312e81 100%)", border: "#f9a8d4", name: "#fef3c7" },
+		neon: { label: "⚡ Neon Synth", bg: "linear-gradient(135deg,#090d16 0%,#2e1065 50%,#831843 100%)", border: "#22d3ee", name: "#a5f3fc" }
 	};
 
 	const TITLE_COLORS = {
@@ -379,8 +538,30 @@ const spkmodProfileHub = (() => {
 		purple: { label: "Purple", fg: "#e9d5ff", border: "#a855f7" },
 		crimson: { label: "Crimson", fg: "#fecaca", border: "#ef4444" },
 		rainbow: { label: "Rainbow", fg: "#ffffff", border: "#f472b6", rainbow: true },
-		glitch: { label: "Glitch", fg: "#f8fafc", border: "#22d3ee", glitch: true }
+		glitch: { label: "Glitch", fg: "#f8fafc", border: "#22d3ee", glitch: true },
+		sunset: { label: "🌅 Sunset", fg: "#fed7aa", border: "#fb923c", grad: ["#fb7185", "#fbbf24", "#f97316"] },
+		ocean: { label: "🌊 Ocean", fg: "#bae6fd", border: "#38bdf8", grad: ["#7dd3fc", "#2dd4bf", "#818cf8"] },
+		aurora: { label: "🌌 Aurora", fg: "#a7f3d0", border: "#34d399", grad: ["#6ee7b7", "#22d3ee", "#c084fc"] },
+		fire: { label: "🔥 Inferno", fg: "#fef08a", border: "#f97316", grad: ["#fef08a", "#fb923c", "#ef4444"], glow: "#ef4444" },
+		ice: { label: "❄️ Frost", fg: "#f0f9ff", border: "#7dd3fc", grad: ["#ffffff", "#bae6fd", "#38bdf8"], glow: "#38bdf8" },
+		sakura: { label: "🌸 Sakura", fg: "#fce7f3", border: "#f9a8d4", grad: ["#fff1f2", "#fbcfe8", "#f472b6"] },
+		royal: { label: "👑 Royal", fg: "#fde68a", border: "#f59e0b", grad: ["#fef08a", "#fbbf24", "#c084fc"] },
+		neon: { label: "⚡ Neon", fg: "#a7f3d0", border: "#22d3ee", glow: "#22d3ee" },
+		holo: { label: "💎 Hologram", fg: "#e0e7ff", border: "#c4b5fd", grad: ["#a5f3fc", "#fbcfe8", "#ddd6fe", "#99f6e4"] },
+		shadow: { label: "🖤 Shadow", fg: "#f1f5f9", border: "#94a3b8", glow: "#a855f7" }
 	};
+
+	function getTitleTextCss(tc) {
+		if (!tc) return "color:#fbcfe8;font-weight:700;";
+		if (tc.rainbow) return "background:linear-gradient(90deg,#fda4af,#fde68a,#6ee7b7,#7dd3fc,#d8b4fe);-webkit-background-clip:text;color:transparent;font-weight:800;";
+		if (tc.glitch) return "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;";
+		if (Array.isArray(tc.grad) && tc.grad.length >= 2) {
+			const glow = tc.glow ? `filter:drop-shadow(0 0 4px ${tc.glow});` : "";
+			return `background:linear-gradient(90deg,${tc.grad.join(",")});-webkit-background-clip:text;color:transparent;font-weight:800;${glow}`;
+		}
+		if (tc.glow) return `color:${tc.fg};font-weight:800;text-shadow:0 0 8px ${tc.glow},0 0 2px ${tc.glow};`;
+		return `color:${tc.fg};font-weight:700;`;
+	}
 
 	const CARD_AVATARS = [":t_280:", ":SPK_33:", ":t_275:", ":t_276:", ":t_277:", ":t_278:", ":t_279:", ":t_281:"];
 
@@ -531,8 +712,47 @@ const spkmodProfileHub = (() => {
 		checkKillAchievements(Math.max(cur, getEnemyKillCount()));
 	};
 
+	const sessionStartAt = Date.now();
+	let lastPassiveTickAt = Date.now();
 	function checkPassiveAchievements() {
 		ensureStandingQuestsLoaded();
+		const nowMs = Date.now();
+		const deltaSec = Math.max(0, Math.min(30, Math.round((nowMs - lastPassiveTickAt) / 1000)));
+		lastPassiveTickAt = nowMs;
+		const bgmSrc = typeof spkmodBgmSuppressSources !== "undefined" ? spkmodBgmSuppressSources : null;
+		if (deltaSec > 0 && bgmSrc?.cinema) {
+			const cSec = (parseInt(lsGet("spkmod-cinema-watch-sec", "0"), 10) || 0) + deltaSec;
+			lsSet("spkmod-cinema-watch-sec", String(cSec));
+			if (cSec >= 300) unlockAchievement("cinema_5m");
+			if (cSec >= 1800) unlockAchievement("cinema_30m");
+			if (cSec >= 7200) unlockAchievement("cinema_2h");
+			if (cSec >= 36000) unlockAchievement("cinema_10h");
+			if (cSec >= 72000) unlockAchievement("cinema_20h");
+			if (cSec >= 108000) unlockAchievement("cinema_30h");
+			if (cSec >= 144000) unlockAchievement("cinema_40h");
+			if (cSec >= 180000) unlockAchievement("cinema_50h");
+		}
+		if (deltaSec > 0 && (bgmSrc?.jukebox || window.__speakiMusicState?.isPlaying)) {
+			const rSec = (parseInt(lsGet("spkmod-radio-listen-sec", "0"), 10) || 0) + deltaSec;
+			lsSet("spkmod-radio-listen-sec", String(rSec));
+			if (rSec >= 300) unlockAchievement("radio_5m");
+			if (rSec >= 1800) unlockAchievement("radio_30m");
+			if (rSec >= 7200) unlockAchievement("radio_2h");
+			if (rSec >= 36000) unlockAchievement("radio_10h");
+			if (rSec >= 72000) unlockAchievement("radio_20h");
+			if (rSec >= 108000) unlockAchievement("radio_30h");
+			if (rSec >= 144000) unlockAchievement("radio_40h");
+			if (rSec >= 180000) unlockAchievement("radio_50h");
+		}
+		if (deltaSec > 0 && bgmSrc?.jam) {
+			const jSec = (parseInt(lsGet("spkmod-jam-play-sec", "0"), 10) || 0) + deltaSec;
+			lsSet("spkmod-jam-play-sec", String(jSec));
+			if (jSec >= 600) unlockAchievement("jam_10m");
+			if (jSec >= 3600) unlockAchievement("jam_1h");
+		}
+		const sessionMs = nowMs - sessionStartAt;
+		if (sessionMs >= 3600000) unlockAchievement("session_1h");
+		if (sessionMs >= 10800000) unlockAchievement("session_3h");
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const lv = (gs && gs.myStat && Number(gs.myStat.level)) || 0;
 		if (lv >= 5) unlockAchievement("lv5");
@@ -583,6 +803,8 @@ const spkmodProfileHub = (() => {
 		if (unlocked.size >= 20) unlockAchievement("collector20");
 		if (unlocked.size >= 35) unlockAchievement("collector35");
 		if (unlocked.size >= 50) unlockAchievement("collector50");
+		if (unlocked.size >= 65) unlockAchievement("collector65");
+		if (unlocked.size >= 80) unlockAchievement("collector80");
 	}
 
 	function unlockAchievement(id) {
@@ -616,7 +838,7 @@ const spkmodProfileHub = (() => {
 			} catch (_) {}
 		};
 		broadcastAch(ach);
-		for (const [minCount, cid, delay] of [[5, "collector", 400], [10, "collector10", 650], [20, "collector20", 900], [35, "collector35", 1150], [50, "collector50", 1400]]) {
+		for (const [minCount, cid, delay] of [[5, "collector", 400], [10, "collector10", 650], [20, "collector20", 900], [35, "collector35", 1150], [50, "collector50", 1400], [65, "collector65", 1650], [80, "collector80", 1900]]) {
 			if (id !== cid && unlocked.size >= minCount && !unlocked.has(cid)) {
 				const cAch = ACHIEVEMENTS.find(a => a.id === cid);
 				if (cAch) {
@@ -651,8 +873,9 @@ const spkmodProfileHub = (() => {
 		const ctx = canvas.getContext("2d");
 		ctx.clearRect(0, 0, 512, 96);
 
-		const sBadge = statusKey && STATUS_BADGES[statusKey] ? STATUS_BADGES[statusKey] : "";
-		const tText = title ? `« ${String(title).slice(0, 22)} »` : "";
+		const sBadge = statusKey ? localizeStatus(statusKey) : "";
+		const locTitle = title ? localizeTitle(title) : "";
+		const tText = locTitle ? `« ${String(locTitle).slice(0, 22)} »` : "";
 		const text = (sBadge && tText) ? `${sBadge} · ${tText}` : (tText || sBadge);
 		ctx.font = "900 30px sans-serif";
 		const metrics = ctx.measureText(text);
@@ -686,6 +909,10 @@ const spkmodProfileHub = (() => {
 			grad.addColorStop(0.75, "#38bdf8");
 			grad.addColorStop(1, "#c084fc");
 			ctx.strokeStyle = grad;
+		} else if (Array.isArray(style.grad) && style.grad.length >= 2) {
+			const grad = ctx.createLinearGradient(px, 0, px + pillW, 0);
+			style.grad.forEach((c, i) => grad.addColorStop(i / (style.grad.length - 1), c));
+			ctx.strokeStyle = grad;
 		} else {
 			ctx.strokeStyle = (!tText && sBadge) ? "#fde047" : style.border;
 		}
@@ -710,9 +937,18 @@ const spkmodProfileHub = (() => {
 			grad.addColorStop(1, "#d8b4fe");
 			ctx.fillStyle = grad;
 			ctx.fillText(text, 256, 48);
+		} else if (Array.isArray(style.grad) && style.grad.length >= 2 && tText) {
+			if (style.glow) {
+				ctx.shadowColor = style.glow;
+				ctx.shadowBlur = 12;
+			}
+			const grad = ctx.createLinearGradient(px + 20, 0, px + pillW - 20, 0);
+			style.grad.forEach((c, i) => grad.addColorStop(i / (style.grad.length - 1), c));
+			ctx.fillStyle = grad;
+			ctx.fillText(text, 256, 48);
 		} else {
-			ctx.shadowColor = "rgba(0,0,0,0.9)";
-			ctx.shadowBlur = 6;
+			ctx.shadowColor = style.glow || "rgba(0,0,0,0.9)";
+			ctx.shadowBlur = style.glow ? 12 : 6;
 			ctx.fillStyle = (!tText && sBadge) ? "#fef08a" : style.fg;
 			ctx.fillText(text, 256, 48);
 		}
@@ -745,7 +981,8 @@ const spkmodProfileHub = (() => {
 			}
 			return;
 		}
-		const sig = `${colorKey}:${cleanStatus}:${clean}`;
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const sig = `${lang}:${colorKey}:${cleanStatus}:${clean}`;
 		if (existing && existing.sig === sig && existing.sprite.parent === container) {
 			existing.sprite.position.y = yOffset;
 			existing.sprite.visible = true;
@@ -965,11 +1202,7 @@ const spkmodProfileHub = (() => {
 		inspectModal.style.background = th.bg;
 		inspectModal.style.border = `2px solid ${th.border}`;
 		inspectModal.style.display = "flex";
-		const titleStyle = tc.rainbow
-			? "background:linear-gradient(90deg,#fda4af,#fde68a,#6ee7b7,#7dd3fc,#d8b4fe);-webkit-background-clip:text;color:transparent;font-weight:800;"
-			: tc.glitch
-				? "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;"
-				: `color:${tc.fg};font-weight:700;`;
+		const titleStyle = getTitleTextCss(tc);
 		const avCode = (typeof prof.avatar === "string" && /^:[a-zA-Z0-9_+-]{1,32}:$/.test(prof.avatar)) ? prof.avatar : CARD_AVATARS[0];
 		const avHtml = typeof renderSpkmodInlineEmojis === "function"
 			? renderSpkmodInlineEmojis(avCode, "width:100%;height:100%;object-fit:cover;display:block;")
@@ -983,8 +1216,9 @@ const spkmodProfileHub = (() => {
 		av.innerHTML = avHtml;
 		const info = document.createElement("div");
 		info.style.cssText = "flex:1;min-width:0;";
-		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${STATUS_BADGES[prof.status]}</span>` : "";
-		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${prof.title ? `« ${esc(prof.title)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
+		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${localizeStatus(prof.status)}</span>` : "";
+		const dispTitle = prof.title ? localizeTitle(prof.title) : "";
+		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${dispTitle ? `« ${esc(dispTitle)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
 		const xBtn = document.createElement("button");
 		xBtn.type = "button"; xBtn.textContent = "✕";
 		xBtn.style.cssText = "background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;align-self:flex-start;";
@@ -2977,12 +3211,9 @@ const spkmodProfileHub = (() => {
 				? renderSpkmodInlineEmojis(selectedAvatar, "width:100%;height:100%;object-fit:cover;display:block;")
 				: "👾";
 			const meta = document.createElement("div");
-			const titleTextStyle = tc.rainbow
-				? "background:linear-gradient(90deg,#fda4af,#fde68a,#6ee7b7,#7dd3fc,#d8b4fe);-webkit-background-clip:text;color:transparent;font-weight:800;"
-				: tc.glitch
-					? "color:#fff;font-weight:800;text-shadow:-1px 0 #ec4899,1px 0 #22d3ee;"
-					: `color:${tc.fg};font-weight:700;`;
-			meta.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${String(pName).replace(/[<>&]/g, "")} <span style="font-size:11px;color:#fde68a;">Lv.${pLv}</span></div><div style="font-size:11px;${titleTextStyle}">${selectedTitle ? ("« " + selectedTitle.replace(/[<>&]/g, "") + " »") : "SpeakiMod+ Player"}</div>`;
+			const titleTextStyle = getTitleTextCss(tc);
+			const dispSelTitle = selectedTitle ? localizeTitle(selectedTitle) : "";
+			meta.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${String(pName).replace(/[<>&]/g, "")} <span style="font-size:11px;color:#fde68a;">Lv.${pLv}</span></div><div style="font-size:11px;${titleTextStyle}">${dispSelTitle ? ("« " + dispSelTitle.replace(/[<>&]/g, "") + " »") : "SpeakiMod+ Player"}</div>`;
 			top.append(av, meta);
 
 			const titleRow = document.createElement("label");
@@ -2995,13 +3226,13 @@ const spkmodProfileHub = (() => {
 			tSel.appendChild(noneOpt);
 			for (const st of getSpecialTitles(pName)) {
 				const o = document.createElement("option");
-				o.value = st.title; o.textContent = `${st.icon} ${st.title}`;
+				o.value = st.title; o.textContent = `${st.icon} ${localizeTitle(st.title)}`;
 				tSel.appendChild(o);
 			}
 			for (const a of ACHIEVEMENTS) {
 				if (!unlocked.has(a.id)) continue;
 				const o = document.createElement("option");
-				o.value = a.title; o.textContent = `${a.icon} ${a.title}`;
+				o.value = a.title; o.textContent = `${a.icon} ${localizeTitle(a.title)}`;
 				tSel.appendChild(o);
 			}
 			tSel.value = selectedTitle;
@@ -3227,6 +3458,16 @@ const spkmodProfileHub = (() => {
 	document.body.appendChild(propsModal);
 	let lastSignText = "";
 
+	const favProps = new Set((() => {
+		try {
+			const arr = JSON.parse(lsGet("spkmod-prop-favorites", "[]"));
+			return Array.isArray(arr) ? arr : [];
+		} catch (_) { return []; }
+	})());
+	const saveFavProps = () => lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
+	let propSearchQuery = "";
+	let propFavOnly = false;
+
 	function renderPropsModal() {
 		pBody.innerHTML = "";
 		const countRow = document.createElement("div");
@@ -3252,17 +3493,79 @@ const spkmodProfileHub = (() => {
 		signInput.style.cssText = "width:100%;box-sizing:border-box;background:#132020;border:1px solid #3f6b60;border-radius:6px;color:#fff;padding:5px 8px;font-size:11px;outline:none;";
 		signInput.onkeydown = e => e.stopPropagation();
 		signInput.oninput = () => { lastSignText = signInput.value; };
+
+		const filterRow = document.createElement("div");
+		filterRow.style.cssText = "display:flex;gap:5px;align-items:center;";
+		const searchInput = document.createElement("input");
+		searchInput.type = "text";
+		searchInput.value = propSearchQuery;
+		searchInput.placeholder = tPr("profPropsSearch");
+		searchInput.style.cssText = "flex:1;min-width:0;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fff;padding:5px 8px;font-size:11px;outline:none;";
+		searchInput.onkeydown = e => e.stopPropagation();
+		const favFilterBtn = document.createElement("button");
+		favFilterBtn.type = "button";
+		const updateFavFilterBtn = () => {
+			favFilterBtn.textContent = (propFavOnly ? "★ " : "☆ ") + favProps.size;
+			favFilterBtn.style.cssText = propFavOnly
+				? "background:#422006;border:1px solid #fbbf24;color:#fde047;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;"
+				: "background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;";
+		};
+		updateFavFilterBtn();
+		filterRow.append(searchInput, favFilterBtn);
+
 		const grid = document.createElement("div");
-		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));align-content:start;gap:6px;padding-right:2px;";
+		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));align-content:start;gap:6px;padding-right:2px;";
 		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket"];
-		for (const id of PROP_IDS) {
-			const b = document.createElement("button");
-			b.id = "spkmod-prop-" + id;
-			b.type = "button"; b.textContent = tPr("prop_" + id);
-			b.style.cssText = "background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:7px;font-size:11.5px;font-weight:700;cursor:pointer;";
-			b.onclick = () => spawnProp(id, lastSignText);
-			grid.appendChild(b);
-		}
+
+		const renderGrid = () => {
+			grid.innerHTML = "";
+			const q = propSearchQuery.trim().toLowerCase();
+			const filtered = PROP_IDS.filter(id => {
+				if (propFavOnly && !favProps.has(id)) return false;
+				if (!q) return true;
+				const label = String(tPr("prop_" + id) || "").toLowerCase();
+				return label.includes(q) || id.replace(/_/g, " ").includes(q);
+			});
+			filtered.sort((a, b) => (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0));
+			if (filtered.length === 0) {
+				const empty = document.createElement("div");
+				empty.style.cssText = "grid-column:1/-1;color:#94a3b8;font-size:11px;text-align:center;padding:18px 8px;";
+				empty.textContent = tPr("profPropsNoMatch");
+				grid.appendChild(empty);
+				return;
+			}
+			for (const id of filtered) {
+				const isFav = favProps.has(id);
+				const b = document.createElement("button");
+				b.id = "spkmod-prop-" + id;
+				b.type = "button";
+				b.style.cssText = isFav
+					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
+					: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
+				const lbl = document.createElement("span");
+				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+				lbl.textContent = tPr("prop_" + id);
+				const star = document.createElement("span");
+				star.textContent = isFav ? "★" : "☆";
+				star.title = "Favorite";
+				star.style.cssText = `color:${isFav ? "#fde047" : "#94a3b8"};font-size:13px;line-height:1;padding:0 2px;flex-shrink:0;`;
+				star.onclick = (e) => {
+					e.stopPropagation();
+					if (favProps.has(id)) favProps.delete(id);
+					else favProps.add(id);
+					saveFavProps();
+					updateFavFilterBtn();
+					renderGrid();
+				};
+				b.append(lbl, star);
+				b.onclick = () => spawnProp(id, lastSignText);
+				grid.appendChild(b);
+			}
+		};
+		searchInput.oninput = () => { propSearchQuery = searchInput.value; renderGrid(); };
+		favFilterBtn.onclick = () => { propFavOnly = !propFavOnly; updateFavFilterBtn(); renderGrid(); };
+		renderGrid();
+
 		const actions = document.createElement("div");
 		actions.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;";
 		const undoBtn = document.createElement("button");
@@ -3276,7 +3579,7 @@ const spkmodProfileHub = (() => {
 		clr.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;";
 		clr.onclick = clearProp;
 		actions.append(undoBtn, clr);
-		pBody.append(countRow, signInput, grid, actions);
+		pBody.append(countRow, signInput, filterRow, grid, actions);
 	}
 
 	function togglePropsModal(force) {
@@ -3331,6 +3634,7 @@ const spkmodProfileHub = (() => {
 		}
 		if (!modal.classList.contains("hidden")) renderActiveTab();
 		if (!propsModal.classList.contains("hidden")) renderPropsModal();
+		syncOverheadTitles();
 	}
 	if (typeof spkmodI18nRenderers !== "undefined") spkmodI18nRenderers.push(updateI18n);
 

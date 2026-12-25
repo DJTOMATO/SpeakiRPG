@@ -2179,6 +2179,22 @@ const spkmodSocialHub = (() => {
 	statusSel.onchange = () => setMyStatus(statusSel.value);
 	statusRow.append(statusLbl, statusSel);
 
+	function refreshStatusSelects() {
+		const applyTo = (sel, usePlaceholder) => {
+			if (!sel) return;
+			for (const o of sel.options) {
+				const val = o.value;
+				if (val === "") {
+					o.textContent = usePlaceholder ? ("💬 " + tSoc("socialStatusLabel")) : "—";
+				} else {
+					const fallback = STATUS_OPTS.find(x => x[0] === val)?.[1] || val;
+					o.textContent = (typeof window.spkmodLocalizeStatus === "function" ? window.spkmodLocalizeStatus(val) : "") || fallback;
+				}
+			}
+		};
+		if (typeof statusSel !== "undefined") applyTo(statusSel, false);
+		applyTo(document.getElementById("spkmod-hud-status-sel"), true);
+	}
 	function ensureHudStatusDropdown() {
 		const card = document.querySelector(".sr-dock .sr-player-card") || document.querySelector(".sr-player-card");
 		if (!card || card.querySelector("#spkmod-hud-status-sel")) return;
@@ -2204,6 +2220,7 @@ const spkmodSocialHub = (() => {
 			sel.blur();
 		};
 		card.appendChild(sel);
+		refreshStatusSelects();
 	}
 	window.addEventListener("spkmod-status-changed", (e) => {
 		const v = e?.detail?.status ?? myStatus;
@@ -2572,6 +2589,7 @@ const spkmodSocialHub = (() => {
 		fortuneBtn.textContent = "🔮 " + tSoc("socialFortune");
 		spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
 		statusLbl.textContent = "💬 " + tSoc("socialStatusLabel") + ":";
+		refreshStatusSelects();
 		fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
 		stickerLabel.textContent = "💬 " + tSoc("socialStickersLabel");
 		heldLbl.textContent = "✨ " + tSoc("socialHeldToyLabel") + ":";
