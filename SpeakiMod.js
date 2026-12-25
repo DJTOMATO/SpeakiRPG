@@ -77728,8 +77728,18 @@ const spkmodMusicJam = (() => {
 	}
 
 	function updateStageSpecialsVisibility() {
+		const onStage = isLocalOnConcertStage();
 		if (typeof stageSpecialsBar !== "undefined") {
-			stageSpecialsBar.style.display = (!state.joinedLeaderKey && isLocalOnConcertStage()) ? "" : "none";
+			stageSpecialsBar.style.display = (!state.joinedLeaderKey && onStage) ? "" : "none";
+		}
+		if (onStage) {
+			autoJoinConcertStageJam();
+		} else if (state.joinedLeaderKey) {
+			const ls = state.activeRemoteSongs.get(state.joinedLeaderKey);
+			const lp = ls ? getSpatialGainAndPan(ls.playerId, ls.name).worldPos : null;
+			if (lp && window.spkmodConcertStage?.isOnConcertStage?.(lp)) {
+				stopLocalSongs(true);
+			}
 		}
 	}
 
@@ -77869,6 +77879,40 @@ const spkmodMusicJam = (() => {
 		return `👥 ${members.length}: ${shown}${extra}`;
 	}
 
+	function joinRemoteJam(leaderKey, openModal = true) {
+		if (!leaderKey || state.joinedLeaderKey === leaderKey || state.mutedPlayers.has(leaderKey)) return false;
+		if (state.songIntervals.size > 0 && !state.joinedLeaderKey) return false;
+		const activeSong = state.activeRemoteSongs.get(leaderKey);
+		if (!activeSong || !Array.isArray(activeSong.notes) || activeSong.notes.length === 0) return false;
+		state.hearOthers = true;
+		syncChk.checked = true;
+		ensureAudioCtx();
+		if (openModal) toggleModal(true);
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.playerContainer?.position) {
+			window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument, isJoined: true }
+			}));
+		}
+		playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: false, isLeaderBroadcast: true, songId: activeSong.songId, gain: 1.0, joinedLeaderKey: leaderKey });
+		if (activeSong.songId) broadcastSong("join_" + activeSong.songId);
+		return true;
+	}
+
+	function autoJoinConcertStageJam() {
+		if (window.spkmodMusicJamEnabled === false) return false;
+		if (!isLocalOnConcertStage() || !window.spkmodConcertStage?.isLocalInParty?.()) return false;
+		if (state.songIntervals.size > 0 || state.joinedLeaderKey) return false;
+		for (const [k, s] of state.activeRemoteSongs.entries()) {
+			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
+			const sp = getSpatialGainAndPan(s.playerId, s.name);
+			if (sp.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(sp.worldPos)) {
+				return joinRemoteJam(k, false);
+			}
+		}
+		return false;
+	}
+
 	function showNearbyJamPill(key, name, dist, dir, hostPos) {
 		if (state.songIntervals.size > 0 && !state.joinedLeaderKey && key !== "local") return;
 		if (state.joinedLeaderKey && key !== state.joinedLeaderKey) return;
@@ -77908,20 +77952,11 @@ const spkmodMusicJam = (() => {
 					stopLocalSongs(true);
 					return;
 				}
-				state.hearOthers = true;
-				syncChk.checked = true;
-				ensureAudioCtx();
-				toggleModal(true);
-				const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-				if (gs?.playerContainer?.position) {
-					window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-						detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument, isJoined: true }
-					}));
-				}
-				const activeSong = state.activeRemoteSongs.get(nearbyPillKey);
-				if (activeSong && Array.isArray(activeSong.notes) && activeSong.notes.length > 0) {
-					playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: false, isLeaderBroadcast: true, songId: activeSong.songId, gain: 1.0, joinedLeaderKey: nearbyPillKey });
-					if (activeSong.songId) broadcastSong("join_" + activeSong.songId);
+				if (!joinRemoteJam(nearbyPillKey, true)) {
+					state.hearOthers = true;
+					syncChk.checked = true;
+					ensureAudioCtx();
+					toggleModal(true);
 				}
 			};
 			nearbyPillMuteBtn = document.createElement("button");
@@ -78068,6 +78103,8 @@ const spkmodMusicJam = (() => {
 					joinedLeaderKey: key
 				});
 				broadcastSong("join_" + realSongId);
+			} else if (!isJoinSync) {
+				autoJoinConcertStageJam();
 			}
 			return;
 		}
@@ -78099,6 +78136,8 @@ const spkmodMusicJam = (() => {
 						joinedLeaderKey: key
 					});
 					broadcastSong("join_" + realSongId);
+				} else if (!isJoinSync) {
+					autoJoinConcertStageJam();
 				}
 			});
 			return;
