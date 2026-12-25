@@ -1133,14 +1133,26 @@ const spkmodSyncedSocialFx = (function () {
 		return { group: g, baseY: g.position.y, crank, bellPivot, jamAura };
 	}
 
-	function showJamInstrument(key, isLocal, playerId, username, instId) {
+	function hasNearbyJamAura(excludeKey, pos) {
+		if (!pos) return false;
+		for (const [k, ji] of activeJamInstruments.entries()) {
+			if (k === excludeKey || !ji.jamAura || !ji.jamAura.visible) continue;
+			const p = ji.group?.parent?.position;
+			if (p && Math.hypot(p.x - pos.x, p.z - pos.z) <= 3.6) return true;
+		}
+		return false;
+	}
+
+	function showJamInstrument(key, isLocal, playerId, username, instId, isJoined = false) {
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!THREE || !container) return;
 		const inst = ["piano", "musicbox", "chiptune", "bell", "synth"].includes(instId) ? instId : "piano";
+		const showAura = !isJoined && !hasNearbyJamAura(key, container.position);
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
 			existing.expiresAt = performance.now() + 3800;
+			if (existing.jamAura) existing.jamAura.visible = showAura;
 			return;
 		}
 		if (existing) {
@@ -1148,6 +1160,7 @@ const spkmodSyncedSocialFx = (function () {
 			activeJamInstruments.delete(key);
 		}
 		const built = buildJamInstrumentMesh(THREE, inst);
+		if (built.jamAura) built.jamAura.visible = showAura;
 		container.add(built.group);
 		activeJamInstruments.set(key, {
 			group: built.group,
@@ -1166,7 +1179,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!d || !d.worldPos) return;
 		const key = d.isLocal ? "local" : String(d.playerId || d.username || "remote");
 		activateSpotlight(key, d.worldPos);
-		showJamInstrument(key, !!d.isLocal, d.playerId, d.username, d.instrument || "piano");
+		showJamInstrument(key, !!d.isLocal, d.playerId, d.username, d.instrument || "piano", !!d.isJoined);
 	});
 
 	window.addEventListener("spkmod-jam-stop", (e) => {

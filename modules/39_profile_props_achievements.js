@@ -985,6 +985,45 @@ const spkmodProfileHub = (() => {
 		return !!w && getComputedStyle(w).display !== "none";
 	}
 
+	function detectRemoteModUser(rp, pid, uname) {
+		const pidStr = String(pid || "").trim();
+		const unameL = String(uname || "").trim().toLowerCase();
+		if (rp && rp.container && typeof rp.container.traverse === "function") {
+			let found = false;
+			try {
+				rp.container.traverse((o) => {
+					if (found || !o) return;
+					const nm = String(o.name || "");
+					if (nm.startsWith("spkmod_") || o.userData?.__spkmodFx || o.userData?.spkmodSkinHandProp || o.userData?.spkmodAura || o.userData?.spkmodVehicle || o.userData?.spkmodCartSkin) {
+						found = true;
+					}
+				});
+			} catch (_) {}
+			if (found) return true;
+		}
+		try {
+			if (typeof _spkmodRemoteSkinStates !== "undefined" && _spkmodRemoteSkinStates && typeof _spkmodRemoteSkinStates.values === "function") {
+				for (const st of _spkmodRemoteSkinStates.values()) {
+					if (!st) continue;
+					const matchPid = pidStr && String(st.playerId || "").trim() === pidStr;
+					const matchName = unameL && String(st.playerName || "").trim().toLowerCase() === unameL;
+					if ((matchPid || matchName) && (st.skinId || (st.widthId && st.widthId !== "normal"))) return true;
+				}
+			}
+		} catch (_) {}
+		if ((pidStr && remoteProps.has(pidStr)) || (unameL && remoteProps.has(unameL))) return true;
+		try {
+			const rpJam = typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.recentPlayers;
+			if (rpJam && typeof rpJam.values === "function") {
+				for (const p of rpJam.values()) {
+					if (!p) continue;
+					if ((pidStr && String(p.playerId || "").trim() === pidStr) || (unameL && String(p.name || "").trim().toLowerCase() === unameL)) return true;
+				}
+			}
+		} catch (_) {}
+		return false;
+	}
+
 	function tryInspectAt(clientX, clientY) {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
@@ -1017,7 +1056,8 @@ const spkmodProfileHub = (() => {
 				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
 			}
 		}
-		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0, isVanilla: true });
+		const isMod = !!prof || detectRemoteModUser(best.rp, pid, uname);
+		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0, isVanilla: !isMod });
 		return true;
 	}
 

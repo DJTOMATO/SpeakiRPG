@@ -25,6 +25,9 @@ const spkmodMusicJam = (() => {
 			jamKeysOff: "PC Keys OFF",
 			jamLiveSync: "Live Sync",
 			jamJoin: "Join",
+			jamJoinedWith: "Jamming with",
+			jamLeave: "Leave Jam",
+			jamTooClose: "Another jam is too close (<10m) — move away or click Join!",
 			jamSongsLabel: "Music Box",
 			jamStop: "Stop",
 			jamMuted: "Muted",
@@ -50,6 +53,9 @@ const spkmodMusicJam = (() => {
 			jamKeysOff: "PCキー OFF",
 			jamLiveSync: "ライブ同期",
 			jamJoin: "参加",
+			jamJoinedWith: "セッション参加中:",
+			jamLeave: "退出",
+			jamTooClose: "近くで別の演奏中(10m以内) — 離れるか「参加」を押してね！",
 			jamSongsLabel: "オルゴール",
 			jamStop: "停止",
 			jamMuted: "ミュート中",
@@ -75,6 +81,9 @@ const spkmodMusicJam = (() => {
 			jamKeysOff: "키보드 OFF",
 			jamLiveSync: "실시간 동기화",
 			jamJoin: "참여",
+			jamJoinedWith: "합주 참여 중:",
+			jamLeave: "나가기",
+			jamTooClose: "가까이 다른 연주가 있어요(10m 이내) — 멀어지거나 참여하세요!",
 			jamSongsLabel: "오르골",
 			jamStop: "정지",
 			jamMuted: "음소거됨",
@@ -100,6 +109,9 @@ const spkmodMusicJam = (() => {
 			jamKeysOff: "鍵盤 OFF",
 			jamLiveSync: "即時同步",
 			jamJoin: "加入",
+			jamJoinedWith: "正在合奏：",
+			jamLeave: "離開合奏",
+			jamTooClose: "附近已有演奏(10m內) — 請遠離或點擊加入！",
 			jamSongsLabel: "音樂盒",
 			jamStop: "停止",
 			jamMuted: "已靜音",
@@ -125,6 +137,9 @@ const spkmodMusicJam = (() => {
 			jamKeysOff: "键盘 OFF",
 			jamLiveSync: "实时同步",
 			jamJoin: "加入",
+			jamJoinedWith: "正在合奏：",
+			jamLeave: "离开合奏",
+			jamTooClose: "附近已有演奏(10m内) — 请远离或点击加入！",
 			jamSongsLabel: "音乐盒",
 			jamStop: "停止",
 			jamMuted: "已静音",
@@ -150,6 +165,9 @@ const spkmodMusicJam = (() => {
 			jamKeysOff: "Teclas PC OFF",
 			jamLiveSync: "Sync en vivo",
 			jamJoin: "Unirse",
+			jamJoinedWith: "Tocando con",
+			jamLeave: "Salir",
+			jamTooClose: "Hay otra sesión cerca (<10m) — aléjate o pulsa Unirse",
 			jamSongsLabel: "Caja Musical",
 			jamStop: "Detener",
 			jamMuted: "Silenciado",
@@ -428,6 +446,7 @@ const spkmodMusicJam = (() => {
 			stopLocalSongs(false);
 			state.joinedLeaderKey = opts.joinedLeaderKey || "";
 			state.localSongBroadcasting = !!opts.isLeaderBroadcast;
+			updateJoinedUi();
 		}
 		const inst = opts.inst || state.instrument;
 		const gain = typeof opts.gain === "number" ? opts.gain : 0.9;
@@ -490,8 +509,9 @@ const spkmodMusicJam = (() => {
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
 				const delay = Math.max(0, offsetMs - elapsed);
+				const curInst = isRemote ? inst : state.instrument;
 				if (allowAudio) {
-					playSynthNote(shifted, durMs, inst, curGain, curPan, delay);
+					playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
 				}
 				if (!isRemote) {
 					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
@@ -505,7 +525,7 @@ const spkmodMusicJam = (() => {
 							if (gs?.playerContainer?.position) {
 								spawnFloatingNote(gs.playerContainer.position, "#f494d4");
 								window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: inst }
+									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: curInst, isJoined: !!state.joinedLeaderKey }
 								}));
 							}
 						}
@@ -517,7 +537,7 @@ const spkmodMusicJam = (() => {
 						lastFloatAt = now;
 						spawnFloatingNote(curWorldPos, "#67e8f9");
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: inst }
+							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: curInst }
 						}));
 						if (remoteKey && allowAudio) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir);
 					}
@@ -532,6 +552,7 @@ const spkmodMusicJam = (() => {
 				} else if (!isRemote) {
 					state.joinedLeaderKey = "";
 					state.localSongBroadcasting = false;
+					updateJoinedUi();
 				}
 			}
 		};
@@ -852,6 +873,7 @@ const spkmodMusicJam = (() => {
 			state.localSongBroadcasting = false;
 		}
 		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
+		updateJoinedUi();
 	}
 
 	function stopSongs(broadcastStop = false) {
@@ -863,6 +885,21 @@ const spkmodMusicJam = (() => {
 	}
 
 	function playSong(songId, broadcast = true) {
+		if (broadcast) {
+			for (const [k, s] of state.activeRemoteSongs.entries()) {
+				if (state.mutedPlayers.has(k)) continue;
+				const sp = getSpatialGainAndPan(s.playerId, s.name);
+				if (sp.dist < 10) {
+					if (statusEl) {
+						statusEl.style.color = "#fde047";
+						statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
+						statusEl.style.display = "block";
+						setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+					}
+					return;
+				}
+			}
+		}
 		if (SONGS[songId]) {
 			playNoteSequence(SONGS[songId].notes, { isLeaderBroadcast: !!broadcast });
 			if (broadcast) broadcastSong(songId);
@@ -911,7 +948,7 @@ const spkmodMusicJam = (() => {
 		if (gs?.playerContainer?.position) {
 			spawnFloatingNote(gs.playerContainer.position, "#fde047");
 			window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument }
+				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument, isJoined: !!state.joinedLeaderKey }
 			}));
 		}
 		queueLocalNote(midi, durMs);
@@ -942,7 +979,7 @@ const spkmodMusicJam = (() => {
 				const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 				if (gs?.playerContainer?.position) {
 					window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-						detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument }
+						detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument, isJoined: true }
 					}));
 				}
 				const activeSong = state.activeRemoteSongs.get(nearbyPillKey);
@@ -1194,6 +1231,7 @@ const spkmodMusicJam = (() => {
 				gap: 6px !important;
 			}
 			#spkmod-jam-modal.spkmod-jam-rhythm-full.hidden { display: none !important; }
+			#spkmod-jam-modal.spkmod-jam-joined { border-color: #38bdf8; box-shadow: 0 12px 32px rgba(0,0,0,0.75), 0 0 18px rgba(56,189,248,0.28); }
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-head {
 				grid-column: 1;
 				grid-row: 1;
@@ -1850,7 +1888,7 @@ const spkmodMusicJam = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (gs?.playerContainer?.position) {
 			window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument }
+				detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: state.instrument, isJoined: !!state.joinedLeaderKey }
 			}));
 		}
 		rhythmState.hits++;
@@ -2135,10 +2173,40 @@ const spkmodMusicJam = (() => {
 	}
 	renderPlayersList();
 
+	const joinedBanner = document.createElement("div");
+	joinedBanner.className = "spkmod-jam-piano-only";
+	joinedBanner.style.cssText = "display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:linear-gradient(90deg,rgba(14,116,144,0.45),rgba(131,24,67,0.45));border:1.5px solid #38bdf8;color:#e0f2fe;font-size:11.5px;font-weight:800;";
+	const joinedBannerTxt = document.createElement("span");
+	const joinedLeaveBtn = document.createElement("button");
+	joinedLeaveBtn.type = "button";
+	joinedLeaveBtn.style.cssText = "background:#7f1d1d;border:1px solid #f87171;color:#fff;border-radius:6px;padding:2px 9px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;";
+	joinedLeaveBtn.onclick = (e) => { e.stopPropagation(); stopLocalSongs(false); };
+	joinedBanner.append(joinedBannerTxt, joinedLeaveBtn);
+
+	function updateJoinedUi() {
+		if (typeof joinedBanner === "undefined") return;
+		if (state.joinedLeaderKey) {
+			const active = state.activeRemoteSongs.get(state.joinedLeaderKey);
+			const hostName = active?.name || "Host";
+			const songLbl = active?.songId ? ` · ${getSongLabel(active.songId)}` : "";
+			joinedBannerTxt.textContent = `🎸 ${tJam("jamJoinedWith")} ${hostName}${songLbl}`;
+			joinedLeaveBtn.textContent = `🚪 ${tJam("jamLeave")}`;
+			joinedBanner.style.display = "flex";
+			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "none";
+			if (typeof songsBar !== "undefined") songsBar.style.display = "none";
+			modal.classList.add("spkmod-jam-joined");
+		} else {
+			joinedBanner.style.display = "none";
+			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "";
+			if (typeof songsBar !== "undefined") songsBar.style.display = "";
+			modal.classList.remove("spkmod-jam-joined");
+		}
+	}
+
 	const statusEl = document.createElement("div");
 	statusEl.style.cssText = "display:none;color:#fca5a5;font-size:10.5px;text-align:center;";
 
-	modal.append(head, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, playersBar, statusEl);
+	modal.append(head, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, playersBar, statusEl);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -2296,6 +2364,7 @@ const spkmodMusicJam = (() => {
 		}
 		updateRhythmHud();
 		renderPlayersList();
+		updateJoinedUi();
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.jamBtn) {
 			if (typeof setSpkmodRichTooltip === "function") {
 				setSpkmodRichTooltip(lunPanelElements.jamBtn, "🎹 " + tJam("jamBtnTooltip"));
