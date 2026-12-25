@@ -558,6 +558,80 @@ if (!window.__speakiFetchHooked) {
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---
 const SPKMOD_SERVER_URL = "https://spk.lena.moe";
 const SPKMOD_REPO_ASSETS = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+let spkmodSyncBlockedDismissed = false;
+window.spkmodHideSyncBlockedBanner = function() {
+	try {
+		const el = document.getElementById("spkmod-sync-blocked-banner");
+		if (el) el.remove();
+	} catch (_) {}
+};
+window.spkmodShowSyncBlockedBanner = function(info = {}) {
+	if (spkmodSyncBlockedDismissed || typeof document === "undefined" || !document.body) return;
+	if (document.getElementById("spkmod-sync-blocked-banner")) return;
+	const tr = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
+	let ver = "?";
+	try { ver = localStorage.getItem("spkmod-version-cache") || "?"; } catch (_) {}
+	const status = info.status || "blocked";
+	const ray = info.cfRay || "N/A";
+	const endpoint = info.endpoint || "/api/jam/stream";
+	const utc = new Date().toISOString();
+	const reportText = `SpeakiMod+ Sync Blocked | Ver: ${ver} | Status: ${status} | Ray ID: ${ray} | Endpoint: ${endpoint} | Time (UTC): ${utc}`;
+
+	const card = document.createElement("div");
+	card.id = "spkmod-sync-blocked-banner";
+	card.style.cssText = "position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:2147483645;max-width:420px;width:92vw;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:rgba(34,14,18,0.96);border:1.5px solid #f59e0b;color:#fef3c7;box-shadow:0 10px 28px rgba(0,0,0,0.72);font-family:sans-serif;font-size:12px;line-height:1.4;display:flex;flex-direction:column;gap:6px;";
+
+	const top = document.createElement("div");
+	top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
+	const title = document.createElement("div");
+	title.style.cssText = "font-weight:800;font-size:12.5px;color:#fcd34d;";
+	title.textContent = "⚠️ " + tr("syncBlockedTitle", "Sync Server Blocked (spk.lena.moe)");
+	const closeBtn = document.createElement("button");
+	closeBtn.type = "button";
+	closeBtn.textContent = "✕";
+	closeBtn.style.cssText = "background:none;border:0;color:#fca5a5;font-size:13px;font-weight:800;cursor:pointer;padding:0 2px;line-height:1;";
+	closeBtn.onclick = () => { spkmodSyncBlockedDismissed = true; card.remove(); };
+	top.append(title, closeBtn);
+
+	const body = document.createElement("div");
+	body.style.cssText = "color:#fde68a;font-size:11px;";
+	body.textContent = tr("syncBlockedBody", "Your network or VPN may be blocked by Cloudflare, so Music Jam, titles, and synced effects cannot load. Try disabling your VPN or report this in our Support Discord with the info below.");
+
+	const meta = document.createElement("div");
+	meta.style.cssText = "font-family:monospace;font-size:10px;background:rgba(0,0,0,0.35);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:4px 6px;color:#fed7aa;word-break:break-all;";
+	meta.textContent = `Status: ${status} | Ray ID: ${ray} | ${utc.slice(11, 19)} UTC`;
+
+	const actions = document.createElement("div");
+	actions.style.cssText = "display:flex;justify-content:flex-end;";
+	const copyBtn = document.createElement("button");
+	copyBtn.type = "button";
+	copyBtn.textContent = "📋 " + tr("syncBlockedCopy", "Copy Report Info");
+	copyBtn.style.cssText = "background:linear-gradient(135deg,#b45309,#d97706);border:1px solid #fcd34d;color:#fff;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;";
+	copyBtn.onclick = () => {
+		const done = () => {
+			copyBtn.textContent = "✓ " + tr("syncBlockedCopied", "Copied!");
+			setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = "📋 " + tr("syncBlockedCopy", "Copy Report Info"); }, 2000);
+		};
+		if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+			navigator.clipboard.writeText(reportText).then(done).catch(() => {});
+		} else {
+			try {
+				const ta = document.createElement("textarea");
+				ta.value = reportText;
+				document.body.appendChild(ta);
+				ta.select();
+				document.execCommand("copy");
+				ta.remove();
+				done();
+			} catch (_) {}
+		}
+	};
+	actions.appendChild(copyBtn);
+
+	card.append(top, body, meta, actions);
+	document.body.appendChild(card);
+};
+
 window.spkmodSafeFetch = async function(url, options = {}, timeoutMs = 5000) {
 	const controller = new AbortController();
 	const timer = setTimeout(() => {
@@ -573,6 +647,14 @@ window.spkmodSafeFetch = async function(url, options = {}, timeoutMs = 5000) {
 	try {
 		const fetchFn = window.__origFetch || window.fetch;
 		const res = await fetchFn(url, opts);
+		if (typeof url === "string" && url.startsWith(SPKMOD_SERVER_URL) && res && res.status === 403) {
+			const ct = (res.headers && typeof res.headers.get === "function" ? (res.headers.get("content-type") || "") : "").toLowerCase();
+			if (!ct.includes("application/json")) {
+				const cfRay = (res.headers && typeof res.headers.get === "function" ? (res.headers.get("cf-ray") || "") : "");
+				const endpoint = url.slice(SPKMOD_SERVER_URL.length).split("?")[0] || "/";
+				window.spkmodShowSyncBlockedBanner?.({ status: 403, cfRay, endpoint });
+			}
+		}
 		return res;
 	} finally {
 		clearTimeout(timer);
@@ -78266,6 +78348,7 @@ const spkmodMusicJam = (() => {
 			es.addEventListener("hello", (e) => {
 				state.sseRetries = 0;
 				state.sseBackoffUntil = 0;
+				window.spkmodHideSyncBlockedBanner?.();
 				try {
 					const d = JSON.parse(e.data || "{}");
 					state.listeners = Math.max(1, parseInt(d.listeners, 10) || 1);
@@ -78297,6 +78380,9 @@ const spkmodMusicJam = (() => {
 					const delay = Math.min(60000, 3000 * Math.pow(2, state.sseRetries)) + Math.floor(Math.random() * 1500);
 					state.sseRetries = Math.min(8, state.sseRetries + 1);
 					state.sseBackoffUntil = Date.now() + delay;
+					if (state.sseRetries >= 2 && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+						window.spkmodShowSyncBlockedBanner?.({ status: "403/Blocked (SSE)", cfRay: "", endpoint: "/api/jam/stream" });
+					}
 				}
 			};
 		} catch (_) {}

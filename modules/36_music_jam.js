@@ -1585,6 +1585,7 @@ const spkmodMusicJam = (() => {
 			es.addEventListener("hello", (e) => {
 				state.sseRetries = 0;
 				state.sseBackoffUntil = 0;
+				window.spkmodHideSyncBlockedBanner?.();
 				try {
 					const d = JSON.parse(e.data || "{}");
 					state.listeners = Math.max(1, parseInt(d.listeners, 10) || 1);
@@ -1616,6 +1617,9 @@ const spkmodMusicJam = (() => {
 					const delay = Math.min(60000, 3000 * Math.pow(2, state.sseRetries)) + Math.floor(Math.random() * 1500);
 					state.sseRetries = Math.min(8, state.sseRetries + 1);
 					state.sseBackoffUntil = Date.now() + delay;
+					if (state.sseRetries >= 2 && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+						window.spkmodShowSyncBlockedBanner?.({ status: "403/Blocked (SSE)", cfRay: "", endpoint: "/api/jam/stream" });
+					}
 				}
 			};
 		} catch (_) {}

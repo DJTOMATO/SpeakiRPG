@@ -2633,6 +2633,10 @@
     "jamStageSpecialsLabel": "Stage Specials",
     "jamStageLockedTip": "Leave the concert stage to close",
     "jamStageOnlyMsg": "Stage Specials can only be played on the Monatium Concert Stage!",
+    "syncBlockedTitle": "Sync Server Blocked (spk.lena.moe)",
+    "syncBlockedBody": "Your network or VPN may be blocked by Cloudflare, so Music Jam, titles, and synced effects cannot load. Try disabling your VPN or report this in our Support Discord with the info below.",
+    "syncBlockedCopy": "Copy Report Info",
+    "syncBlockedCopied": "Copied!",
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!"
   },
   "ja": {
@@ -5299,6 +5303,10 @@
     "jamStageSpecialsLabel": "ステージ特別曲",
     "jamStageLockedTip": "閉じるにはステージから降りてください",
     "jamStageOnlyMsg": "ステージ特別曲はモナティウムのコンサートステージでのみ演奏できます！",
+    "syncBlockedTitle": "同期サーバーがブロックされています (spk.lena.moe)",
+    "syncBlockedBody": "ネットワークまたはVPNがCloudflareにブロックされている可能性があり、ジャム・称号・同期エフェクトが読み込めません。VPNをオフにするか、下の情報を添えてサポートDiscordへ報告してください。",
+    "syncBlockedCopy": "報告情報をコピー",
+    "syncBlockedCopied": "コピーしました！",
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！"
   },
   "ko": {
@@ -7935,6 +7943,10 @@
     "jamStageSpecialsLabel": "스테이지 스페셜",
     "jamStageLockedTip": "닫으려면 무대에서 내려오세요",
     "jamStageOnlyMsg": "스테이지 스페셜 곡은 모나티움 콘서트 무대에서만 연주할 수 있어요!",
+    "syncBlockedTitle": "동기화 서버가 차단되었습니다 (spk.lena.moe)",
+    "syncBlockedBody": "네트워크 또는 VPN이 Cloudflare에 차단되어 잼·칭호·동기화 효과가 작동하지 않을 수 있습니다. VPN을 끄거나 아래 정보와 함께 지원 Discord에 제보해 주세요.",
+    "syncBlockedCopy": "제보 정보 복사",
+    "syncBlockedCopied": "복사됨!",
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!"
   },
   "zh-TW": {
@@ -10165,36 +10177,6 @@
     "jamKeysOn": "鍵盤 ON",
     "jamKeysOff": "鍵盤 OFF",
     "jamLiveSync": "即時同步",
-    "jamSongsLabel": "音樂盒",
-    "jamStop": "停止",
-    "jamMuted": "已靜音",
-    "jamUnmute": "解除",
-    "jamLevelRequired": "廣播演奏需達 Lv.3 以上（本機演奏正常）。",
-    "jamEmptyPlayers": "附近參與演奏的玩家會顯示在這裡。",
-    "bbsSortMine": "我的",
-    "socialBtnTooltip": "社交與動作轉盤 (Alt+E)",
-    "photoBtnTooltip": "拍照模式與本地天氣",
-    "profileBtnTooltip": "名片 · 成就",
-    "auraNameDarknet": "暗網故障",
-    "jamJoin": "加入",
-    "jamJoinedWith": "正在合奏：",
-    "jamLeave": "離開合奏",
-    "jamTooClose": "附近已有演奏(10m內) — 請遠離或點擊加入！",
-    "jamRhythm": "節奏",
-    "jamRhythmPlay": "開始",
-    "jamRhythmStop": "停止",
-    "jamRhythmScore": "分數",
-    "jamRhythmCombo": "連擊",
-    "jamRhythmRanks": "排行",
-    "jamDiffEasy": "簡單",
-    "jamDiffNormal": "普通",
-    "jamDiffHard": "困難",
-    "jamDiffExtreme": "極限",
-    "jamNoScores": "尚無分數。",
-    "jamLoading": "⏳ 載入中...",
-    "jamMidiReminder": "💡 想投稿 MIDI 格式的歌曲嗎？請傳送到我們的支援 Discord 伺服器！",
-    "socialTitle": "社交中心",
-    "socialEmoteWheel": "開啟動作轉盤 (Alt+E)",
     "socialFortune": "抽籤運勢",
     "socialSpectate": "顯示附近小遊戲",
     "social8_0": "絕對是！",
@@ -10555,6 +10537,10 @@
     "jamStageSpecialsLabel": "舞台特別曲",
     "jamStageLockedTip": "離開舞台即可關閉",
     "jamStageOnlyMsg": "舞台特別曲只能在蒙納提姆演唱會舞台上演奏！",
+    "syncBlockedTitle": "同步伺服器被阻擋 (spk.lena.moe)",
+    "syncBlockedBody": "您的網路或 VPN 可能被 Cloudflare 阻擋，導致音樂演奏、稱號與同步特效無法載入。請嘗試關閉 VPN，或複製下方資訊回報至支援 Discord 伺服器。",
+    "syncBlockedCopy": "複製回報資訊",
+    "syncBlockedCopied": "已複製！",
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！"
   },
   "zh-CN": {
@@ -13144,6 +13130,10 @@
     "jamStageSpecialsLabel": "舞台特别曲",
     "jamStageLockedTip": "离开舞台即可关闭",
     "jamStageOnlyMsg": "舞台特别曲只能在蒙纳提姆演唱会舞台上演奏！",
+    "syncBlockedTitle": "同步服务器被拦截 (spk.lena.moe)",
+    "syncBlockedBody": "您的网络或 VPN 可能被 Cloudflare 拦截，导致音乐演奏、称号与同步特效无法加载。请尝试关闭 VPN，或复制下方信息反馈至支持 Discord 服务器。",
+    "syncBlockedCopy": "复制反馈信息",
+    "syncBlockedCopied": "已复制！",
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！"
   },
   "es-419": {
@@ -15778,6 +15768,10 @@
     "jamStageSpecialsLabel": "Especiales del Escenario",
     "jamStageLockedTip": "Sal del escenario para cerrar",
     "jamStageOnlyMsg": "¡Los Especiales del Escenario solo se pueden tocar en el escenario de Monatium!",
+    "syncBlockedTitle": "Servidor de sincronización bloqueado (spk.lena.moe)",
+    "syncBlockedBody": "Tu red o VPN puede estar bloqueada por Cloudflare, impidiendo cargar Jam, títulos y efectos sincronizados. Intenta desactivar la VPN o repórtalo en nuestro Discord de soporte con la info de abajo.",
+    "syncBlockedCopy": "Copiar info de reporte",
+    "syncBlockedCopied": "¡Copiado!",
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!"
   }
 }
