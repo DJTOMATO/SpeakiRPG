@@ -619,13 +619,78 @@ const spkmodSocialHub = (() => {
 		broadcastSocial("status", myStatus);
 	}
 
-	// --- Synced 3D Fireworks / Confetti ---
+	// --- Synced 3D Fireworks / Confetti / Sakura / Hearts ---
 	const FW_PALETTES = {
-		firework: [0xfbbf24, 0xf472b6, 0x38bdf8, 0x4ade80, 0xf87171],
+		firework: [0xfbbf24, 0xf472b6, 0x38bdf8, 0x4ade80, 0xf87171, 0xc084fc],
 		confetti: [0xf43f5e, 0xfacc15, 0x22d3ee, 0xa855f7, 0x34d399, 0xfb923c],
 		sakura: [0xfbcfe8, 0xf9a8d4, 0xfda4af, 0xfff1f2],
 		hearts: [0xf43f5e, 0xec4899, 0xfb7185, 0xf9a8d4]
 	};
+	const _fwTexCache = {};
+	function getFwTexture(THREE, kind) {
+		if (_fwTexCache[kind]) return _fwTexCache[kind];
+		const c = document.createElement("canvas");
+		c.width = 64; c.height = 64;
+		const ctx = c.getContext("2d");
+		ctx.clearRect(0, 0, 64, 64);
+		if (kind === "spark") {
+			const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+			g.addColorStop(0, "rgba(255,255,255,1)");
+			g.addColorStop(0.28, "rgba(255,255,255,0.92)");
+			g.addColorStop(0.6, "rgba(255,255,255,0.32)");
+			g.addColorStop(1, "rgba(255,255,255,0)");
+			ctx.fillStyle = g;
+			ctx.fillRect(0, 0, 64, 64);
+		} else if (kind === "star") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			ctx.beginPath();
+			for (let i = 0; i < 10; i++) {
+				const r = i % 2 === 0 ? 22 : 8;
+				const a = (i * Math.PI) / 5 - Math.PI / 2;
+				if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+				else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+			}
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "petal") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			ctx.moveTo(0, -24);
+			ctx.bezierCurveTo(18, -22, 24, 4, 0, 24);
+			ctx.bezierCurveTo(-24, 4, -18, -22, 0, -24);
+			ctx.fill();
+			ctx.fillStyle = "rgba(255,255,255,0.45)";
+			ctx.beginPath();
+			ctx.ellipse(0, -2, 8, 12, 0, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "heart") {
+			ctx.save();
+			ctx.translate(32, 34);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			ctx.moveTo(0, 20);
+			ctx.bezierCurveTo(-28, 2, -26, -24, 0, -10);
+			ctx.bezierCurveTo(26, -24, 28, 2, 0, 20);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		}
+		const tex = new THREE.CanvasTexture(c);
+		tex.needsUpdate = true;
+		_fwTexCache[kind] = tex;
+		return tex;
+	}
+
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
@@ -634,78 +699,354 @@ const spkmodSocialHub = (() => {
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
-		const N = 48;
-		const positions = new Float32Array(N * 3);
-		const colors = new Float32Array(N * 3);
-		const vels = [];
-		const baseX = worldPos.x;
-		const baseY = worldPos.y + (kind === "sakura" || kind === "confetti" ? 3.2 : 1.9);
-		const baseZ = worldPos.z;
 		const col = new THREE.Color();
-		for (let i = 0; i < N; i++) {
-			positions[i * 3] = baseX;
-			positions[i * 3 + 1] = baseY;
-			positions[i * 3 + 2] = baseZ;
-			col.setHex(palette[i % palette.length]);
-			colors[i * 3] = col.r;
-			colors[i * 3 + 1] = col.g;
-			colors[i * 3 + 2] = col.b;
-			if (kind === "sakura" || kind === "confetti") {
-				const a = Math.random() * Math.PI * 2;
-				const spd = 0.6 + Math.random() * 1.8;
-				vels.push([Math.cos(a) * spd, 0.3 + Math.random() * 1.2, Math.sin(a) * spd]);
-			} else {
-				const theta = Math.random() * Math.PI * 2;
-				const phi = Math.acos(2 * Math.random() - 1);
-				const spd = 1.6 + Math.random() * 2.4;
-				vels.push([
-					Math.sin(phi) * Math.cos(theta) * spd,
-					Math.cos(phi) * spd * 0.8 + 1.2,
-					Math.sin(phi) * Math.sin(theta) * spd
-				]);
-			}
-		}
-		const geo = new THREE.BufferGeometry();
-		geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-		geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-		const mat = new THREE.PointsMaterial({
-			size: kind === "hearts" ? 0.3 : 0.22,
-			vertexColors: true,
-			transparent: true,
-			opacity: 1,
-			depthWrite: false
-		});
-		const pts = new THREE.Points(geo, mat);
-		pts.name = "spkmod_fw_burst";
-		gs.scene.add(pts);
+		const baseX = worldPos.x, baseY = worldPos.y, baseZ = worldPos.z;
 		activeFwBursts++;
+		const done = () => { activeFwBursts = Math.max(0, activeFwBursts - 1); };
+		const disposeObj = (obj) => {
+			if (!obj) return;
+			try {
+				obj.removeFromParent();
+				if (obj.geometry) obj.geometry.dispose();
+				if (obj.material) obj.material.dispose();
+			} catch (_) {}
+		};
+
+		if (kind === "confetti") {
+			const group = new THREE.Group();
+			group.name = "spkmod_fw_confetti";
+			const pieces = [];
+			const geo = new THREE.PlaneGeometry(0.16, 0.08);
+			for (let i = 0; i < 48; i++) {
+				const mat = new THREE.MeshBasicMaterial({
+					color: palette[i % palette.length],
+					side: THREE.DoubleSide,
+					transparent: true,
+					opacity: 1,
+					depthWrite: false
+				});
+				const m = new THREE.Mesh(geo, mat);
+				m.position.set(baseX, baseY + 1.2, baseZ);
+				group.add(m);
+				const a = Math.random() * Math.PI * 2;
+				const spd = 0.7 + Math.random() * 2.2;
+				pieces.push({
+					mesh: m,
+					vx: Math.cos(a) * spd,
+					vy: 2.8 + Math.random() * 2.8,
+					vz: Math.sin(a) * spd,
+					rx: (Math.random() - 0.5) * 9,
+					ry: (Math.random() - 0.5) * 9,
+					rz: (Math.random() - 0.5) * 9,
+					phase: Math.random() * Math.PI * 2
+				});
+			}
+			gs.scene.add(group);
+			const start = performance.now();
+			let prev = start;
+			const DUR = 2600;
+			const step = () => {
+				const now = performance.now();
+				const dt = Math.min(0.05, (now - prev) / 1000);
+				prev = now;
+				const t = (now - start) / DUR;
+				if (t >= 1 || !group.parent) {
+					try {
+						group.removeFromParent();
+						geo.dispose();
+						for (const pc of pieces) pc.mesh.material.dispose();
+					} catch (_) {}
+					done();
+					return;
+				}
+				const drag = Math.pow(0.32, dt);
+				const op = t > 0.7 ? Math.max(0, (1 - t) / 0.3) : 1;
+				for (const pc of pieces) {
+					pc.vx *= drag;
+					pc.vz *= drag;
+					pc.vy -= 2.9 * dt;
+					if (pc.vy < -1.1) pc.vy = -1.1;
+					const sway = Math.sin(t * 10 + pc.phase) * 0.75;
+					pc.mesh.position.x += (pc.vx + sway * 0.45) * dt;
+					pc.mesh.position.y += pc.vy * dt;
+					pc.mesh.position.z += (pc.vz + Math.cos(t * 8 + pc.phase) * 0.35) * dt;
+					pc.mesh.rotation.x += pc.rx * dt;
+					pc.mesh.rotation.y += pc.ry * dt;
+					pc.mesh.rotation.z += pc.rz * dt;
+					pc.mesh.material.opacity = op;
+				}
+				requestAnimationFrame(step);
+			};
+			requestAnimationFrame(step);
+			return;
+		}
+
+		if (kind === "sakura") {
+			const group = new THREE.Group();
+			group.name = "spkmod_fw_sakura";
+			const tex = getFwTexture(THREE, "petal");
+			const geo = new THREE.PlaneGeometry(0.18, 0.18);
+			const petals = [];
+			for (let i = 0; i < 44; i++) {
+				const mat = new THREE.MeshBasicMaterial({
+					map: tex,
+					color: palette[i % palette.length],
+					side: THREE.DoubleSide,
+					transparent: true,
+					opacity: 0.95,
+					depthWrite: false
+				});
+				const m = new THREE.Mesh(geo, mat);
+				const a = Math.random() * Math.PI * 2;
+				const r = Math.random() * 1.8;
+				m.position.set(baseX + Math.cos(a) * r, baseY + 2.0 + Math.random() * 2.2, baseZ + Math.sin(a) * r);
+				m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+				group.add(m);
+				petals.push({
+					mesh: m,
+					ang: a,
+					fall: 0.55 + Math.random() * 0.65,
+					swirl: 0.5 + Math.random() * 0.9,
+					rx: (Math.random() - 0.5) * 3.0,
+					ry: (Math.random() - 0.5) * 3.0,
+					rz: (Math.random() - 0.5) * 2.6,
+					phase: Math.random() * Math.PI * 2
+				});
+			}
+			gs.scene.add(group);
+			const start = performance.now();
+			let prev = start;
+			const DUR = 3200;
+			const step = () => {
+				const now = performance.now();
+				const dt = Math.min(0.05, (now - prev) / 1000);
+				prev = now;
+				const t = (now - start) / DUR;
+				if (t >= 1 || !group.parent) {
+					try {
+						group.removeFromParent();
+						geo.dispose();
+						for (const pt of petals) pt.mesh.material.dispose();
+					} catch (_) {}
+					done();
+					return;
+				}
+				const op = t < 0.12 ? t / 0.12 : (t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 0.95);
+				for (const pt of petals) {
+					const wind = Math.sin(t * 5.2 + pt.phase) * pt.swirl;
+					pt.mesh.position.x += (Math.cos(pt.ang) * 0.3 + wind * 0.65) * dt;
+					pt.mesh.position.y -= pt.fall * dt;
+					pt.mesh.position.z += (Math.sin(pt.ang) * 0.3 + Math.cos(t * 4.4 + pt.phase) * pt.swirl * 0.5) * dt;
+					pt.mesh.rotation.x += pt.rx * dt;
+					pt.mesh.rotation.y += pt.ry * dt;
+					pt.mesh.rotation.z += pt.rz * dt;
+					pt.mesh.material.opacity = op;
+				}
+				requestAnimationFrame(step);
+			};
+			requestAnimationFrame(step);
+			return;
+		}
+
+		if (kind === "hearts") {
+			const group = new THREE.Group();
+			group.name = "spkmod_fw_hearts";
+			const tex = getFwTexture(THREE, "heart");
+			const hearts = [];
+			for (let i = 0; i < 30; i++) {
+				const mat = new THREE.SpriteMaterial({
+					map: tex,
+					color: palette[i % palette.length],
+					transparent: true,
+					opacity: 0,
+					depthWrite: false
+				});
+				const sp = new THREE.Sprite(mat);
+				const a = (i / 30) * Math.PI * 2 + Math.random() * 0.3;
+				const baseR = 0.25 + Math.random() * 0.95;
+				const sz = 0.26 + Math.random() * 0.24;
+				sp.position.set(baseX + Math.cos(a) * baseR, baseY + 0.8 + Math.random() * 0.5, baseZ + Math.sin(a) * baseR);
+				sp.scale.set(sz, sz, 1);
+				group.add(sp);
+				hearts.push({
+					sp,
+					ang: a,
+					baseR,
+					sz,
+					rise: 1.0 + Math.random() * 0.9,
+					spin: (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.1),
+					phase: Math.random() * Math.PI * 2,
+					delay: Math.random() * 0.22
+				});
+			}
+			gs.scene.add(group);
+			const start = performance.now();
+			const DUR = 2500;
+			const step = () => {
+				const now = performance.now();
+				const t = (now - start) / DUR;
+				if (t >= 1 || !group.parent) {
+					try {
+						group.removeFromParent();
+						for (const h of hearts) h.sp.material.dispose();
+					} catch (_) {}
+					done();
+					return;
+				}
+				for (const h of hearts) {
+					const lt = Math.max(0, Math.min(1, (t - h.delay) / (1 - h.delay)));
+					if (lt <= 0) continue;
+					const curA = h.ang + lt * h.spin * Math.PI * 0.8;
+					const curR = h.baseR * (0.65 + lt * 0.95);
+					h.sp.position.set(
+						baseX + Math.cos(curA) * curR,
+						baseY + 0.8 + lt * 3.6 * (h.rise / 1.45),
+						baseZ + Math.sin(curA) * curR
+					);
+					const beat = 1 + Math.sin(lt * Math.PI * 8 + h.phase) * 0.14;
+					const s = h.sz * beat * (lt < 0.15 ? lt / 0.15 : 1);
+					h.sp.scale.set(s, s, 1);
+					h.sp.material.opacity = lt < 0.12 ? lt / 0.12 : (lt > 0.65 ? Math.max(0, (1 - lt) / 0.35) : 0.95);
+				}
+				requestAnimationFrame(step);
+			};
+			requestAnimationFrame(step);
+			return;
+		}
+
+		// Default: 2-phase real firework (rocket trail -> dual-shell chrysanthemum starburst)
+		const sparkTex = getFwTexture(THREE, "spark");
+		const starTex = getFwTexture(THREE, "star");
+		const primaryHex = palette[Math.floor(Math.random() * palette.length)];
+		const secondaryHex = palette[(palette.indexOf(primaryHex) + 2) % palette.length];
+		const apexY = baseY + 5.6;
+
+		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
+			map: sparkTex, color: 0xfef08a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+		}));
+		rocket.scale.set(0.45, 0.45, 1);
+		rocket.position.set(baseX, baseY + 0.8, baseZ);
+		gs.scene.add(rocket);
+
+		const MAX_TRAIL = 20;
+		const trailPos = new Float32Array(MAX_TRAIL * 3);
+		for (let i = 0; i < MAX_TRAIL; i++) {
+			trailPos[i * 3] = baseX; trailPos[i * 3 + 1] = baseY + 0.8; trailPos[i * 3 + 2] = baseZ;
+		}
+		const trailGeo = new THREE.BufferGeometry();
+		trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+		const trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({
+			map: sparkTex, size: 0.28, color: 0xfbbf24, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+		}));
+		gs.scene.add(trailPts);
+
+		let exploded = false;
+		let outerPts = null, outerGeo = null, outerVels = null;
+		let innerPts = null, innerGeo = null, innerVels = null;
+		let flashSp = null;
+		const ROCKET_MS = 520;
+		const BURST_MS = 2030;
+		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
 		let prev = start;
-		const DUR = 2100;
-		const gravity = (kind === "sakura" || kind === "confetti") ? 1.4 : 3.2;
+
 		const step = () => {
 			const now = performance.now();
 			const dt = Math.min(0.05, (now - prev) / 1000);
 			prev = now;
-			const t = (now - start) / DUR;
-			if (t >= 1 || !pts.parent) {
-				try {
-					pts.removeFromParent();
-					geo.dispose();
-					mat.dispose();
-				} catch (_) {}
-				activeFwBursts = Math.max(0, activeFwBursts - 1);
+			const elapsed = now - start;
+			if (elapsed >= TOTAL_MS) {
+				disposeObj(rocket);
+				disposeObj(trailPts);
+				disposeObj(outerPts);
+				disposeObj(innerPts);
+				disposeObj(flashSp);
+				done();
 				return;
 			}
-			const arr = geo.attributes.position.array;
-			for (let i = 0; i < N; i++) {
-				vels[i][1] -= gravity * dt;
-				arr[i * 3] += vels[i][0] * dt;
-				arr[i * 3 + 1] += vels[i][1] * dt;
-				arr[i * 3 + 2] += vels[i][2] * dt;
+			if (elapsed < ROCKET_MS) {
+				const k = elapsed / ROCKET_MS;
+				const eased = 1 - Math.pow(1 - k, 2.2);
+				const cy = baseY + 0.8 + (apexY - (baseY + 0.8)) * eased;
+				const wobbleX = baseX + Math.sin(k * Math.PI * 5) * 0.08;
+				const wobbleZ = baseZ + Math.cos(k * Math.PI * 4) * 0.08;
+				rocket.position.set(wobbleX, cy, wobbleZ);
+				const arr = trailGeo.attributes.position.array;
+				for (let i = MAX_TRAIL - 1; i > 0; i--) {
+					arr[i * 3] = arr[(i - 1) * 3];
+					arr[i * 3 + 1] = arr[(i - 1) * 3 + 1];
+					arr[i * 3 + 2] = arr[(i - 1) * 3 + 2];
+				}
+				arr[0] = wobbleX; arr[1] = cy; arr[2] = wobbleZ;
+				trailGeo.attributes.position.needsUpdate = true;
+			} else {
+				if (!exploded) {
+					exploded = true;
+					disposeObj(rocket);
+					rocket.parent = null;
+					trailPts.material.opacity = 0.45;
+					flashSp = new THREE.Sprite(new THREE.SpriteMaterial({
+						map: sparkTex, color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+					}));
+					flashSp.position.set(baseX, apexY, baseZ);
+					flashSp.scale.set(2.4, 2.4, 1);
+					gs.scene.add(flashSp);
+
+					const mkShell = (count, tex, minSpd, maxSpd, size, hexA, hexB) => {
+						const pos = new Float32Array(count * 3);
+						const cols = new Float32Array(count * 3);
+						const vels = [];
+						for (let i = 0; i < count; i++) {
+							pos[i * 3] = baseX; pos[i * 3 + 1] = apexY; pos[i * 3 + 2] = baseZ;
+							col.setHex(i % 2 === 0 ? hexA : hexB);
+							cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
+							const theta = Math.random() * Math.PI * 2;
+							const phi = Math.acos(2 * Math.random() - 1);
+							const spd = minSpd + Math.random() * (maxSpd - minSpd);
+							vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+						}
+						const g = new THREE.BufferGeometry();
+						g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+						g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+						const p = new THREE.Points(g, new THREE.PointsMaterial({
+							map: tex, size, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+						}));
+						gs.scene.add(p);
+						return { p, g, vels };
+					};
+					const outer = mkShell(56, sparkTex, 2.8, 4.4, 0.36, primaryHex, 0xffffff);
+					outerPts = outer.p; outerGeo = outer.g; outerVels = outer.vels;
+					const inner = mkShell(28, starTex, 1.3, 2.4, 0.44, secondaryHex, 0xfef08a);
+					innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
+				}
+				const bt = (elapsed - ROCKET_MS) / BURST_MS;
+				if (trailPts.parent) trailPts.material.opacity = Math.max(0, 0.45 * (1 - bt * 2.5));
+				if (flashSp && flashSp.parent) {
+					const fk = Math.min(1, bt / 0.16);
+					const fs = 2.4 + fk * 2.8;
+					flashSp.scale.set(fs, fs, 1);
+					flashSp.material.opacity = Math.max(0, 1 - fk);
+					if (fk >= 1) { disposeObj(flashSp); flashSp = null; }
+				}
+				const drag = Math.pow(0.24, dt);
+				const updateShell = (pts, geo, vels, grav, twinkleBase) => {
+					if (!pts || !geo) return;
+					const arr = geo.attributes.position.array;
+					for (let i = 0; i < vels.length; i++) {
+						vels[i][0] *= drag;
+						vels[i][1] = vels[i][1] * drag - grav * dt;
+						vels[i][2] *= drag;
+						arr[i * 3] += vels[i][0] * dt;
+						arr[i * 3 + 1] += vels[i][1] * dt;
+						arr[i * 3 + 2] += vels[i][2] * dt;
+					}
+					geo.attributes.position.needsUpdate = true;
+					const twinkle = bt > 0.55 ? (0.7 + 0.3 * Math.sin(elapsed * 0.04 + twinkleBase)) : 1;
+					pts.material.opacity = Math.max(0, (1 - Math.pow(bt, 1.6)) * twinkle);
+				};
+				updateShell(outerPts, outerGeo, outerVels, 1.55, 0);
+				updateShell(innerPts, innerGeo, innerVels, 1.15, 1.7);
 			}
-			geo.attributes.position.needsUpdate = true;
-			mat.opacity = Math.max(0, 1 - Math.pow(t, 1.5));
 			requestAnimationFrame(step);
 		};
 		requestAnimationFrame(step);

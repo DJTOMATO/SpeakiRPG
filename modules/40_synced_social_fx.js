@@ -847,17 +847,35 @@ const spkmodSyncedSocialFx = (function () {
 
 	function startPairedAnim(aIsLocal, aId, aName, bIsLocal, bId, bName, emote) {
 		const gs = getGS();
+		const THREE = getThree();
 		const cA = getPlayerContainer(aIsLocal, aId, aName);
 		const cB = getPlayerContainer(bIsLocal, bId, bName);
 		if (!cA || !cB) return;
 		const vA = getPlayerVisual(cA, aIsLocal ? gs?.localAvatar : findRemotePlayer(aId, aName)?.rp?.avatar);
 		const vB = getPlayerVisual(cB, bIsLocal ? gs?.localAvatar : findRemotePlayer(bId, bName)?.rp?.avatar);
 		if (!vA || !vB) return;
+		const durMap = { highfive: 1650, headpat: 2200, hug: 2300 };
+		const captureBase = (v) => ({
+			px: v.position.x, py: v.position.y, pz: v.position.z,
+			rx: v.rotation.x, ry: v.rotation.y, rz: v.rotation.z,
+			sx: v.scale.x, sy: v.scale.y, sz: v.scale.z
+		});
+		let patSprite = null;
+		if (emote === "headpat" && THREE) {
+			patSprite = makeTextSprite(THREE, "👋", { size: 96, scale: 0.48 });
+			patSprite.position.set(0, 1.65, 0.12);
+			cB.add(patSprite);
+		}
 		activePairs.push({
-			born: performance.now(), dur: 1800, emote, cA, cB, vA, vB,
-			baseA: { py: vA.position.y, rx: vA.rotation.x, ry: vA.rotation.y },
-			baseB: { py: vB.position.y, rx: vB.rotation.x, ry: vB.rotation.y },
-			burstDone: false
+			born: performance.now(),
+			dur: durMap[emote] || 1800,
+			emote, cA, cB, vA, vB,
+			baseA: captureBase(vA),
+			baseB: captureBase(vB),
+			patSprite,
+			ringMesh: null,
+			burstDone: false,
+			burst2Done: false
 		});
 		ensureAnimLoop();
 	}
@@ -1671,31 +1689,138 @@ const spkmodSyncedSocialFx = (function () {
 			pairAcceptBtn.style.display = "none";
 		}
 
-		// 7. Active paired animations
+		// 7. Active paired animations (distinct per emote)
+		const restorePairBase = (v, b) => {
+			if (!v || !b) return;
+			try {
+				v.position.set(b.px, b.py, b.pz);
+				v.rotation.set(b.rx, b.ry, b.rz);
+				v.scale.set(b.sx, b.sy, b.sz);
+			} catch (_) {}
+		};
 		for (let i = activePairs.length - 1; i >= 0; i--) {
 			const ap = activePairs[i];
 			const p = (now - ap.born) / ap.dur;
 			if (p >= 1 || !ap.vA || !ap.vB) {
-				try {
-					ap.vA.position.y = ap.baseA.py; ap.vA.rotation.x = ap.baseA.rx;
-					ap.vB.position.y = ap.baseB.py; ap.vB.rotation.x = ap.baseB.rx;
-				} catch (_) {}
+				restorePairBase(ap.vA, ap.baseA);
+				restorePairBase(ap.vB, ap.baseB);
+				if (ap.patSprite) disposeObj3D(ap.patSprite);
+				if (ap.ringMesh) disposeObj3D(ap.ringMesh);
 				activePairs.splice(i, 1);
 				continue;
 			}
-			const pulse = Math.sin(p * Math.PI);
-			ap.vA.position.y = ap.baseA.py + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
-			ap.vB.position.y = ap.baseB.py + Math.abs(Math.sin(p * Math.PI * 3)) * 0.18;
-			ap.vA.rotation.x = ap.baseA.rx + pulse * (ap.emote === "headpat" ? 0.25 : 0.16);
-			ap.vB.rotation.x = ap.baseB.rx + pulse * 0.16;
-			if (!ap.burstDone && p >= 0.35 && THREE) {
-				ap.burstDone = true;
-				const mid = {
-					x: (ap.cA.position.x + ap.cB.position.x) / 2,
-					y: Math.max(ap.cA.position.y, ap.cB.position.y),
-					z: (ap.cA.position.z + ap.cB.position.z) / 2
-				};
-				spawnBurstAt(THREE, mid, ap.emote === "highfive" ? ["✨", "⭐"] : ["💗", "✨"], 8, 1.8);
+			const mid = {
+				x: (ap.cA.position.x + ap.cB.position.x) / 2,
+				y: Math.max(ap.cA.position.y, ap.cB.position.y),
+				z: (ap.cA.position.z + ap.cB.position.z) / 2
+			};
+			if (ap.emote === "highfive") {
+				if (p < 0.22) {
+					const k = p / 0.22;
+					const c = Math.sin(k * Math.PI * 0.5);
+					ap.vA.scale.set(ap.baseA.sx * (1 + 0.08 * c), ap.baseA.sy * (1 - 0.14 * c), ap.baseA.sz * (1 + 0.08 * c));
+					ap.vB.scale.set(ap.baseB.sx * (1 + 0.08 * c), ap.baseB.sy * (1 - 0.14 * c), ap.baseB.sz * (1 + 0.08 * c));
+					ap.vA.rotation.x = ap.baseA.rx - 0.14 * c;
+					ap.vB.rotation.x = ap.baseB.rx - 0.14 * c;
+				} else if (p < 0.56) {
+					const k = (p - 0.22) / 0.34;
+					const j = Math.sin(k * Math.PI);
+					ap.vA.position.y = ap.baseA.py + j * 0.65;
+					ap.vB.position.y = ap.baseB.py + j * 0.65;
+					ap.vA.scale.set(ap.baseA.sx * (1 - 0.04 * j), ap.baseA.sy * (1 + 0.08 * j), ap.baseA.sz * (1 - 0.04 * j));
+					ap.vB.scale.set(ap.baseB.sx * (1 - 0.04 * j), ap.baseB.sy * (1 + 0.08 * j), ap.baseB.sz * (1 - 0.04 * j));
+					ap.vA.rotation.x = ap.baseA.rx + 0.26 * j;
+					ap.vB.rotation.x = ap.baseB.rx + 0.26 * j;
+					ap.vA.rotation.z = ap.baseA.rz + 0.18 * j;
+					ap.vB.rotation.z = ap.baseB.rz - 0.18 * j;
+				} else {
+					const k = (p - 0.56) / 0.44;
+					const bounce = Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k);
+					ap.vA.position.y = ap.baseA.py + bounce * 0.16;
+					ap.vB.position.y = ap.baseB.py + bounce * 0.16;
+					ap.vA.scale.set(ap.baseA.sx, ap.baseA.sy, ap.baseA.sz);
+					ap.vB.scale.set(ap.baseB.sx, ap.baseB.sy, ap.baseB.sz);
+					ap.vA.rotation.x = ap.baseA.rx;
+					ap.vB.rotation.x = ap.baseB.rx;
+					ap.vA.rotation.z = ap.baseA.rz + Math.sin(k * Math.PI * 4) * 0.10 * (1 - k);
+					ap.vB.rotation.z = ap.baseB.rz - Math.sin(k * Math.PI * 4) * 0.10 * (1 - k);
+				}
+				if (p >= 0.36 && THREE) {
+					if (!ap.burstDone) {
+						ap.burstDone = true;
+						spawnBurstAt(THREE, { x: mid.x, y: mid.y + 0.45, z: mid.z }, ["🙌", "✨", "⭐", "⚡"], 10, 2.2);
+						if (gs?.scene) {
+							const ring = new THREE.Mesh(
+								new THREE.RingGeometry(0.15, 0.26, 28),
+								new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
+							);
+							ring.position.set(mid.x, mid.y + 1.45, mid.z);
+							gs.scene.add(ring);
+							ap.ringMesh = ring;
+						}
+					}
+					if (ap.ringMesh) {
+						const rk = Math.min(1, (p - 0.36) / 0.38);
+						const s = 1 + rk * 4.2;
+						ap.ringMesh.scale.set(s, s, 1);
+						ap.ringMesh.material.opacity = Math.max(0, 0.9 * (1 - rk));
+						if (gs?.camera) ap.ringMesh.quaternion.copy(gs.camera.quaternion);
+						if (rk >= 1) {
+							disposeObj3D(ap.ringMesh);
+							ap.ringMesh = null;
+						}
+					}
+				}
+			} else if (ap.emote === "headpat") {
+				const pat = Math.max(0, Math.sin(p * Math.PI * 8));
+				const env = Math.sin(p * Math.PI);
+				ap.vA.position.y = ap.baseA.py + env * 0.10;
+				ap.vA.rotation.x = ap.baseA.rx + env * 0.22 + pat * 0.10;
+				ap.vA.rotation.z = ap.baseA.rz + Math.sin(p * Math.PI * 4) * 0.08 * env;
+				ap.vB.scale.set(
+					ap.baseB.sx * (1 + 0.09 * pat * env),
+					ap.baseB.sy * (1 - 0.14 * pat * env),
+					ap.baseB.sz * (1 + 0.09 * pat * env)
+				);
+				ap.vB.rotation.z = ap.baseB.rz + Math.sin(p * Math.PI * 4) * 0.16 * env;
+				if (ap.patSprite) {
+					ap.patSprite.position.y = 1.65 - pat * 0.24;
+					if (ap.patSprite.material) ap.patSprite.material.rotation = Math.sin(p * Math.PI * 8) * 0.25;
+				}
+				if (!ap.burstDone && p >= 0.30 && THREE) {
+					ap.burstDone = true;
+					spawnBurstAt(THREE, { x: ap.cB.position.x, y: ap.cB.position.y + 0.55, z: ap.cB.position.z }, ["💗", "✨", "🎵"], 7, 1.4);
+				}
+			} else {
+				// hug
+				const env = Math.sin(p * Math.PI);
+				const pull = Math.max(0, Math.min(1, env * 1.4));
+				const dx = ap.cB.position.x - ap.cA.position.x;
+				const dz = ap.cB.position.z - ap.cA.position.z;
+				const d = Math.hypot(dx, dz) || 1;
+				const pullDist = Math.min(0.28, d * 0.22) * pull;
+				const nx = dx / d, nz = dz / d;
+				const cAr = ap.cA.rotation?.y || 0, cBr = ap.cB.rotation?.y || 0;
+				ap.vA.position.x = ap.baseA.px + (nx * Math.cos(cAr) - nz * Math.sin(cAr)) * pullDist;
+				ap.vA.position.z = ap.baseA.pz + (nx * Math.sin(cAr) + nz * Math.cos(cAr)) * pullDist;
+				ap.vB.position.x = ap.baseB.px - (nx * Math.cos(cBr) - nz * Math.sin(cBr)) * pullDist;
+				ap.vB.position.z = ap.baseB.pz - (nx * Math.sin(cBr) + nz * Math.cos(cBr)) * pullDist;
+				const sway = Math.sin(p * Math.PI * 6) * 0.14 * env;
+				const breath = Math.sin(p * Math.PI * 4) * 0.5 + 0.5;
+				ap.vA.rotation.x = ap.baseA.rx + 0.30 * env;
+				ap.vB.rotation.x = ap.baseB.rx + 0.30 * env;
+				ap.vA.rotation.z = ap.baseA.rz + sway;
+				ap.vB.rotation.z = ap.baseB.rz - sway;
+				ap.vA.scale.set(ap.baseA.sx * (1 + 0.05 * breath * env), ap.baseA.sy * (1 - 0.05 * breath * env), ap.baseA.sz * (1 + 0.05 * breath * env));
+				ap.vB.scale.set(ap.baseB.sx * (1 + 0.05 * breath * env), ap.baseB.sy * (1 - 0.05 * breath * env), ap.baseB.sz * (1 + 0.05 * breath * env));
+				if (!ap.burstDone && p >= 0.25 && THREE) {
+					ap.burstDone = true;
+					spawnBurstAt(THREE, { x: mid.x, y: mid.y + 0.35, z: mid.z }, ["💖", "💗", "💕", "✨"], 8, 1.3);
+				}
+				if (!ap.burst2Done && p >= 0.55 && THREE) {
+					ap.burst2Done = true;
+					spawnBurstAt(THREE, { x: mid.x, y: mid.y + 0.45, z: mid.z }, ["💖", "💗", "💕", "✨"], 8, 1.5);
+				}
 			}
 		}
 
@@ -1825,7 +1950,6 @@ const spkmodSyncedSocialFx = (function () {
 		// 13. Mini Stage Character Height Lift (local + remote players)
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
-		const stages = (typeof window.spkmodGetStagePositions === "function") ? window.spkmodGetStagePositions() : [];
 		const seenVisuals = new Set();
 		const updatePlayerLift = (container, avatar) => {
 			if (!container || !container.position) return;
@@ -1851,7 +1975,7 @@ const spkmodSyncedSocialFx = (function () {
 			visual.position.y = st.baseY + st.curLift;
 			stageLiftedVisuals.set(visual, container);
 		};
-		if (stages.length > 0 || stageLiftedVisuals.size > 0) {
+		if (hasAnyStages() || stageLiftedVisuals.size > 0) {
 			if (gs?.playerContainer) updatePlayerLift(gs.playerContainer, gs.localAvatar);
 			const rpMap = gs?.remotePlayers?.remotePlayers;
 			if (rpMap && typeof rpMap.forEach === "function") {

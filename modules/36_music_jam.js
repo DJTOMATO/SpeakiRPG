@@ -1830,6 +1830,51 @@ const spkmodMusicJam = (() => {
 	const rhythmHud = document.createElement("span");
 	rhythmHud.style.cssText = "font-weight:800;color:#fde68a;font-size:10.5px;text-align:center;";
 	rhythmHud.textContent = `${tJam("jamRhythmScore")}: 0 · ${tJam("jamRhythmCombo")}: 0`;
+	const rhythmStatsBox = document.createElement("div");
+	rhythmStatsBox.style.cssText = "display:flex;flex-direction:column;gap:4px;background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:10.5px;font-variant-numeric:tabular-nums;";
+	const mkStatRow = (lbl, color, initVal) => {
+		const row = document.createElement("div");
+		row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:4px;";
+		const l = document.createElement("span");
+		l.style.cssText = `color:${color};font-weight:700;`;
+		l.textContent = lbl;
+		const v = document.createElement("span");
+		v.style.cssText = "color:#f8fafc;font-weight:800;";
+		v.textContent = initVal;
+		row.append(l, v);
+		return { row, v };
+	};
+	const sScore = mkStatRow(tJam("jamRhythmScore"), "#fde68a", "0");
+	const sAcc = mkStatRow("ACC", "#f9a8d4", "100.0%");
+	const sCombo = mkStatRow(tJam("jamRhythmCombo"), "#e2e8f0", "0 (Max 0)");
+	const rStatScore = sScore.v;
+	const rStatAcc = sAcc.v;
+	const rStatCombo = sCombo.v;
+	const jGrid = document.createElement("div");
+	jGrid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;border-top:1px solid #1e293b;padding-top:4px;font-size:10px;";
+	const mkJudgeCell = (lbl, color) => {
+		const cell = document.createElement("div");
+		cell.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:rgba(30,41,59,0.7);border-radius:4px;padding:2px 5px;";
+		const l = document.createElement("span");
+		l.style.cssText = `color:${color};font-weight:800;font-size:9px;`;
+		l.textContent = lbl;
+		const v = document.createElement("span");
+		v.style.cssText = "color:#f8fafc;font-weight:800;";
+		v.textContent = "0";
+		cell.append(l, v);
+		return { cell, v };
+	};
+	const jPerf = mkJudgeCell("PERFECT", "#fde047");
+	const jGreat = mkJudgeCell("GREAT", "#67e8f9");
+	const jGood = mkJudgeCell("GOOD", "#4ade80");
+	const jMiss = mkJudgeCell("MISS", "#f87171");
+	const rStatPerf = jPerf.v;
+	const rStatGreat = jGreat.v;
+	const rStatGood = jGood.v;
+	const rStatMiss = jMiss.v;
+	jGrid.append(jPerf.cell, jGreat.cell, jGood.cell, jMiss.cell);
+	rhythmStatsBox.append(sScore.row, sAcc.row, sCombo.row, jGrid);
+
 	const rOptsRow = document.createElement("div");
 	rOptsRow.style.cssText = "display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:4px;";
 	rOptsRow.append(rhythmKeysSel, rhythmDiffSel, rhythmSpeedSel);
@@ -1837,7 +1882,7 @@ const spkmodMusicJam = (() => {
 	rActRow.style.cssText = "display:flex;gap:4px;";
 	rhythmPlayBtn.style.flex = "1";
 	rActRow.append(rhythmPlayBtn, rhythmRankBtn);
-	rhythmHead.append(rhythmSongSel, rOptsRow, rActRow, rhythmHud);
+	rhythmHead.append(rhythmSongSel, rOptsRow, rActRow, rhythmHud, rhythmStatsBox);
 
 	const rCanvas = document.createElement("canvas");
 	rCanvas.width = 412;
@@ -2072,9 +2117,25 @@ const spkmodMusicJam = (() => {
 		return Math.min(99, Math.round((weighted / total) * 100));
 	}
 
+	function calcRhythmAccFloat(emptyVal = 100) {
+		const total = rhythmState.perfects + rhythmState.greats + rhythmState.goods + rhythmState.misses;
+		if (total <= 0) return emptyVal;
+		if (rhythmState.greats === 0 && rhythmState.goods === 0 && rhythmState.misses === 0) return 100;
+		const weighted = rhythmState.perfects + rhythmState.greats * 0.75 + rhythmState.goods * 0.5;
+		return Math.min(99.9, Math.round((weighted / total) * 1000) / 10);
+	}
+
 	function updateRhythmHud() {
 		const acc = calcRhythmAcc(100);
+		const accFloat = calcRhythmAccFloat(100);
 		rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${tJam("jamRhythmCombo")}: ${rhythmState.combo} · ${acc}%`;
+		rStatScore.textContent = rhythmState.score.toLocaleString();
+		rStatAcc.textContent = `${accFloat.toFixed(1)}%`;
+		rStatCombo.textContent = `${rhythmState.combo} (Max ${rhythmState.maxCombo})`;
+		rStatPerf.textContent = String(rhythmState.perfects);
+		rStatGreat.textContent = String(rhythmState.greats);
+		rStatGood.textContent = String(rhythmState.goods);
+		rStatMiss.textContent = String(rhythmState.misses);
 	}
 
 	function stopRhythm() {
@@ -2163,12 +2224,20 @@ const spkmodMusicJam = (() => {
 			rCtx.fillText(String(rhythmState.combo), W / 2, H * 0.28);
 		}
 
-		// Judgment text right below combo
-		if (rhythmState.lastJudge && performance.now() - rhythmState.lastJudgeAt < 650) {
+		// Judgment text right below combo + live accuracy %
+		const totalJudged = rhythmState.perfects + rhythmState.greats + rhythmState.goods + rhythmState.misses;
+		const judgeVisible = rhythmState.lastJudge && performance.now() - rhythmState.lastJudgeAt < 650;
+		if (judgeVisible) {
 			rCtx.font = "900 22px sans-serif";
 			rCtx.textAlign = "center";
 			rCtx.fillStyle = rhythmState.lastJudgeColor;
 			rCtx.fillText(rhythmState.lastJudge, W / 2, H * 0.28 + 34);
+		}
+		if ((judgeVisible || (rhythmState.playing && totalJudged > 0)) && !(rhythmState.lastJudge && rhythmState.lastJudge.startsWith("FINISH!"))) {
+			rCtx.font = "800 15px sans-serif";
+			rCtx.textAlign = "center";
+			rCtx.fillStyle = "rgba(255,255,255,0.85)";
+			rCtx.fillText(`${calcRhythmAccFloat(100).toFixed(1)}%`, W / 2, H * 0.28 + 56);
 		}
 	}
 
@@ -2301,6 +2370,7 @@ const spkmodMusicJam = (() => {
 			drawRhythmFrame(elapsed);
 			if (remaining === 0) {
 				const acc = calcRhythmAcc(0);
+				updateRhythmHud();
 				stopRhythm();
 				rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${acc}% (P:${rhythmState.perfects} Gr:${rhythmState.greats} Go:${rhythmState.goods} M:${rhythmState.misses})`;
 				rhythmState.lastJudge = `FINISH! ${acc}%`;
