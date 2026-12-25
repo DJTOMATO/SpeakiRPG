@@ -1478,20 +1478,25 @@ const spkmodSocialHub = (() => {
 	}
 
 	window.addEventListener("keydown", (e) => {
-		if (e.altKey && e.key.toLowerCase() === "e" && !e.repeat) {
+		const k = (e.key || "").toLowerCase();
+		if (e.altKey && (e.code === "KeyE" || k === "e")) {
 			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 			e.preventDefault();
-			toggleWheel();
-		} else if (e.altKey && e.key.toLowerCase() === "h" && !e.repeat) {
+			e.stopImmediatePropagation();
+			if (!e.repeat) toggleWheel();
+		} else if (e.altKey && (e.code === "KeyH" || k === "h")) {
 			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 			e.preventDefault();
-			toggleChatHistory();
+			e.stopImmediatePropagation();
+			if (!e.repeat) toggleChatHistory();
 		} else if (e.key === "Escape" && !wheel.classList.contains("hidden")) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
 			toggleWheel(false);
 		}
-	});
+	}, true);
 
 	// --- Enhanced Chat History & Search (Alt+H) ---
 	const chatHistory = [];

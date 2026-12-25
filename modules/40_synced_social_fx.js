@@ -568,12 +568,12 @@ const spkmodSyncedSocialFx = (function () {
 			halo.position.y = 0.56;
 			g.add(shaft, star, halo);
 		} else if (toyId === "umbrella") {
-			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.98, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
-			pole.position.y = 0.46;
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.42, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
+			pole.position.y = 0.68;
 			const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, side: THREE.DoubleSide }));
-			canopy.position.y = 0.95;
+			canopy.position.y = 1.38;
 			const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
-			tip.position.y = 1.11;
+			tip.position.y = 1.54;
 			g.add(pole, canopy, tip);
 		} else if (toyId === "mic") {
 			const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.34, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
@@ -585,13 +585,13 @@ const spkmodSyncedSocialFx = (function () {
 			ring.position.y = 0.34;
 			g.add(body, head, ring);
 		} else if (toyId === "signboard") {
-			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
-			pole.position.y = 0.24;
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.78, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+			pole.position.y = 0.36;
 			const board = makeTextSprite(THREE, "SPEAKI!", {
 				width: 192, height: 80, bg: "#fef9c3", border: "#92400e",
 				color: "#7c2d12", font: "bold 36px sans-serif", scaleX: 0.68, scaleY: 0.3
 			});
-			board.position.y = 0.6;
+			board.position.y = 0.84;
 			g.add(pole, board);
 		} else {
 			return null;
@@ -638,9 +638,13 @@ const spkmodSyncedSocialFx = (function () {
 				? spkmodSkinGetBoneToMeterScale(container, handBone, bones?.head, bones?.reviveHat)
 				: 1;
 			holder.scale.setScalar(scale);
-			// In Bip001 hand space, +X is down and -X is up; map toy +Y to -X
-			toy.rotation.set(0, 0, Math.PI / 2);
-			toy.position.set(0.03, bothOccupied ? -0.09 : 0, bothOccupied ? -0.06 : -0.02);
+			// In Bip001 hand space (+X=down, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
+			const isLeft = !!(bones && handBone === bones.leftHand);
+			const tiltOut = toyId === "umbrella" ? 0.22 : (toyId === "signboard" ? 0.42 : 0.36);
+			toy.rotation.set(0, 0, Math.PI / 2 + tiltOut);
+			const outY = bothOccupied ? -0.18 : -0.12;
+			const fwdZ = (isLeft ? -1 : 1) * (bothOccupied ? 0.12 : 0.08);
+			toy.position.set(0.02, outY, fwdZ);
 			holder.add(toy);
 			handBone.add(holder);
 			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
@@ -751,6 +755,7 @@ const spkmodSyncedSocialFx = (function () {
 		currentNearbyPair = null;
 		pairedOffers.delete(offer.pairId);
 		if (offer.ring) disposeObj3D(offer.ring);
+		if (offer.label) disposeObj3D(offer.label);
 		broadcastSocial("paired", "accept", { pairId: offer.pairId, emote: offer.emote, target: offer.ownerName });
 		startPairedAnim(true, "", "", false, offer.ownerId, offer.ownerName, offer.emote);
 	};
@@ -761,6 +766,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!container || !THREE) return;
 		const prev = pairedOffers.get(pairId);
 		if (prev?.ring) disposeObj3D(prev.ring);
+		if (prev?.label) disposeObj3D(prev.label);
 		const ring = new THREE.Mesh(
 			new THREE.RingGeometry(0.65, 0.85, 32),
 			new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
@@ -769,7 +775,14 @@ const spkmodSyncedSocialFx = (function () {
 		ring.position.y = 0.08;
 		ring.userData = { __spkmodFx: true };
 		container.add(ring);
-		pairedOffers.set(pairId, { pairId, emote, isLocal, ownerId, ownerName, container, ring, born: performance.now() });
+		const label = makeTextSprite(THREE, (PAIRED_LABELS[emote] || "🤝") + "?", {
+			width: 240, height: 68, bg: "rgba(131,24,67,0.92)", border: "#f472b6",
+			color: "#fff", font: "bold 30px sans-serif", scaleX: 1.35, scaleY: 0.38
+		});
+		label.position.set(0, 2.45, 0);
+		label.userData = { __spkmodFx: true };
+		container.add(label);
+		pairedOffers.set(pairId, { pairId, emote, isLocal, ownerId, ownerName, container, ring, label, born: performance.now() });
 		ensureAnimLoop();
 	}
 
@@ -1278,11 +1291,13 @@ const spkmodSyncedSocialFx = (function () {
 		for (const [id, off] of [...pairedOffers.entries()]) {
 			if (now - off.born > 25000 || !off.container?.parent) {
 				if (off.ring) disposeObj3D(off.ring);
+				if (off.label) disposeObj3D(off.label);
 				pairedOffers.delete(id);
 				continue;
 			}
 			const sc = 0.92 + Math.sin(t * 5) * 0.14;
 			off.ring.scale.set(sc, sc, 1);
+			if (off.label) off.label.position.y = 2.45 + Math.sin(t * 4) * 0.08;
 			if (!off.isLocal && myPos) {
 				const d = Math.hypot(off.container.position.x - myPos.x, off.container.position.z - myPos.z);
 				if (d < bestDist) { bestDist = d; bestOffer = off; }
@@ -1562,6 +1577,7 @@ const spkmodSyncedSocialFx = (function () {
 				const aLocal = !!(off?.isLocal);
 				if (off) {
 					if (off.ring) disposeObj3D(off.ring);
+					if (off.label) disposeObj3D(off.label);
 					pairedOffers.delete(s.pairId);
 				}
 				startPairedAnim(aLocal, off?.ownerId || "", s.target || "", false, d.playerId, d.username, s.emote);

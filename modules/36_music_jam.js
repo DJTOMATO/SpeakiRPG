@@ -24,6 +24,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "PC Keys ON",
 			jamKeysOff: "PC Keys OFF",
 			jamLiveSync: "Live Sync",
+			jamJoin: "Join",
 			jamSongsLabel: "Music Box",
 			jamStop: "Stop",
 			jamMuted: "Muted",
@@ -48,6 +49,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "PCキー ON",
 			jamKeysOff: "PCキー OFF",
 			jamLiveSync: "ライブ同期",
+			jamJoin: "参加",
 			jamSongsLabel: "オルゴール",
 			jamStop: "停止",
 			jamMuted: "ミュート中",
@@ -72,6 +74,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "키보드 ON",
 			jamKeysOff: "키보드 OFF",
 			jamLiveSync: "실시간 동기화",
+			jamJoin: "참여",
 			jamSongsLabel: "오르골",
 			jamStop: "정지",
 			jamMuted: "음소거됨",
@@ -96,6 +99,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "鍵盤 ON",
 			jamKeysOff: "鍵盤 OFF",
 			jamLiveSync: "即時同步",
+			jamJoin: "加入",
 			jamSongsLabel: "音樂盒",
 			jamStop: "停止",
 			jamMuted: "已靜音",
@@ -120,6 +124,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "键盘 ON",
 			jamKeysOff: "键盘 OFF",
 			jamLiveSync: "实时同步",
+			jamJoin: "加入",
 			jamSongsLabel: "音乐盒",
 			jamStop: "停止",
 			jamMuted: "已静音",
@@ -144,6 +149,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "Teclas PC ON",
 			jamKeysOff: "Teclas PC OFF",
 			jamLiveSync: "Sync en vivo",
+			jamJoin: "Unirse",
 			jamSongsLabel: "Caja Musical",
 			jamStop: "Detener",
 			jamMuted: "Silenciado",
@@ -408,6 +414,13 @@ const spkmodMusicJam = (() => {
 		const pan = typeof opts.pan === "number" ? opts.pan : 0;
 		const octaveShift = typeof opts.octaveShift === "number" ? opts.octaveShift : (isRemote ? 0 : state.octaveShift);
 		const targetSet = isRemote ? state.remoteSongIntervals : state.songIntervals;
+		const remoteKey = isRemote ? String(opts.key || opts.playerId || opts.username || "").trim() : "";
+		if (isRemote && remoteKey && state.remoteSongByPlayer.has(remoteKey)) {
+			const prevId = state.remoteSongByPlayer.get(remoteKey);
+			clearInterval(prevId);
+			state.remoteSongIntervals.delete(prevId);
+			state.remoteSongByPlayer.delete(remoteKey);
+		}
 		const LOOKAHEAD_MS = 220;
 		const startTime = performance.now();
 		let idx = 0;
@@ -415,19 +428,28 @@ const spkmodMusicJam = (() => {
 		let intervalId = null;
 
 		const tick = () => {
-			if (isRemote && (!state.hearOthers || window.spkmodCinemaActive)) {
+			if (isRemote && (!state.hearOthers || window.spkmodCinemaActive || (remoteKey && state.mutedPlayers.has(remoteKey)))) {
 				if (intervalId !== null) {
 					clearInterval(intervalId);
 					targetSet.delete(intervalId);
+					if (remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
+						state.remoteSongByPlayer.delete(remoteKey);
+					}
 				}
 				return;
 			}
+			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username) : null;
+			const curGain = isRemote ? (liveSpatial.gain * 0.85) : gain;
+			const curPan = isRemote ? liveSpatial.pan : pan;
+			const curWorldPos = isRemote ? liveSpatial.worldPos : null;
 			const elapsed = performance.now() - startTime;
 			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
 				const delay = Math.max(0, offsetMs - elapsed);
-				playSynthNote(shifted, durMs, inst, gain, pan, delay);
+				if (!isRemote || curGain > 0.005) {
+					playSynthNote(shifted, durMs, inst, curGain, curPan, delay);
+				}
 				if (!isRemote) {
 					const tid = setTimeout(() => {
 						state.songTimers.delete(tid);
@@ -445,25 +467,30 @@ const spkmodMusicJam = (() => {
 						}
 					}, delay);
 					state.songTimers.add(tid);
-				} else if (opts.worldPos) {
+				} else if (curWorldPos && curGain > 0.01) {
 					const now = performance.now();
 					if (now - lastFloatAt >= 500) {
 						lastFloatAt = now;
-						spawnFloatingNote(opts.worldPos, "#67e8f9");
+						spawnFloatingNote(curWorldPos, "#67e8f9");
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: opts.worldPos, instrument: inst }
+							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: inst }
 						}));
+						if (remoteKey) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir);
 					}
 				}
 			}
 			if (idx >= notes.length && intervalId !== null) {
 				clearInterval(intervalId);
 				targetSet.delete(intervalId);
+				if (isRemote && remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
+					state.remoteSongByPlayer.delete(remoteKey);
+				}
 			}
 		};
 
 		intervalId = setInterval(tick, 90);
 		targetSet.add(intervalId);
+		if (isRemote && remoteKey) state.remoteSongByPlayer.set(remoteKey, intervalId);
 		tick();
 		if (!isRemote) window.spkmodUnlockAchievement?.("maestro");
 	}
@@ -486,6 +513,7 @@ const spkmodMusicJam = (() => {
 		songTimers: new Set(),
 		songIntervals: new Set(),
 		remoteSongIntervals: new Set(),
+		remoteSongByPlayer: new Map(),
 		loadingToken: 0,
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
@@ -546,18 +574,28 @@ const spkmodMusicJam = (() => {
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = 22;
+		const maxDist = 20;
 		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
-		const nearDist = 4;
-		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 1.6);
+		const nearDist = 2.5;
+		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.0);
 		let pan = 0;
-		const cam = gs.camera;
+		let dir = "🎵";
+		const cam = gs.camera || gs.cameraController?.camera;
 		if (cam && cam.matrixWorld && cam.matrixWorld.elements && dist > 0.1) {
 			const e = cam.matrixWorld.elements;
-			const dotRight = (dx * e[0] + dz * e[2]) / dist;
-			pan = Math.max(-0.85, Math.min(0.85, dotRight));
+			const rLen = Math.hypot(e[0], e[2]) || 1;
+			const right = (dx * e[0] + dz * e[2]) / rLen;
+			const dotRight = right / dist;
+			pan = Math.max(-0.95, Math.min(0.95, dotRight));
+			if (dist > 1.5) {
+				const fLen = Math.hypot(e[8], e[10]) || 1;
+				const fwd = (dx * (-e[8]) + dz * (-e[10])) / fLen;
+				const ang = Math.atan2(right, fwd);
+				const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+				dir = ["⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️", "⬅️", "↖️"][idx];
+			}
 		}
-		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist };
+		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist, dir };
 	}
 
 	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
@@ -818,7 +856,7 @@ const spkmodMusicJam = (() => {
 
 	let nearbyPillEl = null;
 	let nearbyPillTimer = null;
-	function showNearbyJamPill(key, name, dist) {
+	function showNearbyJamPill(key, name, dist, dir) {
 		if (!nearbyPillEl) {
 			nearbyPillEl = document.createElement("div");
 			nearbyPillEl.id = "spkmod-jam-nearby-pill";
@@ -827,7 +865,17 @@ const spkmodMusicJam = (() => {
 		}
 		nearbyPillEl.innerHTML = "";
 		const txt = document.createElement("span");
-		txt.textContent = `🎵 ${name} (${Math.max(1, Math.round(dist))}m)`;
+		txt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
+		const joinBtn = document.createElement("button");
+		joinBtn.type = "button";
+		joinBtn.textContent = "🎹 " + tJam("jamJoin");
+		joinBtn.style.cssText = "background:linear-gradient(135deg,#831843,#db2777);border:1px solid #f472b6;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;";
+		joinBtn.onclick = (ev) => {
+			ev.stopPropagation();
+			state.hearOthers = true;
+			syncChk.checked = true;
+			toggleModal(true);
+		};
 		const muteBtn = document.createElement("button");
 		muteBtn.type = "button";
 		muteBtn.textContent = "🔇";
@@ -839,7 +887,7 @@ const spkmodMusicJam = (() => {
 			renderPlayersList();
 			nearbyPillEl.style.display = "none";
 		};
-		nearbyPillEl.append(txt, muteBtn);
+		nearbyPillEl.append(txt, joinBtn, muteBtn);
 		nearbyPillEl.style.display = "flex";
 		if (nearbyPillTimer) clearTimeout(nearbyPillTimer);
 		nearbyPillTimer = setTimeout(() => { if (nearbyPillEl) nearbyPillEl.style.display = "none"; }, 4500);
@@ -859,12 +907,13 @@ const spkmodMusicJam = (() => {
 		}
 		renderPlayersList();
 		if (state.mutedPlayers.has(key)) return;
-		showNearbyJamPill(key, evt.username || "Player", spatial.dist);
+		showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir);
 		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 
 		if (evt.songId && SONGS[evt.songId]) {
 			playNoteSequence(SONGS[evt.songId].notes, {
 				isRemote: true,
+				key,
 				inst,
 				gain: spatial.gain * 0.85,
 				pan: spatial.pan,
@@ -879,6 +928,7 @@ const spkmodMusicJam = (() => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
 				playNoteSequence(notes, {
 					isRemote: true,
+					key,
 					inst,
 					gain: spatial.gain * 0.85,
 					pan: spatial.pan,
@@ -1008,12 +1058,12 @@ const spkmodMusicJam = (() => {
 				top: 0 !important;
 				height: 100vh !important;
 				max-height: 100vh !important;
-				width: 610px !important;
+				width: 630px !important;
 				max-width: 98vw !important;
 				border-radius: 0 !important;
 				padding: 6px !important;
 				display: grid !important;
-				grid-template-columns: 184px 1fr !important;
+				grid-template-columns: 204px 1fr !important;
 				grid-template-rows: auto auto 1fr !important;
 				gap: 6px !important;
 			}
@@ -1062,6 +1112,7 @@ const spkmodMusicJam = (() => {
 				box-sizing: border-box;
 			}
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano,
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano-only,
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-songs,
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-players {
 				display: none !important;
@@ -1121,7 +1172,7 @@ const spkmodMusicJam = (() => {
 	instSel.onchange = (e) => { e.stopPropagation(); state.instrument = instSel.value; lsSet("spkmod-jam-inst", state.instrument); };
 
 	const octWrap = document.createElement("span");
-	octWrap.className = "spkmod-jam-ctrl";
+	octWrap.className = "spkmod-jam-ctrl spkmod-jam-piano-only";
 	const octMinus = document.createElement("button");
 	octMinus.type = "button";
 	octMinus.textContent = "−";
@@ -1152,14 +1203,14 @@ const spkmodMusicJam = (() => {
 	const keysBtn = document.createElement("button");
 	keysBtn.type = "button";
 	const updateKeysBtn = () => {
-		keysBtn.className = "spkmod-jam-ctrl" + (state.pcKeysEnabled ? " active" : "");
+		keysBtn.className = "spkmod-jam-ctrl spkmod-jam-piano-only" + (state.pcKeysEnabled ? " active" : "");
 		keysBtn.textContent = "⌨️ " + (state.pcKeysEnabled ? tJam("jamKeysOn") : tJam("jamKeysOff"));
 	};
 	updateKeysBtn();
 	keysBtn.onclick = (e) => { e.stopPropagation(); state.pcKeysEnabled = !state.pcKeysEnabled; updateKeysBtn(); };
 
 	const syncWrap = document.createElement("label");
-	syncWrap.className = "spkmod-jam-ctrl";
+	syncWrap.className = "spkmod-jam-ctrl spkmod-jam-piano-only";
 	const syncChk = document.createElement("input");
 	syncChk.type = "checkbox";
 	syncChk.checked = state.hearOthers;

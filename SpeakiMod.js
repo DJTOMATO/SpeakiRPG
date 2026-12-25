@@ -76480,6 +76480,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "PC Keys ON",
 			jamKeysOff: "PC Keys OFF",
 			jamLiveSync: "Live Sync",
+			jamJoin: "Join",
 			jamSongsLabel: "Music Box",
 			jamStop: "Stop",
 			jamMuted: "Muted",
@@ -76504,6 +76505,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "PCキー ON",
 			jamKeysOff: "PCキー OFF",
 			jamLiveSync: "ライブ同期",
+			jamJoin: "参加",
 			jamSongsLabel: "オルゴール",
 			jamStop: "停止",
 			jamMuted: "ミュート中",
@@ -76528,6 +76530,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "키보드 ON",
 			jamKeysOff: "키보드 OFF",
 			jamLiveSync: "실시간 동기화",
+			jamJoin: "참여",
 			jamSongsLabel: "오르골",
 			jamStop: "정지",
 			jamMuted: "음소거됨",
@@ -76552,6 +76555,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "鍵盤 ON",
 			jamKeysOff: "鍵盤 OFF",
 			jamLiveSync: "即時同步",
+			jamJoin: "加入",
 			jamSongsLabel: "音樂盒",
 			jamStop: "停止",
 			jamMuted: "已靜音",
@@ -76576,6 +76580,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "键盘 ON",
 			jamKeysOff: "键盘 OFF",
 			jamLiveSync: "实时同步",
+			jamJoin: "加入",
 			jamSongsLabel: "音乐盒",
 			jamStop: "停止",
 			jamMuted: "已静音",
@@ -76600,6 +76605,7 @@ const spkmodMusicJam = (() => {
 			jamKeysOn: "Teclas PC ON",
 			jamKeysOff: "Teclas PC OFF",
 			jamLiveSync: "Sync en vivo",
+			jamJoin: "Unirse",
 			jamSongsLabel: "Caja Musical",
 			jamStop: "Detener",
 			jamMuted: "Silenciado",
@@ -76864,6 +76870,13 @@ const spkmodMusicJam = (() => {
 		const pan = typeof opts.pan === "number" ? opts.pan : 0;
 		const octaveShift = typeof opts.octaveShift === "number" ? opts.octaveShift : (isRemote ? 0 : state.octaveShift);
 		const targetSet = isRemote ? state.remoteSongIntervals : state.songIntervals;
+		const remoteKey = isRemote ? String(opts.key || opts.playerId || opts.username || "").trim() : "";
+		if (isRemote && remoteKey && state.remoteSongByPlayer.has(remoteKey)) {
+			const prevId = state.remoteSongByPlayer.get(remoteKey);
+			clearInterval(prevId);
+			state.remoteSongIntervals.delete(prevId);
+			state.remoteSongByPlayer.delete(remoteKey);
+		}
 		const LOOKAHEAD_MS = 220;
 		const startTime = performance.now();
 		let idx = 0;
@@ -76871,19 +76884,28 @@ const spkmodMusicJam = (() => {
 		let intervalId = null;
 
 		const tick = () => {
-			if (isRemote && (!state.hearOthers || window.spkmodCinemaActive)) {
+			if (isRemote && (!state.hearOthers || window.spkmodCinemaActive || (remoteKey && state.mutedPlayers.has(remoteKey)))) {
 				if (intervalId !== null) {
 					clearInterval(intervalId);
 					targetSet.delete(intervalId);
+					if (remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
+						state.remoteSongByPlayer.delete(remoteKey);
+					}
 				}
 				return;
 			}
+			const liveSpatial = isRemote ? getSpatialGainAndPan(opts.playerId, opts.username) : null;
+			const curGain = isRemote ? (liveSpatial.gain * 0.85) : gain;
+			const curPan = isRemote ? liveSpatial.pan : pan;
+			const curWorldPos = isRemote ? liveSpatial.worldPos : null;
 			const elapsed = performance.now() - startTime;
 			while (idx < notes.length && notes[idx][1] <= elapsed + LOOKAHEAD_MS) {
 				const [midi, offsetMs, durMs] = notes[idx++];
 				const shifted = Math.max(36, Math.min(96, midi + octaveShift * 12));
 				const delay = Math.max(0, offsetMs - elapsed);
-				playSynthNote(shifted, durMs, inst, gain, pan, delay);
+				if (!isRemote || curGain > 0.005) {
+					playSynthNote(shifted, durMs, inst, curGain, curPan, delay);
+				}
 				if (!isRemote) {
 					const tid = setTimeout(() => {
 						state.songTimers.delete(tid);
@@ -76901,25 +76923,30 @@ const spkmodMusicJam = (() => {
 						}
 					}, delay);
 					state.songTimers.add(tid);
-				} else if (opts.worldPos) {
+				} else if (curWorldPos && curGain > 0.01) {
 					const now = performance.now();
 					if (now - lastFloatAt >= 500) {
 						lastFloatAt = now;
-						spawnFloatingNote(opts.worldPos, "#67e8f9");
+						spawnFloatingNote(curWorldPos, "#67e8f9");
 						window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: opts.worldPos, instrument: inst }
+							detail: { isLocal: false, playerId: opts.playerId || "", username: opts.username || "", worldPos: curWorldPos, instrument: inst }
 						}));
+						if (remoteKey) showNearbyJamPill(remoteKey, opts.username || "Player", liveSpatial.dist, liveSpatial.dir);
 					}
 				}
 			}
 			if (idx >= notes.length && intervalId !== null) {
 				clearInterval(intervalId);
 				targetSet.delete(intervalId);
+				if (isRemote && remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
+					state.remoteSongByPlayer.delete(remoteKey);
+				}
 			}
 		};
 
 		intervalId = setInterval(tick, 90);
 		targetSet.add(intervalId);
+		if (isRemote && remoteKey) state.remoteSongByPlayer.set(remoteKey, intervalId);
 		tick();
 		if (!isRemote) window.spkmodUnlockAchievement?.("maestro");
 	}
@@ -76942,6 +76969,7 @@ const spkmodMusicJam = (() => {
 		songTimers: new Set(),
 		songIntervals: new Set(),
 		remoteSongIntervals: new Set(),
+		remoteSongByPlayer: new Map(),
 		loadingToken: 0,
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
@@ -77002,18 +77030,28 @@ const spkmodMusicJam = (() => {
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = 22;
+		const maxDist = 20;
 		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
-		const nearDist = 4;
-		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 1.6);
+		const nearDist = 2.5;
+		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.0);
 		let pan = 0;
-		const cam = gs.camera;
+		let dir = "🎵";
+		const cam = gs.camera || gs.cameraController?.camera;
 		if (cam && cam.matrixWorld && cam.matrixWorld.elements && dist > 0.1) {
 			const e = cam.matrixWorld.elements;
-			const dotRight = (dx * e[0] + dz * e[2]) / dist;
-			pan = Math.max(-0.85, Math.min(0.85, dotRight));
+			const rLen = Math.hypot(e[0], e[2]) || 1;
+			const right = (dx * e[0] + dz * e[2]) / rLen;
+			const dotRight = right / dist;
+			pan = Math.max(-0.95, Math.min(0.95, dotRight));
+			if (dist > 1.5) {
+				const fLen = Math.hypot(e[8], e[10]) || 1;
+				const fwd = (dx * (-e[8]) + dz * (-e[10])) / fLen;
+				const ang = Math.atan2(right, fwd);
+				const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+				dir = ["⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️", "⬅️", "↖️"][idx];
+			}
 		}
-		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist };
+		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist, dir };
 	}
 
 	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
@@ -77274,7 +77312,7 @@ const spkmodMusicJam = (() => {
 
 	let nearbyPillEl = null;
 	let nearbyPillTimer = null;
-	function showNearbyJamPill(key, name, dist) {
+	function showNearbyJamPill(key, name, dist, dir) {
 		if (!nearbyPillEl) {
 			nearbyPillEl = document.createElement("div");
 			nearbyPillEl.id = "spkmod-jam-nearby-pill";
@@ -77283,7 +77321,17 @@ const spkmodMusicJam = (() => {
 		}
 		nearbyPillEl.innerHTML = "";
 		const txt = document.createElement("span");
-		txt.textContent = `🎵 ${name} (${Math.max(1, Math.round(dist))}m)`;
+		txt.textContent = `🎵 ${dir && dir !== "🎵" ? dir + " " : ""}${name} (${Math.max(1, Math.round(dist))}m)`;
+		const joinBtn = document.createElement("button");
+		joinBtn.type = "button";
+		joinBtn.textContent = "🎹 " + tJam("jamJoin");
+		joinBtn.style.cssText = "background:linear-gradient(135deg,#831843,#db2777);border:1px solid #f472b6;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;";
+		joinBtn.onclick = (ev) => {
+			ev.stopPropagation();
+			state.hearOthers = true;
+			syncChk.checked = true;
+			toggleModal(true);
+		};
 		const muteBtn = document.createElement("button");
 		muteBtn.type = "button";
 		muteBtn.textContent = "🔇";
@@ -77295,7 +77343,7 @@ const spkmodMusicJam = (() => {
 			renderPlayersList();
 			nearbyPillEl.style.display = "none";
 		};
-		nearbyPillEl.append(txt, muteBtn);
+		nearbyPillEl.append(txt, joinBtn, muteBtn);
 		nearbyPillEl.style.display = "flex";
 		if (nearbyPillTimer) clearTimeout(nearbyPillTimer);
 		nearbyPillTimer = setTimeout(() => { if (nearbyPillEl) nearbyPillEl.style.display = "none"; }, 4500);
@@ -77315,12 +77363,13 @@ const spkmodMusicJam = (() => {
 		}
 		renderPlayersList();
 		if (state.mutedPlayers.has(key)) return;
-		showNearbyJamPill(key, evt.username || "Player", spatial.dist);
+		showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir);
 		const inst = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
 
 		if (evt.songId && SONGS[evt.songId]) {
 			playNoteSequence(SONGS[evt.songId].notes, {
 				isRemote: true,
+				key,
 				inst,
 				gain: spatial.gain * 0.85,
 				pan: spatial.pan,
@@ -77335,6 +77384,7 @@ const spkmodMusicJam = (() => {
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
 				playNoteSequence(notes, {
 					isRemote: true,
+					key,
 					inst,
 					gain: spatial.gain * 0.85,
 					pan: spatial.pan,
@@ -77464,12 +77514,12 @@ const spkmodMusicJam = (() => {
 				top: 0 !important;
 				height: 100vh !important;
 				max-height: 100vh !important;
-				width: 610px !important;
+				width: 630px !important;
 				max-width: 98vw !important;
 				border-radius: 0 !important;
 				padding: 6px !important;
 				display: grid !important;
-				grid-template-columns: 184px 1fr !important;
+				grid-template-columns: 204px 1fr !important;
 				grid-template-rows: auto auto 1fr !important;
 				gap: 6px !important;
 			}
@@ -77518,6 +77568,7 @@ const spkmodMusicJam = (() => {
 				box-sizing: border-box;
 			}
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano,
+			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano-only,
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-songs,
 			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-players {
 				display: none !important;
@@ -77577,7 +77628,7 @@ const spkmodMusicJam = (() => {
 	instSel.onchange = (e) => { e.stopPropagation(); state.instrument = instSel.value; lsSet("spkmod-jam-inst", state.instrument); };
 
 	const octWrap = document.createElement("span");
-	octWrap.className = "spkmod-jam-ctrl";
+	octWrap.className = "spkmod-jam-ctrl spkmod-jam-piano-only";
 	const octMinus = document.createElement("button");
 	octMinus.type = "button";
 	octMinus.textContent = "−";
@@ -77608,14 +77659,14 @@ const spkmodMusicJam = (() => {
 	const keysBtn = document.createElement("button");
 	keysBtn.type = "button";
 	const updateKeysBtn = () => {
-		keysBtn.className = "spkmod-jam-ctrl" + (state.pcKeysEnabled ? " active" : "");
+		keysBtn.className = "spkmod-jam-ctrl spkmod-jam-piano-only" + (state.pcKeysEnabled ? " active" : "");
 		keysBtn.textContent = "⌨️ " + (state.pcKeysEnabled ? tJam("jamKeysOn") : tJam("jamKeysOff"));
 	};
 	updateKeysBtn();
 	keysBtn.onclick = (e) => { e.stopPropagation(); state.pcKeysEnabled = !state.pcKeysEnabled; updateKeysBtn(); };
 
 	const syncWrap = document.createElement("label");
-	syncWrap.className = "spkmod-jam-ctrl";
+	syncWrap.className = "spkmod-jam-ctrl spkmod-jam-piano-only";
 	const syncChk = document.createElement("input");
 	syncChk.type = "checkbox";
 	syncChk.checked = state.hearOthers;
@@ -80066,20 +80117,25 @@ const spkmodSocialHub = (() => {
 	}
 
 	window.addEventListener("keydown", (e) => {
-		if (e.altKey && e.key.toLowerCase() === "e" && !e.repeat) {
+		const k = (e.key || "").toLowerCase();
+		if (e.altKey && (e.code === "KeyE" || k === "e")) {
 			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 			e.preventDefault();
-			toggleWheel();
-		} else if (e.altKey && e.key.toLowerCase() === "h" && !e.repeat) {
+			e.stopImmediatePropagation();
+			if (!e.repeat) toggleWheel();
+		} else if (e.altKey && (e.code === "KeyH" || k === "h")) {
 			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-			if (tag === "input" || tag === "textarea" || tag === "select") return;
+			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
 			e.preventDefault();
-			toggleChatHistory();
+			e.stopImmediatePropagation();
+			if (!e.repeat) toggleChatHistory();
 		} else if (e.key === "Escape" && !wheel.classList.contains("hidden")) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
 			toggleWheel(false);
 		}
-	});
+	}, true);
 
 	// --- Enhanced Chat History & Search (Alt+H) ---
 	const chatHistory = [];
@@ -83931,12 +83987,12 @@ const spkmodSyncedSocialFx = (function () {
 			halo.position.y = 0.56;
 			g.add(shaft, star, halo);
 		} else if (toyId === "umbrella") {
-			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.98, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
-			pole.position.y = 0.46;
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.42, 8), new THREE.MeshBasicMaterial({ color: 0x475569 }));
+			pole.position.y = 0.68;
 			const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0xf9a8d4, side: THREE.DoubleSide }));
-			canopy.position.y = 0.95;
+			canopy.position.y = 1.38;
 			const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
-			tip.position.y = 1.11;
+			tip.position.y = 1.54;
 			g.add(pole, canopy, tip);
 		} else if (toyId === "mic") {
 			const body = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.34, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
@@ -83948,13 +84004,13 @@ const spkmodSyncedSocialFx = (function () {
 			ring.position.y = 0.34;
 			g.add(body, head, ring);
 		} else if (toyId === "signboard") {
-			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
-			pole.position.y = 0.24;
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.78, 8), new THREE.MeshBasicMaterial({ color: 0x78350f }));
+			pole.position.y = 0.36;
 			const board = makeTextSprite(THREE, "SPEAKI!", {
 				width: 192, height: 80, bg: "#fef9c3", border: "#92400e",
 				color: "#7c2d12", font: "bold 36px sans-serif", scaleX: 0.68, scaleY: 0.3
 			});
-			board.position.y = 0.6;
+			board.position.y = 0.84;
 			g.add(pole, board);
 		} else {
 			return null;
@@ -84001,9 +84057,13 @@ const spkmodSyncedSocialFx = (function () {
 				? spkmodSkinGetBoneToMeterScale(container, handBone, bones?.head, bones?.reviveHat)
 				: 1;
 			holder.scale.setScalar(scale);
-			// In Bip001 hand space, +X is down and -X is up; map toy +Y to -X
-			toy.rotation.set(0, 0, Math.PI / 2);
-			toy.position.set(0.03, bothOccupied ? -0.09 : 0, bothOccupied ? -0.06 : -0.02);
+			// In Bip001 hand space (+X=down, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
+			const isLeft = !!(bones && handBone === bones.leftHand);
+			const tiltOut = toyId === "umbrella" ? 0.22 : (toyId === "signboard" ? 0.42 : 0.36);
+			toy.rotation.set(0, 0, Math.PI / 2 + tiltOut);
+			const outY = bothOccupied ? -0.18 : -0.12;
+			const fwdZ = (isLeft ? -1 : 1) * (bothOccupied ? 0.12 : 0.08);
+			toy.position.set(0.02, outY, fwdZ);
 			holder.add(toy);
 			handBone.add(holder);
 			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
@@ -84114,6 +84174,7 @@ const spkmodSyncedSocialFx = (function () {
 		currentNearbyPair = null;
 		pairedOffers.delete(offer.pairId);
 		if (offer.ring) disposeObj3D(offer.ring);
+		if (offer.label) disposeObj3D(offer.label);
 		broadcastSocial("paired", "accept", { pairId: offer.pairId, emote: offer.emote, target: offer.ownerName });
 		startPairedAnim(true, "", "", false, offer.ownerId, offer.ownerName, offer.emote);
 	};
@@ -84124,6 +84185,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!container || !THREE) return;
 		const prev = pairedOffers.get(pairId);
 		if (prev?.ring) disposeObj3D(prev.ring);
+		if (prev?.label) disposeObj3D(prev.label);
 		const ring = new THREE.Mesh(
 			new THREE.RingGeometry(0.65, 0.85, 32),
 			new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
@@ -84132,7 +84194,14 @@ const spkmodSyncedSocialFx = (function () {
 		ring.position.y = 0.08;
 		ring.userData = { __spkmodFx: true };
 		container.add(ring);
-		pairedOffers.set(pairId, { pairId, emote, isLocal, ownerId, ownerName, container, ring, born: performance.now() });
+		const label = makeTextSprite(THREE, (PAIRED_LABELS[emote] || "🤝") + "?", {
+			width: 240, height: 68, bg: "rgba(131,24,67,0.92)", border: "#f472b6",
+			color: "#fff", font: "bold 30px sans-serif", scaleX: 1.35, scaleY: 0.38
+		});
+		label.position.set(0, 2.45, 0);
+		label.userData = { __spkmodFx: true };
+		container.add(label);
+		pairedOffers.set(pairId, { pairId, emote, isLocal, ownerId, ownerName, container, ring, label, born: performance.now() });
 		ensureAnimLoop();
 	}
 
@@ -84641,11 +84710,13 @@ const spkmodSyncedSocialFx = (function () {
 		for (const [id, off] of [...pairedOffers.entries()]) {
 			if (now - off.born > 25000 || !off.container?.parent) {
 				if (off.ring) disposeObj3D(off.ring);
+				if (off.label) disposeObj3D(off.label);
 				pairedOffers.delete(id);
 				continue;
 			}
 			const sc = 0.92 + Math.sin(t * 5) * 0.14;
 			off.ring.scale.set(sc, sc, 1);
+			if (off.label) off.label.position.y = 2.45 + Math.sin(t * 4) * 0.08;
 			if (!off.isLocal && myPos) {
 				const d = Math.hypot(off.container.position.x - myPos.x, off.container.position.z - myPos.z);
 				if (d < bestDist) { bestDist = d; bestOffer = off; }
@@ -84925,6 +84996,7 @@ const spkmodSyncedSocialFx = (function () {
 				const aLocal = !!(off?.isLocal);
 				if (off) {
 					if (off.ring) disposeObj3D(off.ring);
+					if (off.label) disposeObj3D(off.label);
 					pairedOffers.delete(s.pairId);
 				}
 				startPairedAnim(aLocal, off?.ownerId || "", s.target || "", false, d.playerId, d.username, s.emote);
