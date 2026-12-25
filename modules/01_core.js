@@ -558,6 +558,21 @@ if (!window.__speakiFetchHooked) {
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---
 const SPKMOD_SERVER_URL = "https://spk.lena.moe";
 const SPKMOD_REPO_ASSETS = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+window.spkmodGetCurrentChannel = function(gs) {
+	const g = gs || (typeof gameState !== "undefined" ? gameState : window.gameState);
+	let ch = null;
+	try {
+		if (g && typeof g.getCurrentChannel === "function") ch = g.getCurrentChannel();
+	} catch (_) {}
+	if (ch === null || ch === undefined || ch === "") {
+		ch = g?.currentChannel ?? g?.channel ?? g?.requestedChannel ?? 1;
+	}
+	let n = parseInt(ch, 10);
+	if (!Number.isFinite(n)) {
+		n = parseInt(String(ch).replace(/\D+/g, ""), 10);
+	}
+	return Math.max(1, Math.min(99, Number.isFinite(n) && n > 0 ? n : 1));
+};
 let spkmodSyncBlockedDismissed = false;
 window.spkmodHideSyncBlockedBanner = function() {
 	try {

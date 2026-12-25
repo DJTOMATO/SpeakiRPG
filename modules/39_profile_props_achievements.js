@@ -890,7 +890,9 @@ const spkmodProfileHub = (() => {
 		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (lsGet("spkmod-last-player-name", ""));
 		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (lsGet("spkmod-last-player-id", ""));
 		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
-		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, Math.min(99, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
 		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)

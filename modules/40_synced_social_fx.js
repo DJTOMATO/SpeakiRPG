@@ -61,7 +61,9 @@ const spkmodSyncedSocialFx = (function () {
 
 	function getRoomCtx() {
 		const gs = getGS();
-		const channel = Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? 1, 10) || 1);
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? 1, 10) || 1);
 		const zone = Math.max(1, parseInt(gs?.zoneId ?? 1, 10) || 1);
 		const username = String(gs?.myPlayerName || gs?.playerName || "").trim();
 		const playerId = String(gs?.myPlayerId || gs?.playerId || "").trim();

@@ -558,6 +558,21 @@ if (!window.__speakiFetchHooked) {
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---
 const SPKMOD_SERVER_URL = "https://spk.lena.moe";
 const SPKMOD_REPO_ASSETS = "https://raw.githubusercontent.com/DJTOMATO/SpeakiRPG/main/";
+window.spkmodGetCurrentChannel = function(gs) {
+	const g = gs || (typeof gameState !== "undefined" ? gameState : window.gameState);
+	let ch = null;
+	try {
+		if (g && typeof g.getCurrentChannel === "function") ch = g.getCurrentChannel();
+	} catch (_) {}
+	if (ch === null || ch === undefined || ch === "") {
+		ch = g?.currentChannel ?? g?.channel ?? g?.requestedChannel ?? 1;
+	}
+	let n = parseInt(ch, 10);
+	if (!Number.isFinite(n)) {
+		n = parseInt(String(ch).replace(/\D+/g, ""), 10);
+	}
+	return Math.max(1, Math.min(99, Number.isFinite(n) && n > 0 ? n : 1));
+};
 let spkmodSyncBlockedDismissed = false;
 window.spkmodHideSyncBlockedBanner = function() {
 	try {
@@ -34858,6 +34873,7 @@ function hookGameStateOnce() {
 		gameState.combatAssist.__speakiHooked = true;
 	}
 
+	let lunFpStageLift = 0;
 	if (gameState.cameraController && typeof gameState.cameraController.computeCameraTargetPosition === "function" && !gameState.cameraController.__speakiComputeHooked) {
 		const origComputeCameraTargetPosition = gameState.cameraController.computeCameraTargetPosition.bind(gameState.cameraController);
 		gameState.cameraController.computeCameraTargetPosition = (pos) => {
@@ -34865,13 +34881,13 @@ function hookGameStateOnce() {
 			if (lunTrueFirstPersonActive) {
 				const playerPos = gameState.playerContainer?.position || gameState.cameraController.target?.position;
 				if (playerPos && pos) {
-					pos.set(playerPos.x, playerPos.y + 0.95, playerPos.z);
+					pos.set(playerPos.x, playerPos.y + lunFpStageLift + 0.95, playerPos.z);
 					return pos;
 				}
 			}
 			const targetPos = origComputeCameraTargetPosition(pos);
 			if (lunFirstPersonActive && targetPos) {
-				targetPos.y = (pos.y || 0) + 1.25; 
+				targetPos.y = (pos.y || 0) + lunFpStageLift + 1.25; 
 			}
 			return targetPos;
 		};
@@ -34881,11 +34897,17 @@ function hookGameStateOnce() {
 	if (gameState.cameraController && typeof gameState.cameraController.update === "function" && !gameState.cameraController.__speakiTrueFpHooked) {
 		const origCamUpdate = gameState.cameraController.update.bind(gameState.cameraController);
 		gameState.cameraController.update = function(dt) {
+			const targetLift = (gameState.playerContainer?.position && typeof window.spkmodGetStageLiftForPos === "function")
+				? (window.spkmodGetStageLiftForPos(gameState.playerContainer.position, true) || 0)
+				: 0;
+			const alpha = Math.min(1, Math.max(0.001, Number(dt) || 0.016) * 12);
+			lunFpStageLift += (targetLift - lunFpStageLift) * alpha;
+			if (targetLift === 0 && lunFpStageLift < 0.002) lunFpStageLift = 0;
 			origCamUpdate(dt);
 			if (lunTrueFirstPersonActive && gameState.playerContainer && this.camera) {
 				const eyeHeight = 0.95;
 				const px = gameState.playerContainer.position.x;
-				const py = gameState.playerContainer.position.y + eyeHeight;
+				const py = gameState.playerContainer.position.y + lunFpStageLift + eyeHeight;
 				const pz = gameState.playerContainer.position.z;
 				this.camera.position.set(px, py, pz);
 				
@@ -77290,25 +77312,27 @@ const spkmodMusicJam = (() => {
 				}
 				if (!isRemote) {
 					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
-					const tid = setTimeout(() => {
-						state.songTimers.delete(tid);
-						flashKey(shifted, Math.min(260, durMs));
-						const now = performance.now();
-						if (now - lastFloatAt >= 350) {
-							lastFloatAt = now;
-							const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-							if (gs?.playerContainer?.position) {
-								spawnFloatingNote(gs.playerContainer.position, "#f494d4");
-								window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: curInst, isJoined: !!state.joinedLeaderKey }
-								}));
-								if (!state.joinedLeaderKey) {
-									showNearbyJamPill("local", gs.myPlayerName || "You", 0, "", gs.playerContainer.position);
-								}
+					if (state.songTimers.size < 40) {
+						const tid = setTimeout(() => {
+							state.songTimers.delete(tid);
+							flashKey(shifted, Math.min(260, durMs));
+						}, delay);
+						state.songTimers.add(tid);
+					}
+					const now = performance.now();
+					if (now - lastFloatAt >= 350) {
+						lastFloatAt = now;
+						const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+						if (gs?.playerContainer?.position) {
+							spawnFloatingNote(gs.playerContainer.position, "#f494d4");
+							window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+								detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: curInst, isJoined: !!state.joinedLeaderKey }
+							}));
+							if (!state.joinedLeaderKey) {
+								showNearbyJamPill("local", gs.myPlayerName || "You", 0, "", gs.playerContainer.position);
 							}
 						}
-					}, delay);
-					state.songTimers.add(tid);
+					}
 				} else if (curWorldPos && (curGain > 0.01 || window.spkmodConcertStage?.isOnConcertStage?.(curWorldPos))) {
 					const now = performance.now();
 					if (now - lastFloatAt >= 500) {
@@ -77387,6 +77411,7 @@ const spkmodMusicJam = (() => {
 		sseBackoffUntil: 0,
 		sseRetries: 0,
 		audioCtx: null,
+		masterBus: null,
 		floatingNotes: 0,
 		broadcastWarnShown: false
 	};
@@ -77399,7 +77424,23 @@ const spkmodMusicJam = (() => {
 			if (!state.audioCtx) {
 				const AC = window.AudioContext || window.webkitAudioContext;
 				if (!AC) return null;
-				state.audioCtx = new AC();
+				const ac = new AC();
+				state.audioCtx = ac;
+				const bus = ac.createGain();
+				bus.gain.value = 0.85;
+				if (typeof ac.createDynamicsCompressor === "function") {
+					const comp = ac.createDynamicsCompressor();
+					comp.threshold.value = -14;
+					comp.knee.value = 18;
+					comp.ratio.value = 6;
+					comp.attack.value = 0.004;
+					comp.release.value = 0.15;
+					bus.connect(comp);
+					comp.connect(ac.destination);
+				} else {
+					bus.connect(ac.destination);
+				}
+				state.masterBus = bus;
 			}
 			if (state.audioCtx.state === "suspended") {
 				state.audioCtx.resume().catch(() => {});
@@ -77474,12 +77515,22 @@ const spkmodMusicJam = (() => {
 		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist, dir };
 	}
 
+	const MAX_SYNTH_VOICES = 36;
+	let activeSynthVoices = 0;
+	const recentSynthNotes = new Map();
+
 	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
 		const finalVol = state.volume * gainScale;
 		if (finalVol <= 0.005) return;
 		const ac = ensureAudioCtx();
 		if (!ac) return;
 		const start = ac.currentTime + Math.max(0, delayMs) / 1000;
+		const dedupKey = inst + ":" + midi;
+		const prevStart = recentSynthNotes.get(dedupKey);
+		if (prevStart !== undefined && Math.abs(start - prevStart) < 0.028) return;
+		if (recentSynthNotes.size > 200) recentSynthNotes.clear();
+		recentSynthNotes.set(dedupKey, start);
+		if (activeSynthVoices >= MAX_SYNTH_VOICES) return;
 		const dur = Math.max(0.06, Math.min(2.5, durMs / 1000));
 		const freq = midiToFreq(Math.max(24, Math.min(108, midi)));
 
@@ -77493,7 +77544,7 @@ const spkmodMusicJam = (() => {
 			out.connect(panner);
 			tail = panner;
 		}
-		tail.connect(ac.destination);
+		tail.connect(state.masterBus || ac.destination);
 
 		const osc1 = ac.createOscillator();
 		const osc2 = ac.createOscillator();
@@ -77649,7 +77700,20 @@ const spkmodMusicJam = (() => {
 			osc2Gain.connect(out);
 		}
 
-		const stopAt = start + dur * 2.1 + 0.05;
+		const tailMult = (inst === "bell" || inst === "harp") ? 2.05 : (inst === "musicbox" ? 1.7 : 1.4);
+		const stopAt = start + dur * tailMult + 0.04;
+		activeSynthVoices++;
+		osc1.onended = () => {
+			activeSynthVoices = Math.max(0, activeSynthVoices - 1);
+			try {
+				osc1.disconnect();
+				osc2.disconnect();
+				osc2Gain.disconnect();
+				if (filter) filter.disconnect();
+				out.disconnect();
+				if (tail !== out) tail.disconnect();
+			} catch (_) {}
+		};
 		osc1.start(start);
 		osc2.start(start);
 		osc1.stop(stopAt);
@@ -77692,7 +77756,9 @@ const spkmodMusicJam = (() => {
 		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (lsGet("spkmod-last-player-name", "Player"));
 		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (lsGet("spkmod-last-player-id", ""));
 		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
-		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, Math.min(99, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
 		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
 		return { username, playerId, level, channel, zone };
 	}
@@ -80421,7 +80487,9 @@ const spkmodSocialHub = (() => {
 		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (localStorage.getItem("spkmod-last-player-name") || "Player");
 		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (localStorage.getItem("spkmod-last-player-id") || "");
 		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
-		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, Math.min(99, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
 		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
 		return { username, playerId, level, channel, zone };
 	}
@@ -80631,7 +80699,8 @@ const spkmodSocialHub = (() => {
 		playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
-		const baseX = worldPos.x, baseY = worldPos.y, baseZ = worldPos.z;
+		const stageLift = typeof window.spkmodGetStageLiftForPos === "function" ? (window.spkmodGetStageLiftForPos(worldPos, false) || 0) : 0;
+		const baseX = worldPos.x, baseY = worldPos.y + stageLift, baseZ = worldPos.z;
 		activeFwBursts++;
 		const done = () => { activeFwBursts = Math.max(0, activeFwBursts - 1); };
 		const disposeObj = (obj) => {
@@ -80850,7 +80919,7 @@ const spkmodSocialHub = (() => {
 		const starTex = getFwTexture(THREE, "star");
 		const primaryHex = palette[Math.floor(Math.random() * palette.length)];
 		const secondaryHex = palette[(palette.indexOf(primaryHex) + 2) % palette.length];
-		const apexY = baseY + 5.6;
+		const apexY = baseY + 8.6;
 
 		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
 			map: sparkTex, color: 0xfef08a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
@@ -80875,7 +80944,7 @@ const spkmodSocialHub = (() => {
 		let outerPts = null, outerGeo = null, outerVels = null;
 		let innerPts = null, innerGeo = null, innerVels = null;
 		let flashSp = null;
-		const ROCKET_MS = 520;
+		const ROCKET_MS = 620;
 		const BURST_MS = 2030;
 		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
@@ -84078,7 +84147,9 @@ const spkmodProfileHub = (() => {
 		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (lsGet("spkmod-last-player-name", ""));
 		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (lsGet("spkmod-last-player-id", ""));
 		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
-		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, Math.min(99, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
 		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		const sessionId = (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId)
@@ -86802,7 +86873,9 @@ const spkmodSyncedSocialFx = (function () {
 
 	function getRoomCtx() {
 		const gs = getGS();
-		const channel = Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? 1, 10) || 1);
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? 1, 10) || 1);
 		const zone = Math.max(1, parseInt(gs?.zoneId ?? 1, 10) || 1);
 		const username = String(gs?.myPlayerName || gs?.playerName || "").trim();
 		const playerId = String(gs?.myPlayerId || gs?.playerId || "").trim();
@@ -89178,6 +89251,25 @@ const spkmodConcertStage = (() => {
 	let cachedIsLeader = false;
 	let concertBgmMuted = false;
 	let stageNoteMatCache = new Map();
+	let otherChannelSignGroup = null;
+	let otherChannelSignScene = null;
+	let otherChannelSignLang = "";
+
+	function getCurrentChannel() {
+		const gs = getGS();
+		if (typeof window.spkmodGetCurrentChannel === "function") return window.spkmodGetCurrentChannel(gs);
+		try {
+			if (gs && typeof gs.getCurrentChannel === "function") {
+				const c = parseInt(gs.getCurrentChannel(), 10);
+				if (Number.isFinite(c) && c > 0) return c;
+			}
+		} catch (_) {}
+		return Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1);
+	}
+
+	function getCurrentLang() {
+		try { return (typeof currentLanguage !== "undefined" ? currentLanguage : (localStorage.getItem("spkmod-lang") || "en")); } catch (_) { return "en"; }
+	}
 
 	function setConcertBgmMuted(mute) {
 		const next = !!mute;
@@ -89197,7 +89289,13 @@ const spkmodConcertStage = (() => {
 	function isInConcertZone() {
 		if (window.spkmodPropsSystemEnabled === false) return false;
 		const gs = getGS();
-		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID);
+		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID && getCurrentChannel() === 1);
+	}
+
+	function isInOtherChannelConcertZone() {
+		if (window.spkmodPropsSystemEnabled === false) return false;
+		const gs = getGS();
+		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID && getCurrentChannel() !== 1);
 	}
 
 	function isLocalInParty() {
@@ -90156,22 +90254,132 @@ const spkmodConcertStage = (() => {
 		animRaf = requestAnimationFrame(tickConcertStage);
 	}
 
+	function disposeOtherChannelSign() {
+		if (otherChannelSignGroup) {
+			if (otherChannelSignGroup.parent) otherChannelSignGroup.parent.remove(otherChannelSignGroup);
+			otherChannelSignGroup.traverse(obj => {
+				if (obj.geometry && typeof obj.geometry.dispose === "function") obj.geometry.dispose();
+				if (obj.material) {
+					const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+					for (const m of mats) {
+						if (m) {
+							if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+							if (typeof m.dispose === "function") m.dispose();
+						}
+					}
+				}
+			});
+		}
+		otherChannelSignGroup = null;
+		otherChannelSignScene = null;
+		otherChannelSignLang = "";
+	}
+
+	function buildOtherChannelSign(THREE) {
+		const g = new THREE.Group();
+		g.name = "spkmod-concert-ch1-sign";
+		g.position.set(STAGE_X, 0, STAGE_Z - 1.2);
+
+		const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 });
+		const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.35 });
+		const neonMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+
+		const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.14, 14), postMat);
+		base.position.y = 0.07;
+		g.add(base);
+
+		const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.25, 10), postMat);
+		post.position.y = 1.125;
+		g.add(post);
+
+		const board = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.55, 0.18), frameMat);
+		board.position.y = 2.3;
+		g.add(board);
+
+		const border = new THREE.Mesh(new THREE.BoxGeometry(3.92, 1.67, 0.12), neonMat);
+		border.position.y = 2.3;
+		g.add(border);
+
+		const line1 = typeof tCustom === "function" ? tCustom("concertCh1SignLine1", "🎸 Go to Channel 1") : "🎸 Go to Channel 1";
+		const line2 = typeof tCustom === "function" ? tCustom("concertCh1SignLine2", "for a surprise! ✨") : "for a surprise! ✨";
+		const c = document.createElement("canvas");
+		c.width = 768;
+		c.height = 300;
+		const ctx = c.getContext("2d");
+		ctx.fillStyle = "#0b1022";
+		ctx.fillRect(0, 0, c.width, c.height);
+		const grad = ctx.createLinearGradient(0, 0, c.width, 0);
+		grad.addColorStop(0, "#f472b6");
+		grad.addColorStop(0.5, "#fde047");
+		grad.addColorStop(1, "#38bdf8");
+		ctx.strokeStyle = grad;
+		ctx.lineWidth = 10;
+		ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillStyle = grad;
+		ctx.font = "900 54px sans-serif";
+		ctx.fillText(line1, c.width / 2, 112);
+		ctx.fillStyle = "#fef08a";
+		ctx.font = "800 44px sans-serif";
+		ctx.fillText(line2, c.width / 2, 198);
+
+		const tex = new THREE.CanvasTexture(c);
+		tex.needsUpdate = true;
+		const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+		const front = new THREE.Mesh(new THREE.PlaneGeometry(3.64, 1.4), faceMat);
+		front.position.set(0, 2.3, -0.095);
+		front.rotation.y = Math.PI;
+		const back = new THREE.Mesh(new THREE.PlaneGeometry(3.64, 1.4), faceMat);
+		back.position.set(0, 2.3, 0.095);
+		g.add(front, back);
+		return g;
+	}
+
 	function ensureConcertStage() {
 		const gs = getGS();
 		const THREE = getThree();
-		if (!gs?.scene || !THREE || !isInConcertZone()) {
+		if (!gs?.scene || !THREE) {
 			if (stageGroup) disposeConcertStage();
+			if (otherChannelSignGroup) disposeOtherChannelSign();
 			return;
 		}
-		if (stageGroup && stageScene === gs.scene && stageGroup.parent === gs.scene) {
-			if (!animRaf) animRaf = requestAnimationFrame(tickConcertStage);
+		if (isInConcertZone()) {
+			if (otherChannelSignGroup) disposeOtherChannelSign();
+			if (stageGroup && stageScene === gs.scene && stageGroup.parent === gs.scene) {
+				if (!animRaf) animRaf = requestAnimationFrame(tickConcertStage);
+				return;
+			}
+			disposeConcertStage();
+			stageGroup = buildConcertStage(THREE);
+			stageScene = gs.scene;
+			gs.scene.add(stageGroup);
+			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
 		}
-		disposeConcertStage();
-		stageGroup = buildConcertStage(THREE);
-		stageScene = gs.scene;
-		gs.scene.add(stageGroup);
-		animRaf = requestAnimationFrame(tickConcertStage);
+		if (stageGroup) disposeConcertStage();
+		if (isInOtherChannelConcertZone()) {
+			const lang = getCurrentLang();
+			if (otherChannelSignGroup && otherChannelSignScene === gs.scene && otherChannelSignGroup.parent === gs.scene && otherChannelSignLang === lang) {
+				return;
+			}
+			disposeOtherChannelSign();
+			otherChannelSignGroup = buildOtherChannelSign(THREE);
+			otherChannelSignScene = gs.scene;
+			otherChannelSignLang = lang;
+			gs.scene.add(otherChannelSignGroup);
+			return;
+		}
+		if (otherChannelSignGroup) disposeOtherChannelSign();
+	}
+
+	if (typeof spkmodI18nRenderers !== "undefined") {
+		spkmodI18nRenderers.push(() => {
+			if (otherChannelSignGroup) {
+				disposeOtherChannelSign();
+				ensureConcertStage();
+			}
+		});
 	}
 
 	// Automatically react to any local or remote music jam activity on the stage

@@ -64,6 +64,25 @@ const spkmodConcertStage = (() => {
 	let cachedIsLeader = false;
 	let concertBgmMuted = false;
 	let stageNoteMatCache = new Map();
+	let otherChannelSignGroup = null;
+	let otherChannelSignScene = null;
+	let otherChannelSignLang = "";
+
+	function getCurrentChannel() {
+		const gs = getGS();
+		if (typeof window.spkmodGetCurrentChannel === "function") return window.spkmodGetCurrentChannel(gs);
+		try {
+			if (gs && typeof gs.getCurrentChannel === "function") {
+				const c = parseInt(gs.getCurrentChannel(), 10);
+				if (Number.isFinite(c) && c > 0) return c;
+			}
+		} catch (_) {}
+		return Math.max(1, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1);
+	}
+
+	function getCurrentLang() {
+		try { return (typeof currentLanguage !== "undefined" ? currentLanguage : (localStorage.getItem("spkmod-lang") || "en")); } catch (_) { return "en"; }
+	}
 
 	function setConcertBgmMuted(mute) {
 		const next = !!mute;
@@ -83,7 +102,13 @@ const spkmodConcertStage = (() => {
 	function isInConcertZone() {
 		if (window.spkmodPropsSystemEnabled === false) return false;
 		const gs = getGS();
-		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID);
+		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID && getCurrentChannel() === 1);
+	}
+
+	function isInOtherChannelConcertZone() {
+		if (window.spkmodPropsSystemEnabled === false) return false;
+		const gs = getGS();
+		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID && getCurrentChannel() !== 1);
 	}
 
 	function isLocalInParty() {
@@ -1042,22 +1067,132 @@ const spkmodConcertStage = (() => {
 		animRaf = requestAnimationFrame(tickConcertStage);
 	}
 
+	function disposeOtherChannelSign() {
+		if (otherChannelSignGroup) {
+			if (otherChannelSignGroup.parent) otherChannelSignGroup.parent.remove(otherChannelSignGroup);
+			otherChannelSignGroup.traverse(obj => {
+				if (obj.geometry && typeof obj.geometry.dispose === "function") obj.geometry.dispose();
+				if (obj.material) {
+					const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+					for (const m of mats) {
+						if (m) {
+							if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+							if (typeof m.dispose === "function") m.dispose();
+						}
+					}
+				}
+			});
+		}
+		otherChannelSignGroup = null;
+		otherChannelSignScene = null;
+		otherChannelSignLang = "";
+	}
+
+	function buildOtherChannelSign(THREE) {
+		const g = new THREE.Group();
+		g.name = "spkmod-concert-ch1-sign";
+		g.position.set(STAGE_X, 0, STAGE_Z - 1.2);
+
+		const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 });
+		const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.35 });
+		const neonMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+
+		const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.14, 14), postMat);
+		base.position.y = 0.07;
+		g.add(base);
+
+		const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.25, 10), postMat);
+		post.position.y = 1.125;
+		g.add(post);
+
+		const board = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.55, 0.18), frameMat);
+		board.position.y = 2.3;
+		g.add(board);
+
+		const border = new THREE.Mesh(new THREE.BoxGeometry(3.92, 1.67, 0.12), neonMat);
+		border.position.y = 2.3;
+		g.add(border);
+
+		const line1 = typeof tCustom === "function" ? tCustom("concertCh1SignLine1", "🎸 Go to Channel 1") : "🎸 Go to Channel 1";
+		const line2 = typeof tCustom === "function" ? tCustom("concertCh1SignLine2", "for a surprise! ✨") : "for a surprise! ✨";
+		const c = document.createElement("canvas");
+		c.width = 768;
+		c.height = 300;
+		const ctx = c.getContext("2d");
+		ctx.fillStyle = "#0b1022";
+		ctx.fillRect(0, 0, c.width, c.height);
+		const grad = ctx.createLinearGradient(0, 0, c.width, 0);
+		grad.addColorStop(0, "#f472b6");
+		grad.addColorStop(0.5, "#fde047");
+		grad.addColorStop(1, "#38bdf8");
+		ctx.strokeStyle = grad;
+		ctx.lineWidth = 10;
+		ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillStyle = grad;
+		ctx.font = "900 54px sans-serif";
+		ctx.fillText(line1, c.width / 2, 112);
+		ctx.fillStyle = "#fef08a";
+		ctx.font = "800 44px sans-serif";
+		ctx.fillText(line2, c.width / 2, 198);
+
+		const tex = new THREE.CanvasTexture(c);
+		tex.needsUpdate = true;
+		const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+		const front = new THREE.Mesh(new THREE.PlaneGeometry(3.64, 1.4), faceMat);
+		front.position.set(0, 2.3, -0.095);
+		front.rotation.y = Math.PI;
+		const back = new THREE.Mesh(new THREE.PlaneGeometry(3.64, 1.4), faceMat);
+		back.position.set(0, 2.3, 0.095);
+		g.add(front, back);
+		return g;
+	}
+
 	function ensureConcertStage() {
 		const gs = getGS();
 		const THREE = getThree();
-		if (!gs?.scene || !THREE || !isInConcertZone()) {
+		if (!gs?.scene || !THREE) {
 			if (stageGroup) disposeConcertStage();
+			if (otherChannelSignGroup) disposeOtherChannelSign();
 			return;
 		}
-		if (stageGroup && stageScene === gs.scene && stageGroup.parent === gs.scene) {
-			if (!animRaf) animRaf = requestAnimationFrame(tickConcertStage);
+		if (isInConcertZone()) {
+			if (otherChannelSignGroup) disposeOtherChannelSign();
+			if (stageGroup && stageScene === gs.scene && stageGroup.parent === gs.scene) {
+				if (!animRaf) animRaf = requestAnimationFrame(tickConcertStage);
+				return;
+			}
+			disposeConcertStage();
+			stageGroup = buildConcertStage(THREE);
+			stageScene = gs.scene;
+			gs.scene.add(stageGroup);
+			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
 		}
-		disposeConcertStage();
-		stageGroup = buildConcertStage(THREE);
-		stageScene = gs.scene;
-		gs.scene.add(stageGroup);
-		animRaf = requestAnimationFrame(tickConcertStage);
+		if (stageGroup) disposeConcertStage();
+		if (isInOtherChannelConcertZone()) {
+			const lang = getCurrentLang();
+			if (otherChannelSignGroup && otherChannelSignScene === gs.scene && otherChannelSignGroup.parent === gs.scene && otherChannelSignLang === lang) {
+				return;
+			}
+			disposeOtherChannelSign();
+			otherChannelSignGroup = buildOtherChannelSign(THREE);
+			otherChannelSignScene = gs.scene;
+			otherChannelSignLang = lang;
+			gs.scene.add(otherChannelSignGroup);
+			return;
+		}
+		if (otherChannelSignGroup) disposeOtherChannelSign();
+	}
+
+	if (typeof spkmodI18nRenderers !== "undefined") {
+		spkmodI18nRenderers.push(() => {
+			if (otherChannelSignGroup) {
+				disposeOtherChannelSign();
+				ensureConcertStage();
+			}
+		});
 	}
 
 	// Automatically react to any local or remote music jam activity on the stage

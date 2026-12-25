@@ -2637,6 +2637,8 @@
     "syncBlockedBody": "Your network or VPN may be blocked by Cloudflare, so Music Jam, titles, and synced effects cannot load. Try disabling your VPN or report this in our Support Discord with the info below.",
     "syncBlockedCopy": "Copy Report Info",
     "syncBlockedCopied": "Copied!",
+    "concertCh1SignLine1": "🎸 Go to Channel 1",
+    "concertCh1SignLine2": "for a surprise! ✨",
     "concertPartyOnlyMsg": "🎸 Concert Stage is Party-Only! Join a party to climb up!"
   },
   "ja": {
@@ -5307,6 +5309,8 @@
     "syncBlockedBody": "ネットワークまたはVPNがCloudflareにブロックされている可能性があり、ジャム・称号・同期エフェクトが読み込めません。VPNをオフにするか、下の情報を添えてサポートDiscordへ報告してください。",
     "syncBlockedCopy": "報告情報をコピー",
     "syncBlockedCopied": "コピーしました！",
+    "concertCh1SignLine1": "🎸 チャンネル1へ行こう",
+    "concertCh1SignLine2": "サプライズがあるよ！✨",
     "concertPartyOnlyMsg": "🎸 コンサートステージはパーティー限定です！パーティーに参加して上がろう！"
   },
   "ko": {
@@ -7947,6 +7951,8 @@
     "syncBlockedBody": "네트워크 또는 VPN이 Cloudflare에 차단되어 잼·칭호·동기화 효과가 작동하지 않을 수 있습니다. VPN을 끄거나 아래 정보와 함께 지원 Discord에 제보해 주세요.",
     "syncBlockedCopy": "제보 정보 복사",
     "syncBlockedCopied": "복사됨!",
+    "concertCh1SignLine1": "🎸 1채널로 가보세요",
+    "concertCh1SignLine2": "깜짝 선물이 있어요! ✨",
     "concertPartyOnlyMsg": "🎸 콘서트 스테이지는 파티 전용입니다! 파티에 가입해서 올라가세요!"
   },
   "zh-TW": {
@@ -10168,15 +10174,6 @@
     "bbsSortNew": "最新",
     "bbsDislike": "倒讚",
     "bbsUndislike": "取消倒讚",
-    "bbsTitlePlaceholder": "主題標題 (選填)",
-    "jamBtnTooltip": "鋼琴＆音樂盒 (即興合奏)",
-    "jamTitle": "鋼琴＆音樂盒",
-    "jamInstrument": "樂器",
-    "jamOctave": "八度",
-    "jamVolume": "音量",
-    "jamKeysOn": "鍵盤 ON",
-    "jamKeysOff": "鍵盤 OFF",
-    "jamLiveSync": "即時同步",
     "socialFortune": "抽籤運勢",
     "socialSpectate": "顯示附近小遊戲",
     "social8_0": "絕對是！",
@@ -10541,6 +10538,8 @@
     "syncBlockedBody": "您的網路或 VPN 可能被 Cloudflare 阻擋，導致音樂演奏、稱號與同步特效無法載入。請嘗試關閉 VPN，或複製下方資訊回報至支援 Discord 伺服器。",
     "syncBlockedCopy": "複製回報資訊",
     "syncBlockedCopied": "已複製！",
+    "concertCh1SignLine1": "🎸 前往第 1 頻道",
+    "concertCh1SignLine2": "有驚喜等著你！✨",
     "concertPartyOnlyMsg": "🎸 演唱會舞台僅限隊伍成員進入！加入隊伍即可上台！"
   },
   "zh-CN": {
@@ -13134,6 +13133,8 @@
     "syncBlockedBody": "您的网络或 VPN 可能被 Cloudflare 拦截，导致音乐演奏、称号与同步特效无法加载。请尝试关闭 VPN，或复制下方信息反馈至支持 Discord 服务器。",
     "syncBlockedCopy": "复制反馈信息",
     "syncBlockedCopied": "已复制！",
+    "concertCh1SignLine1": "🎸 前往第 1 频道",
+    "concertCh1SignLine2": "有惊喜等着你！✨",
     "concertPartyOnlyMsg": "🎸 演唱会舞台仅限队伍成员进入！加入队伍即可上台！"
   },
   "es-419": {
@@ -15772,6 +15773,8 @@
     "syncBlockedBody": "Tu red o VPN puede estar bloqueada por Cloudflare, impidiendo cargar Jam, títulos y efectos sincronizados. Intenta desactivar la VPN o repórtalo en nuestro Discord de soporte con la info de abajo.",
     "syncBlockedCopy": "Copiar info de reporte",
     "syncBlockedCopied": "¡Copiado!",
+    "concertCh1SignLine1": "🎸 Ve al Canal 1",
+    "concertCh1SignLine2": "¡para una sorpresa! ✨",
     "concertPartyOnlyMsg": "🎸 ¡El escenario es solo para grupos! ¡Únete a una party para subir!"
   }
 }

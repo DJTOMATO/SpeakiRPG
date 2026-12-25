@@ -527,25 +527,27 @@ const spkmodMusicJam = (() => {
 				}
 				if (!isRemote) {
 					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
-					const tid = setTimeout(() => {
-						state.songTimers.delete(tid);
-						flashKey(shifted, Math.min(260, durMs));
-						const now = performance.now();
-						if (now - lastFloatAt >= 350) {
-							lastFloatAt = now;
-							const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-							if (gs?.playerContainer?.position) {
-								spawnFloatingNote(gs.playerContainer.position, "#f494d4");
-								window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
-									detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: curInst, isJoined: !!state.joinedLeaderKey }
-								}));
-								if (!state.joinedLeaderKey) {
-									showNearbyJamPill("local", gs.myPlayerName || "You", 0, "", gs.playerContainer.position);
-								}
+					if (state.songTimers.size < 40) {
+						const tid = setTimeout(() => {
+							state.songTimers.delete(tid);
+							flashKey(shifted, Math.min(260, durMs));
+						}, delay);
+						state.songTimers.add(tid);
+					}
+					const now = performance.now();
+					if (now - lastFloatAt >= 350) {
+						lastFloatAt = now;
+						const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+						if (gs?.playerContainer?.position) {
+							spawnFloatingNote(gs.playerContainer.position, "#f494d4");
+							window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
+								detail: { isLocal: true, playerId: gs.myPlayerId || "", username: gs.myPlayerName || "", worldPos: gs.playerContainer.position, instrument: curInst, isJoined: !!state.joinedLeaderKey }
+							}));
+							if (!state.joinedLeaderKey) {
+								showNearbyJamPill("local", gs.myPlayerName || "You", 0, "", gs.playerContainer.position);
 							}
 						}
-					}, delay);
-					state.songTimers.add(tid);
+					}
 				} else if (curWorldPos && (curGain > 0.01 || window.spkmodConcertStage?.isOnConcertStage?.(curWorldPos))) {
 					const now = performance.now();
 					if (now - lastFloatAt >= 500) {
@@ -624,6 +626,7 @@ const spkmodMusicJam = (() => {
 		sseBackoffUntil: 0,
 		sseRetries: 0,
 		audioCtx: null,
+		masterBus: null,
 		floatingNotes: 0,
 		broadcastWarnShown: false
 	};
@@ -636,7 +639,23 @@ const spkmodMusicJam = (() => {
 			if (!state.audioCtx) {
 				const AC = window.AudioContext || window.webkitAudioContext;
 				if (!AC) return null;
-				state.audioCtx = new AC();
+				const ac = new AC();
+				state.audioCtx = ac;
+				const bus = ac.createGain();
+				bus.gain.value = 0.85;
+				if (typeof ac.createDynamicsCompressor === "function") {
+					const comp = ac.createDynamicsCompressor();
+					comp.threshold.value = -14;
+					comp.knee.value = 18;
+					comp.ratio.value = 6;
+					comp.attack.value = 0.004;
+					comp.release.value = 0.15;
+					bus.connect(comp);
+					comp.connect(ac.destination);
+				} else {
+					bus.connect(ac.destination);
+				}
+				state.masterBus = bus;
 			}
 			if (state.audioCtx.state === "suspended") {
 				state.audioCtx.resume().catch(() => {});
@@ -711,12 +730,22 @@ const spkmodMusicJam = (() => {
 		return { gain: Math.max(0, Math.min(1, atten)), pan, worldPos: targetPos, dist, dir };
 	}
 
+	const MAX_SYNTH_VOICES = 36;
+	let activeSynthVoices = 0;
+	const recentSynthNotes = new Map();
+
 	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
 		const finalVol = state.volume * gainScale;
 		if (finalVol <= 0.005) return;
 		const ac = ensureAudioCtx();
 		if (!ac) return;
 		const start = ac.currentTime + Math.max(0, delayMs) / 1000;
+		const dedupKey = inst + ":" + midi;
+		const prevStart = recentSynthNotes.get(dedupKey);
+		if (prevStart !== undefined && Math.abs(start - prevStart) < 0.028) return;
+		if (recentSynthNotes.size > 200) recentSynthNotes.clear();
+		recentSynthNotes.set(dedupKey, start);
+		if (activeSynthVoices >= MAX_SYNTH_VOICES) return;
 		const dur = Math.max(0.06, Math.min(2.5, durMs / 1000));
 		const freq = midiToFreq(Math.max(24, Math.min(108, midi)));
 
@@ -730,7 +759,7 @@ const spkmodMusicJam = (() => {
 			out.connect(panner);
 			tail = panner;
 		}
-		tail.connect(ac.destination);
+		tail.connect(state.masterBus || ac.destination);
 
 		const osc1 = ac.createOscillator();
 		const osc2 = ac.createOscillator();
@@ -886,7 +915,20 @@ const spkmodMusicJam = (() => {
 			osc2Gain.connect(out);
 		}
 
-		const stopAt = start + dur * 2.1 + 0.05;
+		const tailMult = (inst === "bell" || inst === "harp") ? 2.05 : (inst === "musicbox" ? 1.7 : 1.4);
+		const stopAt = start + dur * tailMult + 0.04;
+		activeSynthVoices++;
+		osc1.onended = () => {
+			activeSynthVoices = Math.max(0, activeSynthVoices - 1);
+			try {
+				osc1.disconnect();
+				osc2.disconnect();
+				osc2Gain.disconnect();
+				if (filter) filter.disconnect();
+				out.disconnect();
+				if (tail !== out) tail.disconnect();
+			} catch (_) {}
+		};
 		osc1.start(start);
 		osc2.start(start);
 		osc1.stop(stopAt);
@@ -929,7 +971,9 @@ const spkmodMusicJam = (() => {
 		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (lsGet("spkmod-last-player-name", "Player"));
 		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (lsGet("spkmod-last-player-id", ""));
 		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
-		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, Math.min(99, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
 		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
 		return { username, playerId, level, channel, zone };
 	}

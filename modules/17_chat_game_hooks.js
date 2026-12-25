@@ -204,6 +204,7 @@ function hookGameStateOnce() {
 		gameState.combatAssist.__speakiHooked = true;
 	}
 
+	let lunFpStageLift = 0;
 	if (gameState.cameraController && typeof gameState.cameraController.computeCameraTargetPosition === "function" && !gameState.cameraController.__speakiComputeHooked) {
 		const origComputeCameraTargetPosition = gameState.cameraController.computeCameraTargetPosition.bind(gameState.cameraController);
 		gameState.cameraController.computeCameraTargetPosition = (pos) => {
@@ -211,13 +212,13 @@ function hookGameStateOnce() {
 			if (lunTrueFirstPersonActive) {
 				const playerPos = gameState.playerContainer?.position || gameState.cameraController.target?.position;
 				if (playerPos && pos) {
-					pos.set(playerPos.x, playerPos.y + 0.95, playerPos.z);
+					pos.set(playerPos.x, playerPos.y + lunFpStageLift + 0.95, playerPos.z);
 					return pos;
 				}
 			}
 			const targetPos = origComputeCameraTargetPosition(pos);
 			if (lunFirstPersonActive && targetPos) {
-				targetPos.y = (pos.y || 0) + 1.25; 
+				targetPos.y = (pos.y || 0) + lunFpStageLift + 1.25; 
 			}
 			return targetPos;
 		};
@@ -227,11 +228,17 @@ function hookGameStateOnce() {
 	if (gameState.cameraController && typeof gameState.cameraController.update === "function" && !gameState.cameraController.__speakiTrueFpHooked) {
 		const origCamUpdate = gameState.cameraController.update.bind(gameState.cameraController);
 		gameState.cameraController.update = function(dt) {
+			const targetLift = (gameState.playerContainer?.position && typeof window.spkmodGetStageLiftForPos === "function")
+				? (window.spkmodGetStageLiftForPos(gameState.playerContainer.position, true) || 0)
+				: 0;
+			const alpha = Math.min(1, Math.max(0.001, Number(dt) || 0.016) * 12);
+			lunFpStageLift += (targetLift - lunFpStageLift) * alpha;
+			if (targetLift === 0 && lunFpStageLift < 0.002) lunFpStageLift = 0;
 			origCamUpdate(dt);
 			if (lunTrueFirstPersonActive && gameState.playerContainer && this.camera) {
 				const eyeHeight = 0.95;
 				const px = gameState.playerContainer.position.x;
-				const py = gameState.playerContainer.position.y + eyeHeight;
+				const py = gameState.playerContainer.position.y + lunFpStageLift + eyeHeight;
 				const pz = gameState.playerContainer.position.z;
 				this.camera.position.set(px, py, pz);
 				

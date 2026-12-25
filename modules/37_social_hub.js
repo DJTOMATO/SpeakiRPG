@@ -566,7 +566,9 @@ const spkmodSocialHub = (() => {
 		const username = (gs && gs.myPlayerName) ? String(gs.myPlayerName).trim() : (localStorage.getItem("spkmod-last-player-name") || "Player");
 		const playerId = (gs && gs.myPlayerId) ? String(gs.myPlayerId).trim() : (localStorage.getItem("spkmod-last-player-id") || "");
 		const level = (gs && gs.myStat && gs.myStat.level) ? Math.max(1, parseInt(gs.myStat.level, 10) || 1) : 1;
-		const channel = Math.max(1, Math.min(99, parseInt(gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
+		const channel = typeof window.spkmodGetCurrentChannel === "function"
+			? window.spkmodGetCurrentChannel(gs)
+			: Math.max(1, Math.min(99, parseInt(gs?.getCurrentChannel?.() ?? gs?.currentChannel ?? gs?.channel ?? gs?.requestedChannel ?? 1, 10) || 1));
 		const zone = Math.max(0, Math.min(9999, parseInt(gs?.zoneId ?? 1, 10) || 1));
 		return { username, playerId, level, channel, zone };
 	}
@@ -776,7 +778,8 @@ const spkmodSocialHub = (() => {
 		playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
-		const baseX = worldPos.x, baseY = worldPos.y, baseZ = worldPos.z;
+		const stageLift = typeof window.spkmodGetStageLiftForPos === "function" ? (window.spkmodGetStageLiftForPos(worldPos, false) || 0) : 0;
+		const baseX = worldPos.x, baseY = worldPos.y + stageLift, baseZ = worldPos.z;
 		activeFwBursts++;
 		const done = () => { activeFwBursts = Math.max(0, activeFwBursts - 1); };
 		const disposeObj = (obj) => {
@@ -995,7 +998,7 @@ const spkmodSocialHub = (() => {
 		const starTex = getFwTexture(THREE, "star");
 		const primaryHex = palette[Math.floor(Math.random() * palette.length)];
 		const secondaryHex = palette[(palette.indexOf(primaryHex) + 2) % palette.length];
-		const apexY = baseY + 5.6;
+		const apexY = baseY + 8.6;
 
 		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
 			map: sparkTex, color: 0xfef08a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
@@ -1020,7 +1023,7 @@ const spkmodSocialHub = (() => {
 		let outerPts = null, outerGeo = null, outerVels = null;
 		let innerPts = null, innerGeo = null, innerVels = null;
 		let flashSp = null;
-		const ROCKET_MS = 520;
+		const ROCKET_MS = 620;
 		const BURST_MS = 2030;
 		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
