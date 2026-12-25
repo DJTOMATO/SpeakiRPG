@@ -466,8 +466,8 @@ const spkmodMusicJam = (() => {
 				const movedDist = Math.hypot(curPos.x - startPos.x, curPos.z - startPos.z);
 				if (state.joinedLeaderKey) {
 					const leader = state.activeRemoteSongs.get(state.joinedLeaderKey);
-					const leaderSpatial = leader ? getSpatialGainAndPan(leader.playerId, leader.name) : null;
-					const outOfRange = (leaderSpatial && leaderSpatial.worldPos) ? leaderSpatial.dist > 8.0 : movedDist > 4.5;
+					const leaderSpatial = leader ? getSpatialGainAndPan(leader.playerId, leader.name, !!STAGE_SPECIAL_SONGS[leader.songId]) : null;
+					const outOfRange = !isLocalOnConcertStage() && ((leaderSpatial && leaderSpatial.worldPos) ? leaderSpatial.dist > 8.0 : movedDist > 4.5);
 					if (outOfRange) {
 						stopLocalSongs(true);
 						if (typeof toggleModal === "function" && !rhythmState?.playing) toggleModal(false);
@@ -1063,6 +1063,9 @@ const spkmodMusicJam = (() => {
 				songId
 			})
 		}).then((res) => {
+			if (res && !res.ok) {
+				console.warn("[SpeakiMod Jam] broadcastSong failed:", res.status, songId);
+			}
 			if (!res || res.status !== 429 || isRetry) return;
 			const sid = String(songId || "");
 			const ra = parseInt(res.headers?.get?.("Retry-After") || "", 10);
@@ -1342,6 +1345,8 @@ const spkmodMusicJam = (() => {
 		}
 		playNoteSequence(activeSong.notes, { isRemote: false, exactStartTime: activeSong.startedAt, broadcastNotes: false, isLeaderBroadcast: true, songId: activeSong.songId, gain: 1.0, joinedLeaderKey: leaderKey });
 		if (activeSong.songId) broadcastSong("join_" + activeSong.songId);
+		const sp = getSpatialGainAndPan(activeSong.playerId, activeSong.name, !!STAGE_SPECIAL_SONGS[activeSong.songId]);
+		showNearbyJamPill(leaderKey, activeSong.name || "Host", Number.isFinite(sp.dist) ? sp.dist : 0, sp.dir || "🎵", sp.worldPos);
 		return true;
 	}
 
