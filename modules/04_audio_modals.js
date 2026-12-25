@@ -2595,7 +2595,7 @@ var spkmodBgmSuppressSources = {
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
-    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm);
+    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam);
     suppressGameBgm(shouldMute);
 }
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;

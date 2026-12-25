@@ -7125,7 +7125,7 @@ var spkmodBgmSuppressSources = {
 
 function spkmodSuppressGameBgm(mute, source = "cinema") {
     spkmodBgmSuppressSources[source] = !!mute;
-    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm);
+    const shouldMute = !!(spkmodBgmSuppressSources.jukebox || spkmodBgmSuppressSources.cinema || spkmodBgmSuppressSources.rhythm || spkmodBgmSuppressSources.jam);
     suppressGameBgm(shouldMute);
 }
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;
@@ -77064,6 +77064,7 @@ const spkmodMusicJam = (() => {
 			stopLocalSongs(false);
 			state.joinedLeaderKey = opts.joinedLeaderKey || "";
 			state.localSongBroadcasting = !!opts.isLeaderBroadcast;
+			if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(true, "jam");
 			updateJoinedUi();
 		}
 		const inst = opts.inst || state.instrument;
@@ -77216,6 +77217,7 @@ const spkmodMusicJam = (() => {
 					state.localSongId = "";
 					state.localSongStartTime = 0;
 					state.joinedSongId = "";
+					if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(false, "jam");
 					updateJoinedUi();
 				}
 			}
@@ -77645,6 +77647,7 @@ const spkmodMusicJam = (() => {
 			state.localSongBroadcasting = false;
 		}
 		if (nearbyPillKey === "local" && nearbyPillEl) nearbyPillEl.style.display = "none";
+		if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(false, "jam");
 		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
 		updateJoinedUi();
 	}
