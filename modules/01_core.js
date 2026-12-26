@@ -533,6 +533,31 @@ function spkmodReadQuestResponseJson(response) {
     return promise;
 }
 
+window.__spkmodVoiceByteFingerprints = window.__spkmodVoiceByteFingerprints || new Set();
+window.__spkmodVoiceAudioBuffers = window.__spkmodVoiceAudioBuffers || new WeakSet();
+function spkmodVoiceBufferFingerprint(ab) {
+	try {
+		if (!ab) return "";
+		let bytes = null;
+		if (ab instanceof ArrayBuffer) {
+			bytes = new Uint8Array(ab);
+		} else if (ArrayBuffer.isView(ab)) {
+			bytes = new Uint8Array(ab.buffer, ab.byteOffset, ab.byteLength);
+		} else {
+			return "";
+		}
+		if (!bytes || !bytes.byteLength) return "";
+		const n = Math.min(32, bytes.byteLength);
+		let hex = "";
+		for (let i = 0; i < n; i++) {
+			hex += bytes[i].toString(16).padStart(2, "0");
+		}
+		return `${bytes.byteLength}:${hex}`;
+	} catch (_) {
+		return "";
+	}
+}
+
 if (!window.__speakiFetchHooked) {
 	window.__speakiFetchHooked = true;
 	const origFetch = window.fetch;
@@ -555,6 +580,16 @@ if (!window.__speakiFetchHooked) {
 		const res = await origFetch.apply(this, args);
 		try {
 			const url = typeof resource === "string" ? resource : (resource?.url || "");
+			if (res && res.ok && /\/audio\/voice\//i.test(url)) {
+				try {
+					const ab = await res.arrayBuffer();
+					const fp = spkmodVoiceBufferFingerprint(ab);
+					if (fp) window.__spkmodVoiceByteFingerprints.add(fp);
+					return new Response(ab, { status: res.status, statusText: res.statusText, headers: res.headers });
+				} catch (_) {
+					return res;
+				}
+			}
 			// Detect a successful quest reward claim (single or claim-all)
 			const method = String(config?.method || resource?.method || "GET").toUpperCase();			
 			const claimMatch = url.match(/\/api\/quests\/([^/?#]+)\/claim(?:[/?#]|$)/i);
@@ -613,6 +648,82 @@ if (!window.__speakiFetchHooked) {
 		} catch (_) {}
 		return res;
 	};
+}
+
+if (!window.__spkmodVoiceWebAudioHooked) {
+	window.__spkmodVoiceWebAudioHooked = true;
+	try {
+		const ctxProto = (typeof BaseAudioContext !== "undefined" && BaseAudioContext.prototype)
+			|| (typeof AudioContext !== "undefined" && AudioContext.prototype)
+			|| (typeof webkitAudioContext !== "undefined" && webkitAudioContext.prototype);
+		if (ctxProto && typeof ctxProto.decodeAudioData === "function") {
+			const origDecode = ctxProto.decodeAudioData;
+			ctxProto.decodeAudioData = function (audioData, successCallback, errorCallback) {
+				let isVoice = false;
+				try {
+					const fp = spkmodVoiceBufferFingerprint(audioData);
+					isVoice = !!fp && window.__spkmodVoiceByteFingerprints.has(fp);
+				} catch (_) {}
+				const args = Array.prototype.slice.call(arguments);
+				if (isVoice && typeof successCallback === "function") {
+					args[1] = function (buffer) {
+						if (buffer && typeof buffer === "object") {
+							try { window.__spkmodVoiceAudioBuffers.add(buffer); } catch (_) {}
+						}
+						return successCallback.apply(this, arguments);
+					};
+				}
+				const ret = origDecode.apply(this, args);
+				if (isVoice && ret && typeof ret.then === "function") {
+					ret.then((buf) => {
+						if (buf && typeof buf === "object") {
+							try { window.__spkmodVoiceAudioBuffers.add(buf); } catch (_) {}
+						}
+					}, () => {});
+				}
+				return ret;
+			};
+		}
+		if (typeof AudioNode !== "undefined" && AudioNode.prototype && typeof AudioNode.prototype.connect === "function") {
+			const origConnect = AudioNode.prototype.connect;
+			AudioNode.prototype.connect = function (destination) {
+				try {
+					if (
+						typeof AudioBufferSourceNode !== "undefined" &&
+						this instanceof AudioBufferSourceNode &&
+						this.buffer &&
+						window.__spkmodVoiceAudioBuffers.has(this.buffer) &&
+						!this.__spkmodVoiceDucked &&
+						typeof window.__spkmodIsConcertVoiceDuckActive === "function" &&
+						window.__spkmodIsConcertVoiceDuckActive()
+					) {
+						if (
+							destination &&
+							typeof GainNode !== "undefined" &&
+							destination instanceof GainNode &&
+							destination.gain &&
+							typeof destination.gain.value === "number"
+						) {
+							destination.gain.value *= 0.3;
+							this.__spkmodVoiceDucked = true;
+							return origConnect.apply(this, arguments);
+						} else if (
+							destination instanceof AudioNode &&
+							this.context &&
+							typeof this.context.createGain === "function"
+						) {
+							const duckGain = this.context.createGain();
+							duckGain.gain.value = 0.3;
+							this.__spkmodVoiceDucked = true;
+							origConnect.call(this, duckGain);
+							return origConnect.apply(duckGain, arguments);
+						}
+					}
+				} catch (_) {}
+				return origConnect.apply(this, arguments);
+			};
+		}
+	} catch (_) {}
 }
 
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---

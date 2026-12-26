@@ -914,12 +914,18 @@ const spkmodConcertStage = (() => {
 			}
 		}
 
-		// Entrance festival arch banner spanning front truss pillars
-		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 512, 96, "900 38px sans-serif", "#38bdf8", "#fde047", "#f472b6");
-		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.15), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
-		archBoard.position.set(0, 4.05, -19.2);
-		archBoard.rotation.y = Math.PI;
-		g.add(archBoard);
+		// Entrance festival arch banner spanning front truss pillars (double-sided, unmirrored, exact 8:1 aspect)
+		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 1024, 128, "900 58px sans-serif", "#38bdf8", "#fde047", "#f472b6");
+		const archFrame = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.38, 0.14), darkMat);
+		archFrame.position.set(0, 4.05, -19.2);
+		const archMat = new THREE.MeshBasicMaterial({ map: archTex });
+		const archFront = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
+		archFront.position.set(0, 4.05, -19.28);
+		archFront.rotation.y = Math.PI;
+		const archBack = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
+		archBack.position.set(0, 4.05, -19.12);
+		archBack.rotation.y = 0;
+		g.add(archFrame, archFront, archBack);
 		for (const ax of [-5.3, 5.3]) {
 			makeTrussTower(ax, -19.2, 4.3);
 		}
@@ -1870,69 +1876,7 @@ const spkmodConcertStage = (() => {
 		return isInConcertHallArea(getGS()?.playerContainer?.position);
 	}
 
-	const voiceAudioBuffers = new WeakSet();
-	let voiceDuckHooked = false;
-	function installConcertVoiceDuckHook() {
-		try {
-			const THREE = getThree();
-			if (!THREE) return false;
-			let didLoad = false;
-			let didPlay = false;
-			const loaderProto = THREE.AudioLoader && THREE.AudioLoader.prototype;
-			if (loaderProto && typeof loaderProto.load === "function") {
-				if (!loaderProto.load.__spkmodVoiceDuckHooked) {
-					const origLoad = loaderProto.load;
-					const wrappedLoad = function (url, onLoad, onProgress, onError) {
-						const isVoice = typeof url === "string" && /\/audio\/voice\//i.test(url);
-						if (isVoice && typeof onLoad === "function") {
-							const origOnLoad = onLoad;
-							onLoad = function (buffer) {
-								if (buffer && typeof buffer === "object") {
-									try { voiceAudioBuffers.add(buffer); } catch (_) {}
-								}
-								return origOnLoad.apply(this, arguments);
-							};
-						}
-						return origLoad.call(this, url, onLoad, onProgress, onError);
-					};
-					wrappedLoad.__spkmodVoiceDuckHooked = true;
-					loaderProto.load = wrappedLoad;
-				}
-				didLoad = true;
-			}
-			const audioProto = THREE.Audio && THREE.Audio.prototype;
-			if (audioProto && typeof audioProto.play === "function") {
-				if (!audioProto.play.__spkmodVoiceDuckHooked) {
-					const origPlay = audioProto.play;
-					const wrappedPlay = function () {
-						try {
-							if (this && this.buffer && voiceAudioBuffers.has(this.buffer) && !this.__spkmodVoiceDucked && isLocalInConcertHall()) {
-								const g = this.gain && this.gain.gain;
-								if (g && typeof g.value === "number") {
-									g.value *= 0.3;
-									this.__spkmodVoiceDucked = true;
-								}
-							}
-						} catch (_) {}
-						return origPlay.apply(this, arguments);
-					};
-					wrappedPlay.__spkmodVoiceDuckHooked = true;
-					audioProto.play = wrappedPlay;
-				}
-				didPlay = true;
-			}
-			voiceDuckHooked = didLoad && didPlay;
-			return voiceDuckHooked;
-		} catch (_) {
-			return false;
-		}
-	}
-
-	if (!installConcertVoiceDuckHook()) {
-		const vdTimer = setInterval(() => {
-			if (installConcertVoiceDuckHook()) clearInterval(vdTimer);
-		}, 100);
-	}
+	window.__spkmodIsConcertVoiceDuckActive = isLocalInConcertHall;
 
 	setInterval(ensureConcertStage, 1000);
 	ensureConcertStage();

@@ -533,6 +533,31 @@ function spkmodReadQuestResponseJson(response) {
     return promise;
 }
 
+window.__spkmodVoiceByteFingerprints = window.__spkmodVoiceByteFingerprints || new Set();
+window.__spkmodVoiceAudioBuffers = window.__spkmodVoiceAudioBuffers || new WeakSet();
+function spkmodVoiceBufferFingerprint(ab) {
+	try {
+		if (!ab) return "";
+		let bytes = null;
+		if (ab instanceof ArrayBuffer) {
+			bytes = new Uint8Array(ab);
+		} else if (ArrayBuffer.isView(ab)) {
+			bytes = new Uint8Array(ab.buffer, ab.byteOffset, ab.byteLength);
+		} else {
+			return "";
+		}
+		if (!bytes || !bytes.byteLength) return "";
+		const n = Math.min(32, bytes.byteLength);
+		let hex = "";
+		for (let i = 0; i < n; i++) {
+			hex += bytes[i].toString(16).padStart(2, "0");
+		}
+		return `${bytes.byteLength}:${hex}`;
+	} catch (_) {
+		return "";
+	}
+}
+
 if (!window.__speakiFetchHooked) {
 	window.__speakiFetchHooked = true;
 	const origFetch = window.fetch;
@@ -555,6 +580,16 @@ if (!window.__speakiFetchHooked) {
 		const res = await origFetch.apply(this, args);
 		try {
 			const url = typeof resource === "string" ? resource : (resource?.url || "");
+			if (res && res.ok && /\/audio\/voice\//i.test(url)) {
+				try {
+					const ab = await res.arrayBuffer();
+					const fp = spkmodVoiceBufferFingerprint(ab);
+					if (fp) window.__spkmodVoiceByteFingerprints.add(fp);
+					return new Response(ab, { status: res.status, statusText: res.statusText, headers: res.headers });
+				} catch (_) {
+					return res;
+				}
+			}
 			// Detect a successful quest reward claim (single or claim-all)
 			const method = String(config?.method || resource?.method || "GET").toUpperCase();			
 			const claimMatch = url.match(/\/api\/quests\/([^/?#]+)\/claim(?:[/?#]|$)/i);
@@ -613,6 +648,82 @@ if (!window.__speakiFetchHooked) {
 		} catch (_) {}
 		return res;
 	};
+}
+
+if (!window.__spkmodVoiceWebAudioHooked) {
+	window.__spkmodVoiceWebAudioHooked = true;
+	try {
+		const ctxProto = (typeof BaseAudioContext !== "undefined" && BaseAudioContext.prototype)
+			|| (typeof AudioContext !== "undefined" && AudioContext.prototype)
+			|| (typeof webkitAudioContext !== "undefined" && webkitAudioContext.prototype);
+		if (ctxProto && typeof ctxProto.decodeAudioData === "function") {
+			const origDecode = ctxProto.decodeAudioData;
+			ctxProto.decodeAudioData = function (audioData, successCallback, errorCallback) {
+				let isVoice = false;
+				try {
+					const fp = spkmodVoiceBufferFingerprint(audioData);
+					isVoice = !!fp && window.__spkmodVoiceByteFingerprints.has(fp);
+				} catch (_) {}
+				const args = Array.prototype.slice.call(arguments);
+				if (isVoice && typeof successCallback === "function") {
+					args[1] = function (buffer) {
+						if (buffer && typeof buffer === "object") {
+							try { window.__spkmodVoiceAudioBuffers.add(buffer); } catch (_) {}
+						}
+						return successCallback.apply(this, arguments);
+					};
+				}
+				const ret = origDecode.apply(this, args);
+				if (isVoice && ret && typeof ret.then === "function") {
+					ret.then((buf) => {
+						if (buf && typeof buf === "object") {
+							try { window.__spkmodVoiceAudioBuffers.add(buf); } catch (_) {}
+						}
+					}, () => {});
+				}
+				return ret;
+			};
+		}
+		if (typeof AudioNode !== "undefined" && AudioNode.prototype && typeof AudioNode.prototype.connect === "function") {
+			const origConnect = AudioNode.prototype.connect;
+			AudioNode.prototype.connect = function (destination) {
+				try {
+					if (
+						typeof AudioBufferSourceNode !== "undefined" &&
+						this instanceof AudioBufferSourceNode &&
+						this.buffer &&
+						window.__spkmodVoiceAudioBuffers.has(this.buffer) &&
+						!this.__spkmodVoiceDucked &&
+						typeof window.__spkmodIsConcertVoiceDuckActive === "function" &&
+						window.__spkmodIsConcertVoiceDuckActive()
+					) {
+						if (
+							destination &&
+							typeof GainNode !== "undefined" &&
+							destination instanceof GainNode &&
+							destination.gain &&
+							typeof destination.gain.value === "number"
+						) {
+							destination.gain.value *= 0.3;
+							this.__spkmodVoiceDucked = true;
+							return origConnect.apply(this, arguments);
+						} else if (
+							destination instanceof AudioNode &&
+							this.context &&
+							typeof this.context.createGain === "function"
+						) {
+							const duckGain = this.context.createGain();
+							duckGain.gain.value = 0.3;
+							this.__spkmodVoiceDucked = true;
+							origConnect.call(this, duckGain);
+							return origConnect.apply(duckGain, arguments);
+						}
+					}
+				} catch (_) {}
+				return origConnect.apply(this, arguments);
+			};
+		}
+	} catch (_) {}
 }
 
 // --- NETWORK RESILIENCE: SAFE FETCH & CIRCUIT BREAKER ---
@@ -85467,9 +85578,9 @@ const spkmodProfileHub = (() => {
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		if (!rpMap || !gs.camera) return false;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
-		const pad = 16;
+		const pad = 12;
 		let bestBox = null, bestBoxZ = Infinity, bestBoxNorm = Infinity;
-		let bestNear = null, bestNearDist = 52;
+		let bestNear = null, bestNearDist = 48;
 		const vw = window.innerWidth, vh = window.innerHeight;
 		const cornerVec = (THREE && typeof THREE.Vector3 === "function") ? new THREE.Vector3() : null;
 		const projectPt = (x, y, z) => {
@@ -85485,29 +85596,13 @@ const spkmodProfileHub = (() => {
 				const stageLift = typeof window.spkmodGetStageLiftForPos === "function"
 					? (window.spkmodGetStageLiftForPos(pos, false) || 0)
 					: 0;
-				const scale = Math.max(
-					1,
-					Number(rp.container?.scale?.y) || 1,
-					Number(rp.avatar?.root?.scale?.y) || 1,
-					(Number(rp.visualScalePermille) || 1000) / 1000
-				);
-				let bMinX = pos.x - 0.55 * scale, bMinY = pos.y + stageLift, bMinZ = pos.z - 0.55 * scale;
-				let bMaxX = pos.x + 0.55 * scale, bMaxY = pos.y + stageLift + 1.85 * scale, bMaxZ = pos.z + 0.55 * scale;
-				if (THREE && typeof THREE.Box3 === "function") {
-					const obj = rp.avatar?.root || rp.container;
-					if (obj) {
-						const box = new THREE.Box3().setFromObject(obj);
-						if (
-							!box.isEmpty() &&
-							Number.isFinite(box.min.x) && Number.isFinite(box.min.y) && Number.isFinite(box.min.z) &&
-							Number.isFinite(box.max.x) && Number.isFinite(box.max.y) && Number.isFinite(box.max.z)
-						) {
-							bMinX = box.min.x; bMinY = box.min.y; bMinZ = box.min.z;
-							bMaxX = box.max.x; bMaxY = box.max.y; bMaxZ = box.max.z;
-						}
-					}
-				}
-				let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity, minZ = Infinity;
+				const visScale = Number(rp.avatar?.root?.children?.[0]?.scale?.y) || 0;
+				const scale = Math.max(0.5, visScale > 0.05 ? visScale : ((Number(rp.visualScalePermille) || 1000) / 1000));
+				const bMinX = pos.x - 0.52 * scale, bMinY = pos.y + stageLift, bMinZ = pos.z - 0.52 * scale;
+				const bMaxX = pos.x + 0.52 * scale, bMaxY = pos.y + stageLift + 1.85 * scale, bMaxZ = pos.z + 0.52 * scale;
+				const centerPt = projectPt(pos.x, pos.y + stageLift + 0.92 * scale, pos.z);
+				if (!centerPt) return;
+				let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity;
 				let anyValid = false;
 				for (const cx of [bMinX, bMaxX]) {
 					for (const cy of [bMinY, bMaxY]) {
@@ -85519,7 +85614,6 @@ const spkmodProfileHub = (() => {
 							if (p.sx > sMaxX) sMaxX = p.sx;
 							if (p.sy < sMinY) sMinY = p.sy;
 							if (p.sy > sMaxY) sMaxY = p.sy;
-							if (p.sz < minZ) minZ = p.sz;
 						}
 					}
 				}
@@ -85527,16 +85621,17 @@ const spkmodProfileHub = (() => {
 				const cx = (sMinX + sMaxX) * 0.5;
 				const cy = (sMinY + sMaxY) * 0.5;
 				if (clientX >= sMinX - pad && clientX <= sMaxX + pad && clientY >= sMinY - pad && clientY <= sMaxY + pad) {
-					const hw = Math.max(24, (sMaxX - sMinX) * 0.5 + pad);
-					const hh = Math.max(24, (sMaxY - sMinY) * 0.5 + pad);
+					const hw = Math.max(22, (sMaxX - sMinX) * 0.5 + pad);
+					const hh = Math.max(22, (sMaxY - sMinY) * 0.5 + pad);
 					const norm = Math.hypot((clientX - cx) / hw, (clientY - cy) / hh);
-					if (minZ < bestBoxZ - 0.002 || (Math.abs(minZ - bestBoxZ) <= 0.002 && norm < bestBoxNorm)) {
-						bestBoxZ = minZ;
+					const depth = centerPt.sz;
+					if (depth < bestBoxZ - 0.002 || (Math.abs(depth - bestBoxZ) <= 0.002 && norm < bestBoxNorm)) {
+						bestBoxZ = depth;
 						bestBoxNorm = norm;
 						bestBox = { rp, key };
 					}
 				} else {
-					const d = Math.hypot(cx - clientX, cy - clientY);
+					const d = Math.hypot(centerPt.sx - clientX, centerPt.sy - clientY);
 					if (d < bestNearDist) {
 						bestNearDist = d;
 						bestNear = { rp, key };
@@ -91592,12 +91687,18 @@ const spkmodConcertStage = (() => {
 			}
 		}
 
-		// Entrance festival arch banner spanning front truss pillars
-		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 512, 96, "900 38px sans-serif", "#38bdf8", "#fde047", "#f472b6");
-		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.15), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
-		archBoard.position.set(0, 4.05, -19.2);
-		archBoard.rotation.y = Math.PI;
-		g.add(archBoard);
+		// Entrance festival arch banner spanning front truss pillars (double-sided, unmirrored, exact 8:1 aspect)
+		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 1024, 128, "900 58px sans-serif", "#38bdf8", "#fde047", "#f472b6");
+		const archFrame = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.38, 0.14), darkMat);
+		archFrame.position.set(0, 4.05, -19.2);
+		const archMat = new THREE.MeshBasicMaterial({ map: archTex });
+		const archFront = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
+		archFront.position.set(0, 4.05, -19.28);
+		archFront.rotation.y = Math.PI;
+		const archBack = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
+		archBack.position.set(0, 4.05, -19.12);
+		archBack.rotation.y = 0;
+		g.add(archFrame, archFront, archBack);
 		for (const ax of [-5.3, 5.3]) {
 			makeTrussTower(ax, -19.2, 4.3);
 		}
@@ -92548,69 +92649,7 @@ const spkmodConcertStage = (() => {
 		return isInConcertHallArea(getGS()?.playerContainer?.position);
 	}
 
-	const voiceAudioBuffers = new WeakSet();
-	let voiceDuckHooked = false;
-	function installConcertVoiceDuckHook() {
-		try {
-			const THREE = getThree();
-			if (!THREE) return false;
-			let didLoad = false;
-			let didPlay = false;
-			const loaderProto = THREE.AudioLoader && THREE.AudioLoader.prototype;
-			if (loaderProto && typeof loaderProto.load === "function") {
-				if (!loaderProto.load.__spkmodVoiceDuckHooked) {
-					const origLoad = loaderProto.load;
-					const wrappedLoad = function (url, onLoad, onProgress, onError) {
-						const isVoice = typeof url === "string" && /\/audio\/voice\//i.test(url);
-						if (isVoice && typeof onLoad === "function") {
-							const origOnLoad = onLoad;
-							onLoad = function (buffer) {
-								if (buffer && typeof buffer === "object") {
-									try { voiceAudioBuffers.add(buffer); } catch (_) {}
-								}
-								return origOnLoad.apply(this, arguments);
-							};
-						}
-						return origLoad.call(this, url, onLoad, onProgress, onError);
-					};
-					wrappedLoad.__spkmodVoiceDuckHooked = true;
-					loaderProto.load = wrappedLoad;
-				}
-				didLoad = true;
-			}
-			const audioProto = THREE.Audio && THREE.Audio.prototype;
-			if (audioProto && typeof audioProto.play === "function") {
-				if (!audioProto.play.__spkmodVoiceDuckHooked) {
-					const origPlay = audioProto.play;
-					const wrappedPlay = function () {
-						try {
-							if (this && this.buffer && voiceAudioBuffers.has(this.buffer) && !this.__spkmodVoiceDucked && isLocalInConcertHall()) {
-								const g = this.gain && this.gain.gain;
-								if (g && typeof g.value === "number") {
-									g.value *= 0.3;
-									this.__spkmodVoiceDucked = true;
-								}
-							}
-						} catch (_) {}
-						return origPlay.apply(this, arguments);
-					};
-					wrappedPlay.__spkmodVoiceDuckHooked = true;
-					audioProto.play = wrappedPlay;
-				}
-				didPlay = true;
-			}
-			voiceDuckHooked = didLoad && didPlay;
-			return voiceDuckHooked;
-		} catch (_) {
-			return false;
-		}
-	}
-
-	if (!installConcertVoiceDuckHook()) {
-		const vdTimer = setInterval(() => {
-			if (installConcertVoiceDuckHook()) clearInterval(vdTimer);
-		}, 100);
-	}
+	window.__spkmodIsConcertVoiceDuckActive = isLocalInConcertHall;
 
 	setInterval(ensureConcertStage, 1000);
 	ensureConcertStage();

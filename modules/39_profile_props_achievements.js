@@ -1180,9 +1180,9 @@ const spkmodProfileHub = (() => {
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		if (!rpMap || !gs.camera) return false;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
-		const pad = 16;
+		const pad = 12;
 		let bestBox = null, bestBoxZ = Infinity, bestBoxNorm = Infinity;
-		let bestNear = null, bestNearDist = 52;
+		let bestNear = null, bestNearDist = 48;
 		const vw = window.innerWidth, vh = window.innerHeight;
 		const cornerVec = (THREE && typeof THREE.Vector3 === "function") ? new THREE.Vector3() : null;
 		const projectPt = (x, y, z) => {
@@ -1198,29 +1198,13 @@ const spkmodProfileHub = (() => {
 				const stageLift = typeof window.spkmodGetStageLiftForPos === "function"
 					? (window.spkmodGetStageLiftForPos(pos, false) || 0)
 					: 0;
-				const scale = Math.max(
-					1,
-					Number(rp.container?.scale?.y) || 1,
-					Number(rp.avatar?.root?.scale?.y) || 1,
-					(Number(rp.visualScalePermille) || 1000) / 1000
-				);
-				let bMinX = pos.x - 0.55 * scale, bMinY = pos.y + stageLift, bMinZ = pos.z - 0.55 * scale;
-				let bMaxX = pos.x + 0.55 * scale, bMaxY = pos.y + stageLift + 1.85 * scale, bMaxZ = pos.z + 0.55 * scale;
-				if (THREE && typeof THREE.Box3 === "function") {
-					const obj = rp.avatar?.root || rp.container;
-					if (obj) {
-						const box = new THREE.Box3().setFromObject(obj);
-						if (
-							!box.isEmpty() &&
-							Number.isFinite(box.min.x) && Number.isFinite(box.min.y) && Number.isFinite(box.min.z) &&
-							Number.isFinite(box.max.x) && Number.isFinite(box.max.y) && Number.isFinite(box.max.z)
-						) {
-							bMinX = box.min.x; bMinY = box.min.y; bMinZ = box.min.z;
-							bMaxX = box.max.x; bMaxY = box.max.y; bMaxZ = box.max.z;
-						}
-					}
-				}
-				let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity, minZ = Infinity;
+				const visScale = Number(rp.avatar?.root?.children?.[0]?.scale?.y) || 0;
+				const scale = Math.max(0.5, visScale > 0.05 ? visScale : ((Number(rp.visualScalePermille) || 1000) / 1000));
+				const bMinX = pos.x - 0.52 * scale, bMinY = pos.y + stageLift, bMinZ = pos.z - 0.52 * scale;
+				const bMaxX = pos.x + 0.52 * scale, bMaxY = pos.y + stageLift + 1.85 * scale, bMaxZ = pos.z + 0.52 * scale;
+				const centerPt = projectPt(pos.x, pos.y + stageLift + 0.92 * scale, pos.z);
+				if (!centerPt) return;
+				let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity;
 				let anyValid = false;
 				for (const cx of [bMinX, bMaxX]) {
 					for (const cy of [bMinY, bMaxY]) {
@@ -1232,7 +1216,6 @@ const spkmodProfileHub = (() => {
 							if (p.sx > sMaxX) sMaxX = p.sx;
 							if (p.sy < sMinY) sMinY = p.sy;
 							if (p.sy > sMaxY) sMaxY = p.sy;
-							if (p.sz < minZ) minZ = p.sz;
 						}
 					}
 				}
@@ -1240,16 +1223,17 @@ const spkmodProfileHub = (() => {
 				const cx = (sMinX + sMaxX) * 0.5;
 				const cy = (sMinY + sMaxY) * 0.5;
 				if (clientX >= sMinX - pad && clientX <= sMaxX + pad && clientY >= sMinY - pad && clientY <= sMaxY + pad) {
-					const hw = Math.max(24, (sMaxX - sMinX) * 0.5 + pad);
-					const hh = Math.max(24, (sMaxY - sMinY) * 0.5 + pad);
+					const hw = Math.max(22, (sMaxX - sMinX) * 0.5 + pad);
+					const hh = Math.max(22, (sMaxY - sMinY) * 0.5 + pad);
 					const norm = Math.hypot((clientX - cx) / hw, (clientY - cy) / hh);
-					if (minZ < bestBoxZ - 0.002 || (Math.abs(minZ - bestBoxZ) <= 0.002 && norm < bestBoxNorm)) {
-						bestBoxZ = minZ;
+					const depth = centerPt.sz;
+					if (depth < bestBoxZ - 0.002 || (Math.abs(depth - bestBoxZ) <= 0.002 && norm < bestBoxNorm)) {
+						bestBoxZ = depth;
 						bestBoxNorm = norm;
 						bestBox = { rp, key };
 					}
 				} else {
-					const d = Math.hypot(cx - clientX, cy - clientY);
+					const d = Math.hypot(centerPt.sx - clientX, centerPt.sy - clientY);
 					if (d < bestNearDist) {
 						bestNearDist = d;
 						bestNear = { rp, key };
