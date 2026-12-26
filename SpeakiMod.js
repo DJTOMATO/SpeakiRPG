@@ -77096,7 +77096,13 @@ const spkmodMusicJam = (() => {
 		trickcal_daylife: { label: "☀️ Day Life", file: "Day Life - [Trickcal _ Warak] (Fixed).mid" },
 		trickcal_lounge: { label: "☕ Lounge", file: "Lounge [Trickcal _ Warak].mid" },
 		trickcal_theater: { label: "🎭 Theme Theater", file: "Theme Theater - [Trickcal _ Warak].mid" },
-		trickcal_goldthief: { label: "💰 Gold Thief", file: "Gold Thief Attack - [Trickcal _ Warak].mid" }
+		trickcal_goldthief: { label: "💰 Gold Thief", file: "Gold Thief Attack - [Trickcal _ Warak].mid" },
+		trickcal_gacha: { label: "🎲 Gacha Pull", file: "Trickcal Gacha pull.mid" },
+		trickcal_tribute: { label: "💐 A Tribute for Thee", file: "Trickcal - A tribute for thee.mid" },
+		trickcal_theatre2: { label: "🎪 Trickcal Theatre", file: "Trickal Theatre.mid" },
+		trickcal_shasha: { label: "🦊 Shasha Theme", file: "Trickal Shasha theme.mid" },
+		trickcal_dragon_cave: { label: "🐉 Dragon Cave (Abyss)", file: "Trickal Dragon cave (Abyss).mid" },
+		trickcal_world_tree: { label: "🌳 Hail The World Tree", file: "Hail The World Tree.mid" }
 	};
 	const STAGE_SPECIAL_SONGS = {
 		s_black_parade: { label: "🖤 Welcome to the Black Parade", file: "My Chemical Romance - Welcome To The Black Parade.mid" },
