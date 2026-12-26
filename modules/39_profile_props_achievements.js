@@ -1158,24 +1158,85 @@ const spkmodProfileHub = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		if (!rpMap || !gs.camera) return false;
-		let best = null, bestDist = 52;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		const pad = 16;
+		let bestBox = null, bestBoxZ = Infinity, bestBoxNorm = Infinity;
+		let bestNear = null, bestNearDist = 52;
+		const vw = window.innerWidth, vh = window.innerHeight;
+		const cornerVec = (THREE && typeof THREE.Vector3 === "function") ? new THREE.Vector3() : null;
+		const projectPt = (x, y, z) => {
+			const v = cornerVec ? cornerVec.set(x, y, z) : gs.camera.position.clone().set(x, y, z);
+			v.project(gs.camera);
+			if (v.z < -1 || v.z > 1) return null;
+			return { sx: (v.x * 0.5 + 0.5) * vw, sy: (-v.y * 0.5 + 0.5) * vh, sz: v.z };
+		};
 		rpMap.forEach((rp, key) => {
 			const pos = rp && rp.container && rp.container.position;
 			if (!pos || typeof pos.clone !== "function") return;
 			try {
-				const v = pos.clone();
-				v.y += 1.0;
-				v.project(gs.camera);
-				if (v.z < -1 || v.z > 1) return;
-				const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
-				const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
-				const d = Math.hypot(sx - clientX, sy - clientY);
-				if (d < bestDist) {
-					bestDist = d;
-					best = { rp, key };
+				const stageLift = typeof window.spkmodGetStageLiftForPos === "function"
+					? (window.spkmodGetStageLiftForPos(pos, false) || 0)
+					: 0;
+				const scale = Math.max(
+					1,
+					Number(rp.container?.scale?.y) || 1,
+					Number(rp.avatar?.root?.scale?.y) || 1,
+					(Number(rp.visualScalePermille) || 1000) / 1000
+				);
+				let bMinX = pos.x - 0.55 * scale, bMinY = pos.y + stageLift, bMinZ = pos.z - 0.55 * scale;
+				let bMaxX = pos.x + 0.55 * scale, bMaxY = pos.y + stageLift + 1.85 * scale, bMaxZ = pos.z + 0.55 * scale;
+				if (THREE && typeof THREE.Box3 === "function") {
+					const obj = rp.avatar?.root || rp.container;
+					if (obj) {
+						const box = new THREE.Box3().setFromObject(obj);
+						if (
+							!box.isEmpty() &&
+							Number.isFinite(box.min.x) && Number.isFinite(box.min.y) && Number.isFinite(box.min.z) &&
+							Number.isFinite(box.max.x) && Number.isFinite(box.max.y) && Number.isFinite(box.max.z)
+						) {
+							bMinX = box.min.x; bMinY = box.min.y; bMinZ = box.min.z;
+							bMaxX = box.max.x; bMaxY = box.max.y; bMaxZ = box.max.z;
+						}
+					}
+				}
+				let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity, minZ = Infinity;
+				let anyValid = false;
+				for (const cx of [bMinX, bMaxX]) {
+					for (const cy of [bMinY, bMaxY]) {
+						for (const cz of [bMinZ, bMaxZ]) {
+							const p = projectPt(cx, cy, cz);
+							if (!p) continue;
+							anyValid = true;
+							if (p.sx < sMinX) sMinX = p.sx;
+							if (p.sx > sMaxX) sMaxX = p.sx;
+							if (p.sy < sMinY) sMinY = p.sy;
+							if (p.sy > sMaxY) sMaxY = p.sy;
+							if (p.sz < minZ) minZ = p.sz;
+						}
+					}
+				}
+				if (!anyValid) return;
+				const cx = (sMinX + sMaxX) * 0.5;
+				const cy = (sMinY + sMaxY) * 0.5;
+				if (clientX >= sMinX - pad && clientX <= sMaxX + pad && clientY >= sMinY - pad && clientY <= sMaxY + pad) {
+					const hw = Math.max(24, (sMaxX - sMinX) * 0.5 + pad);
+					const hh = Math.max(24, (sMaxY - sMinY) * 0.5 + pad);
+					const norm = Math.hypot((clientX - cx) / hw, (clientY - cy) / hh);
+					if (minZ < bestBoxZ - 0.002 || (Math.abs(minZ - bestBoxZ) <= 0.002 && norm < bestBoxNorm)) {
+						bestBoxZ = minZ;
+						bestBoxNorm = norm;
+						bestBox = { rp, key };
+					}
+				} else {
+					const d = Math.hypot(cx - clientX, cy - clientY);
+					if (d < bestNearDist) {
+						bestNearDist = d;
+						bestNear = { rp, key };
+					}
 				}
 			} catch (_) {}
 		});
+		const best = bestBox || bestNear;
 		if (!best) return false;
 		const pid = String(best.rp.info?.id || best.rp.id || best.key || "").trim();
 		const uname = String(best.rp.info?.name || best.rp.name || "Player").trim();

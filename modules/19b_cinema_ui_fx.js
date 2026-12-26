@@ -1296,17 +1296,23 @@ function spkmodGetFwVolumeScale(sourceX, sourceY, sourceZ) {
 	if (typeof spkmodIsInMinigame === "function" && spkmodIsInMinigame()) return 0;
 	if (typeof isGameMuted === 'function' && isGameMuted()) return 0;
 	if (typeof lunIsMuted !== 'undefined' && lunIsMuted) return 0;
+	const sfxVol = typeof window.spkmodGetEffectiveSfxVolume === "function"
+		? window.spkmodGetEffectiveSfxVolume()
+		: 0.5;
+	if (sfxVol <= 0.001) return 0;
 
 	const cam = (typeof gameState !== 'undefined' && gameState?.camera) ? gameState.camera : null;
-	if (!cam) return 0.7;
+	if (!cam) return Math.min(1.4, 0.7 * sfxVol * 2);
 	const dx = (cam.position?.x ?? 0) - sourceX;
 	const dy = (cam.position?.y ?? 0) - sourceY;
 	const dz = (cam.position?.z ?? 0) - sourceZ;
 	const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 	const minD = 12, maxD = 120;
-	if (dist <= minD) return 0.85;
-	if (dist >= maxD) return 0.12;
-	return Math.max(0.12, 0.85 * (1 - (dist - minD) / (maxD - minD)));
+	let baseScale;
+	if (dist <= minD) baseScale = 0.85;
+	else if (dist >= maxD) baseScale = 0.12;
+	else baseScale = Math.max(0.12, 0.85 * (1 - (dist - minD) / (maxD - minD)));
+	return Math.min(1.7, baseScale * sfxVol * 2);
 }
 
 function spkmodPlayFwLaunchSound(x, y, z, durationSec) {

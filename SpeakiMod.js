@@ -42341,17 +42341,23 @@ function spkmodGetFwVolumeScale(sourceX, sourceY, sourceZ) {
 	if (typeof spkmodIsInMinigame === "function" && spkmodIsInMinigame()) return 0;
 	if (typeof isGameMuted === 'function' && isGameMuted()) return 0;
 	if (typeof lunIsMuted !== 'undefined' && lunIsMuted) return 0;
+	const sfxVol = typeof window.spkmodGetEffectiveSfxVolume === "function"
+		? window.spkmodGetEffectiveSfxVolume()
+		: 0.5;
+	if (sfxVol <= 0.001) return 0;
 
 	const cam = (typeof gameState !== 'undefined' && gameState?.camera) ? gameState.camera : null;
-	if (!cam) return 0.7;
+	if (!cam) return Math.min(1.4, 0.7 * sfxVol * 2);
 	const dx = (cam.position?.x ?? 0) - sourceX;
 	const dy = (cam.position?.y ?? 0) - sourceY;
 	const dz = (cam.position?.z ?? 0) - sourceZ;
 	const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 	const minD = 12, maxD = 120;
-	if (dist <= minD) return 0.85;
-	if (dist >= maxD) return 0.12;
-	return Math.max(0.12, 0.85 * (1 - (dist - minD) / (maxD - minD)));
+	let baseScale;
+	if (dist <= minD) baseScale = 0.85;
+	else if (dist >= maxD) baseScale = 0.12;
+	else baseScale = Math.max(0.12, 0.85 * (1 - (dist - minD) / (maxD - minD)));
+	return Math.min(1.7, baseScale * sfxVol * 2);
 }
 
 function spkmodPlayFwLaunchSound(x, y, z, durationSec) {
@@ -81174,51 +81180,51 @@ const spkmodSocialHub = (() => {
 		// 1-3: Classic Golden & Champagne New Year
 		{ shape: "chrysanthemum", colors: [0xfde047, 0xfbbf24, 0xffffff], tex: "spark", innerTex: "star", size: 1.15, grav: 1.5, drag: 0.24, strobe: false, sound: "classic" },
 		{ shape: "willow", colors: [0xfef08a, 0xf59e0b, 0xd97706], tex: "spark", innerTex: "diamond", size: 1.35, grav: 2.35, drag: 0.30, strobe: true, sound: "sizzle_willow" },
-		{ shape: "brocade_crown", colors: [0xffedd5, 0xfbbf24, 0xb45309], tex: "diamond", innerTex: "spark", size: 1.4, grav: 2.1, drag: 0.28, strobe: true, sound: "thunder" },
+		{ shape: "brocade_crown", colors: [0xffedd5, 0xfbbf24, 0xb45309], tex: "diamond", innerTex: "spark", size: 1.4, grav: 2.1, drag: 0.28, strobe: true, sound: "deep_taiko" },
 		// 4-6: Ruby & Festive Red/Gold
-		{ shape: "peony", colors: [0xef4444, 0xfacc15, 0xffffff], tex: "spark", innerTex: "star", size: 1.1, grav: 1.3, drag: 0.22, strobe: false, sound: "classic" },
+		{ shape: "peony", colors: [0xef4444, 0xfacc15, 0xffffff], tex: "spark", innerTex: "star", size: 1.1, grav: 1.3, drag: 0.22, strobe: false, sound: "rapid_salvo" },
 		{ shape: "double_shell", colors: [0xf43f5e, 0xfde047, 0xffedd5], tex: "star", innerTex: "diamond", size: 1.3, grav: 1.55, drag: 0.25, strobe: true, sound: "double_boom" },
 		{ shape: "crossette", colors: [0xf87171, 0xfbbf24, 0xfff1f2], tex: "diamond", innerTex: "spark", size: 1.25, grav: 1.6, drag: 0.24, strobe: true, sound: "crossette_pop" },
 		// 7-9: Cyber Neon & Synthwave
-		{ shape: "ring", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.15, grav: 0.9, drag: 0.20, strobe: false, sound: "whistle_scream" },
+		{ shape: "ring", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.15, grav: 0.9, drag: 0.20, strobe: false, sound: "laser_zinger" },
 		{ shape: "double_ring", colors: [0x38bdf8, 0xe879f9, 0xa855f7], tex: "ring", innerTex: "star", size: 1.28, grav: 0.95, drag: 0.21, strobe: true, sound: "double_boom" },
-		{ shape: "spiral", colors: [0x06b6d4, 0xf0abfc, 0xfde047], tex: "star", innerTex: "spark", size: 1.2, grav: 1.05, drag: 0.22, strobe: true, sound: "chime_sparkle" },
+		{ shape: "spiral", colors: [0x06b6d4, 0xf0abfc, 0xfde047], tex: "star", innerTex: "spark", size: 1.2, grav: 1.05, drag: 0.22, strobe: true, sound: "sparkle_fanfare" },
 		// 10-12: Sakura & Rose Gold
 		{ shape: "heart", colors: [0xf472b6, 0xfda4af, 0xfff1f2], tex: "heart", innerTex: "petal", size: 1.18, grav: 0.85, drag: 0.19, strobe: false, sound: "chime_sparkle" },
-		{ shape: "peony", colors: [0xfbcfe8, 0xf9a8d4, 0xfbbf24], tex: "petal", innerTex: "spark", size: 1.05, grav: 1.1, drag: 0.22, strobe: true, sound: "classic" },
+		{ shape: "peony", colors: [0xfbcfe8, 0xf9a8d4, 0xfbbf24], tex: "petal", innerTex: "spark", size: 1.05, grav: 1.1, drag: 0.22, strobe: true, sound: "strobe_buzz" },
 		{ shape: "chrysanthemum", colors: [0xfb7185, 0xfed7aa, 0xffffff], tex: "spark", innerTex: "heart", size: 1.22, grav: 1.4, drag: 0.25, strobe: true, sound: "sizzle_willow" },
 		// 13-15: Aurora & Emerald Dragon
 		{ shape: "willow", colors: [0x4ade80, 0x2dd4bf, 0xa7f3d0], tex: "spark", innerTex: "diamond", size: 1.32, grav: 2.2, drag: 0.30, strobe: true, sound: "sizzle_willow" },
-		{ shape: "palm", colors: [0x10b981, 0xfde047, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 2.45, drag: 0.29, strobe: false, sound: "thunder" },
-		{ shape: "spiral", colors: [0x34d399, 0x38bdf8, 0xc084fc], tex: "diamond", innerTex: "spark", size: 1.18, grav: 1.1, drag: 0.22, strobe: true, sound: "whistle_scream" },
+		{ shape: "palm", colors: [0x10b981, 0xfde047, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 2.45, drag: 0.29, strobe: false, sound: "deep_taiko" },
+		{ shape: "spiral", colors: [0x34d399, 0x38bdf8, 0xc084fc], tex: "diamond", innerTex: "spark", size: 1.18, grav: 1.1, drag: 0.22, strobe: true, sound: "laser_zinger" },
 		// 16-18: Ice Crystal & Frost
-		{ shape: "star", colors: [0xe0f2fe, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.24, grav: 0.88, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "star", colors: [0xe0f2fe, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.24, grav: 0.88, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
 		{ shape: "crossette", colors: [0xbae6fd, 0x818cf8, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.16, grav: 1.35, drag: 0.23, strobe: true, sound: "crossette_pop" },
 		{ shape: "ring", colors: [0x7dd3fc, 0xc7d2fe, 0xffffff], tex: "ring", innerTex: "star", size: 1.05, grav: 0.8, drag: 0.18, strobe: false, sound: "whistle_scream" },
 		// 19-21: Solar Flare & Sunset
 		{ shape: "palm", colors: [0xfb923c, 0xfde047, 0xef4444], tex: "spark", innerTex: "spark", size: 1.48, grav: 2.4, drag: 0.28, strobe: false, sound: "thunder" },
-		{ shape: "double_shell", colors: [0xf97316, 0xfacc15, 0xf43f5e], tex: "spark", innerTex: "star", size: 1.34, grav: 1.65, drag: 0.26, strobe: true, sound: "double_boom" },
+		{ shape: "double_shell", colors: [0xf97316, 0xfacc15, 0xf43f5e], tex: "spark", innerTex: "star", size: 1.34, grav: 1.65, drag: 0.26, strobe: true, sound: "rapid_salvo" },
 		{ shape: "peony", colors: [0xfdba74, 0xf472b6, 0xfef08a], tex: "diamond", innerTex: "spark", size: 0.96, grav: 1.25, drag: 0.22, strobe: false, sound: "crackle" },
 		// 22-24: Royal Violet & Midnight Galaxy
-		{ shape: "brocade_crown", colors: [0xc084fc, 0xfde047, 0xffffff], tex: "star", innerTex: "diamond", size: 1.42, grav: 1.95, drag: 0.27, strobe: true, sound: "thunder" },
-		{ shape: "double_ring", colors: [0xa855f7, 0x6366f1, 0x38bdf8], tex: "ring", innerTex: "diamond", size: 1.2, grav: 0.95, drag: 0.20, strobe: true, sound: "double_boom" },
-		{ shape: "chrysanthemum", colors: [0xe879f9, 0x818cf8, 0xfdf4ff], tex: "diamond", innerTex: "star", size: 1.12, grav: 1.45, drag: 0.24, strobe: true, sound: "crackle" },
+		{ shape: "brocade_crown", colors: [0xc084fc, 0xfde047, 0xffffff], tex: "star", innerTex: "diamond", size: 1.42, grav: 1.95, drag: 0.27, strobe: true, sound: "deep_taiko" },
+		{ shape: "double_ring", colors: [0xa855f7, 0x6366f1, 0x38bdf8], tex: "ring", innerTex: "diamond", size: 1.2, grav: 0.95, drag: 0.20, strobe: true, sound: "laser_zinger" },
+		{ shape: "chrysanthemum", colors: [0xe879f9, 0x818cf8, 0xfdf4ff], tex: "diamond", innerTex: "star", size: 1.12, grav: 1.45, drag: 0.24, strobe: true, sound: "strobe_buzz" },
 		// 25-27: Rainbow Prism & Party Disco
-		{ shape: "chrysanthemum", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x38bdf8], tex: "star", innerTex: "spark", size: 1.45, grav: 1.4, drag: 0.23, strobe: true, sound: "crackle" },
-		{ shape: "double_shell", colors: [0xf472b6, 0x38bdf8, 0xfde047, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.52, grav: 1.55, drag: 0.25, strobe: true, sound: "thunder" },
-		{ shape: "spiral", colors: [0xfb7185, 0xfbbf24, 0x2dd4bf, 0x818cf8], tex: "star", innerTex: "ring", size: 1.32, grav: 1.0, drag: 0.21, strobe: true, sound: "chime_sparkle" },
+		{ shape: "chrysanthemum", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x38bdf8], tex: "star", innerTex: "spark", size: 1.45, grav: 1.4, drag: 0.23, strobe: true, sound: "rapid_salvo" },
+		{ shape: "double_shell", colors: [0xf472b6, 0x38bdf8, 0xfde047, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.52, grav: 1.55, drag: 0.25, strobe: true, sound: "mega_finale" },
+		{ shape: "spiral", colors: [0xfb7185, 0xfbbf24, 0x2dd4bf, 0x818cf8], tex: "star", innerTex: "ring", size: 1.32, grav: 1.0, drag: 0.21, strobe: true, sound: "sparkle_fanfare" },
 		// 28-30: Silver Glitter & Electric Blue
-		{ shape: "willow", colors: [0xf8fafc, 0xcbd5e1, 0x60a5fa], tex: "diamond", innerTex: "spark", size: 1.36, grav: 2.3, drag: 0.32, strobe: true, sound: "sizzle_willow" },
+		{ shape: "willow", colors: [0xf8fafc, 0xcbd5e1, 0x60a5fa], tex: "diamond", innerTex: "spark", size: 1.36, grav: 2.3, drag: 0.32, strobe: true, sound: "strobe_buzz" },
 		{ shape: "crossette", colors: [0x60a5fa, 0xffffff, 0x38bdf8], tex: "spark", innerTex: "diamond", size: 1.28, grav: 1.5, drag: 0.24, strobe: true, sound: "crossette_pop" },
 		{ shape: "star", colors: [0xfef08a, 0x60a5fa, 0xffffff], tex: "star", innerTex: "spark", size: 1.3, grav: 0.92, drag: 0.19, strobe: true, sound: "whistle_scream" },
 		// 31-33: Mini Poppers & Glittering Strobe
-		{ shape: "peony", colors: [0xfef08a, 0x86efac, 0xffffff], tex: "diamond", innerTex: "star", size: 0.82, grav: 1.0, drag: 0.18, strobe: true, sound: "crackle" },
-		{ shape: "heart", colors: [0xf43f5e, 0xfbbf24, 0xfbcfe8], tex: "heart", innerTex: "diamond", size: 1.34, grav: 0.82, drag: 0.18, strobe: true, sound: "chime_sparkle" },
-		{ shape: "ring", colors: [0x4ade80, 0xfde047, 0xf472b6], tex: "star", innerTex: "ring", size: 1.22, grav: 0.92, drag: 0.20, strobe: false, sound: "classic" },
+		{ shape: "peony", colors: [0xfef08a, 0x86efac, 0xffffff], tex: "diamond", innerTex: "star", size: 0.82, grav: 1.0, drag: 0.18, strobe: true, sound: "strobe_buzz" },
+		{ shape: "heart", colors: [0xf43f5e, 0xfbbf24, 0xfbcfe8], tex: "heart", innerTex: "diamond", size: 1.34, grav: 0.82, drag: 0.18, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "ring", colors: [0x4ade80, 0xfde047, 0xf472b6], tex: "star", innerTex: "ring", size: 1.22, grav: 0.92, drag: 0.20, strobe: false, sound: "rapid_salvo" },
 		// 34-36: Grand Finale Mega Shells
-		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "thunder" },
-		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "double_boom" },
-		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "crossette_pop" }
+		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "mega_finale" },
+		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "mega_finale" },
+		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "deep_taiko" }
 	];
 	let lastFwStyleIdx = -1;
 	const _fwTexCache = {};
@@ -81329,6 +81335,12 @@ const spkmodSocialHub = (() => {
 	}
 	function playFwSound(kind, worldPos, soundStyle = "classic") {
 		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
+		if (typeof isGameMuted === "function" && isGameMuted()) return;
+		if (typeof lunIsMuted !== "undefined" && lunIsMuted) return;
+		const sfxVol = typeof window.spkmodGetEffectiveSfxVolume === "function"
+			? window.spkmodGetEffectiveSfxVolume()
+			: 0.5;
+		if (sfxVol <= 0.001) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
 		let gainScale = 1;
@@ -81342,7 +81354,7 @@ const spkmodSocialHub = (() => {
 		if (!ac) return;
 		const now = ac.currentTime;
 		const master = ac.createGain();
-		master.gain.setValueAtTime(0.24 * gainScale, now);
+		master.gain.setValueAtTime(0.42 * gainScale * sfxVol, now);
 		master.connect(ac.destination);
 		const playTone = (type, f0, f1, tOff, dur, vol) => {
 			const o = ac.createOscillator();
@@ -81423,6 +81435,43 @@ const spkmodSocialHub = (() => {
 				playTone("sine", 120 * pv, 36, 0.54, 0.62, 0.88);
 				playNoise(0.54, 1.35, "bandpass", 1450 * pv, 0.7, 0.42);
 				playNoise(0.75, 1.25, "highpass", 3100 * pv, 0.8, 0.22);
+			} else if (soundStyle === "rapid_salvo") {
+				playTone("sine", 500 * pv, 1450 * pv, 0, 0.44, 0.18);
+				[0.50, 0.68, 0.88].forEach((tB, i) => {
+					playTone("sine", (160 - i * 18) * pv, 38, tB, 0.34, 0.85);
+					playNoise(tB, 0.32, "bandpass", (1100 + i * 260) * pv, 1.1, 0.55);
+				});
+			} else if (soundStyle === "laser_zinger") {
+				playTone("sawtooth", 2400 * pv, 520 * pv, 0, 0.46, 0.12);
+				playTone("sine", 180 * pv, 42, 0.50, 0.38, 0.82);
+				playNoise(0.50, 0.45, "highpass", 2200 * pv, 1.2, 0.38);
+				playTone("triangle", 1500 * pv, 600 * pv, 0.54, 0.26, 0.16);
+			} else if (soundStyle === "deep_taiko") {
+				playTone("sine", 320 * pv, 920 * pv, 0, 0.52, 0.18);
+				playTone("sine", 95 * pv, 24, 0.54, 0.92, 1.35);
+				playNoise(0.54, 1.25, "lowpass", 340 * pv, 0.8, 0.95);
+				playTone("sine", 78 * pv, 22, 0.82, 0.72, 0.65);
+			} else if (soundStyle === "sparkle_fanfare") {
+				playTone("sine", 560 * pv, 1560 * pv, 0, 0.45, 0.16);
+				playTone("sine", 140 * pv, 40, 0.50, 0.38, 0.68);
+				playNoise(0.50, 0.48, "highpass", 2400 * pv, 0.9, 0.28);
+				[1174, 1480, 1760, 2349, 2960].forEach((f, i) => playTone("triangle", f * pv, f * pv * 1.008, 0.52 + i * 0.055, 0.62, 0.14));
+			} else if (soundStyle === "strobe_buzz") {
+				playTone("sine", 460 * pv, 1420 * pv, 0, 0.46, 0.18);
+				playTone("sine", 150 * pv, 42, 0.50, 0.40, 0.78);
+				playNoise(0.50, 0.35, "bandpass", 1300 * pv, 1.0, 0.42);
+				for (let i = 0; i < 8; i++) {
+					playNoise(0.58 + i * 0.075, 0.05, "highpass", 2800 + (i % 3) * 650, 1.8, 0.28);
+				}
+			} else if (soundStyle === "mega_finale") {
+				playTone("sine", 380 * pv, 1680 * pv, 0, 0.50, 0.22);
+				playTone("sine", 115 * pv, 24, 0.52, 0.95, 1.4);
+				playNoise(0.52, 1.3, "lowpass", 520 * pv, 0.9, 0.92);
+				playTone("sine", 135 * pv, 30, 0.92, 0.68, 1.15);
+				playNoise(0.92, 0.95, "bandpass", 1050 * pv, 1.0, 0.68);
+				for (let i = 0; i < 5; i++) {
+					playNoise(1.05 + i * 0.11, 0.11, "highpass", 2500 + Math.random() * 1400, 1.4, 0.30);
+				}
 			} else {
 				// classic: rising whistle -> apex boom + crackle
 				playTone("sine", 420 * pv, 1350 * pv, 0, 0.48, 0.24);
@@ -81684,11 +81733,11 @@ const spkmodSocialHub = (() => {
 		const outerTex = getFwTexture(THREE, style.tex || "spark");
 		const innerTex = getFwTexture(THREE, style.innerTex || "star");
 		const styleColors = style.colors && style.colors.length ? style.colors : palette;
-		const sizeScale = (style.size || 1.1) * (0.9 + Math.random() * 0.25);
-		const driftX = (Math.random() - 0.5) * 2.8;
-		const driftZ = (Math.random() - 0.5) * 2.8;
+		const sizeScale = (style.size || 1.15) * (1.15 + Math.random() * 0.35);
+		const driftX = (Math.random() - 0.5) * 3.4;
+		const driftZ = (Math.random() - 0.5) * 3.4;
 		const apexX = baseX + driftX;
-		const apexY = baseY + 7.2 + Math.random() * 4.2;
+		const apexY = baseY + 8.2 + Math.random() * 4.8;
 		const apexZ = baseZ + driftZ;
 
 		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -81896,20 +81945,20 @@ const spkmodSocialHub = (() => {
 						map: sparkTex, color: styleColors[0], transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 					}));
 					flashSp.position.set(apexX, apexY, apexZ);
-					flashSp.scale.set(2.2 * sizeScale, 2.2 * sizeScale, 1);
+					flashSp.scale.set(2.9 * sizeScale, 2.9 * sizeScale, 1);
 					gs.scene.add(flashSp);
 
-					const outerCount = style.shape === "palm" ? 72 : (style.shape === "willow" || style.shape === "brocade_crown" ? 84 : 68);
-					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 26 : 36;
-					const outerV = buildShapeVelocities(style.shape, outerCount, 2.5, 4.4, sizeScale);
-					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.36 * Math.min(1.35, sizeScale), styleColors);
+					const outerCount = style.shape === "palm" ? 96 : (style.shape === "willow" || style.shape === "brocade_crown" ? 108 : 84);
+					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 38 : 52;
+					const outerV = buildShapeVelocities(style.shape, outerCount, 3.2, 5.6, sizeScale);
+					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.46 * Math.min(1.45, sizeScale), styleColors);
 					outerPts = outer.p; outerGeo = outer.g; outerVels = outer.vels;
 
 					if (style.shape !== "double_shell") {
 						const innerShape = style.shape === "double_ring" ? "peony" : (style.shape === "palm" ? "chrysanthemum" : "peony");
-						const innerV = buildShapeVelocities(innerShape, innerCount, 1.1, 2.2, sizeScale);
+						const innerV = buildShapeVelocities(innerShape, innerCount, 1.5, 2.9, sizeScale);
 						const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], 0xfef08a, 0xffffff];
-						const inner = mkShellAt(apexX, apexY, apexZ, innerCount, innerTex, innerV, 0.42 * Math.min(1.25, sizeScale), innerPalette);
+						const inner = mkShellAt(apexX, apexY, apexZ, innerCount, innerTex, innerV, 0.54 * Math.min(1.35, sizeScale), innerPalette);
 						innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
 					}
 				}
@@ -85349,24 +85398,85 @@ const spkmodProfileHub = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const rpMap = gs && gs.remotePlayers && gs.remotePlayers.remotePlayers;
 		if (!rpMap || !gs.camera) return false;
-		let best = null, bestDist = 52;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		const pad = 16;
+		let bestBox = null, bestBoxZ = Infinity, bestBoxNorm = Infinity;
+		let bestNear = null, bestNearDist = 52;
+		const vw = window.innerWidth, vh = window.innerHeight;
+		const cornerVec = (THREE && typeof THREE.Vector3 === "function") ? new THREE.Vector3() : null;
+		const projectPt = (x, y, z) => {
+			const v = cornerVec ? cornerVec.set(x, y, z) : gs.camera.position.clone().set(x, y, z);
+			v.project(gs.camera);
+			if (v.z < -1 || v.z > 1) return null;
+			return { sx: (v.x * 0.5 + 0.5) * vw, sy: (-v.y * 0.5 + 0.5) * vh, sz: v.z };
+		};
 		rpMap.forEach((rp, key) => {
 			const pos = rp && rp.container && rp.container.position;
 			if (!pos || typeof pos.clone !== "function") return;
 			try {
-				const v = pos.clone();
-				v.y += 1.0;
-				v.project(gs.camera);
-				if (v.z < -1 || v.z > 1) return;
-				const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
-				const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
-				const d = Math.hypot(sx - clientX, sy - clientY);
-				if (d < bestDist) {
-					bestDist = d;
-					best = { rp, key };
+				const stageLift = typeof window.spkmodGetStageLiftForPos === "function"
+					? (window.spkmodGetStageLiftForPos(pos, false) || 0)
+					: 0;
+				const scale = Math.max(
+					1,
+					Number(rp.container?.scale?.y) || 1,
+					Number(rp.avatar?.root?.scale?.y) || 1,
+					(Number(rp.visualScalePermille) || 1000) / 1000
+				);
+				let bMinX = pos.x - 0.55 * scale, bMinY = pos.y + stageLift, bMinZ = pos.z - 0.55 * scale;
+				let bMaxX = pos.x + 0.55 * scale, bMaxY = pos.y + stageLift + 1.85 * scale, bMaxZ = pos.z + 0.55 * scale;
+				if (THREE && typeof THREE.Box3 === "function") {
+					const obj = rp.avatar?.root || rp.container;
+					if (obj) {
+						const box = new THREE.Box3().setFromObject(obj);
+						if (
+							!box.isEmpty() &&
+							Number.isFinite(box.min.x) && Number.isFinite(box.min.y) && Number.isFinite(box.min.z) &&
+							Number.isFinite(box.max.x) && Number.isFinite(box.max.y) && Number.isFinite(box.max.z)
+						) {
+							bMinX = box.min.x; bMinY = box.min.y; bMinZ = box.min.z;
+							bMaxX = box.max.x; bMaxY = box.max.y; bMaxZ = box.max.z;
+						}
+					}
+				}
+				let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity, minZ = Infinity;
+				let anyValid = false;
+				for (const cx of [bMinX, bMaxX]) {
+					for (const cy of [bMinY, bMaxY]) {
+						for (const cz of [bMinZ, bMaxZ]) {
+							const p = projectPt(cx, cy, cz);
+							if (!p) continue;
+							anyValid = true;
+							if (p.sx < sMinX) sMinX = p.sx;
+							if (p.sx > sMaxX) sMaxX = p.sx;
+							if (p.sy < sMinY) sMinY = p.sy;
+							if (p.sy > sMaxY) sMaxY = p.sy;
+							if (p.sz < minZ) minZ = p.sz;
+						}
+					}
+				}
+				if (!anyValid) return;
+				const cx = (sMinX + sMaxX) * 0.5;
+				const cy = (sMinY + sMaxY) * 0.5;
+				if (clientX >= sMinX - pad && clientX <= sMaxX + pad && clientY >= sMinY - pad && clientY <= sMaxY + pad) {
+					const hw = Math.max(24, (sMaxX - sMinX) * 0.5 + pad);
+					const hh = Math.max(24, (sMaxY - sMinY) * 0.5 + pad);
+					const norm = Math.hypot((clientX - cx) / hw, (clientY - cy) / hh);
+					if (minZ < bestBoxZ - 0.002 || (Math.abs(minZ - bestBoxZ) <= 0.002 && norm < bestBoxNorm)) {
+						bestBoxZ = minZ;
+						bestBoxNorm = norm;
+						bestBox = { rp, key };
+					}
+				} else {
+					const d = Math.hypot(cx - clientX, cy - clientY);
+					if (d < bestNearDist) {
+						bestNearDist = d;
+						bestNear = { rp, key };
+					}
 				}
 			} catch (_) {}
 		});
+		const best = bestBox || bestNear;
 		if (!best) return false;
 		const pid = String(best.rp.info?.id || best.rp.id || best.key || "").trim();
 		const uname = String(best.rp.info?.name || best.rp.name || "Player").trim();
@@ -90808,7 +90918,7 @@ const spkmodConcertStage = (() => {
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-		return x >= 716 && x <= 740 && z >= 253 && z <= 275;
+		return x >= 715 && x <= 741 && z >= 249 && z <= 275;
 	}
 
 	function canLocalStartConcertJam() {
@@ -91322,27 +91432,41 @@ const spkmodConcertStage = (() => {
 			g.add(wb);
 		}
 
-		// VIP crimson carpet runner down the center aisle
-		const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.03, 12.6), new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.92 }));
-		carpet.position.set(0, 0.015, -8.4);
+		// VIP crimson carpet runner down the center aisle + glowing bollards
+		const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.03, 17.6), new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.92 }));
+		carpet.position.set(0, 0.015, -10.9);
 		g.add(carpet);
 		for (const side of [-1, 1]) {
-			const cBorder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 12.6), trimGoldMat);
-			cBorder.position.set(side * 1.0, 0.018, -8.4);
+			const cBorder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 17.6), trimGoldMat);
+			cBorder.position.set(side * 1.0, 0.018, -10.9);
 			g.add(cBorder);
 		}
+		for (const bz of [-3.8, -6.4, -9.0, -11.6, -14.2, -16.8, -19.2]) {
+			for (const side of [-1, 1]) {
+				const bPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6), darkMat);
+				bPost.position.set(side * 1.18, 0.21, bz);
+				const bOrb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), (bz === -19.2 || bz === -3.8) ? trimPinkMat : trimGoldMat);
+				bOrb.position.set(side * 1.18, 0.48, bz);
+				g.add(bPost, bOrb);
+			}
+		}
 
-		// Entrance festival arch banner spanning front poles
+		// Entrance festival arch banner spanning front truss pillars
 		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 512, 96, "900 38px sans-serif", "#38bdf8", "#fde047", "#f472b6");
-		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.05), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
-		archBoard.position.set(0, 3.85, -14.2);
+		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.15), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
+		archBoard.position.set(0, 4.05, -19.2);
 		archBoard.rotation.y = Math.PI;
 		g.add(archBoard);
+		for (const ax of [-5.3, 5.3]) {
+			makeTrussTower(ax, -19.2, 4.3);
+		}
 
-		// --- 8. Lively Festival & Audience Area (facing -Z: Z = -2.6 to -14.6 local) ---
-		// 5 rows of wooden benches with center aisle (3 columns per side = 30 benches / 60 seats)
-		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0]) {
-			for (const rx of [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4]) {
+		// --- 8. Lively Festival & Audience Area (expanded, tree-safe on -X side) ---
+		// 7 rows of wooden benches with center aisle (up to 4 columns per side, skipping tree zone on -X)
+		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0, -15.2, -17.4]) {
+			for (const rx of [-7.2, -5.4, -3.6, -1.8, 1.8, 3.6, 5.4, 7.2]) {
+				if (rx === -7.2 && rz >= -9.0) continue;
+				if (rx === -5.4 && rz === -6.5) continue;
 				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
 				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
@@ -91392,15 +91516,16 @@ const spkmodConcertStage = (() => {
 			cart.position.set(cx, 0, cz);
 			g.add(cart);
 		};
-		makeCart(-7.9, -5.2, 0xec4899);
-		makeCart(7.9, -5.2, 0x38bdf8);
-		makeCart(-7.9, -10.4, 0xa855f7);
-		makeCart(7.9, -10.4, 0xfbbf24);
+		makeCart(9.1, -5.2, 0x38bdf8);
+		makeCart(9.1, -10.6, 0xfbbf24);
+		makeCart(9.1, -16.0, 0x4ade80);
+		makeCart(-8.8, -11.4, 0xa855f7);
+		makeCart(-8.8, -16.4, 0xec4899);
 
-		// Cozy side tables with glowing lanterns
+		// Cozy side tables with glowing lanterns (tree-safe)
 		for (const [tx, tz] of [
-			[-6.8, -3.5], [6.8, -3.5], [-6.8, -7.2], [6.8, -7.2],
-			[-6.8, -9.6], [6.8, -9.6], [-6.8, -12.6], [6.8, -12.6]
+			[8.3, -3.6], [8.3, -7.8], [8.3, -13.2], [8.3, -18.2],
+			[-8.2, -13.6], [-8.2, -18.2]
 		]) {
 			const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 12), woodMat);
 			tbl.position.set(tx, 0.62, tz);
@@ -91411,9 +91536,9 @@ const spkmodConcertStage = (() => {
 			g.add(tbl, tLeg, lant);
 		}
 
-		// 4 festive flower planters / potted mini-trees
+		// Festive flower planters / potted mini-trees (tree-safe)
 		const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
-		for (const [px, pz] of [[-7.2, -4.0], [7.2, -4.0], [-7.2, -13.8], [7.2, -13.8]]) {
+		for (const [px, pz] of [[8.4, -4.4], [8.4, -18.8], [-8.4, -18.8], [-5.3, -18.8], [5.3, -18.8]]) {
 			const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.38, 10), woodMat);
 			pot.position.set(px, 0.19, pz);
 			const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), leafMat);
@@ -91421,7 +91546,7 @@ const spkmodConcertStage = (() => {
 			g.add(pot, bush);
 		}
 
-		// Festival light poles & string-light garlands (mid + rear entrance)
+		// Festival light poles & criss-cross string-light garlands (tree-safe)
 		const bColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
 		const addGarland = (x1, y1, z1, x2, y2, z2, steps = 6, sagAmt = 0.65) => {
 			for (let i = 1; i < steps; i++) {
@@ -91434,26 +91559,35 @@ const spkmodConcertStage = (() => {
 				g.add(lb);
 			}
 		};
-		for (const side of [-1, 1]) {
-			const px = side * 7.3;
-			for (const pz of [-7.6, -14.2]) {
-				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 8), darkMat);
-				pole.position.set(px, 1.8, pz);
-				g.add(pole);
-				const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), trimGoldMat);
-				lamp.position.set(px, 3.65, pz);
-				g.add(lamp);
-			}
-			addGarland(side * 4.4, 4.6, -1.9, px, 3.65, -7.6, 6, 0.65);
-			addGarland(px, 3.65, -7.6, px, 3.65, -14.2, 6, 0.60);
-		}
-		// Overhead entrance garland across front of audience plaza
-		addGarland(-7.3, 3.65, -14.2, 7.3, 3.65, -14.2, 14, 0.55);
+		const addLightPole = (px, pz) => {
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.8, 8), darkMat);
+			pole.position.set(px, 1.9, pz);
+			const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), trimGoldMat);
+			lamp.position.set(px, 3.85, pz);
+			g.add(pole, lamp);
+		};
+		for (const pz of [-7.6, -13.4, -19.2]) addLightPole(8.6, pz);
+		for (const pz of [-11.0, -15.2, -19.2]) addLightPole(-8.6, pz);
 
-		// 8 colorful floating balloon clusters
+		// Side garlands
+		addGarland(4.4, 4.6, -1.9, 8.6, 3.85, -7.6, 6, 0.65);
+		addGarland(8.6, 3.85, -7.6, 8.6, 3.85, -13.4, 6, 0.55);
+		addGarland(8.6, 3.85, -13.4, 8.6, 3.85, -19.2, 6, 0.55);
+		addGarland(-4.4, 4.6, -1.9, -8.6, 3.85, -11.0, 7, 0.72);
+		addGarland(-8.6, 3.85, -11.0, -8.6, 3.85, -15.2, 5, 0.45);
+		addGarland(-8.6, 3.85, -15.2, -8.6, 3.85, -19.2, 5, 0.45);
+
+		// Criss-cross overhead festival light spans across the expanded plaza
+		addGarland(-8.6, 3.85, -11.0, 8.6, 3.85, -11.0, 14, 0.62);
+		addGarland(-8.6, 3.85, -15.2, 8.6, 3.85, -15.2, 14, 0.62);
+		addGarland(-8.6, 3.85, -19.2, 8.6, 3.85, -19.2, 14, 0.55);
+
+		// Colorful floating balloon clusters (tree-safe)
 		for (const [bx, bz] of [
-			[-6.95, -2.6], [6.95, -2.6], [-7.8, -6.2], [7.8, -6.2],
-			[-7.8, -10.2], [7.8, -10.2], [-7.3, -14.2], [7.3, -14.2]
+			[-6.95, -2.6], [6.95, -2.6],
+			[9.0, -7.2], [9.0, -13.0], [8.6, -19.2],
+			[-8.6, -12.6], [-8.6, -19.2],
+			[-5.3, -19.2], [5.3, -19.2]
 		]) {
 			const cluster = new THREE.Group();
 			for (let i = 0; i < 3; i++) {
@@ -91542,18 +91676,22 @@ const spkmodConcertStage = (() => {
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
-		// 20 scattered NPC Speaki seats (leaving 32+ seats open for the public + Epicons, including both VIP stools and center front row)
+		// 26 scattered NPC Speaki seats across the expanded plaza (tree-safe; leaves 65+ open for players + Epicons)
 		const seats = [
 			// Row 0 (front): only 2 outer seats
 			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
-			// Row 1: 4 scattered seats
-			{ x: -5.74, z: -6.5, row: 1 }, { x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
-			// Row 2: 4 scattered seats
-			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 },
+			// Row 1: 3 scattered seats (avoiding tree at -5.4, -6.5)
+			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 5 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 }, { x: 7.54, z: -8.6, row: 2 },
 			// Row 3: 5 scattered seats
 			{ x: -5.06, z: -10.8, row: 3 }, { x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
-			// Row 4 (back): 5 scattered seats
-			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 }
+			// Row 4: 5 scattered seats
+			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 },
+			// Row 5 (expanded back): 3 scattered seats
+			{ x: -6.86, z: -15.2, row: 5 }, { x: -2.14, z: -15.2, row: 5 }, { x: 7.54, z: -15.2, row: 5 },
+			// Row 6 (expanded rear): 3 scattered seats
+			{ x: -3.94, z: -17.4, row: 6 }, { x: 1.46, z: -17.4, row: 6 }, { x: 5.74, z: -17.4, row: 6 }
 		];
 
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
@@ -91680,14 +91818,15 @@ const spkmodConcertStage = (() => {
 			});
 		});
 
-		// 8 animated Epicon fans seated across the outer bench columns & scattered rows
+		// 10 animated Epicon fans seated across the outer bench columns & expanded back rows (tree-safe)
 		if (typeof spkmodBuildEpicon === "function" && typeof spkmodVehMat === "function") {
 			const epiconSeats = [
 				{ x: -5.74, z: -4.4, row: 0 }, { x: 5.74, z: -4.4, row: 0 },
 				{ x: 5.06, z: -6.5, row: 1 },
 				{ x: -5.06, z: -8.6, row: 2 },
-				{ x: -5.74, z: -10.8, row: 3 }, { x: 5.74, z: -10.8, row: 3 },
-				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 }
+				{ x: -5.74, z: -10.8, row: 3 }, { x: 7.54, z: -10.8, row: 3 },
+				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 },
+				{ x: 5.74, z: -15.2, row: 5 }, { x: -7.54, z: -17.4, row: 6 }
 			];
 			epiconSeats.forEach((seat) => {
 				const epParts = [];
@@ -91990,7 +92129,7 @@ const spkmodConcertStage = (() => {
 				if (rpMap && typeof rpMap.values === "function") {
 					for (const rp of rpMap.values()) {
 						const p = rp?.container?.position;
-						if (p && p.z < 270.0 && p.z > 255.0) occupied.push(p);
+						if (p && p.z < 270.0 && p.z > 249.0) occupied.push(p);
 					}
 				}
 				for (const npc of npcCrowdList) {

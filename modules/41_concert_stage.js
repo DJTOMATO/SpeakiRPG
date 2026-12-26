@@ -317,7 +317,7 @@ const spkmodConcertStage = (() => {
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-		return x >= 716 && x <= 740 && z >= 253 && z <= 275;
+		return x >= 715 && x <= 741 && z >= 249 && z <= 275;
 	}
 
 	function canLocalStartConcertJam() {
@@ -831,27 +831,41 @@ const spkmodConcertStage = (() => {
 			g.add(wb);
 		}
 
-		// VIP crimson carpet runner down the center aisle
-		const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.03, 12.6), new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.92 }));
-		carpet.position.set(0, 0.015, -8.4);
+		// VIP crimson carpet runner down the center aisle + glowing bollards
+		const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.03, 17.6), new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.92 }));
+		carpet.position.set(0, 0.015, -10.9);
 		g.add(carpet);
 		for (const side of [-1, 1]) {
-			const cBorder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 12.6), trimGoldMat);
-			cBorder.position.set(side * 1.0, 0.018, -8.4);
+			const cBorder = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 17.6), trimGoldMat);
+			cBorder.position.set(side * 1.0, 0.018, -10.9);
 			g.add(cBorder);
 		}
+		for (const bz of [-3.8, -6.4, -9.0, -11.6, -14.2, -16.8, -19.2]) {
+			for (const side of [-1, 1]) {
+				const bPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6), darkMat);
+				bPost.position.set(side * 1.18, 0.21, bz);
+				const bOrb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), (bz === -19.2 || bz === -3.8) ? trimPinkMat : trimGoldMat);
+				bOrb.position.set(side * 1.18, 0.48, bz);
+				g.add(bPost, bOrb);
+			}
+		}
 
-		// Entrance festival arch banner spanning front poles
+		// Entrance festival arch banner spanning front truss pillars
 		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 512, 96, "900 38px sans-serif", "#38bdf8", "#fde047", "#f472b6");
-		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.05), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
-		archBoard.position.set(0, 3.85, -14.2);
+		const archBoard = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.15), new THREE.MeshBasicMaterial({ map: archTex, side: THREE.DoubleSide }));
+		archBoard.position.set(0, 4.05, -19.2);
 		archBoard.rotation.y = Math.PI;
 		g.add(archBoard);
+		for (const ax of [-5.3, 5.3]) {
+			makeTrussTower(ax, -19.2, 4.3);
+		}
 
-		// --- 8. Lively Festival & Audience Area (facing -Z: Z = -2.6 to -14.6 local) ---
-		// 5 rows of wooden benches with center aisle (3 columns per side = 30 benches / 60 seats)
-		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0]) {
-			for (const rx of [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4]) {
+		// --- 8. Lively Festival & Audience Area (expanded, tree-safe on -X side) ---
+		// 7 rows of wooden benches with center aisle (up to 4 columns per side, skipping tree zone on -X)
+		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0, -15.2, -17.4]) {
+			for (const rx of [-7.2, -5.4, -3.6, -1.8, 1.8, 3.6, 5.4, 7.2]) {
+				if (rx === -7.2 && rz >= -9.0) continue;
+				if (rx === -5.4 && rz === -6.5) continue;
 				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
 				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
@@ -901,15 +915,16 @@ const spkmodConcertStage = (() => {
 			cart.position.set(cx, 0, cz);
 			g.add(cart);
 		};
-		makeCart(-7.9, -5.2, 0xec4899);
-		makeCart(7.9, -5.2, 0x38bdf8);
-		makeCart(-7.9, -10.4, 0xa855f7);
-		makeCart(7.9, -10.4, 0xfbbf24);
+		makeCart(9.1, -5.2, 0x38bdf8);
+		makeCart(9.1, -10.6, 0xfbbf24);
+		makeCart(9.1, -16.0, 0x4ade80);
+		makeCart(-8.8, -11.4, 0xa855f7);
+		makeCart(-8.8, -16.4, 0xec4899);
 
-		// Cozy side tables with glowing lanterns
+		// Cozy side tables with glowing lanterns (tree-safe)
 		for (const [tx, tz] of [
-			[-6.8, -3.5], [6.8, -3.5], [-6.8, -7.2], [6.8, -7.2],
-			[-6.8, -9.6], [6.8, -9.6], [-6.8, -12.6], [6.8, -12.6]
+			[8.3, -3.6], [8.3, -7.8], [8.3, -13.2], [8.3, -18.2],
+			[-8.2, -13.6], [-8.2, -18.2]
 		]) {
 			const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 12), woodMat);
 			tbl.position.set(tx, 0.62, tz);
@@ -920,9 +935,9 @@ const spkmodConcertStage = (() => {
 			g.add(tbl, tLeg, lant);
 		}
 
-		// 4 festive flower planters / potted mini-trees
+		// Festive flower planters / potted mini-trees (tree-safe)
 		const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
-		for (const [px, pz] of [[-7.2, -4.0], [7.2, -4.0], [-7.2, -13.8], [7.2, -13.8]]) {
+		for (const [px, pz] of [[8.4, -4.4], [8.4, -18.8], [-8.4, -18.8], [-5.3, -18.8], [5.3, -18.8]]) {
 			const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.38, 10), woodMat);
 			pot.position.set(px, 0.19, pz);
 			const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), leafMat);
@@ -930,7 +945,7 @@ const spkmodConcertStage = (() => {
 			g.add(pot, bush);
 		}
 
-		// Festival light poles & string-light garlands (mid + rear entrance)
+		// Festival light poles & criss-cross string-light garlands (tree-safe)
 		const bColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
 		const addGarland = (x1, y1, z1, x2, y2, z2, steps = 6, sagAmt = 0.65) => {
 			for (let i = 1; i < steps; i++) {
@@ -943,26 +958,35 @@ const spkmodConcertStage = (() => {
 				g.add(lb);
 			}
 		};
-		for (const side of [-1, 1]) {
-			const px = side * 7.3;
-			for (const pz of [-7.6, -14.2]) {
-				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 8), darkMat);
-				pole.position.set(px, 1.8, pz);
-				g.add(pole);
-				const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), trimGoldMat);
-				lamp.position.set(px, 3.65, pz);
-				g.add(lamp);
-			}
-			addGarland(side * 4.4, 4.6, -1.9, px, 3.65, -7.6, 6, 0.65);
-			addGarland(px, 3.65, -7.6, px, 3.65, -14.2, 6, 0.60);
-		}
-		// Overhead entrance garland across front of audience plaza
-		addGarland(-7.3, 3.65, -14.2, 7.3, 3.65, -14.2, 14, 0.55);
+		const addLightPole = (px, pz) => {
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.8, 8), darkMat);
+			pole.position.set(px, 1.9, pz);
+			const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), trimGoldMat);
+			lamp.position.set(px, 3.85, pz);
+			g.add(pole, lamp);
+		};
+		for (const pz of [-7.6, -13.4, -19.2]) addLightPole(8.6, pz);
+		for (const pz of [-11.0, -15.2, -19.2]) addLightPole(-8.6, pz);
 
-		// 8 colorful floating balloon clusters
+		// Side garlands
+		addGarland(4.4, 4.6, -1.9, 8.6, 3.85, -7.6, 6, 0.65);
+		addGarland(8.6, 3.85, -7.6, 8.6, 3.85, -13.4, 6, 0.55);
+		addGarland(8.6, 3.85, -13.4, 8.6, 3.85, -19.2, 6, 0.55);
+		addGarland(-4.4, 4.6, -1.9, -8.6, 3.85, -11.0, 7, 0.72);
+		addGarland(-8.6, 3.85, -11.0, -8.6, 3.85, -15.2, 5, 0.45);
+		addGarland(-8.6, 3.85, -15.2, -8.6, 3.85, -19.2, 5, 0.45);
+
+		// Criss-cross overhead festival light spans across the expanded plaza
+		addGarland(-8.6, 3.85, -11.0, 8.6, 3.85, -11.0, 14, 0.62);
+		addGarland(-8.6, 3.85, -15.2, 8.6, 3.85, -15.2, 14, 0.62);
+		addGarland(-8.6, 3.85, -19.2, 8.6, 3.85, -19.2, 14, 0.55);
+
+		// Colorful floating balloon clusters (tree-safe)
 		for (const [bx, bz] of [
-			[-6.95, -2.6], [6.95, -2.6], [-7.8, -6.2], [7.8, -6.2],
-			[-7.8, -10.2], [7.8, -10.2], [-7.3, -14.2], [7.3, -14.2]
+			[-6.95, -2.6], [6.95, -2.6],
+			[9.0, -7.2], [9.0, -13.0], [8.6, -19.2],
+			[-8.6, -12.6], [-8.6, -19.2],
+			[-5.3, -19.2], [5.3, -19.2]
 		]) {
 			const cluster = new THREE.Group();
 			for (let i = 0; i < 3; i++) {
@@ -1051,18 +1075,22 @@ const spkmodConcertStage = (() => {
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
-		// 20 scattered NPC Speaki seats (leaving 32+ seats open for the public + Epicons, including both VIP stools and center front row)
+		// 26 scattered NPC Speaki seats across the expanded plaza (tree-safe; leaves 65+ open for players + Epicons)
 		const seats = [
 			// Row 0 (front): only 2 outer seats
 			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
-			// Row 1: 4 scattered seats
-			{ x: -5.74, z: -6.5, row: 1 }, { x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
-			// Row 2: 4 scattered seats
-			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 },
+			// Row 1: 3 scattered seats (avoiding tree at -5.4, -6.5)
+			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 5 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 }, { x: 7.54, z: -8.6, row: 2 },
 			// Row 3: 5 scattered seats
 			{ x: -5.06, z: -10.8, row: 3 }, { x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
-			// Row 4 (back): 5 scattered seats
-			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 }
+			// Row 4: 5 scattered seats
+			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 },
+			// Row 5 (expanded back): 3 scattered seats
+			{ x: -6.86, z: -15.2, row: 5 }, { x: -2.14, z: -15.2, row: 5 }, { x: 7.54, z: -15.2, row: 5 },
+			// Row 6 (expanded rear): 3 scattered seats
+			{ x: -3.94, z: -17.4, row: 6 }, { x: 1.46, z: -17.4, row: 6 }, { x: 5.74, z: -17.4, row: 6 }
 		];
 
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
@@ -1189,14 +1217,15 @@ const spkmodConcertStage = (() => {
 			});
 		});
 
-		// 8 animated Epicon fans seated across the outer bench columns & scattered rows
+		// 10 animated Epicon fans seated across the outer bench columns & expanded back rows (tree-safe)
 		if (typeof spkmodBuildEpicon === "function" && typeof spkmodVehMat === "function") {
 			const epiconSeats = [
 				{ x: -5.74, z: -4.4, row: 0 }, { x: 5.74, z: -4.4, row: 0 },
 				{ x: 5.06, z: -6.5, row: 1 },
 				{ x: -5.06, z: -8.6, row: 2 },
-				{ x: -5.74, z: -10.8, row: 3 }, { x: 5.74, z: -10.8, row: 3 },
-				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 }
+				{ x: -5.74, z: -10.8, row: 3 }, { x: 7.54, z: -10.8, row: 3 },
+				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 },
+				{ x: 5.74, z: -15.2, row: 5 }, { x: -7.54, z: -17.4, row: 6 }
 			];
 			epiconSeats.forEach((seat) => {
 				const epParts = [];
@@ -1499,7 +1528,7 @@ const spkmodConcertStage = (() => {
 				if (rpMap && typeof rpMap.values === "function") {
 					for (const rp of rpMap.values()) {
 						const p = rp?.container?.position;
-						if (p && p.z < 270.0 && p.z > 255.0) occupied.push(p);
+						if (p && p.z < 270.0 && p.z > 249.0) occupied.push(p);
 					}
 				}
 				for (const npc of npcCrowdList) {

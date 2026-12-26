@@ -633,51 +633,51 @@ const spkmodSocialHub = (() => {
 		// 1-3: Classic Golden & Champagne New Year
 		{ shape: "chrysanthemum", colors: [0xfde047, 0xfbbf24, 0xffffff], tex: "spark", innerTex: "star", size: 1.15, grav: 1.5, drag: 0.24, strobe: false, sound: "classic" },
 		{ shape: "willow", colors: [0xfef08a, 0xf59e0b, 0xd97706], tex: "spark", innerTex: "diamond", size: 1.35, grav: 2.35, drag: 0.30, strobe: true, sound: "sizzle_willow" },
-		{ shape: "brocade_crown", colors: [0xffedd5, 0xfbbf24, 0xb45309], tex: "diamond", innerTex: "spark", size: 1.4, grav: 2.1, drag: 0.28, strobe: true, sound: "thunder" },
+		{ shape: "brocade_crown", colors: [0xffedd5, 0xfbbf24, 0xb45309], tex: "diamond", innerTex: "spark", size: 1.4, grav: 2.1, drag: 0.28, strobe: true, sound: "deep_taiko" },
 		// 4-6: Ruby & Festive Red/Gold
-		{ shape: "peony", colors: [0xef4444, 0xfacc15, 0xffffff], tex: "spark", innerTex: "star", size: 1.1, grav: 1.3, drag: 0.22, strobe: false, sound: "classic" },
+		{ shape: "peony", colors: [0xef4444, 0xfacc15, 0xffffff], tex: "spark", innerTex: "star", size: 1.1, grav: 1.3, drag: 0.22, strobe: false, sound: "rapid_salvo" },
 		{ shape: "double_shell", colors: [0xf43f5e, 0xfde047, 0xffedd5], tex: "star", innerTex: "diamond", size: 1.3, grav: 1.55, drag: 0.25, strobe: true, sound: "double_boom" },
 		{ shape: "crossette", colors: [0xf87171, 0xfbbf24, 0xfff1f2], tex: "diamond", innerTex: "spark", size: 1.25, grav: 1.6, drag: 0.24, strobe: true, sound: "crossette_pop" },
 		// 7-9: Cyber Neon & Synthwave
-		{ shape: "ring", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.15, grav: 0.9, drag: 0.20, strobe: false, sound: "whistle_scream" },
+		{ shape: "ring", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.15, grav: 0.9, drag: 0.20, strobe: false, sound: "laser_zinger" },
 		{ shape: "double_ring", colors: [0x38bdf8, 0xe879f9, 0xa855f7], tex: "ring", innerTex: "star", size: 1.28, grav: 0.95, drag: 0.21, strobe: true, sound: "double_boom" },
-		{ shape: "spiral", colors: [0x06b6d4, 0xf0abfc, 0xfde047], tex: "star", innerTex: "spark", size: 1.2, grav: 1.05, drag: 0.22, strobe: true, sound: "chime_sparkle" },
+		{ shape: "spiral", colors: [0x06b6d4, 0xf0abfc, 0xfde047], tex: "star", innerTex: "spark", size: 1.2, grav: 1.05, drag: 0.22, strobe: true, sound: "sparkle_fanfare" },
 		// 10-12: Sakura & Rose Gold
 		{ shape: "heart", colors: [0xf472b6, 0xfda4af, 0xfff1f2], tex: "heart", innerTex: "petal", size: 1.18, grav: 0.85, drag: 0.19, strobe: false, sound: "chime_sparkle" },
-		{ shape: "peony", colors: [0xfbcfe8, 0xf9a8d4, 0xfbbf24], tex: "petal", innerTex: "spark", size: 1.05, grav: 1.1, drag: 0.22, strobe: true, sound: "classic" },
+		{ shape: "peony", colors: [0xfbcfe8, 0xf9a8d4, 0xfbbf24], tex: "petal", innerTex: "spark", size: 1.05, grav: 1.1, drag: 0.22, strobe: true, sound: "strobe_buzz" },
 		{ shape: "chrysanthemum", colors: [0xfb7185, 0xfed7aa, 0xffffff], tex: "spark", innerTex: "heart", size: 1.22, grav: 1.4, drag: 0.25, strobe: true, sound: "sizzle_willow" },
 		// 13-15: Aurora & Emerald Dragon
 		{ shape: "willow", colors: [0x4ade80, 0x2dd4bf, 0xa7f3d0], tex: "spark", innerTex: "diamond", size: 1.32, grav: 2.2, drag: 0.30, strobe: true, sound: "sizzle_willow" },
-		{ shape: "palm", colors: [0x10b981, 0xfde047, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 2.45, drag: 0.29, strobe: false, sound: "thunder" },
-		{ shape: "spiral", colors: [0x34d399, 0x38bdf8, 0xc084fc], tex: "diamond", innerTex: "spark", size: 1.18, grav: 1.1, drag: 0.22, strobe: true, sound: "whistle_scream" },
+		{ shape: "palm", colors: [0x10b981, 0xfde047, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 2.45, drag: 0.29, strobe: false, sound: "deep_taiko" },
+		{ shape: "spiral", colors: [0x34d399, 0x38bdf8, 0xc084fc], tex: "diamond", innerTex: "spark", size: 1.18, grav: 1.1, drag: 0.22, strobe: true, sound: "laser_zinger" },
 		// 16-18: Ice Crystal & Frost
-		{ shape: "star", colors: [0xe0f2fe, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.24, grav: 0.88, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "star", colors: [0xe0f2fe, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.24, grav: 0.88, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
 		{ shape: "crossette", colors: [0xbae6fd, 0x818cf8, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.16, grav: 1.35, drag: 0.23, strobe: true, sound: "crossette_pop" },
 		{ shape: "ring", colors: [0x7dd3fc, 0xc7d2fe, 0xffffff], tex: "ring", innerTex: "star", size: 1.05, grav: 0.8, drag: 0.18, strobe: false, sound: "whistle_scream" },
 		// 19-21: Solar Flare & Sunset
 		{ shape: "palm", colors: [0xfb923c, 0xfde047, 0xef4444], tex: "spark", innerTex: "spark", size: 1.48, grav: 2.4, drag: 0.28, strobe: false, sound: "thunder" },
-		{ shape: "double_shell", colors: [0xf97316, 0xfacc15, 0xf43f5e], tex: "spark", innerTex: "star", size: 1.34, grav: 1.65, drag: 0.26, strobe: true, sound: "double_boom" },
+		{ shape: "double_shell", colors: [0xf97316, 0xfacc15, 0xf43f5e], tex: "spark", innerTex: "star", size: 1.34, grav: 1.65, drag: 0.26, strobe: true, sound: "rapid_salvo" },
 		{ shape: "peony", colors: [0xfdba74, 0xf472b6, 0xfef08a], tex: "diamond", innerTex: "spark", size: 0.96, grav: 1.25, drag: 0.22, strobe: false, sound: "crackle" },
 		// 22-24: Royal Violet & Midnight Galaxy
-		{ shape: "brocade_crown", colors: [0xc084fc, 0xfde047, 0xffffff], tex: "star", innerTex: "diamond", size: 1.42, grav: 1.95, drag: 0.27, strobe: true, sound: "thunder" },
-		{ shape: "double_ring", colors: [0xa855f7, 0x6366f1, 0x38bdf8], tex: "ring", innerTex: "diamond", size: 1.2, grav: 0.95, drag: 0.20, strobe: true, sound: "double_boom" },
-		{ shape: "chrysanthemum", colors: [0xe879f9, 0x818cf8, 0xfdf4ff], tex: "diamond", innerTex: "star", size: 1.12, grav: 1.45, drag: 0.24, strobe: true, sound: "crackle" },
+		{ shape: "brocade_crown", colors: [0xc084fc, 0xfde047, 0xffffff], tex: "star", innerTex: "diamond", size: 1.42, grav: 1.95, drag: 0.27, strobe: true, sound: "deep_taiko" },
+		{ shape: "double_ring", colors: [0xa855f7, 0x6366f1, 0x38bdf8], tex: "ring", innerTex: "diamond", size: 1.2, grav: 0.95, drag: 0.20, strobe: true, sound: "laser_zinger" },
+		{ shape: "chrysanthemum", colors: [0xe879f9, 0x818cf8, 0xfdf4ff], tex: "diamond", innerTex: "star", size: 1.12, grav: 1.45, drag: 0.24, strobe: true, sound: "strobe_buzz" },
 		// 25-27: Rainbow Prism & Party Disco
-		{ shape: "chrysanthemum", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x38bdf8], tex: "star", innerTex: "spark", size: 1.45, grav: 1.4, drag: 0.23, strobe: true, sound: "crackle" },
-		{ shape: "double_shell", colors: [0xf472b6, 0x38bdf8, 0xfde047, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.52, grav: 1.55, drag: 0.25, strobe: true, sound: "thunder" },
-		{ shape: "spiral", colors: [0xfb7185, 0xfbbf24, 0x2dd4bf, 0x818cf8], tex: "star", innerTex: "ring", size: 1.32, grav: 1.0, drag: 0.21, strobe: true, sound: "chime_sparkle" },
+		{ shape: "chrysanthemum", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x38bdf8], tex: "star", innerTex: "spark", size: 1.45, grav: 1.4, drag: 0.23, strobe: true, sound: "rapid_salvo" },
+		{ shape: "double_shell", colors: [0xf472b6, 0x38bdf8, 0xfde047, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.52, grav: 1.55, drag: 0.25, strobe: true, sound: "mega_finale" },
+		{ shape: "spiral", colors: [0xfb7185, 0xfbbf24, 0x2dd4bf, 0x818cf8], tex: "star", innerTex: "ring", size: 1.32, grav: 1.0, drag: 0.21, strobe: true, sound: "sparkle_fanfare" },
 		// 28-30: Silver Glitter & Electric Blue
-		{ shape: "willow", colors: [0xf8fafc, 0xcbd5e1, 0x60a5fa], tex: "diamond", innerTex: "spark", size: 1.36, grav: 2.3, drag: 0.32, strobe: true, sound: "sizzle_willow" },
+		{ shape: "willow", colors: [0xf8fafc, 0xcbd5e1, 0x60a5fa], tex: "diamond", innerTex: "spark", size: 1.36, grav: 2.3, drag: 0.32, strobe: true, sound: "strobe_buzz" },
 		{ shape: "crossette", colors: [0x60a5fa, 0xffffff, 0x38bdf8], tex: "spark", innerTex: "diamond", size: 1.28, grav: 1.5, drag: 0.24, strobe: true, sound: "crossette_pop" },
 		{ shape: "star", colors: [0xfef08a, 0x60a5fa, 0xffffff], tex: "star", innerTex: "spark", size: 1.3, grav: 0.92, drag: 0.19, strobe: true, sound: "whistle_scream" },
 		// 31-33: Mini Poppers & Glittering Strobe
-		{ shape: "peony", colors: [0xfef08a, 0x86efac, 0xffffff], tex: "diamond", innerTex: "star", size: 0.82, grav: 1.0, drag: 0.18, strobe: true, sound: "crackle" },
-		{ shape: "heart", colors: [0xf43f5e, 0xfbbf24, 0xfbcfe8], tex: "heart", innerTex: "diamond", size: 1.34, grav: 0.82, drag: 0.18, strobe: true, sound: "chime_sparkle" },
-		{ shape: "ring", colors: [0x4ade80, 0xfde047, 0xf472b6], tex: "star", innerTex: "ring", size: 1.22, grav: 0.92, drag: 0.20, strobe: false, sound: "classic" },
+		{ shape: "peony", colors: [0xfef08a, 0x86efac, 0xffffff], tex: "diamond", innerTex: "star", size: 0.82, grav: 1.0, drag: 0.18, strobe: true, sound: "strobe_buzz" },
+		{ shape: "heart", colors: [0xf43f5e, 0xfbbf24, 0xfbcfe8], tex: "heart", innerTex: "diamond", size: 1.34, grav: 0.82, drag: 0.18, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "ring", colors: [0x4ade80, 0xfde047, 0xf472b6], tex: "star", innerTex: "ring", size: 1.22, grav: 0.92, drag: 0.20, strobe: false, sound: "rapid_salvo" },
 		// 34-36: Grand Finale Mega Shells
-		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "thunder" },
-		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "double_boom" },
-		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "crossette_pop" }
+		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "mega_finale" },
+		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "mega_finale" },
+		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "deep_taiko" }
 	];
 	let lastFwStyleIdx = -1;
 	const _fwTexCache = {};
@@ -788,6 +788,12 @@ const spkmodSocialHub = (() => {
 	}
 	function playFwSound(kind, worldPos, soundStyle = "classic") {
 		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
+		if (typeof isGameMuted === "function" && isGameMuted()) return;
+		if (typeof lunIsMuted !== "undefined" && lunIsMuted) return;
+		const sfxVol = typeof window.spkmodGetEffectiveSfxVolume === "function"
+			? window.spkmodGetEffectiveSfxVolume()
+			: 0.5;
+		if (sfxVol <= 0.001) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
 		let gainScale = 1;
@@ -801,7 +807,7 @@ const spkmodSocialHub = (() => {
 		if (!ac) return;
 		const now = ac.currentTime;
 		const master = ac.createGain();
-		master.gain.setValueAtTime(0.24 * gainScale, now);
+		master.gain.setValueAtTime(0.42 * gainScale * sfxVol, now);
 		master.connect(ac.destination);
 		const playTone = (type, f0, f1, tOff, dur, vol) => {
 			const o = ac.createOscillator();
@@ -882,6 +888,43 @@ const spkmodSocialHub = (() => {
 				playTone("sine", 120 * pv, 36, 0.54, 0.62, 0.88);
 				playNoise(0.54, 1.35, "bandpass", 1450 * pv, 0.7, 0.42);
 				playNoise(0.75, 1.25, "highpass", 3100 * pv, 0.8, 0.22);
+			} else if (soundStyle === "rapid_salvo") {
+				playTone("sine", 500 * pv, 1450 * pv, 0, 0.44, 0.18);
+				[0.50, 0.68, 0.88].forEach((tB, i) => {
+					playTone("sine", (160 - i * 18) * pv, 38, tB, 0.34, 0.85);
+					playNoise(tB, 0.32, "bandpass", (1100 + i * 260) * pv, 1.1, 0.55);
+				});
+			} else if (soundStyle === "laser_zinger") {
+				playTone("sawtooth", 2400 * pv, 520 * pv, 0, 0.46, 0.12);
+				playTone("sine", 180 * pv, 42, 0.50, 0.38, 0.82);
+				playNoise(0.50, 0.45, "highpass", 2200 * pv, 1.2, 0.38);
+				playTone("triangle", 1500 * pv, 600 * pv, 0.54, 0.26, 0.16);
+			} else if (soundStyle === "deep_taiko") {
+				playTone("sine", 320 * pv, 920 * pv, 0, 0.52, 0.18);
+				playTone("sine", 95 * pv, 24, 0.54, 0.92, 1.35);
+				playNoise(0.54, 1.25, "lowpass", 340 * pv, 0.8, 0.95);
+				playTone("sine", 78 * pv, 22, 0.82, 0.72, 0.65);
+			} else if (soundStyle === "sparkle_fanfare") {
+				playTone("sine", 560 * pv, 1560 * pv, 0, 0.45, 0.16);
+				playTone("sine", 140 * pv, 40, 0.50, 0.38, 0.68);
+				playNoise(0.50, 0.48, "highpass", 2400 * pv, 0.9, 0.28);
+				[1174, 1480, 1760, 2349, 2960].forEach((f, i) => playTone("triangle", f * pv, f * pv * 1.008, 0.52 + i * 0.055, 0.62, 0.14));
+			} else if (soundStyle === "strobe_buzz") {
+				playTone("sine", 460 * pv, 1420 * pv, 0, 0.46, 0.18);
+				playTone("sine", 150 * pv, 42, 0.50, 0.40, 0.78);
+				playNoise(0.50, 0.35, "bandpass", 1300 * pv, 1.0, 0.42);
+				for (let i = 0; i < 8; i++) {
+					playNoise(0.58 + i * 0.075, 0.05, "highpass", 2800 + (i % 3) * 650, 1.8, 0.28);
+				}
+			} else if (soundStyle === "mega_finale") {
+				playTone("sine", 380 * pv, 1680 * pv, 0, 0.50, 0.22);
+				playTone("sine", 115 * pv, 24, 0.52, 0.95, 1.4);
+				playNoise(0.52, 1.3, "lowpass", 520 * pv, 0.9, 0.92);
+				playTone("sine", 135 * pv, 30, 0.92, 0.68, 1.15);
+				playNoise(0.92, 0.95, "bandpass", 1050 * pv, 1.0, 0.68);
+				for (let i = 0; i < 5; i++) {
+					playNoise(1.05 + i * 0.11, 0.11, "highpass", 2500 + Math.random() * 1400, 1.4, 0.30);
+				}
 			} else {
 				// classic: rising whistle -> apex boom + crackle
 				playTone("sine", 420 * pv, 1350 * pv, 0, 0.48, 0.24);
@@ -1143,11 +1186,11 @@ const spkmodSocialHub = (() => {
 		const outerTex = getFwTexture(THREE, style.tex || "spark");
 		const innerTex = getFwTexture(THREE, style.innerTex || "star");
 		const styleColors = style.colors && style.colors.length ? style.colors : palette;
-		const sizeScale = (style.size || 1.1) * (0.9 + Math.random() * 0.25);
-		const driftX = (Math.random() - 0.5) * 2.8;
-		const driftZ = (Math.random() - 0.5) * 2.8;
+		const sizeScale = (style.size || 1.15) * (1.15 + Math.random() * 0.35);
+		const driftX = (Math.random() - 0.5) * 3.4;
+		const driftZ = (Math.random() - 0.5) * 3.4;
 		const apexX = baseX + driftX;
-		const apexY = baseY + 7.2 + Math.random() * 4.2;
+		const apexY = baseY + 8.2 + Math.random() * 4.8;
 		const apexZ = baseZ + driftZ;
 
 		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1355,20 +1398,20 @@ const spkmodSocialHub = (() => {
 						map: sparkTex, color: styleColors[0], transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 					}));
 					flashSp.position.set(apexX, apexY, apexZ);
-					flashSp.scale.set(2.2 * sizeScale, 2.2 * sizeScale, 1);
+					flashSp.scale.set(2.9 * sizeScale, 2.9 * sizeScale, 1);
 					gs.scene.add(flashSp);
 
-					const outerCount = style.shape === "palm" ? 72 : (style.shape === "willow" || style.shape === "brocade_crown" ? 84 : 68);
-					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 26 : 36;
-					const outerV = buildShapeVelocities(style.shape, outerCount, 2.5, 4.4, sizeScale);
-					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.36 * Math.min(1.35, sizeScale), styleColors);
+					const outerCount = style.shape === "palm" ? 96 : (style.shape === "willow" || style.shape === "brocade_crown" ? 108 : 84);
+					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 38 : 52;
+					const outerV = buildShapeVelocities(style.shape, outerCount, 3.2, 5.6, sizeScale);
+					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.46 * Math.min(1.45, sizeScale), styleColors);
 					outerPts = outer.p; outerGeo = outer.g; outerVels = outer.vels;
 
 					if (style.shape !== "double_shell") {
 						const innerShape = style.shape === "double_ring" ? "peony" : (style.shape === "palm" ? "chrysanthemum" : "peony");
-						const innerV = buildShapeVelocities(innerShape, innerCount, 1.1, 2.2, sizeScale);
+						const innerV = buildShapeVelocities(innerShape, innerCount, 1.5, 2.9, sizeScale);
 						const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], 0xfef08a, 0xffffff];
-						const inner = mkShellAt(apexX, apexY, apexZ, innerCount, innerTex, innerV, 0.42 * Math.min(1.25, sizeScale), innerPalette);
+						const inner = mkShellAt(apexX, apexY, apexZ, innerCount, innerTex, innerV, 0.54 * Math.min(1.35, sizeScale), innerPalette);
 						innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
 					}
 				}
