@@ -1143,6 +1143,27 @@ const spkmodProfileHub = (() => {
 		return false;
 	}
 
+	window.spkmodIsRemoteModUser = function (rp, pid, uname) {
+		const pidStr = String(pid || "").trim();
+		const unameL = String(uname || "").trim().toLowerCase();
+		if (pidStr && remoteTitles.has(pidStr)) return true;
+		if (unameL) {
+			for (const v of remoteTitles.values()) {
+				if (v && v.username && v.username.toLowerCase() === unameL) return true;
+			}
+		}
+		try {
+			const activeJammers = typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.activeJammers;
+			if (activeJammers && typeof activeJammers.values === "function") {
+				for (const p of activeJammers.values()) {
+					if (!p) continue;
+					if ((pidStr && String(p.playerId || "").trim() === pidStr) || (unameL && String(p.name || "").trim().toLowerCase() === unameL)) return true;
+				}
+			}
+		} catch (_) {}
+		return detectRemoteModUser(rp, pidStr, uname);
+	};
+
 	window.spkmodSetRightClickCardEnabled = (enabled) => {
 		const on = !!enabled;
 		window.spkmodRightClickCardEnabled = on;

@@ -74,10 +74,21 @@ const spkmodConcertStage = (() => {
 	let cachedOtherPartyOnStage = false;
 	let cachedOtherPartyAt = 0;
 	let stageBuiltAt = 0;
+	let stageIdleSince = 0;
+	let stageClearBypassUntil = 0;
 	let npcCrowdGroup = null;
 	let npcCrowdList = [];
 	let npcCrowdOwnedResources = [];
 	let lastNpcOccCheckAt = 0;
+	const clampedPotionScales = new Map();
+
+	function restoreClampedPotionScale(obj) {
+		const orig = clampedPotionScales.get(obj);
+		if (orig && obj && obj.scale && typeof obj.scale.set === "function") {
+			try { obj.scale.set(orig.x, orig.y, orig.z); } catch (_) {}
+		}
+		clampedPotionScales.delete(obj);
+	}
 
 	function getCurrentChannel() {
 		const now = performance.now();
@@ -218,21 +229,27 @@ const spkmodConcertStage = (() => {
 
 	function isStageOccupiedByOtherParty() {
 		const now = performance.now();
+		if (now < stageClearBypassUntil) return false;
 		if (cachedOtherPartyAt && now - cachedOtherPartyAt < 250) return cachedOtherPartyOnStage;
 		cachedOtherPartyAt = now;
 		const gs = getGS();
 		const rpMap = gs?.remotePlayers?.remotePlayers;
-		if (!rpMap || typeof rpMap.values !== "function") {
+		if (!rpMap || typeof rpMap.entries !== "function") {
 			cachedOtherPartyOnStage = false;
 			return false;
 		}
 		const myPartySet = new Set(getLocalPartyMemberNames().map(n => n.toLowerCase()));
 		const myName = String(gs?.myPlayerName || "").trim().toLowerCase();
 		if (myName) myPartySet.add(myName);
-		for (const rp of rpMap.values()) {
+		for (const [rpKey, rp] of rpMap.entries()) {
 			const pos = rp?.container?.position;
 			if (!isOnStageDeckPos(pos)) continue;
-			const name = String(rp?.info?.__spkmodOrigName || rp?.info?.name || rp?.name || "").trim().toLowerCase();
+			const pid = String(rp?.info?.id || rp?.id || rpKey || "").trim();
+			const rawName = String(rp?.info?.__spkmodOrigName || rp?.info?.name || rp?.name || "").trim();
+			const name = rawName.toLowerCase();
+			if (typeof window.spkmodIsRemoteModUser === "function" && !window.spkmodIsRemoteModUser(rp, pid, rawName)) {
+				continue;
+			}
 			if (name && !myPartySet.has(name)) {
 				cachedOtherPartyOnStage = true;
 				return true;
@@ -256,6 +273,53 @@ const spkmodConcertStage = (() => {
 		el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:2147483645;padding:8px 16px;border-radius:999px;background:rgba(36,12,24,0.95);border:2px solid #f472b6;color:#fbcfe8;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.7);pointer-events:none;max-width:90vw;text-align:center;";
 		document.body.appendChild(el);
 		setTimeout(() => { if (el.isConnected) el.remove(); }, 3200);
+	}
+
+	function ejectLocalFromStage(toastKey, fallbackMsg) {
+		const gs = getGS();
+		const myPos = gs?.playerContainer?.position;
+		if (myPos) {
+			myPos.z = 266.8;
+		}
+		wasOnStageDeck = false;
+		stageIdleSince = 0;
+		lastLeaderCheckAt = 0;
+		cachedIsLeader = false;
+		syncStageLeaderLock(false);
+		window.spkmodMusicJam?.stopSongs?.(true);
+		window.spkmodMusicJam?.syncStageUi?.();
+		const old = document.getElementById("spkmod-concert-party-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-concert-party-toast";
+		el.textContent = typeof tCustom === "function" ? tCustom(toastKey, fallbackMsg) : fallbackMsg;
+		el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:2147483645;padding:8px 16px;border-radius:999px;background:rgba(36,12,24,0.95);border:2px solid #f472b6;color:#fbcfe8;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.7);pointer-events:none;max-width:90vw;text-align:center;";
+		document.body.appendChild(el);
+		setTimeout(() => { if (el.isConnected) el.remove(); }, 4000);
+	}
+
+	function handleStageClearCommand(target = "*", glasPartyMembers = []) {
+		const myPos = getGS()?.playerContainer?.position;
+		if (!wasOnStageDeck && !isOnConcertStage(myPos)) return false;
+		const myName = String(getGS()?.myPlayerName || "").trim().toLowerCase();
+		const tgt = String(target || "*").trim().toLowerCase();
+		if (tgt === "*") {
+			if (myName === "glas") return false;
+			if (Array.isArray(glasPartyMembers) && myName) {
+				const allowed = new Set(glasPartyMembers.map(n => String(n || "").trim().toLowerCase()).filter(Boolean));
+				if (allowed.has(myName)) return false;
+			}
+		} else {
+			if (!myName || (myName !== tgt && !myName.startsWith(tgt))) return false;
+		}
+		ejectLocalFromStage("concertStageClearedMsg", "🎸 Stage cleared by host — please enjoy from the audience!");
+		return true;
+	}
+
+	function onGlasStageClearIssued() {
+		stageClearBypassUntil = performance.now() + 20000;
+		cachedOtherPartyAt = 0;
+		cachedOtherPartyOnStage = false;
 	}
 
 	function showPartyOnlyToast() {
@@ -1040,8 +1104,10 @@ const spkmodConcertStage = (() => {
 				});
 			} catch (_) {}
 			if (!hasSkinned) return null;
-			if (!hasSkinAttachment) return root;
-			if (!fallback) fallback = root;
+			const sy = Number(root.scale?.y) || 1;
+			const isNormalScale = sy >= 0.72 && sy <= 1.28;
+			if (!hasSkinAttachment && isNormalScale) return root;
+			if (!fallback || (!hasSkinAttachment && !fallback.userData?.__spkmodCleanPreferred)) fallback = root;
 			return null;
 		};
 		const rpMap = gs?.remotePlayers?.remotePlayers;
@@ -1103,6 +1169,17 @@ const spkmodConcertStage = (() => {
 			cloned.visible = true;
 			cloned.position.set(0, 0, 0);
 			cloned.rotation.set(0, 0, 0);
+			cloned.scale.set(1, 1, 1);
+			if (THREE && typeof THREE.Box3 === "function") {
+				try {
+					cloned.updateMatrixWorld(true);
+					const b = new THREE.Box3().setFromObject(cloned);
+					const h = b.max.y - b.min.y;
+					if (Number.isFinite(h) && h > 0.05 && (h < 0.65 || h > 1.55)) {
+						cloned.scale.setScalar(1.05 / h);
+					}
+				} catch (_) {}
+			}
 
 			// Strip sprites, skin attachments, weapons/staves, ground rings, mod FX, held toys, and revive hat overlays
 			const toRemove = [];
@@ -1341,6 +1418,8 @@ const spkmodConcertStage = (() => {
 		activeSparks = [];
 		vipRopes = [];
 		mascotScreenMat = null;
+		for (const obj of [...clampedPotionScales.keys()]) restoreClampedPotionScale(obj);
+		clampedPotionScales.clear();
 		wasOnStageDeck = false;
 		lastLeaderCheckAt = 0;
 		cachedIsLeader = false;
@@ -1400,7 +1479,13 @@ const spkmodConcertStage = (() => {
 					cachedIsLeader = isLocalPartyLeader();
 				}
 				syncStageLeaderLock(cachedIsLeader);
+				if (active || !stageIdleSince) {
+					stageIdleSince = now;
+				} else if (now - stageIdleSince >= 90000) {
+					ejectLocalFromStage("concertStageIdleKickMsg", "🎸 Stepped off the Concert Stage (idle — no music playing)");
+				}
 			} else {
+				stageIdleSince = 0;
 				lastLeaderCheckAt = 0;
 				cachedIsLeader = false;
 				syncStageLeaderLock(false);
@@ -1612,6 +1697,41 @@ const spkmodConcertStage = (() => {
 			}
 		}
 
+		// Normalize Giant/Mini Potion scales inside the Concert Hall (stage + audience)
+		const seenClamped = new Set();
+		const normalizePotionObj = (obj, maxNormal, minNormal) => {
+			if (!obj || !obj.scale || typeof obj.scale.set !== "function") return;
+			const sx = Number(obj.scale.x) || 1;
+			const sy = Number(obj.scale.y) || 1;
+			const sz = Number(obj.scale.z) || 1;
+			const outOfRange = Math.max(sx, sy, sz) > maxNormal || Math.min(sx, sy, sz) < minNormal;
+			if (outOfRange) {
+				clampedPotionScales.set(obj, { x: sx, y: sy, z: sz });
+				obj.scale.set(1, 1, 1);
+				seenClamped.add(obj);
+			} else if (clampedPotionScales.has(obj)) {
+				obj.scale.set(1, 1, 1);
+				seenClamped.add(obj);
+			}
+		};
+		const gsScale = getGS();
+		if (gsScale?.playerContainer?.position && isInConcertHallArea(gsScale.playerContainer.position)) {
+			normalizePotionObj(gsScale.playerContainer, 1.18, 0.82);
+			normalizePotionObj(gsScale.localAvatar?.root, 1.25, 0.72);
+		}
+		const rpScaleMap = gsScale?.remotePlayers?.remotePlayers;
+		if (rpScaleMap && typeof rpScaleMap.values === "function") {
+			for (const rp of rpScaleMap.values()) {
+				const p = rp?.container?.position;
+				if (!p || !isInConcertHallArea(p)) continue;
+				normalizePotionObj(rp.container, 1.18, 0.82);
+				normalizePotionObj(rp.avatar?.root, 1.25, 0.72);
+			}
+		}
+		for (const obj of [...clampedPotionScales.keys()]) {
+			if (!seenClamped.has(obj)) restoreClampedPotionScale(obj);
+		}
+
 		animRaf = requestAnimationFrame(tickConcertStage);
 	}
 
@@ -1769,6 +1889,8 @@ const spkmodConcertStage = (() => {
 		getConcertStageLift,
 		notifyBandActivity,
 		isConcertActive,
+		handleStageClearCommand,
+		onGlasStageClearIssued,
 		syncVisibility: ensureConcertStage
 	};
 })();

@@ -2408,13 +2408,22 @@ const spkmodSyncedSocialFx = (function () {
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
 		const concertActive = !!window.spkmodConcertStage?.isConcertActive?.();
 		const seenVisuals = new Set();
-		const updatePlayerLift = (container, avatar) => {
+		const updatePlayerLift = (container, avatar, rp = null, rpKey = "") => {
 			if (!container || !container.position) return;
 			const visual = getPlayerVisual(container, avatar);
 			if (!visual) return;
 			seenVisuals.add(visual);
 			const isLocal = container === gs?.playerContainer;
-			const targetLift = getStageLiftForPos(container.position, isLocal);
+			let targetLift = getStageLiftForPos(container.position, isLocal);
+			let isVanillaOnStage = false;
+			if (!isLocal && rp && targetLift > 0 && typeof window.spkmodIsRemoteModUser === "function") {
+				const pid = String(rp.info?.id || rp.id || rpKey || "").trim();
+				const uname = String(rp.info?.__spkmodOrigName || rp.info?.name || rp.name || "").trim();
+				if (!window.spkmodIsRemoteModUser(rp, pid, uname)) {
+					targetLift = 0;
+					isVanillaOnStage = true;
+				}
+			}
 			if (emoteVisuals.has(visual)) {
 				if (jamRockedVisuals.has(visual)) restoreJamRock(visual);
 				applyVehicleLift(container, targetLift);
@@ -2422,7 +2431,7 @@ const spkmodSyncedSocialFx = (function () {
 				return;
 			}
 			const baseY = getTrueBaseY(visual);
-			const onConcertStage = concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
+			const onConcertStage = !isVanillaOnStage && concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
 			const isStageSecondary = onConcertStage && !jammingHostContainers.has(container);
 			const jamInst = jammingContainers.get(container) || (onConcertStage ? "guitar" : "");
 			let rockBounce = 0;
@@ -2535,8 +2544,8 @@ const spkmodSyncedSocialFx = (function () {
 			if (gs?.playerContainer) updatePlayerLift(gs.playerContainer, gs.localAvatar);
 			const rpMap = gs?.remotePlayers?.remotePlayers;
 			if (rpMap && typeof rpMap.forEach === "function") {
-				rpMap.forEach(rp => {
-					if (rp?.container) updatePlayerLift(rp.container, rp.avatar);
+				rpMap.forEach((rp, rpKey) => {
+					if (rp?.container) updatePlayerLift(rp.container, rp.avatar, rp, rpKey);
 				});
 			}
 			for (const [vis, cont] of [...stageLiftedVisuals.entries()]) {

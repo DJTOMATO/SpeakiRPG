@@ -571,6 +571,33 @@ function hookGameStateOnce() {
 							chatLog("Failed to send announcement.");
 						}
 						break;
+					case "clearstage":
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						if (window.spkmodSocialHub?.broadcastGlasStageClear?.("*")) {
+							chatLog("🎸 Cleared AFK/other players from the Concert Stage!");
+						} else {
+							chatLog("Failed to clear stage.");
+						}
+						break;
+					case "stagekick":
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const kickTarget = trimmedMsg.slice(cmd[0].length + 1).trim();
+						if (!kickTarget) {
+							chatLog("Usage: /stagekick <playerName>");
+							return;
+						}
+						if (window.spkmodSocialHub?.broadcastGlasStageClear?.(kickTarget)) {
+							chatLog("🎸 Kicked " + kickTarget + " from the Concert Stage!");
+						} else {
+							chatLog("Failed to kick player from stage.");
+						}
+						break;
 					case "uiscale":
 						const newScale = parseFloat(cmd[1]);
 						if (!isNaN(newScale) && newScale >= 0.5 && newScale <= 2) {

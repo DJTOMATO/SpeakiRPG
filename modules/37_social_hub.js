@@ -2217,6 +2217,12 @@ const spkmodSocialHub = (() => {
 			showAnnouncementBanner(txtFn());
 			return;
 		}
+		if (kind === "stage_clear") {
+			if (String(name || "").toLowerCase() !== "glas") return;
+			const members = Array.isArray(evt.social?.members) ? evt.social.members : [];
+			window.spkmodConcertStage?.handleStageClearCommand?.(value || "*", members);
+			return;
+		}
 		if (kind === "syncDance") {
 			const SYNC_DANCE_NEARBY_DIST = 14;
 			const pos = findWorldPos(evt.playerId, name);
@@ -2977,6 +2983,20 @@ const spkmodSocialHub = (() => {
 		return true;
 	}
 
+	function broadcastGlasStageClear(target = "*") {
+		const me = getMyInfo();
+		if (!me.username || me.username.toLowerCase() !== "glas") return false;
+		const cleanTarget = String(target || "*").replace(/[\r\n\t]+/g, " ").trim().slice(0, 32) || "*";
+		const rawMembers = window.spkmodConcertStage?.getLocalPartyMemberNames?.() || [];
+		const members = rawMembers
+			.map(m => String(m || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28))
+			.filter(Boolean)
+			.slice(0, 4);
+		broadcastSocial("stage_clear", cleanTarget, { members });
+		window.spkmodConcertStage?.onGlasStageClearIssued?.();
+		return true;
+	}
+
 	function updateEventsBadge() {
 		const btn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
 		if (!btn) return;
@@ -3176,6 +3196,6 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEmoteWheel = toggleWheel;
 	window.spkmodToggleChatHistory = toggleChatHistory;
 	window.spkmodToggleEventsModal = toggleEventsModal;
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear };
 })();
 window.spkmodSocialHub = spkmodSocialHub;
