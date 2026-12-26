@@ -704,7 +704,7 @@ if (!window.__spkmodVoiceWebAudioHooked) {
 							destination.gain &&
 							typeof destination.gain.value === "number"
 						) {
-							destination.gain.value *= 0.3;
+							destination.gain.value *= 0.05;
 							this.__spkmodVoiceDucked = true;
 							return origConnect.apply(this, arguments);
 						} else if (
@@ -713,7 +713,7 @@ if (!window.__spkmodVoiceWebAudioHooked) {
 							typeof this.context.createGain === "function"
 						) {
 							const duckGain = this.context.createGain();
-							duckGain.gain.value = 0.3;
+							duckGain.gain.value = 0.05;
 							this.__spkmodVoiceDucked = true;
 							origConnect.call(this, duckGain);
 							return origConnect.apply(duckGain, arguments);

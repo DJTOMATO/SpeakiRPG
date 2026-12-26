@@ -704,7 +704,7 @@ if (!window.__spkmodVoiceWebAudioHooked) {
 							destination.gain &&
 							typeof destination.gain.value === "number"
 						) {
-							destination.gain.value *= 0.3;
+							destination.gain.value *= 0.05;
 							this.__spkmodVoiceDucked = true;
 							return origConnect.apply(this, arguments);
 						} else if (
@@ -713,7 +713,7 @@ if (!window.__spkmodVoiceWebAudioHooked) {
 							typeof this.context.createGain === "function"
 						) {
 							const duckGain = this.context.createGain();
-							duckGain.gain.value = 0.3;
+							duckGain.gain.value = 0.05;
 							this.__spkmodVoiceDucked = true;
 							origConnect.call(this, duckGain);
 							return origConnect.apply(duckGain, arguments);
@@ -80746,6 +80746,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} won the duel!",
 			socialDuelDraw: "Draw vs {0}!",
 			socialDuelRanks: "Duel Rankings",
+			socialDuelDisabledConcert: "Duels are disabled in the Concert Hall & Stage",
 			socialChatBtn: "Chat Search (Alt+H)",
 			socialChatTitle: "Chat History & Search",
 			socialChatSearch: "Search messages...",
@@ -80834,6 +80835,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} の勝利！",
 			socialDuelDraw: "{0} と引き分け！",
 			socialDuelRanks: "デュエル順位",
+			socialDuelDisabledConcert: "コンサートホールとステージではデュエルできません",
 			socialChatBtn: "チャット検索 (Alt+H)",
 			socialChatTitle: "チャット履歴・検索",
 			socialChatSearch: "メッセージを検索...",
@@ -80922,6 +80924,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} 님 승리!",
 			socialDuelDraw: "{0} 님과 무승부!",
 			socialDuelRanks: "듀얼 랭킹",
+			socialDuelDisabledConcert: "콘서트홀과 무대에서는 듀얼이 비활성화됩니다",
 			socialChatBtn: "채팅 검색 (Alt+H)",
 			socialChatTitle: "채팅 기록 & 검색",
 			socialChatSearch: "메시지 검색...",
@@ -81010,6 +81013,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} 贏得了對決！",
 			socialDuelDraw: "與 {0} 平手！",
 			socialDuelRanks: "對決排行",
+			socialDuelDisabledConcert: "音樂廳與舞台內停用決鬥",
 			socialChatBtn: "聊天搜尋 (Alt+H)",
 			socialChatTitle: "聊天紀錄與搜尋",
 			socialChatSearch: "搜尋訊息...",
@@ -81098,6 +81102,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} 赢得了对决！",
 			socialDuelDraw: "与 {0} 平局！",
 			socialDuelRanks: "对决排行",
+			socialDuelDisabledConcert: "音乐厅与舞台内禁用决斗",
 			socialChatBtn: "聊天搜索 (Alt+H)",
 			socialChatTitle: "聊天记录与搜索",
 			socialChatSearch: "搜索消息...",
@@ -81186,6 +81191,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "¡{0} ganó el duelo!",
 			socialDuelDraw: "¡Empate vs {0}!",
 			socialDuelRanks: "Ranking de Duelos",
+			socialDuelDisabledConcert: "Los duelos están desactivados en el salón de conciertos y el escenario",
 			socialChatBtn: "Buscar Chat (Alt+H)",
 			socialChatTitle: "Historial y Búsqueda",
 			socialChatSearch: "Buscar mensajes...",
@@ -82175,6 +82181,14 @@ const spkmodSocialHub = (() => {
 
 	// --- Live 1v1 Duels ---
 	let activeDuel = null; // { duelId, game, oppName, oppId, myScore, oppScore, myMove, oppMove }
+	let syncConcertDuelLockUi = null;
+	function isPosInConcertHallOrStage(pos) {
+		return !!(pos && (window.spkmodConcertStage?.isOnConcertStage?.(pos) || window.spkmodConcertStage?.isInConcertHallArea?.(pos)));
+	}
+	function isLocalInConcertHallOrStage() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		return !!(window.spkmodConcertStage?.isLocalInConcertHall?.() || isPosInConcertHallOrStage(gs?.playerContainer?.position));
+	}
 	const CARD_RANK_VAL = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, J: 11, Q: 12, K: 13, A: 14, JOKER: 15 };
 	function duelLabel(game) {
 		return game === "rps" ? "✊ RPS Bo3" : game === "roll" ? "🎯 Roll 100" : "🃏 High Card";
@@ -82295,6 +82309,11 @@ const spkmodSocialHub = (() => {
 	document.body.appendChild(duelEnterBtn);
 	let nearbyDuelEntry = null;
 	duelEnterBtn.onclick = () => {
+		if (isLocalInConcertHallOrStage()) {
+			duelEnterBtn.style.display = "none";
+			nearbyDuelEntry = null;
+			return;
+		}
 		if (!nearbyDuelEntry) return;
 		const { duelId, game, fromName, fromId } = nearbyDuelEntry;
 		removePendingChallenge(duelId);
@@ -82316,11 +82335,24 @@ const spkmodSocialHub = (() => {
 		const now = Date.now();
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
+		const localInConcert = isLocalInConcertHallOrStage();
+		if (typeof syncConcertDuelLockUi === "function") syncConcertDuelLockUi(localInConcert);
+		if (localInConcert && activeDuel) {
+			closeDuelBox();
+		}
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		let closest = null;
 		let closestDist = 2.8;
 		for (const [id, entry] of [...pendingChallenges]) {
 			if (now >= entry.expiresAt) {
+				removePendingChallenge(id);
+				continue;
+			}
+			if (localInConcert && entry.isMine) {
+				removePendingChallenge(id);
+				continue;
+			}
+			if (entry.container?.position && isPosInConcertHallOrStage(entry.container.position)) {
 				removePendingChallenge(id);
 				continue;
 			}
@@ -82346,7 +82378,7 @@ const spkmodSocialHub = (() => {
 				}
 			}
 		}
-		if (closest && !activeDuel) {
+		if (closest && !activeDuel && !localInConcert) {
 			nearbyDuelEntry = closest;
 			duelEnterBtn.textContent = `⚔️ Enter Duel vs ${closest.fromName} (${duelLabel(closest.game)})`;
 			duelEnterBtn.style.display = "block";
@@ -82532,6 +82564,7 @@ const spkmodSocialHub = (() => {
 		}
 	}
 	function showChallengeToast(fromName, fromId, duelId, game) {
+		if (isLocalInConcertHallOrStage()) return;
 		const old = document.getElementById("spkmod-duel-toast");
 		if (old) old.remove();
 		const toast = document.createElement("div");
@@ -82543,6 +82576,10 @@ const spkmodSocialHub = (() => {
 		accBtn.type = "button"; accBtn.textContent = tSoc("socialDuelAccept");
 		accBtn.style.cssText = "background:#d97706;color:#fff;border:none;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;";
 		accBtn.onclick = () => {
+			if (isLocalInConcertHallOrStage()) {
+				toast.remove();
+				return;
+			}
 			activeDuel = { duelId, game, oppName: fromName, oppId: fromId, myScore: 0, oppScore: 0, myMove: null, oppMove: null };
 			broadcastSocial("duel", "accept", { duelId, game, target: fromName });
 			if (game === "rps") {
@@ -82930,7 +82967,7 @@ const spkmodSocialHub = (() => {
 				const pos = findWorldPos(evt.playerId, name);
 				const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 				const myPos = gs?.playerContainer?.position;
-				if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
+				if (!isLocalInConcertHallOrStage() && !isPosInConcertHallOrStage(pos) && pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
 					registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
 					pushEvent("duel", "⚔️", () => tSoc("socialEventLookingDuel", name, duelLabel(game)));
 				}
@@ -83511,6 +83548,10 @@ const spkmodSocialHub = (() => {
 		duelSel.appendChild(o);
 	}
 	const duelBtn = mkBtn("⚔️ " + tSoc("socialDuelBtn"), "#b45309", () => {
+		if (isLocalInConcertHallOrStage()) {
+			showDuelToast(tSoc("socialDuelDisabledConcert"), "#94a3b8");
+			return;
+		}
 		const duelId = Math.random().toString(36).slice(2, 10);
 		const game = duelSel.value;
 		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
@@ -83529,6 +83570,19 @@ const spkmodSocialHub = (() => {
 	duelRanksBtn.style.padding = "5px 10px";
 	duelRanksBtn.title = tSoc("socialDuelRanks");
 	duelRow.append(duelSel, duelBtn, duelRanksBtn);
+	syncConcertDuelLockUi = (locked = isLocalInConcertHallOrStage()) => {
+		const on = !!locked;
+		duelBtn.disabled = on;
+		duelBtn.style.opacity = on ? "0.42" : "";
+		duelBtn.style.filter = on ? "grayscale(1)" : "";
+		duelBtn.style.cursor = on ? "not-allowed" : "pointer";
+		duelBtn.title = on ? tSoc("socialDuelDisabledConcert") : "";
+		duelSel.disabled = on;
+		duelSel.style.opacity = on ? "0.5" : "";
+		duelSel.style.cursor = on ? "not-allowed" : "";
+		duelSel.title = on ? tSoc("socialDuelDisabledConcert") : "";
+	};
+	syncConcertDuelLockUi();
 
 	const spectateRow = document.createElement("label");
 	spectateRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;margin-top:2px;";
@@ -83808,6 +83862,7 @@ const spkmodSocialHub = (() => {
 		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
 		duelRanksBtn.title = tSoc("socialDuelRanks");
 		drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
+		if (typeof syncConcertDuelLockUi === "function") syncConcertDuelLockUi();
 		const injectedChatSearchBtn = document.getElementById("spkmod-chat-search-btn");
 		if (injectedChatSearchBtn) injectedChatSearchBtn.title = tSoc("socialChatBtn");
 		chTitle.textContent = "🔎 " + tSoc("socialChatTitle");
@@ -84806,6 +84861,13 @@ const spkmodProfileHub = (() => {
 	}, 2000);
 
 	const remoteTitles = new Map(); // key -> { playerId, username, level, title, color, status, theme, avatar, bio, achCount }
+	const knownModUsers = new Set();
+	function markKnownModUser(pid, uname) {
+		const p = String(pid || "").trim();
+		const u = String(uname || "").trim().toLowerCase();
+		if (p) knownModUsers.add(p);
+		if (u) knownModUsers.add(u);
+	}
 	const remoteProps = new Map(); // key -> Group[]
 	const attachedSprites = new Map(); // container -> { sprite, sig }
 
@@ -85544,6 +85606,7 @@ const spkmodProfileHub = (() => {
 	window.spkmodIsRemoteModUser = function (rp, pid, uname) {
 		const pidStr = String(pid || "").trim();
 		const unameL = String(uname || "").trim().toLowerCase();
+		if ((pidStr && knownModUsers.has(pidStr)) || (unameL && knownModUsers.has(unameL))) return true;
 		if (pidStr && remoteTitles.has(pidStr)) return true;
 		if (unameL) {
 			for (const v of remoteTitles.values()) {
@@ -85650,7 +85713,7 @@ const spkmodProfileHub = (() => {
 				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
 			}
 		}
-		const isMod = !!prof || detectRemoteModUser(best.rp, pid, uname);
+		const isMod = !!prof || window.spkmodIsRemoteModUser(best.rp, pid, uname);
 		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0, isVanilla: !isMod });
 		return true;
 	}
@@ -85721,6 +85784,7 @@ const spkmodProfileHub = (() => {
 		if (d && Array.isArray(d.titles)) {
 			for (const t of d.titles) {
 				if (!t) continue;
+				markKnownModUser(t.playerId, t.username);
 				const unameL = String(t.username || "").trim().toLowerCase();
 				const k = unameL || String(t.playerId || "").trim();
 				if (k) remoteTitles.set(k, {
@@ -85740,14 +85804,13 @@ const spkmodProfileHub = (() => {
 		if (d && Array.isArray(d.props)) {
 			for (const entry of d.props) {
 				if (!entry) continue;
+				markKnownModUser(entry.playerId, entry.username);
 				const k = String(entry.playerId || (entry.username || "").toLowerCase()).trim();
 				if (k) applyRemoteProps(k, entry.props);
 			}
 		}
 		syncOverheadTitles();
-		if ((showOverheadTitle && selectedTitle) || window.spkmodMyStatus || bioText) {
-			setTimeout(broadcastMyProfile, 600);
-		}
+		setTimeout(broadcastMyProfile, 600);
 		if (activeProps.length > 0) {
 			setTimeout(broadcastMyProps, 900);
 		}
@@ -85761,6 +85824,7 @@ const spkmodProfileHub = (() => {
 		const unameL = String(evt.username || "").trim().toLowerCase();
 		const k = unameL || String(evt.playerId || "").trim();
 		if (!k) return;
+		markKnownModUser(evt.playerId, evt.username);
 		const { kind } = evt.social;
 		if (kind === "profile" || kind === "title") {
 			const prev = remoteTitles.get(k) || { playerId: evt.playerId || "", username: evt.username || "", level: 1, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 };
@@ -85777,14 +85841,12 @@ const spkmodProfileHub = (() => {
 				bio: kind === "profile" && evt.social.bio !== undefined ? String(evt.social.bio) : prev.bio,
 				achCount: evt.social.achCount !== undefined ? Number(evt.social.achCount) : prev.achCount
 			};
-			if (next.title || next.status || next.bio) remoteTitles.set(k, next);
-			else remoteTitles.delete(k);
+			remoteTitles.set(k, next);
 			syncOverheadTitles();
 		} else if (kind === "status") {
 			const prev = remoteTitles.get(k) || { playerId: evt.playerId || "", username: evt.username || "", level: 1, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 };
 			prev.status = String(evt.social.value || "");
-			if (prev.title || prev.status || prev.bio) remoteTitles.set(k, prev);
-			else remoteTitles.delete(k);
+			remoteTitles.set(k, prev);
 			syncOverheadTitles();
 		} else if (kind === "props") {
 			applyRemoteProps(k, evt.social.props || []);
@@ -88946,7 +89008,22 @@ const spkmodSyncedSocialFx = (function () {
 			if (toyId === "umbrella") {
 				dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
 			} else if (toyId === "signboard") {
-				dirVec = new THREE.Vector3(-0.78, -0.52, fSign * 0.35).normalize();
+				const cPos = new THREE.Vector3();
+				const hPos = new THREE.Vector3();
+				container.getWorldPosition(cPos);
+				handBone.getWorldPosition(hPos);
+				const outWorld = hPos.sub(cPos);
+				outWorld.y = 0;
+				if (outWorld.lengthSq() > 1e-4) {
+					outWorld.normalize();
+					const worldDir = outWorld.multiplyScalar(0.58).add(new THREE.Vector3(0, 0.82, 0)).normalize();
+					const invQ = new THREE.Quaternion();
+					handBone.getWorldQuaternion(invQ);
+					invQ.invert();
+					dirVec = worldDir.applyQuaternion(invQ).normalize();
+				} else {
+					dirVec = new THREE.Vector3(-0.76, 0.58, fSign * 0.28).normalize();
+				}
 			} else {
 				dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
 			}
@@ -88958,8 +89035,13 @@ const spkmodSyncedSocialFx = (function () {
 			handBone.add(holder);
 			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
 		} else {
-			toy.position.set(0.42, 0.52, 0.12);
-			toy.rotation.z = -0.25;
+			if (toyId === "signboard") {
+				toy.position.set(0.48, 0.52, 0.12);
+				toy.rotation.z = -0.48;
+			} else {
+				toy.position.set(0.42, 0.52, 0.12);
+				toy.rotation.z = -0.25;
+			}
 			container.add(toy);
 			heldToyMeshes.set(ownerKey, { group: toy, toyId, isLocal, playerId, username, baseZ: toy.rotation.z, attachedToBone: false, handBone: null });
 			ensureAnimLoop();
@@ -90463,16 +90545,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (!visual) return;
 			seenVisuals.add(visual);
 			const isLocal = container === gs?.playerContainer;
-			let targetLift = getStageLiftForPos(container.position, isLocal);
-			let isVanillaOnStage = false;
-			if (!isLocal && rp && targetLift > 0 && typeof window.spkmodIsRemoteModUser === "function") {
-				const pid = String(rp.info?.id || rp.id || rpKey || "").trim();
-				const uname = String(rp.info?.__spkmodOrigName || rp.info?.name || rp.name || "").trim();
-				if (!window.spkmodIsRemoteModUser(rp, pid, uname)) {
-					targetLift = 0;
-					isVanillaOnStage = true;
-				}
-			}
+			const targetLift = getStageLiftForPos(container.position, isLocal);
 			if (emoteVisuals.has(visual)) {
 				if (jamRockedVisuals.has(visual)) restoreJamRock(visual);
 				applyVehicleLift(container, targetLift);
@@ -90480,7 +90553,7 @@ const spkmodSyncedSocialFx = (function () {
 				return;
 			}
 			const baseY = getTrueBaseY(visual);
-			const onConcertStage = !isVanillaOnStage && concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
+			const onConcertStage = concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
 			const isStageSecondary = onConcertStage && !jammingHostContainers.has(container);
 			const jamInst = jammingContainers.get(container) || (onConcertStage ? "guitar" : "");
 			let rockBounce = 0;
@@ -91708,7 +91781,6 @@ const spkmodConcertStage = (() => {
 		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0, -15.2, -17.4]) {
 			for (const rx of [-7.2, -5.4, -3.6, -1.8, 1.8, 3.6, 5.4, 7.2]) {
 				if (rx === -7.2 && rz >= -9.0) continue;
-				if (rx === -5.4 && rz === -6.5) continue;
 				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
 				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
@@ -91920,22 +91992,22 @@ const spkmodConcertStage = (() => {
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
-		// 26 scattered NPC Speaki seats across the expanded plaza (tree-safe; leaves 65+ open for players + Epicons)
+		// 15 scattered NPC Speaki seats across the expanded plaza (tree-safe; reduced ~40% for FPS)
 		const seats = [
-			// Row 0 (front): only 2 outer seats
+			// Row 0 (front): 2 outer seats
 			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
-			// Row 1: 3 scattered seats (avoiding tree at -5.4, -6.5)
-			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
-			// Row 2: 5 scattered seats
-			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 }, { x: 7.54, z: -8.6, row: 2 },
-			// Row 3: 5 scattered seats
-			{ x: -5.06, z: -10.8, row: 3 }, { x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
-			// Row 4: 5 scattered seats
-			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 },
-			// Row 5 (expanded back): 3 scattered seats
-			{ x: -6.86, z: -15.2, row: 5 }, { x: -2.14, z: -15.2, row: 5 }, { x: 7.54, z: -15.2, row: 5 },
-			// Row 6 (expanded rear): 3 scattered seats
-			{ x: -3.94, z: -17.4, row: 6 }, { x: 1.46, z: -17.4, row: 6 }, { x: 5.74, z: -17.4, row: 6 }
+			// Row 1: 2 scattered seats
+			{ x: -3.26, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 3 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 },
+			// Row 3: 2 scattered seats
+			{ x: -3.26, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
+			// Row 4: 2 scattered seats
+			{ x: -1.46, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 },
+			// Row 5 (expanded back): 2 scattered seats
+			{ x: -6.86, z: -15.2, row: 5 }, { x: 7.54, z: -15.2, row: 5 },
+			// Row 6 (expanded rear): 2 scattered seats
+			{ x: -3.94, z: -17.4, row: 6 }, { x: 5.74, z: -17.4, row: 6 }
 		];
 
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
@@ -92070,15 +92142,12 @@ const spkmodConcertStage = (() => {
 			});
 		});
 
-		// 10 animated Epicon fans seated across the outer bench columns & expanded back rows (tree-safe)
+		// 6 animated Epicon fans seated across the outer bench columns & expanded back rows (tree-safe)
 		if (typeof spkmodBuildEpicon === "function" && typeof spkmodVehMat === "function") {
 			const epiconSeats = [
 				{ x: -5.74, z: -4.4, row: 0 }, { x: 5.74, z: -4.4, row: 0 },
-				{ x: 5.06, z: -6.5, row: 1 },
-				{ x: -5.06, z: -8.6, row: 2 },
-				{ x: -5.74, z: -10.8, row: 3 }, { x: 7.54, z: -10.8, row: 3 },
-				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 },
-				{ x: 5.74, z: -15.2, row: 5 }, { x: -7.54, z: -17.4, row: 6 }
+				{ x: -5.06, z: -8.6, row: 2 }, { x: 7.54, z: -10.8, row: 3 },
+				{ x: 5.06, z: -13.0, row: 4 }, { x: -7.54, z: -17.4, row: 6 }
 			];
 			epiconSeats.forEach((seat) => {
 				const epParts = [];

@@ -61,6 +61,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} won the duel!",
 			socialDuelDraw: "Draw vs {0}!",
 			socialDuelRanks: "Duel Rankings",
+			socialDuelDisabledConcert: "Duels are disabled in the Concert Hall & Stage",
 			socialChatBtn: "Chat Search (Alt+H)",
 			socialChatTitle: "Chat History & Search",
 			socialChatSearch: "Search messages...",
@@ -149,6 +150,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} の勝利！",
 			socialDuelDraw: "{0} と引き分け！",
 			socialDuelRanks: "デュエル順位",
+			socialDuelDisabledConcert: "コンサートホールとステージではデュエルできません",
 			socialChatBtn: "チャット検索 (Alt+H)",
 			socialChatTitle: "チャット履歴・検索",
 			socialChatSearch: "メッセージを検索...",
@@ -237,6 +239,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} 님 승리!",
 			socialDuelDraw: "{0} 님과 무승부!",
 			socialDuelRanks: "듀얼 랭킹",
+			socialDuelDisabledConcert: "콘서트홀과 무대에서는 듀얼이 비활성화됩니다",
 			socialChatBtn: "채팅 검색 (Alt+H)",
 			socialChatTitle: "채팅 기록 & 검색",
 			socialChatSearch: "메시지 검색...",
@@ -325,6 +328,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} 贏得了對決！",
 			socialDuelDraw: "與 {0} 平手！",
 			socialDuelRanks: "對決排行",
+			socialDuelDisabledConcert: "音樂廳與舞台內停用決鬥",
 			socialChatBtn: "聊天搜尋 (Alt+H)",
 			socialChatTitle: "聊天紀錄與搜尋",
 			socialChatSearch: "搜尋訊息...",
@@ -413,6 +417,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "{0} 赢得了对决！",
 			socialDuelDraw: "与 {0} 平局！",
 			socialDuelRanks: "对决排行",
+			socialDuelDisabledConcert: "音乐厅与舞台内禁用决斗",
 			socialChatBtn: "聊天搜索 (Alt+H)",
 			socialChatTitle: "聊天记录与搜索",
 			socialChatSearch: "搜索消息...",
@@ -501,6 +506,7 @@ const spkmodSocialHub = (() => {
 			socialDuelLose: "¡{0} ganó el duelo!",
 			socialDuelDraw: "¡Empate vs {0}!",
 			socialDuelRanks: "Ranking de Duelos",
+			socialDuelDisabledConcert: "Los duelos están desactivados en el salón de conciertos y el escenario",
 			socialChatBtn: "Buscar Chat (Alt+H)",
 			socialChatTitle: "Historial y Búsqueda",
 			socialChatSearch: "Buscar mensajes...",
@@ -1490,6 +1496,14 @@ const spkmodSocialHub = (() => {
 
 	// --- Live 1v1 Duels ---
 	let activeDuel = null; // { duelId, game, oppName, oppId, myScore, oppScore, myMove, oppMove }
+	let syncConcertDuelLockUi = null;
+	function isPosInConcertHallOrStage(pos) {
+		return !!(pos && (window.spkmodConcertStage?.isOnConcertStage?.(pos) || window.spkmodConcertStage?.isInConcertHallArea?.(pos)));
+	}
+	function isLocalInConcertHallOrStage() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		return !!(window.spkmodConcertStage?.isLocalInConcertHall?.() || isPosInConcertHallOrStage(gs?.playerContainer?.position));
+	}
 	const CARD_RANK_VAL = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, J: 11, Q: 12, K: 13, A: 14, JOKER: 15 };
 	function duelLabel(game) {
 		return game === "rps" ? "✊ RPS Bo3" : game === "roll" ? "🎯 Roll 100" : "🃏 High Card";
@@ -1610,6 +1624,11 @@ const spkmodSocialHub = (() => {
 	document.body.appendChild(duelEnterBtn);
 	let nearbyDuelEntry = null;
 	duelEnterBtn.onclick = () => {
+		if (isLocalInConcertHallOrStage()) {
+			duelEnterBtn.style.display = "none";
+			nearbyDuelEntry = null;
+			return;
+		}
 		if (!nearbyDuelEntry) return;
 		const { duelId, game, fromName, fromId } = nearbyDuelEntry;
 		removePendingChallenge(duelId);
@@ -1631,11 +1650,24 @@ const spkmodSocialHub = (() => {
 		const now = Date.now();
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
+		const localInConcert = isLocalInConcertHallOrStage();
+		if (typeof syncConcertDuelLockUi === "function") syncConcertDuelLockUi(localInConcert);
+		if (localInConcert && activeDuel) {
+			closeDuelBox();
+		}
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		let closest = null;
 		let closestDist = 2.8;
 		for (const [id, entry] of [...pendingChallenges]) {
 			if (now >= entry.expiresAt) {
+				removePendingChallenge(id);
+				continue;
+			}
+			if (localInConcert && entry.isMine) {
+				removePendingChallenge(id);
+				continue;
+			}
+			if (entry.container?.position && isPosInConcertHallOrStage(entry.container.position)) {
 				removePendingChallenge(id);
 				continue;
 			}
@@ -1661,7 +1693,7 @@ const spkmodSocialHub = (() => {
 				}
 			}
 		}
-		if (closest && !activeDuel) {
+		if (closest && !activeDuel && !localInConcert) {
 			nearbyDuelEntry = closest;
 			duelEnterBtn.textContent = `⚔️ Enter Duel vs ${closest.fromName} (${duelLabel(closest.game)})`;
 			duelEnterBtn.style.display = "block";
@@ -1847,6 +1879,7 @@ const spkmodSocialHub = (() => {
 		}
 	}
 	function showChallengeToast(fromName, fromId, duelId, game) {
+		if (isLocalInConcertHallOrStage()) return;
 		const old = document.getElementById("spkmod-duel-toast");
 		if (old) old.remove();
 		const toast = document.createElement("div");
@@ -1858,6 +1891,10 @@ const spkmodSocialHub = (() => {
 		accBtn.type = "button"; accBtn.textContent = tSoc("socialDuelAccept");
 		accBtn.style.cssText = "background:#d97706;color:#fff;border:none;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;";
 		accBtn.onclick = () => {
+			if (isLocalInConcertHallOrStage()) {
+				toast.remove();
+				return;
+			}
 			activeDuel = { duelId, game, oppName: fromName, oppId: fromId, myScore: 0, oppScore: 0, myMove: null, oppMove: null };
 			broadcastSocial("duel", "accept", { duelId, game, target: fromName });
 			if (game === "rps") {
@@ -2245,7 +2282,7 @@ const spkmodSocialHub = (() => {
 				const pos = findWorldPos(evt.playerId, name);
 				const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 				const myPos = gs?.playerContainer?.position;
-				if (pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
+				if (!isLocalInConcertHallOrStage() && !isPosInConcertHallOrStage(pos) && pos && myPos && Math.hypot(myPos.x - pos.x, myPos.z - pos.z) <= DUEL_NEARBY_DIST) {
 					registerPendingChallenge(duelId, game, name, evt.playerId || "", false);
 					pushEvent("duel", "⚔️", () => tSoc("socialEventLookingDuel", name, duelLabel(game)));
 				}
@@ -2826,6 +2863,10 @@ const spkmodSocialHub = (() => {
 		duelSel.appendChild(o);
 	}
 	const duelBtn = mkBtn("⚔️ " + tSoc("socialDuelBtn"), "#b45309", () => {
+		if (isLocalInConcertHallOrStage()) {
+			showDuelToast(tSoc("socialDuelDisabledConcert"), "#94a3b8");
+			return;
+		}
 		const duelId = Math.random().toString(36).slice(2, 10);
 		const game = duelSel.value;
 		activeDuel = { duelId, game, oppName: "", oppId: "", myScore: 0, oppScore: 0, myMove: null, oppMove: null };
@@ -2844,6 +2885,19 @@ const spkmodSocialHub = (() => {
 	duelRanksBtn.style.padding = "5px 10px";
 	duelRanksBtn.title = tSoc("socialDuelRanks");
 	duelRow.append(duelSel, duelBtn, duelRanksBtn);
+	syncConcertDuelLockUi = (locked = isLocalInConcertHallOrStage()) => {
+		const on = !!locked;
+		duelBtn.disabled = on;
+		duelBtn.style.opacity = on ? "0.42" : "";
+		duelBtn.style.filter = on ? "grayscale(1)" : "";
+		duelBtn.style.cursor = on ? "not-allowed" : "pointer";
+		duelBtn.title = on ? tSoc("socialDuelDisabledConcert") : "";
+		duelSel.disabled = on;
+		duelSel.style.opacity = on ? "0.5" : "";
+		duelSel.style.cursor = on ? "not-allowed" : "";
+		duelSel.title = on ? tSoc("socialDuelDisabledConcert") : "";
+	};
+	syncConcertDuelLockUi();
 
 	const spectateRow = document.createElement("label");
 	spectateRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;margin-top:2px;";
@@ -3123,6 +3177,7 @@ const spkmodSocialHub = (() => {
 		duelBtn.textContent = "⚔️ " + tSoc("socialDuelBtn");
 		duelRanksBtn.title = tSoc("socialDuelRanks");
 		drTitle.textContent = "🏆 " + tSoc("socialDuelRanks");
+		if (typeof syncConcertDuelLockUi === "function") syncConcertDuelLockUi();
 		const injectedChatSearchBtn = document.getElementById("spkmod-chat-search-btn");
 		if (injectedChatSearchBtn) injectedChatSearchBtn.title = tSoc("socialChatBtn");
 		chTitle.textContent = "🔎 " + tSoc("socialChatTitle");

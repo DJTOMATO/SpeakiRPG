@@ -935,7 +935,6 @@ const spkmodConcertStage = (() => {
 		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0, -15.2, -17.4]) {
 			for (const rx of [-7.2, -5.4, -3.6, -1.8, 1.8, 3.6, 5.4, 7.2]) {
 				if (rx === -7.2 && rz >= -9.0) continue;
-				if (rx === -5.4 && rz === -6.5) continue;
 				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
 				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
@@ -1147,22 +1146,22 @@ const spkmodConcertStage = (() => {
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
-		// 26 scattered NPC Speaki seats across the expanded plaza (tree-safe; leaves 65+ open for players + Epicons)
+		// 15 scattered NPC Speaki seats across the expanded plaza (tree-safe; reduced ~40% for FPS)
 		const seats = [
-			// Row 0 (front): only 2 outer seats
+			// Row 0 (front): 2 outer seats
 			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
-			// Row 1: 3 scattered seats (avoiding tree at -5.4, -6.5)
-			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
-			// Row 2: 5 scattered seats
-			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 }, { x: 7.54, z: -8.6, row: 2 },
-			// Row 3: 5 scattered seats
-			{ x: -5.06, z: -10.8, row: 3 }, { x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
-			// Row 4: 5 scattered seats
-			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 },
-			// Row 5 (expanded back): 3 scattered seats
-			{ x: -6.86, z: -15.2, row: 5 }, { x: -2.14, z: -15.2, row: 5 }, { x: 7.54, z: -15.2, row: 5 },
-			// Row 6 (expanded rear): 3 scattered seats
-			{ x: -3.94, z: -17.4, row: 6 }, { x: 1.46, z: -17.4, row: 6 }, { x: 5.74, z: -17.4, row: 6 }
+			// Row 1: 2 scattered seats
+			{ x: -3.26, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 3 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 },
+			// Row 3: 2 scattered seats
+			{ x: -3.26, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
+			// Row 4: 2 scattered seats
+			{ x: -1.46, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 },
+			// Row 5 (expanded back): 2 scattered seats
+			{ x: -6.86, z: -15.2, row: 5 }, { x: 7.54, z: -15.2, row: 5 },
+			// Row 6 (expanded rear): 2 scattered seats
+			{ x: -3.94, z: -17.4, row: 6 }, { x: 5.74, z: -17.4, row: 6 }
 		];
 
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
@@ -1297,15 +1296,12 @@ const spkmodConcertStage = (() => {
 			});
 		});
 
-		// 10 animated Epicon fans seated across the outer bench columns & expanded back rows (tree-safe)
+		// 6 animated Epicon fans seated across the outer bench columns & expanded back rows (tree-safe)
 		if (typeof spkmodBuildEpicon === "function" && typeof spkmodVehMat === "function") {
 			const epiconSeats = [
 				{ x: -5.74, z: -4.4, row: 0 }, { x: 5.74, z: -4.4, row: 0 },
-				{ x: 5.06, z: -6.5, row: 1 },
-				{ x: -5.06, z: -8.6, row: 2 },
-				{ x: -5.74, z: -10.8, row: 3 }, { x: 7.54, z: -10.8, row: 3 },
-				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 },
-				{ x: 5.74, z: -15.2, row: 5 }, { x: -7.54, z: -17.4, row: 6 }
+				{ x: -5.06, z: -8.6, row: 2 }, { x: 7.54, z: -10.8, row: 3 },
+				{ x: 5.06, z: -13.0, row: 4 }, { x: -7.54, z: -17.4, row: 6 }
 			];
 			epiconSeats.forEach((seat) => {
 				const epParts = [];

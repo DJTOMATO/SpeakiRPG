@@ -897,7 +897,22 @@ const spkmodSyncedSocialFx = (function () {
 			if (toyId === "umbrella") {
 				dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
 			} else if (toyId === "signboard") {
-				dirVec = new THREE.Vector3(-0.78, -0.52, fSign * 0.35).normalize();
+				const cPos = new THREE.Vector3();
+				const hPos = new THREE.Vector3();
+				container.getWorldPosition(cPos);
+				handBone.getWorldPosition(hPos);
+				const outWorld = hPos.sub(cPos);
+				outWorld.y = 0;
+				if (outWorld.lengthSq() > 1e-4) {
+					outWorld.normalize();
+					const worldDir = outWorld.multiplyScalar(0.58).add(new THREE.Vector3(0, 0.82, 0)).normalize();
+					const invQ = new THREE.Quaternion();
+					handBone.getWorldQuaternion(invQ);
+					invQ.invert();
+					dirVec = worldDir.applyQuaternion(invQ).normalize();
+				} else {
+					dirVec = new THREE.Vector3(-0.76, 0.58, fSign * 0.28).normalize();
+				}
 			} else {
 				dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
 			}
@@ -909,8 +924,13 @@ const spkmodSyncedSocialFx = (function () {
 			handBone.add(holder);
 			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
 		} else {
-			toy.position.set(0.42, 0.52, 0.12);
-			toy.rotation.z = -0.25;
+			if (toyId === "signboard") {
+				toy.position.set(0.48, 0.52, 0.12);
+				toy.rotation.z = -0.48;
+			} else {
+				toy.position.set(0.42, 0.52, 0.12);
+				toy.rotation.z = -0.25;
+			}
 			container.add(toy);
 			heldToyMeshes.set(ownerKey, { group: toy, toyId, isLocal, playerId, username, baseZ: toy.rotation.z, attachedToBone: false, handBone: null });
 			ensureAnimLoop();
@@ -2414,16 +2434,7 @@ const spkmodSyncedSocialFx = (function () {
 			if (!visual) return;
 			seenVisuals.add(visual);
 			const isLocal = container === gs?.playerContainer;
-			let targetLift = getStageLiftForPos(container.position, isLocal);
-			let isVanillaOnStage = false;
-			if (!isLocal && rp && targetLift > 0 && typeof window.spkmodIsRemoteModUser === "function") {
-				const pid = String(rp.info?.id || rp.id || rpKey || "").trim();
-				const uname = String(rp.info?.__spkmodOrigName || rp.info?.name || rp.name || "").trim();
-				if (!window.spkmodIsRemoteModUser(rp, pid, uname)) {
-					targetLift = 0;
-					isVanillaOnStage = true;
-				}
-			}
+			const targetLift = getStageLiftForPos(container.position, isLocal);
 			if (emoteVisuals.has(visual)) {
 				if (jamRockedVisuals.has(visual)) restoreJamRock(visual);
 				applyVehicleLift(container, targetLift);
@@ -2431,7 +2442,7 @@ const spkmodSyncedSocialFx = (function () {
 				return;
 			}
 			const baseY = getTrueBaseY(visual);
-			const onConcertStage = !isVanillaOnStage && concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
+			const onConcertStage = concertActive && !!window.spkmodConcertStage?.isOnConcertStage?.(container.position);
 			const isStageSecondary = onConcertStage && !jammingHostContainers.has(container);
 			const jamInst = jammingContainers.get(container) || (onConcertStage ? "guitar" : "");
 			let rockBounce = 0;

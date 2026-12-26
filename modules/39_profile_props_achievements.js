@@ -408,6 +408,13 @@ const spkmodProfileHub = (() => {
 	}, 2000);
 
 	const remoteTitles = new Map(); // key -> { playerId, username, level, title, color, status, theme, avatar, bio, achCount }
+	const knownModUsers = new Set();
+	function markKnownModUser(pid, uname) {
+		const p = String(pid || "").trim();
+		const u = String(uname || "").trim().toLowerCase();
+		if (p) knownModUsers.add(p);
+		if (u) knownModUsers.add(u);
+	}
 	const remoteProps = new Map(); // key -> Group[]
 	const attachedSprites = new Map(); // container -> { sprite, sig }
 
@@ -1146,6 +1153,7 @@ const spkmodProfileHub = (() => {
 	window.spkmodIsRemoteModUser = function (rp, pid, uname) {
 		const pidStr = String(pid || "").trim();
 		const unameL = String(uname || "").trim().toLowerCase();
+		if ((pidStr && knownModUsers.has(pidStr)) || (unameL && knownModUsers.has(unameL))) return true;
 		if (pidStr && remoteTitles.has(pidStr)) return true;
 		if (unameL) {
 			for (const v of remoteTitles.values()) {
@@ -1252,7 +1260,7 @@ const spkmodProfileHub = (() => {
 				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
 			}
 		}
-		const isMod = !!prof || detectRemoteModUser(best.rp, pid, uname);
+		const isMod = !!prof || window.spkmodIsRemoteModUser(best.rp, pid, uname);
 		openInspectCard(prof || { username: uname, level: lv, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0, isVanilla: !isMod });
 		return true;
 	}
@@ -1323,6 +1331,7 @@ const spkmodProfileHub = (() => {
 		if (d && Array.isArray(d.titles)) {
 			for (const t of d.titles) {
 				if (!t) continue;
+				markKnownModUser(t.playerId, t.username);
 				const unameL = String(t.username || "").trim().toLowerCase();
 				const k = unameL || String(t.playerId || "").trim();
 				if (k) remoteTitles.set(k, {
@@ -1342,14 +1351,13 @@ const spkmodProfileHub = (() => {
 		if (d && Array.isArray(d.props)) {
 			for (const entry of d.props) {
 				if (!entry) continue;
+				markKnownModUser(entry.playerId, entry.username);
 				const k = String(entry.playerId || (entry.username || "").toLowerCase()).trim();
 				if (k) applyRemoteProps(k, entry.props);
 			}
 		}
 		syncOverheadTitles();
-		if ((showOverheadTitle && selectedTitle) || window.spkmodMyStatus || bioText) {
-			setTimeout(broadcastMyProfile, 600);
-		}
+		setTimeout(broadcastMyProfile, 600);
 		if (activeProps.length > 0) {
 			setTimeout(broadcastMyProps, 900);
 		}
@@ -1363,6 +1371,7 @@ const spkmodProfileHub = (() => {
 		const unameL = String(evt.username || "").trim().toLowerCase();
 		const k = unameL || String(evt.playerId || "").trim();
 		if (!k) return;
+		markKnownModUser(evt.playerId, evt.username);
 		const { kind } = evt.social;
 		if (kind === "profile" || kind === "title") {
 			const prev = remoteTitles.get(k) || { playerId: evt.playerId || "", username: evt.username || "", level: 1, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 };
@@ -1379,14 +1388,12 @@ const spkmodProfileHub = (() => {
 				bio: kind === "profile" && evt.social.bio !== undefined ? String(evt.social.bio) : prev.bio,
 				achCount: evt.social.achCount !== undefined ? Number(evt.social.achCount) : prev.achCount
 			};
-			if (next.title || next.status || next.bio) remoteTitles.set(k, next);
-			else remoteTitles.delete(k);
+			remoteTitles.set(k, next);
 			syncOverheadTitles();
 		} else if (kind === "status") {
 			const prev = remoteTitles.get(k) || { playerId: evt.playerId || "", username: evt.username || "", level: 1, title: "", color: "pink", status: "", theme: "darknet", avatar: CARD_AVATARS[0], bio: "", achCount: 0 };
 			prev.status = String(evt.social.value || "");
-			if (prev.title || prev.status || prev.bio) remoteTitles.set(k, prev);
-			else remoteTitles.delete(k);
+			remoteTitles.set(k, prev);
 			syncOverheadTitles();
 		} else if (kind === "props") {
 			applyRemoteProps(k, evt.social.props || []);
