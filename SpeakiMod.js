@@ -90758,14 +90758,14 @@ const spkmodConcertStage = (() => {
 	let npcCrowdList = [];
 	let npcCrowdOwnedResources = [];
 	let lastNpcOccCheckAt = 0;
-	const clampedPotionScales = new Map();
+	const clampedAvatars = new Map();
 
-	function restoreClampedPotionScale(obj) {
-		const orig = clampedPotionScales.get(obj);
-		if (orig && obj && obj.scale && typeof obj.scale.set === "function") {
-			try { obj.scale.set(orig.x, orig.y, orig.z); } catch (_) {}
+	function restoreClampedAvatarScale(avatar) {
+		const origPerm = clampedAvatars.get(avatar);
+		if (origPerm !== undefined && avatar && typeof avatar.setVisualScale === "function") {
+			try { avatar.setVisualScale(origPerm); } catch (_) {}
 		}
-		clampedPotionScales.delete(obj);
+		clampedAvatars.delete(avatar);
 	}
 
 	function getCurrentChannel() {
@@ -91782,7 +91782,7 @@ const spkmodConcertStage = (() => {
 				});
 			} catch (_) {}
 			if (!hasSkinned) return null;
-			const sy = Number(root.scale?.y) || 1;
+			const sy = Number(root.children?.[0]?.scale?.y ?? root.scale?.y) || 1;
 			const isNormalScale = sy >= 0.72 && sy <= 1.28;
 			if (!hasSkinAttachment && isNormalScale) return root;
 			if (!fallback || (!hasSkinAttachment && !fallback.userData?.__spkmodCleanPreferred)) fallback = root;
@@ -91848,15 +91848,12 @@ const spkmodConcertStage = (() => {
 			cloned.position.set(0, 0, 0);
 			cloned.rotation.set(0, 0, 0);
 			cloned.scale.set(1, 1, 1);
-			if (THREE && typeof THREE.Box3 === "function") {
-				try {
-					cloned.updateMatrixWorld(true);
-					const b = new THREE.Box3().setFromObject(cloned);
-					const h = b.max.y - b.min.y;
-					if (Number.isFinite(h) && h > 0.05 && (h < 0.65 || h > 1.55)) {
-						cloned.scale.setScalar(1.05 / h);
+			if (Array.isArray(cloned.children)) {
+				for (const ch of cloned.children) {
+					if (ch && !ch.isSprite && ch.scale && typeof ch.scale.set === "function") {
+						ch.scale.set(1, 1, 1);
 					}
-				} catch (_) {}
+				}
 			}
 
 			// Strip sprites, skin attachments, weapons/staves, ground rings, mod FX, held toys, and revive hat overlays
@@ -92096,8 +92093,8 @@ const spkmodConcertStage = (() => {
 		activeSparks = [];
 		vipRopes = [];
 		mascotScreenMat = null;
-		for (const obj of [...clampedPotionScales.keys()]) restoreClampedPotionScale(obj);
-		clampedPotionScales.clear();
+		for (const av of [...clampedAvatars.keys()]) restoreClampedAvatarScale(av);
+		clampedAvatars.clear();
 		wasOnStageDeck = false;
 		lastLeaderCheckAt = 0;
 		cachedIsLeader = false;
@@ -92375,39 +92372,35 @@ const spkmodConcertStage = (() => {
 			}
 		}
 
-		// Normalize Giant/Mini Potion scales inside the Concert Hall (stage + audience)
+		// Normalize Giant/Mini Potion scales inside the Concert Hall using avatar.setVisualScale(1000)
 		const seenClamped = new Set();
-		const normalizePotionObj = (obj, maxNormal, minNormal) => {
-			if (!obj || !obj.scale || typeof obj.scale.set !== "function") return;
-			const sx = Number(obj.scale.x) || 1;
-			const sy = Number(obj.scale.y) || 1;
-			const sz = Number(obj.scale.z) || 1;
-			const outOfRange = Math.max(sx, sy, sz) > maxNormal || Math.min(sx, sy, sz) < minNormal;
-			if (outOfRange) {
-				clampedPotionScales.set(obj, { x: sx, y: sy, z: sz });
-				obj.scale.set(1, 1, 1);
-				seenClamped.add(obj);
-			} else if (clampedPotionScales.has(obj)) {
-				obj.scale.set(1, 1, 1);
-				seenClamped.add(obj);
+		const clampAvatarInHall = (avatar, realPermille) => {
+			if (!avatar || typeof avatar.setVisualScale !== "function") return;
+			const curVisScale = Number(avatar.root?.children?.[0]?.scale?.y) || 1;
+			const perm = Number(realPermille) || 1000;
+			if (perm !== 1000 || Math.abs(curVisScale - 1) > 0.15 || clampedAvatars.has(avatar)) {
+				clampedAvatars.set(avatar, perm);
+				if (Math.abs(curVisScale - 1) > 0.01) {
+					try { avatar.setVisualScale(1000); } catch (_) {}
+				}
+				seenClamped.add(avatar);
 			}
 		};
 		const gsScale = getGS();
 		if (gsScale?.playerContainer?.position && isInConcertHallArea(gsScale.playerContainer.position)) {
-			normalizePotionObj(gsScale.playerContainer, 1.18, 0.82);
-			normalizePotionObj(gsScale.localAvatar?.root, 1.25, 0.72);
+			const myPerm = gsScale.myVisualScalePermille ?? gsScale.parts?.localAvatar?.myVisualScalePermille ?? 1000;
+			clampAvatarInHall(gsScale.localAvatar, myPerm);
 		}
 		const rpScaleMap = gsScale?.remotePlayers?.remotePlayers;
 		if (rpScaleMap && typeof rpScaleMap.values === "function") {
 			for (const rp of rpScaleMap.values()) {
 				const p = rp?.container?.position;
 				if (!p || !isInConcertHallArea(p)) continue;
-				normalizePotionObj(rp.container, 1.18, 0.82);
-				normalizePotionObj(rp.avatar?.root, 1.25, 0.72);
+				clampAvatarInHall(rp.avatar, rp.visualScalePermille ?? 1000);
 			}
 		}
-		for (const obj of [...clampedPotionScales.keys()]) {
-			if (!seenClamped.has(obj)) restoreClampedPotionScale(obj);
+		for (const av of [...clampedAvatars.keys()]) {
+			if (!seenClamped.has(av)) restoreClampedAvatarScale(av);
 		}
 
 		animRaf = requestAnimationFrame(tickConcertStage);
@@ -92551,6 +92544,74 @@ const spkmodConcertStage = (() => {
 		if (pos) notifyBandActivity(pos);
 	});
 
+	function isLocalInConcertHall() {
+		return isInConcertHallArea(getGS()?.playerContainer?.position);
+	}
+
+	const voiceAudioBuffers = new WeakSet();
+	let voiceDuckHooked = false;
+	function installConcertVoiceDuckHook() {
+		try {
+			const THREE = getThree();
+			if (!THREE) return false;
+			let didLoad = false;
+			let didPlay = false;
+			const loaderProto = THREE.AudioLoader && THREE.AudioLoader.prototype;
+			if (loaderProto && typeof loaderProto.load === "function") {
+				if (!loaderProto.load.__spkmodVoiceDuckHooked) {
+					const origLoad = loaderProto.load;
+					const wrappedLoad = function (url, onLoad, onProgress, onError) {
+						const isVoice = typeof url === "string" && /\/audio\/voice\//i.test(url);
+						if (isVoice && typeof onLoad === "function") {
+							const origOnLoad = onLoad;
+							onLoad = function (buffer) {
+								if (buffer && typeof buffer === "object") {
+									try { voiceAudioBuffers.add(buffer); } catch (_) {}
+								}
+								return origOnLoad.apply(this, arguments);
+							};
+						}
+						return origLoad.call(this, url, onLoad, onProgress, onError);
+					};
+					wrappedLoad.__spkmodVoiceDuckHooked = true;
+					loaderProto.load = wrappedLoad;
+				}
+				didLoad = true;
+			}
+			const audioProto = THREE.Audio && THREE.Audio.prototype;
+			if (audioProto && typeof audioProto.play === "function") {
+				if (!audioProto.play.__spkmodVoiceDuckHooked) {
+					const origPlay = audioProto.play;
+					const wrappedPlay = function () {
+						try {
+							if (this && this.buffer && voiceAudioBuffers.has(this.buffer) && !this.__spkmodVoiceDucked && isLocalInConcertHall()) {
+								const g = this.gain && this.gain.gain;
+								if (g && typeof g.value === "number") {
+									g.value *= 0.3;
+									this.__spkmodVoiceDucked = true;
+								}
+							}
+						} catch (_) {}
+						return origPlay.apply(this, arguments);
+					};
+					wrappedPlay.__spkmodVoiceDuckHooked = true;
+					audioProto.play = wrappedPlay;
+				}
+				didPlay = true;
+			}
+			voiceDuckHooked = didLoad && didPlay;
+			return voiceDuckHooked;
+		} catch (_) {
+			return false;
+		}
+	}
+
+	if (!installConcertVoiceDuckHook()) {
+		const vdTimer = setInterval(() => {
+			if (installConcertVoiceDuckHook()) clearInterval(vdTimer);
+		}, 100);
+	}
+
 	setInterval(ensureConcertStage, 1000);
 	ensureConcertStage();
 
@@ -92558,6 +92619,7 @@ const spkmodConcertStage = (() => {
 		isInConcertZone,
 		isOnConcertStage,
 		isInConcertHallArea,
+		isLocalInConcertHall,
 		canLocalStartConcertJam,
 		canLocalJoinConcertJam,
 		isLocalInParty,
