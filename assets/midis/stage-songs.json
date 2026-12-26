@@ -1,5 +1,60 @@
 [
   {
+    "id": "s_coldplay_viva_la_vida_2",
+    "label": "🎵 Viva La Vida",
+    "file": "Coldplay_-_Viva_La_Vida.mid"
+  },
+  {
+    "id": "s_alan_walker_faded",
+    "label": "🎵 Faded",
+    "file": "Alan Walker - Faded.mid"
+  },
+  {
+    "id": "s_coldplay_clocks_adrian_lee_piano_v",
+    "label": "🎵 Clocks",
+    "file": "Coldplay_-_Clocks_(Adrian_Lee_Piano_Version).mid"
+  },
+  {
+    "id": "s_the_final_countdown",
+    "label": "🎵 The Final Countdown",
+    "file": "The Final Countdown.mid"
+  },
+  {
+    "id": "s_roxette_listen_to_your_heart",
+    "label": "🎵 Listen to your heart",
+    "file": "roxette-listen_to_your_heart.mid"
+  },
+  {
+    "id": "s_the_end_of_evangelion_komm_susser_2",
+    "label": "🎵 Komm Susser Tod",
+    "file": "The End Of Evangelion - Komm Susser Tod (WIP 3)(1).mid"
+  },
+  {
+    "id": "s_wii_channels_mii_channel",
+    "label": "🎵 Wii Channels - Mii Channel",
+    "file": "Wii Channels - Mii Channel.mid"
+  },
+  {
+    "id": "s_toto_africa",
+    "label": "🎵 Africa",
+    "file": "toto-africa.mid"
+  },
+  {
+    "id": "s_fly_me_to_the_moon",
+    "label": "🎵 Fly me to the moon",
+    "file": "Fly-Me-To-The-Moon.mid"
+  },
+  {
+    "id": "s_evangelion_cruel_angel_s_thesis",
+    "label": "🎵 Cruel Angel's Thesis",
+    "file": "Evangelion - Cruel Angel's Thesis.mid"
+  },
+  {
+    "id": "s_michael_jackson_beat_it",
+    "label": "🎵 Beat It",
+    "file": "Michael Jackson - Beat It.mid"
+  },
+  {
     "id": "s_ladysmell",
     "label": "🎵 Ladysmell",
     "file": "ladysmell.mid"
