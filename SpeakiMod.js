@@ -76957,6 +76957,7 @@ const spkmodMusicJam = (() => {
 		jamJoinJam: "Join Jam",
 		jamFreePlay: "Free Play",
 		jamFreePlayHint: "Free Play — play the keys to jam along!",
+		jamSearchPlaceholder: "Search songs...",
 		jamConcertMemberWaitHint: "Only the party leader on stage can pick songs — you'll auto-join when they play!"
 	};
 	function tJam(key, ...args) {
@@ -77396,6 +77397,7 @@ const spkmodMusicJam = (() => {
 			state.localSongStartTime = startTime;
 			state.joinedSongId = opts.joinedLeaderKey ? (opts.songId || "") : "";
 			updateJoinedUi();
+			if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
 		}
 		const effectiveOffset = Math.max(0, performance.now() - startTime);
 		let idx = 0;
@@ -77935,11 +77937,12 @@ const spkmodMusicJam = (() => {
 		const cam = gs && gs.camera;
 		if (!cam || typeof worldPos.clone !== "function") return;
 		try {
+			const side = Math.random() < 0.5 ? -1 : 1;
 			const v = worldPos.clone();
-			v.y += 2.1;
+			v.y += 1.65;
 			v.project(cam);
 			if (v.z < -1 || v.z > 1) return;
-			const x = (v.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 18;
+			const x = (v.x * 0.5 + 0.5) * window.innerWidth + side * (38 + Math.random() * 18);
 			const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
 			const el = document.createElement("span");
 			el.textContent = NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)];
@@ -77948,7 +77951,7 @@ const spkmodMusicJam = (() => {
 			state.floatingNotes++;
 			requestAnimationFrame(() => {
 				el.style.opacity = "0";
-				el.style.transform = `translate(${Math.round((Math.random() - 0.5) * 28)}px,-46px)`;
+				el.style.transform = `translate(${Math.round(side * (12 + Math.random() * 16))}px,-42px)`;
 			});
 			setTimeout(() => {
 				el.remove();
@@ -78087,6 +78090,7 @@ const spkmodMusicJam = (() => {
 		if (nearbyPillKey === "local" && nearbyPillEl) nearbyPillEl.style.display = "none";
 		if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(false, "jam");
 		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
+		if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
 		if (!skipUi) updateJoinedUi();
 	}
 
@@ -78138,12 +78142,24 @@ const spkmodMusicJam = (() => {
 		}
 	}
 
+	let stageTabVisiblePrev = false;
 	function updateStageSpecialsVisibility() {
 		const onStage = isLocalOnConcertStage();
 		const isConcertLeader = onStage && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
-		if (typeof stageSpecialsBar !== "undefined") {
-			stageSpecialsBar.style.display = (onStage && (!state.joinedLeaderKey || isConcertLeader)) ? "" : "none";
+		const stageTabVisible = !!(onStage && (!state.joinedLeaderKey || isConcertLeader));
+		if (typeof tabStage !== "undefined") {
+			tabStage.style.display = stageTabVisible ? "" : "none";
 		}
+		if (!stageTabVisible && typeof activeSongTab !== "undefined" && activeSongTab === "stage") {
+			activeSongTab = "trickcal";
+			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
+			if (typeof renderSongGrid === "function") renderSongGrid();
+		} else if (stageTabVisible && !stageTabVisiblePrev && isConcertLeader && typeof songSearchInput !== "undefined" && !songSearchInput.value.trim()) {
+			activeSongTab = "stage";
+			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
+			if (typeof renderSongGrid === "function") renderSongGrid();
+		}
+		stageTabVisiblePrev = stageTabVisible;
 		if (typeof updateJoinPromptBanner === "function") updateJoinPromptBanner();
 	}
 
@@ -78678,15 +78694,18 @@ const spkmodMusicJam = (() => {
 			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 		}
 		const resolveJoinStart = (sId) => {
-			if (syncMatch) return performance.now() - (syncOffsetMs + (performance.now() - receivedAt));
-			if (!isJoinSync) return performance.now();
-			if (!state.joinedLeaderKey && state.localSongId === sId && state.localSongStartTime > 0) {
+			if (syncMatch) return receivedAt - syncOffsetMs;
+			if (!isJoinSync) return receivedAt;
+			if (state.localSongId === sId && state.localSongStartTime > 0) {
 				return state.localSongStartTime;
 			}
 			for (const [, s] of state.activeRemoteSongs.entries()) {
 				if (!s.isJoinedMember && s.songId === sId && s.startedAt > 0) return s.startedAt;
 			}
-			return performance.now();
+			for (const [, s] of state.activeRemoteSongs.entries()) {
+				if (s.songId === sId && s.startedAt > 0) return s.startedAt;
+			}
+			return receivedAt;
 		};
 
 		if (realSongId && SONGS[realSongId]) {
@@ -79005,6 +79024,31 @@ const spkmodMusicJam = (() => {
 			.spkmod-jam-black { position: absolute; top: 4px; width: 4.4%; height: 60%; background: linear-gradient(180deg, #334155 0%, #0f172a 100%); border: 1px solid #020617; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #cbd5e1; font-size: 8px; font-weight: 700; box-sizing: border-box; }
 			.spkmod-jam-black.spkmod-jam-key-active, .spkmod-jam-black:active { background: linear-gradient(180deg, #f472b6 0%, #be185d 100%); color: #fff; }
 			.spkmod-jam-songs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; }
+			.spkmod-jam-library { display: flex; flex-direction: column; align-items: stretch; gap: 6px; background: rgba(11, 16, 32, 0.72); border: 1px solid #334155; border-radius: 8px; padding: 6px; flex: 1 1 auto; min-height: 0; }
+			.spkmod-jam-lib-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+			.spkmod-jam-tabs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+			.spkmod-jam-tab { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; transition: background 0.1s, border-color 0.1s, color 0.1s; }
+			.spkmod-jam-tab:hover { background: #263248; color: #f8fafc; }
+			.spkmod-jam-tab.active[data-tab="trickcal"] { background: rgba(244,114,182,0.22); border-color: #f472b6; color: #fce7f3; }
+			.spkmod-jam-tab.active[data-tab="musicbox"] { background: rgba(56,189,248,0.22); border-color: #38bdf8; color: #e0f2fe; }
+			.spkmod-jam-tab.active[data-tab="stage"] { background: rgba(250,204,21,0.22); border-color: #fde047; color: #fef9c3; }
+			.spkmod-jam-search { flex: 1 1 96px; min-width: 84px; height: 24px; background: #0f172a; border: 1px solid #475569; border-radius: 6px; color: #f8fafc; font-size: 11px; padding: 0 7px; outline: none; box-sizing: border-box; }
+			.spkmod-jam-search:focus { border-color: #f494d4; }
+			.spkmod-jam-search::placeholder { color: #64748b; }
+			.spkmod-jam-lib-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+			.spkmod-jam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 4px; flex: 1 1 110px; min-height: 82px; max-height: 220px; overflow-y: auto; padding-right: 2px; align-content: start; }
+			.spkmod-jam-grid::-webkit-scrollbar { width: 6px; }
+			.spkmod-jam-grid::-webkit-scrollbar-track { background: rgba(15,23,42,0.45); border-radius: 3px; }
+			.spkmod-jam-grid::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 3px; }
+			.spkmod-jam-grid::-webkit-scrollbar-thumb:hover { background: rgba(244,148,212,0.55); }
+			.spkmod-jam-song-btn { background: #1e263b; border: 1px solid #3b4761; color: #e2e8f0; border-radius: 6px; padding: 0 8px; height: 24px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; transition: background 0.1s, border-color 0.1s, color 0.1s; }
+			.spkmod-jam-song-btn:hover { background: #293552; border-color: #64748b; color: #ffffff; }
+			.spkmod-jam-song-btn.is-trickcal { border-color: rgba(244,148,212,0.42); }
+			.spkmod-jam-song-btn.is-trickcal:hover { border-color: #f472b6; background: rgba(244,114,182,0.16); }
+			.spkmod-jam-song-btn.is-stage { border-color: rgba(253,224,71,0.38); }
+			.spkmod-jam-song-btn.is-stage:hover { border-color: #fde047; background: rgba(250,204,21,0.14); }
+			.spkmod-jam-song-btn.is-playing { background: linear-gradient(135deg, rgba(14,116,144,0.55), rgba(190,24,93,0.55)) !important; border-color: #67e8f9 !important; color: #ffffff !important; box-shadow: 0 0 8px rgba(103,232,249,0.35); }
+			.spkmod-jam-grid-empty { grid-column: 1 / -1; color: #64748b; font-size: 11px; text-align: center; padding: 14px 6px; }
 			.spkmod-jam-players { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 10.5px; color: #94a3b8; min-height: 20px; }
 			.spkmod-jam-player-pill { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; border-radius: 999px; padding: 2px 8px; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 			.spkmod-jam-player-pill.muted { opacity: 0.55; border-color: #ef4444; color: #fca5a5; text-decoration: line-through; }
@@ -79896,38 +79940,70 @@ const spkmodMusicJam = (() => {
 	buildKeys();
 
 	const songBtnMap = new Map();
-	const trickcalBar = document.createElement("div");
-	trickcalBar.className = "spkmod-jam-songs";
-	const trickcalLabel = document.createElement("span");
-	trickcalLabel.style.cssText = "color:#f9a8d4;font-weight:700;margin-right:2px;";
-	trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
-	trickcalBar.appendChild(trickcalLabel);
-	for (const [id] of Object.entries(TRICKCAL_MIDI_SONGS)) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "spkmod-jam-ctrl";
-		btn.style.borderColor = "rgba(244,148,212,0.55)";
-		btn.textContent = getSongLabel(id);
-		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
-		songBtnMap.set(id, btn);
-		trickcalBar.appendChild(btn);
-	}
+	let activeSongTab = "trickcal";
 
-	const songsBar = document.createElement("div");
-	songsBar.className = "spkmod-jam-songs";
-	const songsLabel = document.createElement("span");
-	songsLabel.style.cssText = "color:#fbcfe8;font-weight:700;margin-right:2px;";
-	songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
-	songsBar.appendChild(songsLabel);
-	for (const [id] of Object.entries(SONGS)) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "spkmod-jam-ctrl";
-		btn.textContent = getSongLabel(id);
-		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
-		songBtnMap.set(id, btn);
-		songsBar.appendChild(btn);
+	const songLibraryPanel = document.createElement("div");
+	songLibraryPanel.className = "spkmod-jam-songs spkmod-jam-library";
+
+	const libHead = document.createElement("div");
+	libHead.className = "spkmod-jam-lib-head";
+
+	const tabsWrap = document.createElement("div");
+	tabsWrap.className = "spkmod-jam-tabs";
+
+	const tabTrickcal = document.createElement("button");
+	tabTrickcal.type = "button";
+	tabTrickcal.className = "spkmod-jam-tab active";
+	tabTrickcal.dataset.tab = "trickcal";
+	tabTrickcal.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "trickcal";
+		songSearchInput.value = "";
+		updateSongTabStyles();
+		renderSongGrid();
+	};
+
+	const tabMusicBox = document.createElement("button");
+	tabMusicBox.type = "button";
+	tabMusicBox.className = "spkmod-jam-tab";
+	tabMusicBox.dataset.tab = "musicbox";
+	tabMusicBox.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "musicbox";
+		songSearchInput.value = "";
+		updateSongTabStyles();
+		renderSongGrid();
+	};
+
+	const tabStage = document.createElement("button");
+	tabStage.type = "button";
+	tabStage.className = "spkmod-jam-tab";
+	tabStage.dataset.tab = "stage";
+	tabStage.style.display = "none";
+	tabStage.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "stage";
+		songSearchInput.value = "";
+		updateSongTabStyles();
+		renderSongGrid();
+	};
+
+	tabsWrap.append(tabTrickcal, tabMusicBox, tabStage);
+
+	const songSearchInput = document.createElement("input");
+	songSearchInput.type = "search";
+	songSearchInput.className = "spkmod-jam-search";
+	songSearchInput.placeholder = tJam("jamSearchPlaceholder");
+	songSearchInput.autocomplete = "off";
+	songSearchInput.spellcheck = false;
+	for (const evtName of ["keydown", "keyup", "keypress"]) {
+		songSearchInput.addEventListener(evtName, (e) => e.stopPropagation());
 	}
+	songSearchInput.addEventListener("input", () => renderSongGrid());
+
+	const libActions = document.createElement("div");
+	libActions.className = "spkmod-jam-lib-actions";
+
 	const midiInput = document.createElement("input");
 	midiInput.type = "file";
 	midiInput.accept = ".mid,.midi";
@@ -79961,26 +80037,88 @@ const spkmodMusicJam = (() => {
 	midiBtn.textContent = "📂 .mid";
 	midiBtn.title = "Import MIDI (.mid) file (e.g. from OnlineSequencer Export MIDI)";
 	midiBtn.onclick = (e) => { e.stopPropagation(); midiInput.click(); };
-	songsBar.append(midiBtn, midiInput);
 
-	const stageSpecialsBar = document.createElement("div");
-	stageSpecialsBar.className = "spkmod-jam-songs";
-	stageSpecialsBar.style.cssText = "flex:1 1 auto;min-height:86px;overflow-y:auto;align-content:flex-start;";
-	const stageSpecialsLabel = document.createElement("span");
-	stageSpecialsLabel.style.cssText = "color:#fde047;font-weight:700;margin-right:2px;";
-	function rebuildStageSpecialButtons() {
-		stageSpecialsBar.innerHTML = "";
-		stageSpecialsLabel.textContent = "🎸 " + (typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials") + ":";
-		stageSpecialsBar.appendChild(stageSpecialsLabel);
-		for (const [id] of Object.entries(STAGE_SPECIAL_SONGS)) {
+	const stopBtn = document.createElement("button");
+	stopBtn.type = "button";
+	stopBtn.className = "spkmod-jam-ctrl";
+	stopBtn.style.cssText = "border-color:#ef4444;color:#fca5a5;";
+	stopBtn.textContent = "⏹ " + tJam("jamStop");
+	stopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(true); };
+
+	libActions.append(midiBtn, midiInput, stopBtn);
+	libHead.append(tabsWrap, songSearchInput, libActions);
+
+	const songGridEl = document.createElement("div");
+	songGridEl.className = "spkmod-jam-grid";
+	songLibraryPanel.append(libHead, songGridEl);
+
+	function updateSongTabLabels() {
+		const trickcalName = typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST";
+		const stageName = typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials";
+		tabTrickcal.textContent = `🎀 ${trickcalName} (${Object.keys(TRICKCAL_MIDI_SONGS).length})`;
+		tabMusicBox.textContent = `🎁 ${tJam("jamSongsLabel")} (${Object.keys(SONGS).length})`;
+		tabStage.textContent = `🎸 ${stageName} (${Object.keys(STAGE_SPECIAL_SONGS).length})`;
+	}
+
+	function updateSongTabStyles() {
+		tabTrickcal.classList.toggle("active", activeSongTab === "trickcal");
+		tabMusicBox.classList.toggle("active", activeSongTab === "musicbox");
+		tabStage.classList.toggle("active", activeSongTab === "stage");
+	}
+
+	function syncPlayingSongHighlight() {
+		for (const [id, btn] of songBtnMap) {
+			btn.classList.toggle("is-playing", !!state.localSongId && state.localSongId === id);
+		}
+	}
+
+	function renderSongGrid() {
+		songGridEl.innerHTML = "";
+		songBtnMap.clear();
+		const q = songSearchInput.value.trim().toLowerCase();
+		const stageVisible = tabStage.style.display !== "none";
+		const items = [];
+		const pushCategory = (dict, cat) => {
+			for (const id of Object.keys(dict)) {
+				const label = getSongLabel(id);
+				if (q && !label.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) continue;
+				items.push({ id, label, cat });
+			}
+		};
+		if (q) {
+			pushCategory(TRICKCAL_MIDI_SONGS, "trickcal");
+			pushCategory(SONGS, "musicbox");
+			if (stageVisible) pushCategory(STAGE_SPECIAL_SONGS, "stage");
+		} else if (activeSongTab === "trickcal") {
+			pushCategory(TRICKCAL_MIDI_SONGS, "trickcal");
+		} else if (activeSongTab === "musicbox") {
+			pushCategory(SONGS, "musicbox");
+		} else if (activeSongTab === "stage" && stageVisible) {
+			pushCategory(STAGE_SPECIAL_SONGS, "stage");
+		}
+		if (items.length === 0) {
+			const empty = document.createElement("div");
+			empty.className = "spkmod-jam-grid-empty";
+			empty.textContent = "—";
+			songGridEl.appendChild(empty);
+			return;
+		}
+		for (const item of items) {
 			const btn = document.createElement("button");
 			btn.type = "button";
-			btn.className = "spkmod-jam-ctrl";
-			btn.style.borderColor = "rgba(253,224,71,0.5)";
-			btn.textContent = getSongLabel(id);
-			btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
-			songBtnMap.set(id, btn);
-			stageSpecialsBar.appendChild(btn);
+			btn.className = "spkmod-jam-song-btn" + (item.cat === "trickcal" ? " is-trickcal" : (item.cat === "stage" ? " is-stage" : "")) + (state.localSongId === item.id ? " is-playing" : "");
+			btn.textContent = item.label;
+			btn.title = item.label;
+			btn.onclick = (e) => { e.stopPropagation(); playSong(item.id, true); };
+			songBtnMap.set(item.id, btn);
+			songGridEl.appendChild(btn);
+		}
+	}
+
+	function rebuildStageSpecialButtons() {
+		updateSongTabLabels();
+		if (activeSongTab === "stage" || songSearchInput.value.trim()) {
+			renderSongGrid();
 		}
 		if (typeof rhythmSongSel !== "undefined") {
 			const existing = new Set([...rhythmSongSel.options].map(o => o.value));
@@ -79993,15 +80131,9 @@ const spkmodMusicJam = (() => {
 			}
 		}
 	}
-	rebuildStageSpecialButtons();
-
-	const stopBtn = document.createElement("button");
-	stopBtn.type = "button";
-	stopBtn.className = "spkmod-jam-ctrl";
-	stopBtn.style.cssText = "border-color:#ef4444;color:#fca5a5;";
-	stopBtn.textContent = "⏹ " + tJam("jamStop");
-	stopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(true); };
-	songsBar.appendChild(stopBtn);
+	updateSongTabLabels();
+	updateSongTabStyles();
+	renderSongGrid();
 
 	const playersBar = document.createElement("div");
 	playersBar.className = "spkmod-jam-players";
@@ -80130,17 +80262,16 @@ const spkmodMusicJam = (() => {
 			syncJoinedInstButtons();
 			joinedBanner.style.display = "flex";
 			const isConcertLeader = isLocalOnConcertStage() && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
-			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = isConcertLeader ? "" : "none";
-			if (typeof songsBar !== "undefined") songsBar.style.display = isConcertLeader ? "" : "none";
-			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = isConcertLeader ? "" : "none";
+			if (typeof songLibraryPanel !== "undefined") songLibraryPanel.style.display = isConcertLeader ? "" : "none";
+			updateStageSpecialsVisibility();
 			modal.classList.add("spkmod-jam-joined");
 		} else {
 			joinedBanner.style.display = "none";
-			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "";
-			if (typeof songsBar !== "undefined") songsBar.style.display = "";
+			if (typeof songLibraryPanel !== "undefined") songLibraryPanel.style.display = "";
 			updateStageSpecialsVisibility();
 			modal.classList.remove("spkmod-jam-joined");
 		}
+		syncPlayingSongHighlight();
 		updateJoinPromptBanner();
 	}
 
@@ -80152,7 +80283,7 @@ const spkmodMusicJam = (() => {
 	midiReminderEl.style.cssText = "color:#94a3b8;font-size:10px;text-align:center;line-height:1.3;padding:2px 4px;";
 	midiReminderEl.textContent = tJam("jamMidiReminder");
 
-	modal.append(head, joinPromptBanner, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, stageSpecialsBar, playersBar, statusEl, midiReminderEl);
+	modal.append(head, joinPromptBanner, joinedBanner, controls, rhythmPanel, pianoEl, songLibraryPanel, playersBar, statusEl, midiReminderEl);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -80345,10 +80476,9 @@ const spkmodMusicJam = (() => {
 		updateOctLabel();
 		updateKeysBtn();
 		syncLabel.textContent = tJam("jamLiveSync");
-		trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
-		songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
-		stageSpecialsLabel.textContent = "🎸 " + (typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials") + ":";
-		for (const [id, btn] of songBtnMap) btn.textContent = getSongLabel(id);
+		updateSongTabLabels();
+		songSearchInput.placeholder = tJam("jamSearchPlaceholder");
+		renderSongGrid();
 		for (const o of rhythmSongSel.options) o.textContent = getSongLabel(o.value);
 		for (const o of instSel.options) o.textContent = getInstrumentLabel(o.value);
 		if (nearbyPillInstSel) {
@@ -81040,6 +81170,57 @@ const spkmodSocialHub = (() => {
 		sakura: [0xfbcfe8, 0xf9a8d4, 0xfda4af, 0xfff1f2],
 		hearts: [0xf43f5e, 0xec4899, 0xfb7185, 0xf9a8d4]
 	};
+	const FW_SHOW_STYLES = [
+		// 1-3: Classic Golden & Champagne New Year
+		{ shape: "chrysanthemum", colors: [0xfde047, 0xfbbf24, 0xffffff], tex: "spark", innerTex: "star", size: 1.15, grav: 1.5, drag: 0.24, strobe: false, sound: "classic" },
+		{ shape: "willow", colors: [0xfef08a, 0xf59e0b, 0xd97706], tex: "spark", innerTex: "diamond", size: 1.35, grav: 2.35, drag: 0.30, strobe: true, sound: "sizzle_willow" },
+		{ shape: "brocade_crown", colors: [0xffedd5, 0xfbbf24, 0xb45309], tex: "diamond", innerTex: "spark", size: 1.4, grav: 2.1, drag: 0.28, strobe: true, sound: "thunder" },
+		// 4-6: Ruby & Festive Red/Gold
+		{ shape: "peony", colors: [0xef4444, 0xfacc15, 0xffffff], tex: "spark", innerTex: "star", size: 1.1, grav: 1.3, drag: 0.22, strobe: false, sound: "classic" },
+		{ shape: "double_shell", colors: [0xf43f5e, 0xfde047, 0xffedd5], tex: "star", innerTex: "diamond", size: 1.3, grav: 1.55, drag: 0.25, strobe: true, sound: "double_boom" },
+		{ shape: "crossette", colors: [0xf87171, 0xfbbf24, 0xfff1f2], tex: "diamond", innerTex: "spark", size: 1.25, grav: 1.6, drag: 0.24, strobe: true, sound: "crossette_pop" },
+		// 7-9: Cyber Neon & Synthwave
+		{ shape: "ring", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.15, grav: 0.9, drag: 0.20, strobe: false, sound: "whistle_scream" },
+		{ shape: "double_ring", colors: [0x38bdf8, 0xe879f9, 0xa855f7], tex: "ring", innerTex: "star", size: 1.28, grav: 0.95, drag: 0.21, strobe: true, sound: "double_boom" },
+		{ shape: "spiral", colors: [0x06b6d4, 0xf0abfc, 0xfde047], tex: "star", innerTex: "spark", size: 1.2, grav: 1.05, drag: 0.22, strobe: true, sound: "chime_sparkle" },
+		// 10-12: Sakura & Rose Gold
+		{ shape: "heart", colors: [0xf472b6, 0xfda4af, 0xfff1f2], tex: "heart", innerTex: "petal", size: 1.18, grav: 0.85, drag: 0.19, strobe: false, sound: "chime_sparkle" },
+		{ shape: "peony", colors: [0xfbcfe8, 0xf9a8d4, 0xfbbf24], tex: "petal", innerTex: "spark", size: 1.05, grav: 1.1, drag: 0.22, strobe: true, sound: "classic" },
+		{ shape: "chrysanthemum", colors: [0xfb7185, 0xfed7aa, 0xffffff], tex: "spark", innerTex: "heart", size: 1.22, grav: 1.4, drag: 0.25, strobe: true, sound: "sizzle_willow" },
+		// 13-15: Aurora & Emerald Dragon
+		{ shape: "willow", colors: [0x4ade80, 0x2dd4bf, 0xa7f3d0], tex: "spark", innerTex: "diamond", size: 1.32, grav: 2.2, drag: 0.30, strobe: true, sound: "sizzle_willow" },
+		{ shape: "palm", colors: [0x10b981, 0xfde047, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 2.45, drag: 0.29, strobe: false, sound: "thunder" },
+		{ shape: "spiral", colors: [0x34d399, 0x38bdf8, 0xc084fc], tex: "diamond", innerTex: "spark", size: 1.18, grav: 1.1, drag: 0.22, strobe: true, sound: "whistle_scream" },
+		// 16-18: Ice Crystal & Frost
+		{ shape: "star", colors: [0xe0f2fe, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.24, grav: 0.88, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "crossette", colors: [0xbae6fd, 0x818cf8, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.16, grav: 1.35, drag: 0.23, strobe: true, sound: "crossette_pop" },
+		{ shape: "ring", colors: [0x7dd3fc, 0xc7d2fe, 0xffffff], tex: "ring", innerTex: "star", size: 1.05, grav: 0.8, drag: 0.18, strobe: false, sound: "whistle_scream" },
+		// 19-21: Solar Flare & Sunset
+		{ shape: "palm", colors: [0xfb923c, 0xfde047, 0xef4444], tex: "spark", innerTex: "spark", size: 1.48, grav: 2.4, drag: 0.28, strobe: false, sound: "thunder" },
+		{ shape: "double_shell", colors: [0xf97316, 0xfacc15, 0xf43f5e], tex: "spark", innerTex: "star", size: 1.34, grav: 1.65, drag: 0.26, strobe: true, sound: "double_boom" },
+		{ shape: "peony", colors: [0xfdba74, 0xf472b6, 0xfef08a], tex: "diamond", innerTex: "spark", size: 0.96, grav: 1.25, drag: 0.22, strobe: false, sound: "crackle" },
+		// 22-24: Royal Violet & Midnight Galaxy
+		{ shape: "brocade_crown", colors: [0xc084fc, 0xfde047, 0xffffff], tex: "star", innerTex: "diamond", size: 1.42, grav: 1.95, drag: 0.27, strobe: true, sound: "thunder" },
+		{ shape: "double_ring", colors: [0xa855f7, 0x6366f1, 0x38bdf8], tex: "ring", innerTex: "diamond", size: 1.2, grav: 0.95, drag: 0.20, strobe: true, sound: "double_boom" },
+		{ shape: "chrysanthemum", colors: [0xe879f9, 0x818cf8, 0xfdf4ff], tex: "diamond", innerTex: "star", size: 1.12, grav: 1.45, drag: 0.24, strobe: true, sound: "crackle" },
+		// 25-27: Rainbow Prism & Party Disco
+		{ shape: "chrysanthemum", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x38bdf8], tex: "star", innerTex: "spark", size: 1.45, grav: 1.4, drag: 0.23, strobe: true, sound: "crackle" },
+		{ shape: "double_shell", colors: [0xf472b6, 0x38bdf8, 0xfde047, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.52, grav: 1.55, drag: 0.25, strobe: true, sound: "thunder" },
+		{ shape: "spiral", colors: [0xfb7185, 0xfbbf24, 0x2dd4bf, 0x818cf8], tex: "star", innerTex: "ring", size: 1.32, grav: 1.0, drag: 0.21, strobe: true, sound: "chime_sparkle" },
+		// 28-30: Silver Glitter & Electric Blue
+		{ shape: "willow", colors: [0xf8fafc, 0xcbd5e1, 0x60a5fa], tex: "diamond", innerTex: "spark", size: 1.36, grav: 2.3, drag: 0.32, strobe: true, sound: "sizzle_willow" },
+		{ shape: "crossette", colors: [0x60a5fa, 0xffffff, 0x38bdf8], tex: "spark", innerTex: "diamond", size: 1.28, grav: 1.5, drag: 0.24, strobe: true, sound: "crossette_pop" },
+		{ shape: "star", colors: [0xfef08a, 0x60a5fa, 0xffffff], tex: "star", innerTex: "spark", size: 1.3, grav: 0.92, drag: 0.19, strobe: true, sound: "whistle_scream" },
+		// 31-33: Mini Poppers & Glittering Strobe
+		{ shape: "peony", colors: [0xfef08a, 0x86efac, 0xffffff], tex: "diamond", innerTex: "star", size: 0.82, grav: 1.0, drag: 0.18, strobe: true, sound: "crackle" },
+		{ shape: "heart", colors: [0xf43f5e, 0xfbbf24, 0xfbcfe8], tex: "heart", innerTex: "diamond", size: 1.34, grav: 0.82, drag: 0.18, strobe: true, sound: "chime_sparkle" },
+		{ shape: "ring", colors: [0x4ade80, 0xfde047, 0xf472b6], tex: "star", innerTex: "ring", size: 1.22, grav: 0.92, drag: 0.20, strobe: false, sound: "classic" },
+		// 34-36: Grand Finale Mega Shells
+		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "thunder" },
+		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "double_boom" },
+		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "crossette_pop" }
+	];
+	let lastFwStyleIdx = -1;
 	const _fwTexCache = {};
 	function getFwTexture(THREE, kind) {
 		if (_fwTexCache[kind]) return _fwTexCache[kind];
@@ -81098,6 +81279,35 @@ const spkmodSocialHub = (() => {
 			ctx.closePath();
 			ctx.fill();
 			ctx.restore();
+		} else if (kind === "diamond") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			for (let i = 0; i < 8; i++) {
+				const r = i % 2 === 0 ? 25 : 5.5;
+				const a = (i * Math.PI) / 4;
+				if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+				else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+			}
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "ring") {
+			ctx.save();
+			ctx.translate(32, 32);
+			const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 28);
+			g.addColorStop(0, "rgba(255,255,255,0)");
+			g.addColorStop(0.55, "rgba(255,255,255,0.25)");
+			g.addColorStop(0.75, "rgba(255,255,255,1)");
+			g.addColorStop(1, "rgba(255,255,255,0)");
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(0, 0, 28, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.restore();
 		}
 		const tex = new THREE.CanvasTexture(c);
 		tex.needsUpdate = true;
@@ -81117,7 +81327,7 @@ const spkmodSocialHub = (() => {
 			return _fwAudioCtx;
 		} catch (_) { return null; }
 	}
-	function playFwSound(kind, worldPos) {
+	function playFwSound(kind, worldPos, soundStyle = "classic") {
 		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
@@ -81171,22 +81381,66 @@ const spkmodSocialHub = (() => {
 		} else if (kind === "hearts") {
 			[523, 659, 784, 1046].forEach((f, i) => playTone(i % 2 ? "sine" : "triangle", f, f * 1.04, i * 0.075, 0.35, 0.32));
 		} else {
-			// firework: rising whistle -> apex boom + crackle
-			playTone("sine", 420, 1350, 0, 0.48, 0.26);
-			playTone("sine", 140, 38, 0.52, 0.55, 0.95);
-			playNoise(0.52, 0.65, "bandpass", 950, 1.2, 0.65);
-			playNoise(0.72, 0.48, "highpass", 2400, 0.9, 0.28);
+			const pv = 0.9 + Math.random() * 0.2;
+			if (soundStyle === "thunder") {
+				playTone("sine", 360 * pv, 1180 * pv, 0, 0.52, 0.22);
+				playTone("sine", 125 * pv, 28, 0.54, 0.78, 1.25);
+				playNoise(0.54, 1.15, "lowpass", 420 * pv, 0.9, 0.9);
+				playNoise(0.60, 0.85, "bandpass", 780 * pv, 1.1, 0.45);
+			} else if (soundStyle === "crackle") {
+				playTone("sine", 480 * pv, 1500 * pv, 0, 0.45, 0.22);
+				playTone("sine", 160 * pv, 48, 0.50, 0.36, 0.72);
+				playNoise(0.50, 0.35, "bandpass", 1200 * pv, 1.1, 0.45);
+				for (let i = 0; i < 6; i++) {
+					playNoise(0.66 + i * 0.11 + Math.random() * 0.05, 0.10, "highpass", 2200 + Math.random() * 1400, 1.4, 0.34);
+				}
+			} else if (soundStyle === "whistle_scream") {
+				playTone("sine", 700 * pv, 2650 * pv, 0, 0.50, 0.20);
+				playTone("triangle", 190 * pv, 45, 0.52, 0.34, 0.75);
+				playNoise(0.52, 0.42, "bandpass", 1700 * pv, 2.0, 0.48);
+			} else if (soundStyle === "chime_sparkle") {
+				playTone("sine", 520 * pv, 1480 * pv, 0, 0.46, 0.16);
+				playTone("sine", 150 * pv, 44, 0.50, 0.38, 0.62);
+				playNoise(0.50, 0.45, "highpass", 2000 * pv, 1.0, 0.32);
+				[1046, 1318, 1568, 2093, 2637].forEach((f, i) => playTone("sine", f * pv, f * pv * 1.01, 0.54 + i * 0.065, 0.55, 0.16));
+			} else if (soundStyle === "double_boom") {
+				playTone("sine", 400 * pv, 1300 * pv, 0, 0.48, 0.22);
+				playTone("sine", 135 * pv, 36, 0.52, 0.48, 0.88);
+				playNoise(0.52, 0.48, "bandpass", 880 * pv, 1.1, 0.58);
+				playTone("sine", 110 * pv, 30, 0.94, 0.58, 1.05);
+				playNoise(0.94, 0.68, "lowpass", 650 * pv, 0.9, 0.72);
+			} else if (soundStyle === "crossette_pop") {
+				playTone("sine", 440 * pv, 1400 * pv, 0, 0.48, 0.22);
+				playTone("sine", 145 * pv, 42, 0.52, 0.42, 0.82);
+				playNoise(0.52, 0.40, "bandpass", 1050 * pv, 1.2, 0.55);
+				for (let i = 0; i < 4; i++) {
+					const tPop = 1.02 + i * 0.09 + Math.random() * 0.04;
+					playTone("triangle", 220 * pv, 72, tPop, 0.14, 0.42);
+					playNoise(tPop, 0.18, "highpass", 1900 + i * 320, 1.2, 0.34);
+				}
+			} else if (soundStyle === "sizzle_willow") {
+				playTone("sine", 380 * pv, 1120 * pv, 0, 0.50, 0.20);
+				playTone("sine", 120 * pv, 36, 0.54, 0.62, 0.88);
+				playNoise(0.54, 1.35, "bandpass", 1450 * pv, 0.7, 0.42);
+				playNoise(0.75, 1.25, "highpass", 3100 * pv, 0.8, 0.22);
+			} else {
+				// classic: rising whistle -> apex boom + crackle
+				playTone("sine", 420 * pv, 1350 * pv, 0, 0.48, 0.24);
+				playTone("sine", 140 * pv, 38, 0.52, 0.55, 0.95);
+				playNoise(0.52, 0.65, "bandpass", 950 * pv, 1.2, 0.65);
+				playNoise(0.72, 0.48, "highpass", 2400 * pv, 0.9, 0.28);
+			}
 		}
 	}
 
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
-		if (activeFwBursts >= 6 || !worldPos) return;
+		if (activeFwBursts >= 10 || !worldPos) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
-		playFwSound(kind, worldPos);
+		if (kind !== "firework") playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
 		const stageLift = typeof window.spkmodGetStageLiftForPos === "function" ? (window.spkmodGetStageLiftForPos(worldPos, false) || 0) : 0;
@@ -81417,21 +81671,34 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 
-		// Default: 2-phase real firework (rocket trail -> dual-shell chrysanthemum starburst)
+		// Default: Randomized New Year's 2-phase firework (36 styles, 12 3D shapes, 6 textures, 8 sounds)
+		let styleIdx = Math.floor(Math.random() * FW_SHOW_STYLES.length);
+		if (FW_SHOW_STYLES.length > 1 && styleIdx === lastFwStyleIdx) {
+			styleIdx = (styleIdx + 1 + Math.floor(Math.random() * (FW_SHOW_STYLES.length - 1))) % FW_SHOW_STYLES.length;
+		}
+		lastFwStyleIdx = styleIdx;
+		const style = FW_SHOW_STYLES[styleIdx];
+		playFwSound(kind, worldPos, style.sound);
+
 		const sparkTex = getFwTexture(THREE, "spark");
-		const starTex = getFwTexture(THREE, "star");
-		const primaryHex = palette[Math.floor(Math.random() * palette.length)];
-		const secondaryHex = palette[(palette.indexOf(primaryHex) + 2) % palette.length];
-		const apexY = baseY + 8.6;
+		const outerTex = getFwTexture(THREE, style.tex || "spark");
+		const innerTex = getFwTexture(THREE, style.innerTex || "star");
+		const styleColors = style.colors && style.colors.length ? style.colors : palette;
+		const sizeScale = (style.size || 1.1) * (0.9 + Math.random() * 0.25);
+		const driftX = (Math.random() - 0.5) * 2.8;
+		const driftZ = (Math.random() - 0.5) * 2.8;
+		const apexX = baseX + driftX;
+		const apexY = baseY + 7.2 + Math.random() * 4.2;
+		const apexZ = baseZ + driftZ;
 
 		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
-			map: sparkTex, color: 0xfef08a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+			map: sparkTex, color: styleColors[0], transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 		}));
-		rocket.scale.set(0.45, 0.45, 1);
+		rocket.scale.set(0.42 * Math.min(1.25, sizeScale), 0.42 * Math.min(1.25, sizeScale), 1);
 		rocket.position.set(baseX, baseY + 0.8, baseZ);
 		gs.scene.add(rocket);
 
-		const MAX_TRAIL = 20;
+		const MAX_TRAIL = 22;
 		const trailPos = new Float32Array(MAX_TRAIL * 3);
 		for (let i = 0; i < MAX_TRAIL; i++) {
 			trailPos[i * 3] = baseX; trailPos[i * 3 + 1] = baseY + 0.8; trailPos[i * 3 + 2] = baseZ;
@@ -81439,19 +81706,155 @@ const spkmodSocialHub = (() => {
 		const trailGeo = new THREE.BufferGeometry();
 		trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
 		const trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({
-			map: sparkTex, size: 0.28, color: 0xfbbf24, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+			map: sparkTex, size: 0.28, color: styleColors[0], transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false
 		}));
 		gs.scene.add(trailPts);
 
+		const tiltYaw = Math.random() * Math.PI * 2;
+		const tiltPitch = (Math.random() - 0.5) * 0.9;
+		const tiltRoll = (Math.random() - 0.5) * 0.5;
+		const cosY = Math.cos(tiltYaw), sinY = Math.sin(tiltYaw);
+		const cosP = Math.cos(tiltPitch), sinP = Math.sin(tiltPitch);
+		const cosR = Math.cos(tiltRoll), sinR = Math.sin(tiltRoll);
+		const orientVec = (x, y, z) => {
+			const x1 = x * cosR - y * sinR;
+			const y1 = x * sinR + y * cosR;
+			const y2 = y1 * cosP - z * sinP;
+			const z2 = y1 * sinP + z * cosP;
+			return [x1 * cosY + z2 * sinY, y2, -x1 * sinY + z2 * cosY];
+		};
+
+		const buildShapeVelocities = (shape, count, minSpd, maxSpd, scale) => {
+			const vels = [];
+			const randSpd = () => (minSpd + Math.random() * (maxSpd - minSpd)) * scale;
+			if (shape === "ring") {
+				for (let i = 0; i < count; i++) {
+					const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.04;
+					const spd = randSpd();
+					vels.push(orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 0.35 * scale));
+				}
+			} else if (shape === "double_ring") {
+				const half = Math.floor(count / 2);
+				for (let i = 0; i < count; i++) {
+					const isSecond = i >= half;
+					const a = ((i % half) / half) * Math.PI * 2;
+					const spd = randSpd() * (isSecond ? 0.78 : 1.0);
+					vels.push(isSecond
+						? orientVec(Math.cos(a) * spd, (Math.random() - 0.5) * 0.25 * scale, Math.sin(a) * spd)
+						: orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 0.25 * scale));
+				}
+			} else if (shape === "star") {
+				for (let i = 0; i < count; i++) {
+					const f = (i / count) * 5;
+					const seg = Math.floor(f);
+					const t = f - seg;
+					const a0 = (seg / 5) * Math.PI * 2 - Math.PI / 2;
+					const a1 = ((seg + 0.5) / 5) * Math.PI * 2 - Math.PI / 2;
+					const a2 = ((seg + 1) / 5) * Math.PI * 2 - Math.PI / 2;
+					const p0x = Math.cos(a0), p0y = Math.sin(a0);
+					const p1x = Math.cos(a1) * 0.42, p1y = Math.sin(a1) * 0.42;
+					const p2x = Math.cos(a2), p2y = Math.sin(a2);
+					const sx = t < 0.5 ? p0x + (p1x - p0x) * (t * 2) : p1x + (p2x - p1x) * ((t - 0.5) * 2);
+					const sy = t < 0.5 ? p0y + (p1y - p0y) * (t * 2) : p1y + (p2y - p1y) * ((t - 0.5) * 2);
+					const spd = maxSpd * scale * (0.94 + Math.random() * 0.12);
+					vels.push(orientVec(sx * spd, sy * spd, (Math.random() - 0.5) * 0.3 * scale));
+				}
+			} else if (shape === "heart") {
+				for (let i = 0; i < count; i++) {
+					const t = (i / count) * Math.PI * 2;
+					const hx = 16 * Math.pow(Math.sin(t), 3) / 16;
+					const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+					const spd = maxSpd * scale * (0.95 + Math.random() * 0.1);
+					vels.push(orientVec(hx * spd, hy * spd, (Math.random() - 0.5) * 0.3 * scale));
+				}
+			} else if (shape === "palm") {
+				const fronds = 6 + Math.floor(Math.random() * 3);
+				for (let i = 0; i < count; i++) {
+					const fIdx = i % fronds;
+					const layer = Math.floor(i / fronds) / Math.max(1, Math.floor(count / fronds));
+					const theta = (fIdx / fronds) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+					const elev = 0.38 + (Math.random() - 0.5) * 0.18;
+					const spd = (minSpd + (maxSpd - minSpd) * (0.45 + layer * 0.65)) * scale;
+					vels.push([Math.cos(theta) * Math.cos(elev) * spd, Math.sin(elev) * spd + 0.9 * scale, Math.sin(theta) * Math.cos(elev) * spd]);
+				}
+			} else if (shape === "spiral") {
+				const arms = 2 + Math.floor(Math.random() * 2);
+				for (let i = 0; i < count; i++) {
+					const arm = i % arms;
+					const k = Math.floor(i / arms) / Math.max(1, Math.floor(count / arms));
+					const a = arm * (Math.PI * 2 / arms) + k * Math.PI * 2.8;
+					const spd = (0.55 + k * 0.85) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (k - 0.5) * 1.4 * scale));
+				}
+			} else if (shape === "crossette") {
+				const beams = 6 + Math.floor(Math.random() * 3);
+				for (let i = 0; i < count; i++) {
+					const bIdx = i % beams;
+					const theta = (bIdx / beams) * Math.PI * 2;
+					const phi = bIdx % 2 === 0 ? 1.05 : 2.08;
+					const spd = maxSpd * scale * (0.85 + Math.random() * 0.2);
+					const j = 0.35 * scale;
+					vels.push([
+						Math.sin(phi) * Math.cos(theta) * spd + (Math.random() - 0.5) * j,
+						Math.cos(phi) * spd + (Math.random() - 0.5) * j,
+						Math.sin(phi) * Math.sin(theta) * spd + (Math.random() - 0.5) * j
+					]);
+				}
+			} else if (shape === "brocade_crown") {
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = i % 3 === 0 ? (Math.PI * 0.5 + (Math.random() - 0.5) * 0.2) : Math.acos(Math.random() * 0.92);
+					const spd = randSpd();
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd + 0.35 * scale, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			} else if (shape === "willow") {
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = randSpd() * 0.88;
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd * 0.8 + 0.55 * scale, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			} else {
+				// peony, chrysanthemum, double_shell
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = shape === "peony" ? (maxSpd * scale * (0.88 + Math.random() * 0.16)) : randSpd();
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			}
+			return vels;
+		};
+
 		let exploded = false;
+		let extraTriggered = false;
 		let outerPts = null, outerGeo = null, outerVels = null;
 		let innerPts = null, innerGeo = null, innerVels = null;
+		let extraPts = null, extraGeo = null, extraVels = null;
 		let flashSp = null;
 		const ROCKET_MS = 620;
-		const BURST_MS = 2030;
+		const BURST_MS = style.shape === "willow" || style.shape === "brocade_crown" ? 2550 : 2180;
 		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
 		let prev = start;
+
+		const mkShellAt = (ox, oy, oz, count, tex, vels, size, hexArr) => {
+			const pos = new Float32Array(count * 3);
+			const cols = new Float32Array(count * 3);
+			for (let i = 0; i < count; i++) {
+				pos[i * 3] = ox; pos[i * 3 + 1] = oy; pos[i * 3 + 2] = oz;
+				col.setHex(hexArr[i % hexArr.length]);
+				cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
+			}
+			const g = new THREE.BufferGeometry();
+			g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+			g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+			const p = new THREE.Points(g, new THREE.PointsMaterial({
+				map: tex, size, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+			}));
+			gs.scene.add(p);
+			return { p, g, vels };
+		};
 
 		const step = () => {
 			const now = performance.now();
@@ -81463,6 +81866,7 @@ const spkmodSocialHub = (() => {
 				disposeObj(trailPts);
 				disposeObj(outerPts);
 				disposeObj(innerPts);
+				disposeObj(extraPts);
 				disposeObj(flashSp);
 				done();
 				return;
@@ -81470,17 +81874,17 @@ const spkmodSocialHub = (() => {
 			if (elapsed < ROCKET_MS) {
 				const k = elapsed / ROCKET_MS;
 				const eased = 1 - Math.pow(1 - k, 2.2);
+				const cx = baseX + driftX * k + Math.sin(k * Math.PI * 5) * 0.08;
 				const cy = baseY + 0.8 + (apexY - (baseY + 0.8)) * eased;
-				const wobbleX = baseX + Math.sin(k * Math.PI * 5) * 0.08;
-				const wobbleZ = baseZ + Math.cos(k * Math.PI * 4) * 0.08;
-				rocket.position.set(wobbleX, cy, wobbleZ);
+				const cz = baseZ + driftZ * k + Math.cos(k * Math.PI * 4) * 0.08;
+				rocket.position.set(cx, cy, cz);
 				const arr = trailGeo.attributes.position.array;
 				for (let i = MAX_TRAIL - 1; i > 0; i--) {
 					arr[i * 3] = arr[(i - 1) * 3];
 					arr[i * 3 + 1] = arr[(i - 1) * 3 + 1];
 					arr[i * 3 + 2] = arr[(i - 1) * 3 + 2];
 				}
-				arr[0] = wobbleX; arr[1] = cy; arr[2] = wobbleZ;
+				arr[0] = cx; arr[1] = cy; arr[2] = cz;
 				trailGeo.attributes.position.needsUpdate = true;
 			} else {
 				if (!exploded) {
@@ -81489,50 +81893,73 @@ const spkmodSocialHub = (() => {
 					rocket.parent = null;
 					trailPts.material.opacity = 0.45;
 					flashSp = new THREE.Sprite(new THREE.SpriteMaterial({
-						map: sparkTex, color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+						map: sparkTex, color: styleColors[0], transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 					}));
-					flashSp.position.set(baseX, apexY, baseZ);
-					flashSp.scale.set(2.4, 2.4, 1);
+					flashSp.position.set(apexX, apexY, apexZ);
+					flashSp.scale.set(2.2 * sizeScale, 2.2 * sizeScale, 1);
 					gs.scene.add(flashSp);
 
-					const mkShell = (count, tex, minSpd, maxSpd, size, hexA, hexB) => {
-						const pos = new Float32Array(count * 3);
-						const cols = new Float32Array(count * 3);
-						const vels = [];
-						for (let i = 0; i < count; i++) {
-							pos[i * 3] = baseX; pos[i * 3 + 1] = apexY; pos[i * 3 + 2] = baseZ;
-							col.setHex(i % 2 === 0 ? hexA : hexB);
-							cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
-							const theta = Math.random() * Math.PI * 2;
-							const phi = Math.acos(2 * Math.random() - 1);
-							const spd = minSpd + Math.random() * (maxSpd - minSpd);
-							vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
-						}
-						const g = new THREE.BufferGeometry();
-						g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-						g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-						const p = new THREE.Points(g, new THREE.PointsMaterial({
-							map: tex, size, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
-						}));
-						gs.scene.add(p);
-						return { p, g, vels };
-					};
-					const outer = mkShell(56, sparkTex, 2.8, 4.4, 0.36, primaryHex, 0xffffff);
+					const outerCount = style.shape === "palm" ? 72 : (style.shape === "willow" || style.shape === "brocade_crown" ? 84 : 68);
+					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 26 : 36;
+					const outerV = buildShapeVelocities(style.shape, outerCount, 2.5, 4.4, sizeScale);
+					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.36 * Math.min(1.35, sizeScale), styleColors);
 					outerPts = outer.p; outerGeo = outer.g; outerVels = outer.vels;
-					const inner = mkShell(28, starTex, 1.3, 2.4, 0.44, secondaryHex, 0xfef08a);
-					innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
+
+					if (style.shape !== "double_shell") {
+						const innerShape = style.shape === "double_ring" ? "peony" : (style.shape === "palm" ? "chrysanthemum" : "peony");
+						const innerV = buildShapeVelocities(innerShape, innerCount, 1.1, 2.2, sizeScale);
+						const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], 0xfef08a, 0xffffff];
+						const inner = mkShellAt(apexX, apexY, apexZ, innerCount, innerTex, innerV, 0.42 * Math.min(1.25, sizeScale), innerPalette);
+						innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
+					}
 				}
 				const bt = (elapsed - ROCKET_MS) / BURST_MS;
+				if (!extraTriggered && (style.shape === "double_shell" && bt >= 0.24)) {
+					extraTriggered = true;
+					const innerV = buildShapeVelocities("chrysanthemum", 44, 1.6, 2.9, sizeScale);
+					const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], styleColors[styleColors.length - 1], 0xffffff];
+					const ex = mkShellAt(apexX, apexY, apexZ, 44, innerTex, innerV, 0.46 * Math.min(1.25, sizeScale), innerPalette);
+					extraPts = ex.p; extraGeo = ex.g; extraVels = ex.vels;
+				} else if (!extraTriggered && style.shape === "crossette" && bt >= 0.34 && outerGeo) {
+					extraTriggered = true;
+					const arrSrc = outerGeo.attributes.position.array;
+					const seedCount = Math.min(6, Math.floor(arrSrc.length / 3));
+					const exPos = new Float32Array(seedCount * 8 * 3);
+					const exCols = new Float32Array(seedCount * 8 * 3);
+					const exVels = [];
+					for (let s = 0; s < seedCount; s++) {
+						const si = Math.floor((s / seedCount) * (arrSrc.length / 3));
+						const sx = arrSrc[si * 3], sy = arrSrc[si * 3 + 1], sz = arrSrc[si * 3 + 2];
+						for (let j = 0; j < 8; j++) {
+							const idx = s * 8 + j;
+							exPos[idx * 3] = sx; exPos[idx * 3 + 1] = sy; exPos[idx * 3 + 2] = sz;
+							col.setHex(styleColors[(s + j) % styleColors.length]);
+							exCols[idx * 3] = col.r; exCols[idx * 3 + 1] = col.g; exCols[idx * 3 + 2] = col.b;
+							const th = Math.random() * Math.PI * 2;
+							const ph = Math.acos(2 * Math.random() - 1);
+							const sp = (1.1 + Math.random() * 1.4) * sizeScale;
+							exVels.push([Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp]);
+						}
+					}
+					const g = new THREE.BufferGeometry();
+					g.setAttribute("position", new THREE.BufferAttribute(exPos, 3));
+					g.setAttribute("color", new THREE.BufferAttribute(exCols, 3));
+					extraPts = new THREE.Points(g, new THREE.PointsMaterial({
+						map: innerTex, size: 0.34 * Math.min(1.25, sizeScale), vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+					}));
+					extraGeo = g; extraVels = exVels;
+					gs.scene.add(extraPts);
+				}
 				if (trailPts.parent) trailPts.material.opacity = Math.max(0, 0.45 * (1 - bt * 2.5));
 				if (flashSp && flashSp.parent) {
 					const fk = Math.min(1, bt / 0.16);
-					const fs = 2.4 + fk * 2.8;
+					const fs = (2.2 + fk * 2.8) * sizeScale;
 					flashSp.scale.set(fs, fs, 1);
 					flashSp.material.opacity = Math.max(0, 1 - fk);
 					if (fk >= 1) { disposeObj(flashSp); flashSp = null; }
 				}
-				const drag = Math.pow(0.24, dt);
-				const updateShell = (pts, geo, vels, grav, twinkleBase) => {
+				const drag = Math.pow(style.drag || 0.24, dt);
+				const updateShell = (pts, geo, vels, grav, twinkleBase, strobeMult = 1) => {
 					if (!pts || !geo) return;
 					const arr = geo.attributes.position.array;
 					for (let i = 0; i < vels.length; i++) {
@@ -81544,11 +81971,15 @@ const spkmodSocialHub = (() => {
 						arr[i * 3 + 2] += vels[i][2] * dt;
 					}
 					geo.attributes.position.needsUpdate = true;
-					const twinkle = bt > 0.55 ? (0.7 + 0.3 * Math.sin(elapsed * 0.04 + twinkleBase)) : 1;
-					pts.material.opacity = Math.max(0, (1 - Math.pow(bt, 1.6)) * twinkle);
+					const twinkle = (style.strobe && bt > 0.35)
+						? (0.52 + 0.48 * Math.sin(elapsed * 0.065 * strobeMult + twinkleBase))
+						: (bt > 0.55 ? (0.72 + 0.28 * Math.sin(elapsed * 0.04 + twinkleBase)) : 1);
+					pts.material.opacity = Math.max(0, (1 - Math.pow(bt, 1.55)) * twinkle);
 				};
-				updateShell(outerPts, outerGeo, outerVels, 1.55, 0);
-				updateShell(innerPts, innerGeo, innerVels, 1.15, 1.7);
+				const gMain = style.grav || 1.5;
+				updateShell(outerPts, outerGeo, outerVels, gMain, 0, 1);
+				updateShell(innerPts, innerGeo, innerVels, gMain * 0.78, 1.7, 1.3);
+				updateShell(extraPts, extraGeo, extraVels, gMain * 0.85, 3.1, 1.6);
 			}
 			requestAnimationFrame(step);
 		};
@@ -89052,8 +89483,8 @@ const spkmodSyncedSocialFx = (function () {
 			g.add(body, whiteKeys, stand, legL, legR);
 			g.position.set(0, 0.52, 0.66);
 		}
-		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
-		beacon.position.set(-g.position.x, 2.65 - g.position.y, -g.position.z);
+		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.48 });
+		beacon.position.set(0.78 - g.position.x, 1.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
 		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot };
@@ -89144,6 +89575,7 @@ const spkmodSyncedSocialFx = (function () {
 			group: built.group,
 			inst,
 			isJoined: !!isJoined,
+			phase: Math.random() * Math.PI * 2,
 			expiresAt: performance.now() + 3800,
 			baseY: built.baseY,
 			crank: built.crank,
@@ -89686,11 +90118,12 @@ const spkmodSyncedSocialFx = (function () {
 			jammingContainers.set(ji.group.parent, ji.inst || "piano");
 			if (!ji.isJoined) jammingHostContainers.add(ji.group.parent);
 			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position, k === "local") : 0;
-			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
+			const jiPh = ji.phase || 0;
+			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5 + jiPh) * 0.035;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
-			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
-			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9) * 0.14;
-			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7) * 0.08;
+			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14 + jiPh) * 0.45;
+			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9 + jiPh) * 0.14;
+			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7 + jiPh) * 0.10;
 			if (ji.jamAura) {
 				const p = ji.group.parent.position;
 				if (ji.auraOrigin && p && Math.hypot(p.x - ji.auraOrigin.x, p.z - ji.auraOrigin.z) > 3.0) {
@@ -89778,33 +90211,73 @@ const spkmodSyncedSocialFx = (function () {
 						baseRotZ: visual.rotation.z,
 						baseSx: visual.scale.x,
 						baseSy: visual.scale.y,
-						baseSz: visual.scale.z
+						baseSz: visual.scale.z,
+						phase: Math.random() * Math.PI * 2,
+						speed: 0.88 + Math.random() * 0.26,
+						dir: Math.random() < 0.5 ? -1 : 1,
+						style: Math.floor(Math.random() * 5),
+						nextStyleAt: t + 3.5 + Math.random() * 3.0,
+						curRx: 0,
+						curRy: 0,
+						curRz: 0,
+						curBounce: 0,
+						curSc: 1
 					};
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
 				}
-				if (isStageSecondary) {
-					const ph = ((container.id || 0) % 7) * 0.7;
-					const beat = t * 6.8 + ph;
-					visual.rotation.x = rSt.baseRotX + Math.sin(beat) * 0.14;
-					visual.rotation.y = rSt.baseRotY + Math.sin(beat * 0.5) * 0.28;
-					visual.rotation.z = rSt.baseRotZ + Math.sin(beat * 0.5) * 0.22;
-					const sc = 1 + Math.sin(beat * 2) * 0.055;
-					visual.scale.set(rSt.baseSx * sc, rSt.baseSy * (2 - sc), rSt.baseSz * sc);
-					rockBounce = Math.abs(Math.sin(beat)) * 0.24;
-				} else {
-					visual.rotation.y = rSt.baseRotY;
-					visual.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
-					if (ROCK_INSTRUMENTS.has(jamInst)) {
-						visual.rotation.x = rSt.baseRotX + Math.sin(t * 7.5) * 0.16;
-						visual.rotation.z = rSt.baseRotZ + Math.sin(t * 3.75) * 0.14;
-						rockBounce = Math.abs(Math.sin(t * 7.5)) * 0.08;
-					} else {
-						visual.rotation.x = rSt.baseRotX + Math.sin(t * 8.0) * 0.06;
-						visual.rotation.z = rSt.baseRotZ + Math.sin(t * 4.2) * 0.11;
-						rockBounce = Math.abs(Math.sin(t * 4.2)) * 0.045;
-					}
+				if (t >= rSt.nextStyleAt) {
+					const nextStyle = (rSt.style + 1 + Math.floor(Math.random() * 4)) % 5;
+					rSt.style = nextStyle;
+					if (Math.random() < 0.5) rSt.dir *= -1;
+					rSt.nextStyleAt = t + 3.5 + Math.random() * 3.0;
 				}
+				const amp = (isStageSecondary || onConcertStage) ? 1.0 : (ROCK_INSTRUMENTS.has(jamInst) ? 0.75 : 0.52);
+				const beat = t * (isStageSecondary ? 6.6 : 6.2) * rSt.speed + rSt.phase;
+				const dir = rSt.dir;
+				let rx = 0, ry = 0, rz = 0, bounce = 0, sc = 1;
+				if (rSt.style === 0) {
+					rx = Math.sin(beat * 1.15) * 0.20 * amp;
+					rz = Math.sin(beat * 0.5) * 0.08 * amp * dir;
+					ry = Math.sin(beat * 0.5) * 0.12 * amp * dir;
+					bounce = Math.abs(Math.sin(beat * 1.15)) * 0.16 * amp;
+					sc = 1 + Math.sin(beat * 2.3) * 0.045 * amp;
+				} else if (rSt.style === 1) {
+					rz = Math.sin(beat * 0.55) * 0.24 * amp * dir;
+					ry = Math.cos(beat * 0.55) * 0.26 * amp * dir;
+					rx = Math.sin(beat * 1.1) * 0.08 * amp;
+					bounce = Math.abs(Math.sin(beat * 0.55)) * 0.14 * amp;
+					sc = 1 + Math.sin(beat * 1.1) * 0.04 * amp;
+				} else if (rSt.style === 2) {
+					bounce = Math.pow(Math.abs(Math.sin(beat * 0.95)), 1.3) * 0.28 * amp;
+					rz = Math.sin(beat * 0.475) * 0.18 * amp * dir;
+					ry = Math.sin(beat * 0.475) * 0.20 * amp * dir;
+					rx = -0.05 * amp + Math.sin(beat * 0.95) * 0.10 * amp;
+					sc = 1 + Math.sin(beat * 1.9) * 0.06 * amp;
+				} else if (rSt.style === 3) {
+					ry = Math.sin(beat * 0.7) * 0.34 * amp * dir;
+					rz = -Math.sin(beat * 0.7) * 0.15 * amp * dir;
+					rx = Math.sin(beat * 1.4) * 0.09 * amp;
+					bounce = Math.abs(Math.sin(beat * 1.4)) * 0.12 * amp;
+					sc = 1 + Math.sin(beat * 1.4) * 0.035 * amp;
+				} else {
+					rx = -0.07 * amp + Math.sin(beat * 1.3) * 0.14 * amp;
+					rz = Math.sin(beat * 0.65) * 0.21 * amp * dir;
+					ry = Math.sin(beat * 0.35) * 0.24 * amp * dir;
+					bounce = Math.abs(Math.sin(beat * 1.3)) * 0.18 * amp;
+					sc = 1 + Math.sin(beat * 2.6) * 0.05 * amp;
+				}
+				const blend = Math.min(1, dt * 7);
+				rSt.curRx += (rx - rSt.curRx) * blend;
+				rSt.curRy += (ry - rSt.curRy) * blend;
+				rSt.curRz += (rz - rSt.curRz) * blend;
+				rSt.curBounce += (bounce - rSt.curBounce) * blend;
+				rSt.curSc += (sc - rSt.curSc) * blend;
+				visual.rotation.x = rSt.baseRotX + rSt.curRx;
+				visual.rotation.y = rSt.baseRotY + rSt.curRy;
+				visual.rotation.z = rSt.baseRotZ + rSt.curRz;
+				visual.scale.set(rSt.baseSx * rSt.curSc, rSt.baseSy * (2 - rSt.curSc), rSt.baseSz * rSt.curSc);
+				rockBounce = rSt.curBounce;
 			} else if (jamRockedVisuals.has(visual)) {
 				restoreJamRock(visual);
 			}
@@ -90190,23 +90663,34 @@ const spkmodConcertStage = (() => {
 		const myName = String(getGS()?.myPlayerName || "").trim().toLowerCase();
 		const leaderTextRe = /^(leader|リーダー|리더|방장|隊長|队长|líder)$/i;
 		for (const row of rows) {
-			if (myName) {
-				const nameEl = row.querySelector(".sr-party__name");
-				const rowName = String(nameEl?.textContent || "").trim().toLowerCase();
-				if (rowName && rowName === myName) {
-					const descendants = row.querySelectorAll("*");
-					for (const el of descendants) {
-						if (typeof el.className === "string" && /leader/i.test(el.className)) return true;
-						const txt = String(el.textContent || "").trim();
-						if (leaderTextRe.test(txt)) return true;
-					}
+			const nameEl = row.querySelector(".sr-party__name");
+			const rowName = String(nameEl?.textContent || "").trim().toLowerCase();
+			let hasLeaderBadge = false;
+			const descendants = row.querySelectorAll("*");
+			for (const el of descendants) {
+				if (typeof el.className === "string" && /leader/i.test(el.className)) {
+					hasLeaderBadge = true;
+					break;
+				}
+				const txt = String(el.textContent || "").trim();
+				if (leaderTextRe.test(txt)) {
+					hasLeaderBadge = true;
+					break;
 				}
 			}
+			if (hasLeaderBadge && myName && rowName) {
+				return rowName === myName;
+			}
+		}
+		for (const row of rows) {
 			const btns = row.querySelectorAll("button");
 			for (const btn of btns) {
-				if (btn.offsetParent !== null || (btn.style && btn.style.display !== "none" && !btn.hidden)) {
-					return true;
+				if (btn.offsetParent === null) continue;
+				if (typeof window.getComputedStyle === "function") {
+					const cs = window.getComputedStyle(btn);
+					if (cs && (cs.display === "none" || cs.visibility === "hidden")) continue;
 				}
+				return true;
 			}
 		}
 		return false;
@@ -90583,12 +91067,34 @@ const spkmodConcertStage = (() => {
 
 		const bannerTex = makeBannerTexture(THREE);
 		const banner = new THREE.Mesh(
-			new THREE.PlaneGeometry(5.6, 1.2),
+			new THREE.PlaneGeometry(5.6, 1.05),
 			new THREE.MeshBasicMaterial({ map: bannerTex })
 		);
-		banner.position.set(0, STAGE_H + 2.62, 1.74);
+		banner.position.set(0, STAGE_H + 3.30, 1.74);
 		banner.rotation.y = Math.PI;
 		g.add(banner);
+
+		// Double-sided rooftop marquee sign (visible from inside and outside the hall)
+		const roofSignHousing = new THREE.Mesh(new THREE.BoxGeometry(7.8, 1.48, 0.18), darkMat);
+		roofSignHousing.position.set(0, 6.42, -1.65);
+		g.add(roofSignHousing);
+		for (const lx of [-3.2, 3.2]) {
+			const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.16), trussMat);
+			leg.position.set(lx, 5.65, -1.65);
+			g.add(leg);
+		}
+		for (const ry of [5.66, 7.18]) {
+			const strip = new THREE.Mesh(new THREE.BoxGeometry(7.86, 0.08, 0.22), trimPinkMat);
+			strip.position.set(0, ry, -1.65);
+			g.add(strip);
+		}
+		const roofSignMat = new THREE.MeshBasicMaterial({ map: bannerTex });
+		const roofSignFront = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.35), roofSignMat);
+		roofSignFront.position.set(0, 6.42, -1.75);
+		roofSignFront.rotation.y = Math.PI;
+		const roofSignBack = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.35), roofSignMat);
+		roofSignBack.position.set(0, 6.42, -1.55);
+		g.add(roofSignFront, roofSignBack);
 
 		// Digital LED Mascot Screen on viewer's left side behind the banner
 		const mc = document.createElement("canvas");
@@ -90834,9 +91340,9 @@ const spkmodConcertStage = (() => {
 		g.add(archBoard);
 
 		// --- 8. Lively Festival & Audience Area (facing -Z: Z = -2.6 to -14.6 local) ---
-		// 5 rows of wooden benches with center aisle
+		// 5 rows of wooden benches with center aisle (3 columns per side = 30 benches / 60 seats)
 		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0]) {
-			for (const rx of [-3.6, -1.8, 1.8, 3.6]) {
+			for (const rx of [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4]) {
 				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
 				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
@@ -90886,15 +91392,15 @@ const spkmodConcertStage = (() => {
 			cart.position.set(cx, 0, cz);
 			g.add(cart);
 		};
-		makeCart(-6.0, -5.2, 0xec4899);
-		makeCart(6.0, -5.2, 0x38bdf8);
-		makeCart(-6.0, -10.4, 0xa855f7);
-		makeCart(6.0, -10.4, 0xfbbf24);
+		makeCart(-7.9, -5.2, 0xec4899);
+		makeCart(7.9, -5.2, 0x38bdf8);
+		makeCart(-7.9, -10.4, 0xa855f7);
+		makeCart(7.9, -10.4, 0xfbbf24);
 
 		// Cozy side tables with glowing lanterns
 		for (const [tx, tz] of [
-			[-4.9, -3.5], [4.9, -3.5], [-4.9, -7.2], [4.9, -7.2],
-			[-4.9, -9.6], [4.9, -9.6], [-4.9, -12.6], [4.9, -12.6]
+			[-6.8, -3.5], [6.8, -3.5], [-6.8, -7.2], [6.8, -7.2],
+			[-6.8, -9.6], [6.8, -9.6], [-6.8, -12.6], [6.8, -12.6]
 		]) {
 			const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 12), woodMat);
 			tbl.position.set(tx, 0.62, tz);
@@ -90907,7 +91413,7 @@ const spkmodConcertStage = (() => {
 
 		// 4 festive flower planters / potted mini-trees
 		const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
-		for (const [px, pz] of [[-5.4, -4.0], [5.4, -4.0], [-5.4, -13.8], [5.4, -13.8]]) {
+		for (const [px, pz] of [[-7.2, -4.0], [7.2, -4.0], [-7.2, -13.8], [7.2, -13.8]]) {
 			const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.38, 10), woodMat);
 			pot.position.set(px, 0.19, pz);
 			const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), leafMat);
@@ -90929,7 +91435,7 @@ const spkmodConcertStage = (() => {
 			}
 		};
 		for (const side of [-1, 1]) {
-			const px = side * 5.5;
+			const px = side * 7.3;
 			for (const pz of [-7.6, -14.2]) {
 				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 8), darkMat);
 				pole.position.set(px, 1.8, pz);
@@ -90942,12 +91448,12 @@ const spkmodConcertStage = (() => {
 			addGarland(px, 3.65, -7.6, px, 3.65, -14.2, 6, 0.60);
 		}
 		// Overhead entrance garland across front of audience plaza
-		addGarland(-5.5, 3.65, -14.2, 5.5, 3.65, -14.2, 12, 0.55);
+		addGarland(-7.3, 3.65, -14.2, 7.3, 3.65, -14.2, 14, 0.55);
 
 		// 8 colorful floating balloon clusters
 		for (const [bx, bz] of [
-			[-6.95, -2.6], [6.95, -2.6], [-6.2, -6.2], [6.2, -6.2],
-			[-6.2, -10.2], [6.2, -10.2], [-5.5, -14.2], [5.5, -14.2]
+			[-6.95, -2.6], [6.95, -2.6], [-7.8, -6.2], [7.8, -6.2],
+			[-7.8, -10.2], [7.8, -10.2], [-7.3, -14.2], [7.3, -14.2]
 		]) {
 			const cluster = new THREE.Group();
 			for (let i = 0; i < 3; i++) {
@@ -91036,18 +91542,18 @@ const spkmodConcertStage = (() => {
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
-		// 16 scattered NPC seats (leaving 26+ seats open for the public, including both VIP stools and center front row)
+		// 20 scattered NPC Speaki seats (leaving 32+ seats open for the public + Epicons, including both VIP stools and center front row)
 		const seats = [
 			// Row 0 (front): only 2 outer seats
 			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
-			// Row 1: 3 scattered seats
-			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
-			// Row 2: 3 scattered seats
-			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 },
-			// Row 3: 4 scattered seats
-			{ x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
-			// Row 4 (back): 4 scattered seats
-			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }
+			// Row 1: 4 scattered seats
+			{ x: -5.74, z: -6.5, row: 1 }, { x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 4 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 },
+			// Row 3: 5 scattered seats
+			{ x: -5.06, z: -10.8, row: 3 }, { x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
+			// Row 4 (back): 5 scattered seats
+			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 }
 		];
 
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
@@ -91173,6 +91679,58 @@ const spkmodConcertStage = (() => {
 				nextSwitchAt: now + 6000 + Math.random() * 6000
 			});
 		});
+
+		// 8 animated Epicon fans seated across the outer bench columns & scattered rows
+		if (typeof spkmodBuildEpicon === "function" && typeof spkmodVehMat === "function") {
+			const epiconSeats = [
+				{ x: -5.74, z: -4.4, row: 0 }, { x: 5.74, z: -4.4, row: 0 },
+				{ x: 5.06, z: -6.5, row: 1 },
+				{ x: -5.06, z: -8.6, row: 2 },
+				{ x: -5.74, z: -10.8, row: 3 }, { x: 5.74, z: -10.8, row: 3 },
+				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 }
+			];
+			epiconSeats.forEach((seat) => {
+				const epParts = [];
+				const epInner = new THREE.Group();
+				spkmodBuildEpicon(THREE, epInner, epParts, color => spkmodVehMat(THREE, color).clone());
+				if (typeof spkmodNormalizeObjectSize === "function") {
+					spkmodNormalizeObjectSize(epInner, 0.86);
+				} else {
+					epInner.scale.setScalar(0.5);
+				}
+				epInner.traverse(obj => {
+					if (!obj || !obj.isMesh) return;
+					if (obj.geometry) npcCrowdOwnedResources.push(obj.geometry);
+					if (obj.material) {
+						if (Array.isArray(obj.material)) {
+							for (const m of obj.material) npcCrowdOwnedResources.push(m);
+						} else {
+							npcCrowdOwnedResources.push(obj.material);
+						}
+					}
+				});
+				const epRoot = new THREE.Group();
+				epRoot.position.set(seat.x, 0.42, seat.z);
+				epRoot.rotation.y = -seat.x * 0.04;
+				epRoot.add(epInner);
+				grp.add(epRoot);
+				list.push({
+					root: epRoot,
+					inner: epInner,
+					isEpicon: true,
+					epParts,
+					armBases: [],
+					wx: STAGE_X + seat.x,
+					wz: STAGE_Z + seat.z,
+					row: seat.row,
+					col: seat.x,
+					animType: Math.floor(Math.random() * 5),
+					phase: Math.random() * Math.PI * 2,
+					speed: 0.85 + Math.random() * 0.35,
+					nextSwitchAt: now + 6000 + Math.random() * 6000
+				});
+			});
+		}
 
 		if (list.length === 0) return null;
 		return { group: grp, list };
@@ -91453,6 +92011,19 @@ const spkmodConcertStage = (() => {
 					npc.nextSwitchAt = now + 6000 + Math.random() * 6000;
 				}
 				const tt = t * npc.speed + npc.phase;
+				if (npc.isEpicon) {
+					const hop = Math.abs(Math.sin(tt * 6.2));
+					npc.inner.position.y = hop * 0.16;
+					npc.inner.rotation.set(Math.sin(tt * 6.2) * 0.07, Math.sin(tt * 2.8) * 0.18, Math.sin(tt * 3.1) * 0.10);
+					for (const part of npc.epParts) {
+						if (part.type === "wingFlap") {
+							part.node.rotation.z = part.baseZ + part.side * Math.sin(tt * 9.5) * part.amp * 0.9;
+						} else if (part.type === "legWalk") {
+							part.node.rotation.x = Math.sin(tt * 7.5) * part.side * 0.35;
+						}
+					}
+					continue;
+				}
 				const poseArms = (fn) => {
 					for (const ab of npc.armBases) fn(ab);
 				};

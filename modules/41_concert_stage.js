@@ -172,23 +172,34 @@ const spkmodConcertStage = (() => {
 		const myName = String(getGS()?.myPlayerName || "").trim().toLowerCase();
 		const leaderTextRe = /^(leader|リーダー|리더|방장|隊長|队长|líder)$/i;
 		for (const row of rows) {
-			if (myName) {
-				const nameEl = row.querySelector(".sr-party__name");
-				const rowName = String(nameEl?.textContent || "").trim().toLowerCase();
-				if (rowName && rowName === myName) {
-					const descendants = row.querySelectorAll("*");
-					for (const el of descendants) {
-						if (typeof el.className === "string" && /leader/i.test(el.className)) return true;
-						const txt = String(el.textContent || "").trim();
-						if (leaderTextRe.test(txt)) return true;
-					}
+			const nameEl = row.querySelector(".sr-party__name");
+			const rowName = String(nameEl?.textContent || "").trim().toLowerCase();
+			let hasLeaderBadge = false;
+			const descendants = row.querySelectorAll("*");
+			for (const el of descendants) {
+				if (typeof el.className === "string" && /leader/i.test(el.className)) {
+					hasLeaderBadge = true;
+					break;
+				}
+				const txt = String(el.textContent || "").trim();
+				if (leaderTextRe.test(txt)) {
+					hasLeaderBadge = true;
+					break;
 				}
 			}
+			if (hasLeaderBadge && myName && rowName) {
+				return rowName === myName;
+			}
+		}
+		for (const row of rows) {
 			const btns = row.querySelectorAll("button");
 			for (const btn of btns) {
-				if (btn.offsetParent !== null || (btn.style && btn.style.display !== "none" && !btn.hidden)) {
-					return true;
+				if (btn.offsetParent === null) continue;
+				if (typeof window.getComputedStyle === "function") {
+					const cs = window.getComputedStyle(btn);
+					if (cs && (cs.display === "none" || cs.visibility === "hidden")) continue;
 				}
+				return true;
 			}
 		}
 		return false;
@@ -565,12 +576,34 @@ const spkmodConcertStage = (() => {
 
 		const bannerTex = makeBannerTexture(THREE);
 		const banner = new THREE.Mesh(
-			new THREE.PlaneGeometry(5.6, 1.2),
+			new THREE.PlaneGeometry(5.6, 1.05),
 			new THREE.MeshBasicMaterial({ map: bannerTex })
 		);
-		banner.position.set(0, STAGE_H + 2.62, 1.74);
+		banner.position.set(0, STAGE_H + 3.30, 1.74);
 		banner.rotation.y = Math.PI;
 		g.add(banner);
+
+		// Double-sided rooftop marquee sign (visible from inside and outside the hall)
+		const roofSignHousing = new THREE.Mesh(new THREE.BoxGeometry(7.8, 1.48, 0.18), darkMat);
+		roofSignHousing.position.set(0, 6.42, -1.65);
+		g.add(roofSignHousing);
+		for (const lx of [-3.2, 3.2]) {
+			const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.16), trussMat);
+			leg.position.set(lx, 5.65, -1.65);
+			g.add(leg);
+		}
+		for (const ry of [5.66, 7.18]) {
+			const strip = new THREE.Mesh(new THREE.BoxGeometry(7.86, 0.08, 0.22), trimPinkMat);
+			strip.position.set(0, ry, -1.65);
+			g.add(strip);
+		}
+		const roofSignMat = new THREE.MeshBasicMaterial({ map: bannerTex });
+		const roofSignFront = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.35), roofSignMat);
+		roofSignFront.position.set(0, 6.42, -1.75);
+		roofSignFront.rotation.y = Math.PI;
+		const roofSignBack = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.35), roofSignMat);
+		roofSignBack.position.set(0, 6.42, -1.55);
+		g.add(roofSignFront, roofSignBack);
 
 		// Digital LED Mascot Screen on viewer's left side behind the banner
 		const mc = document.createElement("canvas");
@@ -816,9 +849,9 @@ const spkmodConcertStage = (() => {
 		g.add(archBoard);
 
 		// --- 8. Lively Festival & Audience Area (facing -Z: Z = -2.6 to -14.6 local) ---
-		// 5 rows of wooden benches with center aisle
+		// 5 rows of wooden benches with center aisle (3 columns per side = 30 benches / 60 seats)
 		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0]) {
-			for (const rx of [-3.6, -1.8, 1.8, 3.6]) {
+			for (const rx of [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4]) {
 				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
 				seat.position.set(rx, 0.38, rz);
 				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
@@ -868,15 +901,15 @@ const spkmodConcertStage = (() => {
 			cart.position.set(cx, 0, cz);
 			g.add(cart);
 		};
-		makeCart(-6.0, -5.2, 0xec4899);
-		makeCart(6.0, -5.2, 0x38bdf8);
-		makeCart(-6.0, -10.4, 0xa855f7);
-		makeCart(6.0, -10.4, 0xfbbf24);
+		makeCart(-7.9, -5.2, 0xec4899);
+		makeCart(7.9, -5.2, 0x38bdf8);
+		makeCart(-7.9, -10.4, 0xa855f7);
+		makeCart(7.9, -10.4, 0xfbbf24);
 
 		// Cozy side tables with glowing lanterns
 		for (const [tx, tz] of [
-			[-4.9, -3.5], [4.9, -3.5], [-4.9, -7.2], [4.9, -7.2],
-			[-4.9, -9.6], [4.9, -9.6], [-4.9, -12.6], [4.9, -12.6]
+			[-6.8, -3.5], [6.8, -3.5], [-6.8, -7.2], [6.8, -7.2],
+			[-6.8, -9.6], [6.8, -9.6], [-6.8, -12.6], [6.8, -12.6]
 		]) {
 			const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 12), woodMat);
 			tbl.position.set(tx, 0.62, tz);
@@ -889,7 +922,7 @@ const spkmodConcertStage = (() => {
 
 		// 4 festive flower planters / potted mini-trees
 		const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.85 });
-		for (const [px, pz] of [[-5.4, -4.0], [5.4, -4.0], [-5.4, -13.8], [5.4, -13.8]]) {
+		for (const [px, pz] of [[-7.2, -4.0], [7.2, -4.0], [-7.2, -13.8], [7.2, -13.8]]) {
 			const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.38, 10), woodMat);
 			pot.position.set(px, 0.19, pz);
 			const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), leafMat);
@@ -911,7 +944,7 @@ const spkmodConcertStage = (() => {
 			}
 		};
 		for (const side of [-1, 1]) {
-			const px = side * 5.5;
+			const px = side * 7.3;
 			for (const pz of [-7.6, -14.2]) {
 				const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 8), darkMat);
 				pole.position.set(px, 1.8, pz);
@@ -924,12 +957,12 @@ const spkmodConcertStage = (() => {
 			addGarland(px, 3.65, -7.6, px, 3.65, -14.2, 6, 0.60);
 		}
 		// Overhead entrance garland across front of audience plaza
-		addGarland(-5.5, 3.65, -14.2, 5.5, 3.65, -14.2, 12, 0.55);
+		addGarland(-7.3, 3.65, -14.2, 7.3, 3.65, -14.2, 14, 0.55);
 
 		// 8 colorful floating balloon clusters
 		for (const [bx, bz] of [
-			[-6.95, -2.6], [6.95, -2.6], [-6.2, -6.2], [6.2, -6.2],
-			[-6.2, -10.2], [6.2, -10.2], [-5.5, -14.2], [5.5, -14.2]
+			[-6.95, -2.6], [6.95, -2.6], [-7.8, -6.2], [7.8, -6.2],
+			[-7.8, -10.2], [7.8, -10.2], [-7.3, -14.2], [7.3, -14.2]
 		]) {
 			const cluster = new THREE.Group();
 			for (let i = 0; i < 3; i++) {
@@ -1018,18 +1051,18 @@ const spkmodConcertStage = (() => {
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
 
-		// 16 scattered NPC seats (leaving 26+ seats open for the public, including both VIP stools and center front row)
+		// 20 scattered NPC Speaki seats (leaving 32+ seats open for the public + Epicons, including both VIP stools and center front row)
 		const seats = [
 			// Row 0 (front): only 2 outer seats
 			{ x: -3.94, z: -4.4, row: 0 }, { x: 3.94, z: -4.4, row: 0 },
-			// Row 1: 3 scattered seats
-			{ x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
-			// Row 2: 3 scattered seats
-			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 },
-			// Row 3: 4 scattered seats
-			{ x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
-			// Row 4 (back): 4 scattered seats
-			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }
+			// Row 1: 4 scattered seats
+			{ x: -5.74, z: -6.5, row: 1 }, { x: -3.26, z: -6.5, row: 1 }, { x: -1.46, z: -6.5, row: 1 }, { x: 3.94, z: -6.5, row: 1 },
+			// Row 2: 4 scattered seats
+			{ x: -3.94, z: -8.6, row: 2 }, { x: 1.46, z: -8.6, row: 2 }, { x: 3.26, z: -8.6, row: 2 }, { x: 5.74, z: -8.6, row: 2 },
+			// Row 3: 5 scattered seats
+			{ x: -5.06, z: -10.8, row: 3 }, { x: -3.26, z: -10.8, row: 3 }, { x: -2.14, z: -10.8, row: 3 }, { x: 1.46, z: -10.8, row: 3 }, { x: 3.94, z: -10.8, row: 3 },
+			// Row 4 (back): 5 scattered seats
+			{ x: -3.94, z: -13.0, row: 4 }, { x: -1.46, z: -13.0, row: 4 }, { x: 2.14, z: -13.0, row: 4 }, { x: 3.26, z: -13.0, row: 4 }, { x: 5.74, z: -13.0, row: 4 }
 		];
 
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
@@ -1155,6 +1188,58 @@ const spkmodConcertStage = (() => {
 				nextSwitchAt: now + 6000 + Math.random() * 6000
 			});
 		});
+
+		// 8 animated Epicon fans seated across the outer bench columns & scattered rows
+		if (typeof spkmodBuildEpicon === "function" && typeof spkmodVehMat === "function") {
+			const epiconSeats = [
+				{ x: -5.74, z: -4.4, row: 0 }, { x: 5.74, z: -4.4, row: 0 },
+				{ x: 5.06, z: -6.5, row: 1 },
+				{ x: -5.06, z: -8.6, row: 2 },
+				{ x: -5.74, z: -10.8, row: 3 }, { x: 5.74, z: -10.8, row: 3 },
+				{ x: -5.06, z: -13.0, row: 4 }, { x: 5.06, z: -13.0, row: 4 }
+			];
+			epiconSeats.forEach((seat) => {
+				const epParts = [];
+				const epInner = new THREE.Group();
+				spkmodBuildEpicon(THREE, epInner, epParts, color => spkmodVehMat(THREE, color).clone());
+				if (typeof spkmodNormalizeObjectSize === "function") {
+					spkmodNormalizeObjectSize(epInner, 0.86);
+				} else {
+					epInner.scale.setScalar(0.5);
+				}
+				epInner.traverse(obj => {
+					if (!obj || !obj.isMesh) return;
+					if (obj.geometry) npcCrowdOwnedResources.push(obj.geometry);
+					if (obj.material) {
+						if (Array.isArray(obj.material)) {
+							for (const m of obj.material) npcCrowdOwnedResources.push(m);
+						} else {
+							npcCrowdOwnedResources.push(obj.material);
+						}
+					}
+				});
+				const epRoot = new THREE.Group();
+				epRoot.position.set(seat.x, 0.42, seat.z);
+				epRoot.rotation.y = -seat.x * 0.04;
+				epRoot.add(epInner);
+				grp.add(epRoot);
+				list.push({
+					root: epRoot,
+					inner: epInner,
+					isEpicon: true,
+					epParts,
+					armBases: [],
+					wx: STAGE_X + seat.x,
+					wz: STAGE_Z + seat.z,
+					row: seat.row,
+					col: seat.x,
+					animType: Math.floor(Math.random() * 5),
+					phase: Math.random() * Math.PI * 2,
+					speed: 0.85 + Math.random() * 0.35,
+					nextSwitchAt: now + 6000 + Math.random() * 6000
+				});
+			});
+		}
 
 		if (list.length === 0) return null;
 		return { group: grp, list };
@@ -1435,6 +1520,19 @@ const spkmodConcertStage = (() => {
 					npc.nextSwitchAt = now + 6000 + Math.random() * 6000;
 				}
 				const tt = t * npc.speed + npc.phase;
+				if (npc.isEpicon) {
+					const hop = Math.abs(Math.sin(tt * 6.2));
+					npc.inner.position.y = hop * 0.16;
+					npc.inner.rotation.set(Math.sin(tt * 6.2) * 0.07, Math.sin(tt * 2.8) * 0.18, Math.sin(tt * 3.1) * 0.10);
+					for (const part of npc.epParts) {
+						if (part.type === "wingFlap") {
+							part.node.rotation.z = part.baseZ + part.side * Math.sin(tt * 9.5) * part.amp * 0.9;
+						} else if (part.type === "legWalk") {
+							part.node.rotation.x = Math.sin(tt * 7.5) * part.side * 0.35;
+						}
+					}
+					continue;
+				}
 				const poseArms = (fn) => {
 					for (const ab of npc.armBases) fn(ab);
 				};

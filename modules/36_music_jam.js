@@ -18,6 +18,7 @@ const spkmodMusicJam = (() => {
 		jamJoinJam: "Join Jam",
 		jamFreePlay: "Free Play",
 		jamFreePlayHint: "Free Play — play the keys to jam along!",
+		jamSearchPlaceholder: "Search songs...",
 		jamConcertMemberWaitHint: "Only the party leader on stage can pick songs — you'll auto-join when they play!"
 	};
 	function tJam(key, ...args) {
@@ -457,6 +458,7 @@ const spkmodMusicJam = (() => {
 			state.localSongStartTime = startTime;
 			state.joinedSongId = opts.joinedLeaderKey ? (opts.songId || "") : "";
 			updateJoinedUi();
+			if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
 		}
 		const effectiveOffset = Math.max(0, performance.now() - startTime);
 		let idx = 0;
@@ -996,11 +998,12 @@ const spkmodMusicJam = (() => {
 		const cam = gs && gs.camera;
 		if (!cam || typeof worldPos.clone !== "function") return;
 		try {
+			const side = Math.random() < 0.5 ? -1 : 1;
 			const v = worldPos.clone();
-			v.y += 2.1;
+			v.y += 1.65;
 			v.project(cam);
 			if (v.z < -1 || v.z > 1) return;
-			const x = (v.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 18;
+			const x = (v.x * 0.5 + 0.5) * window.innerWidth + side * (38 + Math.random() * 18);
 			const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
 			const el = document.createElement("span");
 			el.textContent = NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)];
@@ -1009,7 +1012,7 @@ const spkmodMusicJam = (() => {
 			state.floatingNotes++;
 			requestAnimationFrame(() => {
 				el.style.opacity = "0";
-				el.style.transform = `translate(${Math.round((Math.random() - 0.5) * 28)}px,-46px)`;
+				el.style.transform = `translate(${Math.round(side * (12 + Math.random() * 16))}px,-42px)`;
 			});
 			setTimeout(() => {
 				el.remove();
@@ -1148,6 +1151,7 @@ const spkmodMusicJam = (() => {
 		if (nearbyPillKey === "local" && nearbyPillEl) nearbyPillEl.style.display = "none";
 		if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(false, "jam");
 		window.dispatchEvent(new CustomEvent("spkmod-jam-stop", { detail: { isLocal: true } }));
+		if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
 		if (!skipUi) updateJoinedUi();
 	}
 
@@ -1199,12 +1203,24 @@ const spkmodMusicJam = (() => {
 		}
 	}
 
+	let stageTabVisiblePrev = false;
 	function updateStageSpecialsVisibility() {
 		const onStage = isLocalOnConcertStage();
 		const isConcertLeader = onStage && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
-		if (typeof stageSpecialsBar !== "undefined") {
-			stageSpecialsBar.style.display = (onStage && (!state.joinedLeaderKey || isConcertLeader)) ? "" : "none";
+		const stageTabVisible = !!(onStage && (!state.joinedLeaderKey || isConcertLeader));
+		if (typeof tabStage !== "undefined") {
+			tabStage.style.display = stageTabVisible ? "" : "none";
 		}
+		if (!stageTabVisible && typeof activeSongTab !== "undefined" && activeSongTab === "stage") {
+			activeSongTab = "trickcal";
+			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
+			if (typeof renderSongGrid === "function") renderSongGrid();
+		} else if (stageTabVisible && !stageTabVisiblePrev && isConcertLeader && typeof songSearchInput !== "undefined" && !songSearchInput.value.trim()) {
+			activeSongTab = "stage";
+			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
+			if (typeof renderSongGrid === "function") renderSongGrid();
+		}
+		stageTabVisiblePrev = stageTabVisible;
 		if (typeof updateJoinPromptBanner === "function") updateJoinPromptBanner();
 	}
 
@@ -1739,15 +1755,18 @@ const spkmodMusicJam = (() => {
 			showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 		}
 		const resolveJoinStart = (sId) => {
-			if (syncMatch) return performance.now() - (syncOffsetMs + (performance.now() - receivedAt));
-			if (!isJoinSync) return performance.now();
-			if (!state.joinedLeaderKey && state.localSongId === sId && state.localSongStartTime > 0) {
+			if (syncMatch) return receivedAt - syncOffsetMs;
+			if (!isJoinSync) return receivedAt;
+			if (state.localSongId === sId && state.localSongStartTime > 0) {
 				return state.localSongStartTime;
 			}
 			for (const [, s] of state.activeRemoteSongs.entries()) {
 				if (!s.isJoinedMember && s.songId === sId && s.startedAt > 0) return s.startedAt;
 			}
-			return performance.now();
+			for (const [, s] of state.activeRemoteSongs.entries()) {
+				if (s.songId === sId && s.startedAt > 0) return s.startedAt;
+			}
+			return receivedAt;
 		};
 
 		if (realSongId && SONGS[realSongId]) {
@@ -2066,6 +2085,31 @@ const spkmodMusicJam = (() => {
 			.spkmod-jam-black { position: absolute; top: 4px; width: 4.4%; height: 60%; background: linear-gradient(180deg, #334155 0%, #0f172a 100%); border: 1px solid #020617; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #cbd5e1; font-size: 8px; font-weight: 700; box-sizing: border-box; }
 			.spkmod-jam-black.spkmod-jam-key-active, .spkmod-jam-black:active { background: linear-gradient(180deg, #f472b6 0%, #be185d 100%); color: #fff; }
 			.spkmod-jam-songs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; }
+			.spkmod-jam-library { display: flex; flex-direction: column; align-items: stretch; gap: 6px; background: rgba(11, 16, 32, 0.72); border: 1px solid #334155; border-radius: 8px; padding: 6px; flex: 1 1 auto; min-height: 0; }
+			.spkmod-jam-lib-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+			.spkmod-jam-tabs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+			.spkmod-jam-tab { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; transition: background 0.1s, border-color 0.1s, color 0.1s; }
+			.spkmod-jam-tab:hover { background: #263248; color: #f8fafc; }
+			.spkmod-jam-tab.active[data-tab="trickcal"] { background: rgba(244,114,182,0.22); border-color: #f472b6; color: #fce7f3; }
+			.spkmod-jam-tab.active[data-tab="musicbox"] { background: rgba(56,189,248,0.22); border-color: #38bdf8; color: #e0f2fe; }
+			.spkmod-jam-tab.active[data-tab="stage"] { background: rgba(250,204,21,0.22); border-color: #fde047; color: #fef9c3; }
+			.spkmod-jam-search { flex: 1 1 96px; min-width: 84px; height: 24px; background: #0f172a; border: 1px solid #475569; border-radius: 6px; color: #f8fafc; font-size: 11px; padding: 0 7px; outline: none; box-sizing: border-box; }
+			.spkmod-jam-search:focus { border-color: #f494d4; }
+			.spkmod-jam-search::placeholder { color: #64748b; }
+			.spkmod-jam-lib-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+			.spkmod-jam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 4px; flex: 1 1 110px; min-height: 82px; max-height: 220px; overflow-y: auto; padding-right: 2px; align-content: start; }
+			.spkmod-jam-grid::-webkit-scrollbar { width: 6px; }
+			.spkmod-jam-grid::-webkit-scrollbar-track { background: rgba(15,23,42,0.45); border-radius: 3px; }
+			.spkmod-jam-grid::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 3px; }
+			.spkmod-jam-grid::-webkit-scrollbar-thumb:hover { background: rgba(244,148,212,0.55); }
+			.spkmod-jam-song-btn { background: #1e263b; border: 1px solid #3b4761; color: #e2e8f0; border-radius: 6px; padding: 0 8px; height: 24px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; transition: background 0.1s, border-color 0.1s, color 0.1s; }
+			.spkmod-jam-song-btn:hover { background: #293552; border-color: #64748b; color: #ffffff; }
+			.spkmod-jam-song-btn.is-trickcal { border-color: rgba(244,148,212,0.42); }
+			.spkmod-jam-song-btn.is-trickcal:hover { border-color: #f472b6; background: rgba(244,114,182,0.16); }
+			.spkmod-jam-song-btn.is-stage { border-color: rgba(253,224,71,0.38); }
+			.spkmod-jam-song-btn.is-stage:hover { border-color: #fde047; background: rgba(250,204,21,0.14); }
+			.spkmod-jam-song-btn.is-playing { background: linear-gradient(135deg, rgba(14,116,144,0.55), rgba(190,24,93,0.55)) !important; border-color: #67e8f9 !important; color: #ffffff !important; box-shadow: 0 0 8px rgba(103,232,249,0.35); }
+			.spkmod-jam-grid-empty { grid-column: 1 / -1; color: #64748b; font-size: 11px; text-align: center; padding: 14px 6px; }
 			.spkmod-jam-players { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 10.5px; color: #94a3b8; min-height: 20px; }
 			.spkmod-jam-player-pill { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; border-radius: 999px; padding: 2px 8px; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 			.spkmod-jam-player-pill.muted { opacity: 0.55; border-color: #ef4444; color: #fca5a5; text-decoration: line-through; }
@@ -2957,38 +3001,70 @@ const spkmodMusicJam = (() => {
 	buildKeys();
 
 	const songBtnMap = new Map();
-	const trickcalBar = document.createElement("div");
-	trickcalBar.className = "spkmod-jam-songs";
-	const trickcalLabel = document.createElement("span");
-	trickcalLabel.style.cssText = "color:#f9a8d4;font-weight:700;margin-right:2px;";
-	trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
-	trickcalBar.appendChild(trickcalLabel);
-	for (const [id] of Object.entries(TRICKCAL_MIDI_SONGS)) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "spkmod-jam-ctrl";
-		btn.style.borderColor = "rgba(244,148,212,0.55)";
-		btn.textContent = getSongLabel(id);
-		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
-		songBtnMap.set(id, btn);
-		trickcalBar.appendChild(btn);
-	}
+	let activeSongTab = "trickcal";
 
-	const songsBar = document.createElement("div");
-	songsBar.className = "spkmod-jam-songs";
-	const songsLabel = document.createElement("span");
-	songsLabel.style.cssText = "color:#fbcfe8;font-weight:700;margin-right:2px;";
-	songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
-	songsBar.appendChild(songsLabel);
-	for (const [id] of Object.entries(SONGS)) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "spkmod-jam-ctrl";
-		btn.textContent = getSongLabel(id);
-		btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
-		songBtnMap.set(id, btn);
-		songsBar.appendChild(btn);
+	const songLibraryPanel = document.createElement("div");
+	songLibraryPanel.className = "spkmod-jam-songs spkmod-jam-library";
+
+	const libHead = document.createElement("div");
+	libHead.className = "spkmod-jam-lib-head";
+
+	const tabsWrap = document.createElement("div");
+	tabsWrap.className = "spkmod-jam-tabs";
+
+	const tabTrickcal = document.createElement("button");
+	tabTrickcal.type = "button";
+	tabTrickcal.className = "spkmod-jam-tab active";
+	tabTrickcal.dataset.tab = "trickcal";
+	tabTrickcal.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "trickcal";
+		songSearchInput.value = "";
+		updateSongTabStyles();
+		renderSongGrid();
+	};
+
+	const tabMusicBox = document.createElement("button");
+	tabMusicBox.type = "button";
+	tabMusicBox.className = "spkmod-jam-tab";
+	tabMusicBox.dataset.tab = "musicbox";
+	tabMusicBox.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "musicbox";
+		songSearchInput.value = "";
+		updateSongTabStyles();
+		renderSongGrid();
+	};
+
+	const tabStage = document.createElement("button");
+	tabStage.type = "button";
+	tabStage.className = "spkmod-jam-tab";
+	tabStage.dataset.tab = "stage";
+	tabStage.style.display = "none";
+	tabStage.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "stage";
+		songSearchInput.value = "";
+		updateSongTabStyles();
+		renderSongGrid();
+	};
+
+	tabsWrap.append(tabTrickcal, tabMusicBox, tabStage);
+
+	const songSearchInput = document.createElement("input");
+	songSearchInput.type = "search";
+	songSearchInput.className = "spkmod-jam-search";
+	songSearchInput.placeholder = tJam("jamSearchPlaceholder");
+	songSearchInput.autocomplete = "off";
+	songSearchInput.spellcheck = false;
+	for (const evtName of ["keydown", "keyup", "keypress"]) {
+		songSearchInput.addEventListener(evtName, (e) => e.stopPropagation());
 	}
+	songSearchInput.addEventListener("input", () => renderSongGrid());
+
+	const libActions = document.createElement("div");
+	libActions.className = "spkmod-jam-lib-actions";
+
 	const midiInput = document.createElement("input");
 	midiInput.type = "file";
 	midiInput.accept = ".mid,.midi";
@@ -3022,26 +3098,88 @@ const spkmodMusicJam = (() => {
 	midiBtn.textContent = "📂 .mid";
 	midiBtn.title = "Import MIDI (.mid) file (e.g. from OnlineSequencer Export MIDI)";
 	midiBtn.onclick = (e) => { e.stopPropagation(); midiInput.click(); };
-	songsBar.append(midiBtn, midiInput);
 
-	const stageSpecialsBar = document.createElement("div");
-	stageSpecialsBar.className = "spkmod-jam-songs";
-	stageSpecialsBar.style.cssText = "flex:1 1 auto;min-height:86px;overflow-y:auto;align-content:flex-start;";
-	const stageSpecialsLabel = document.createElement("span");
-	stageSpecialsLabel.style.cssText = "color:#fde047;font-weight:700;margin-right:2px;";
-	function rebuildStageSpecialButtons() {
-		stageSpecialsBar.innerHTML = "";
-		stageSpecialsLabel.textContent = "🎸 " + (typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials") + ":";
-		stageSpecialsBar.appendChild(stageSpecialsLabel);
-		for (const [id] of Object.entries(STAGE_SPECIAL_SONGS)) {
+	const stopBtn = document.createElement("button");
+	stopBtn.type = "button";
+	stopBtn.className = "spkmod-jam-ctrl";
+	stopBtn.style.cssText = "border-color:#ef4444;color:#fca5a5;";
+	stopBtn.textContent = "⏹ " + tJam("jamStop");
+	stopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(true); };
+
+	libActions.append(midiBtn, midiInput, stopBtn);
+	libHead.append(tabsWrap, songSearchInput, libActions);
+
+	const songGridEl = document.createElement("div");
+	songGridEl.className = "spkmod-jam-grid";
+	songLibraryPanel.append(libHead, songGridEl);
+
+	function updateSongTabLabels() {
+		const trickcalName = typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST";
+		const stageName = typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials";
+		tabTrickcal.textContent = `🎀 ${trickcalName} (${Object.keys(TRICKCAL_MIDI_SONGS).length})`;
+		tabMusicBox.textContent = `🎁 ${tJam("jamSongsLabel")} (${Object.keys(SONGS).length})`;
+		tabStage.textContent = `🎸 ${stageName} (${Object.keys(STAGE_SPECIAL_SONGS).length})`;
+	}
+
+	function updateSongTabStyles() {
+		tabTrickcal.classList.toggle("active", activeSongTab === "trickcal");
+		tabMusicBox.classList.toggle("active", activeSongTab === "musicbox");
+		tabStage.classList.toggle("active", activeSongTab === "stage");
+	}
+
+	function syncPlayingSongHighlight() {
+		for (const [id, btn] of songBtnMap) {
+			btn.classList.toggle("is-playing", !!state.localSongId && state.localSongId === id);
+		}
+	}
+
+	function renderSongGrid() {
+		songGridEl.innerHTML = "";
+		songBtnMap.clear();
+		const q = songSearchInput.value.trim().toLowerCase();
+		const stageVisible = tabStage.style.display !== "none";
+		const items = [];
+		const pushCategory = (dict, cat) => {
+			for (const id of Object.keys(dict)) {
+				const label = getSongLabel(id);
+				if (q && !label.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) continue;
+				items.push({ id, label, cat });
+			}
+		};
+		if (q) {
+			pushCategory(TRICKCAL_MIDI_SONGS, "trickcal");
+			pushCategory(SONGS, "musicbox");
+			if (stageVisible) pushCategory(STAGE_SPECIAL_SONGS, "stage");
+		} else if (activeSongTab === "trickcal") {
+			pushCategory(TRICKCAL_MIDI_SONGS, "trickcal");
+		} else if (activeSongTab === "musicbox") {
+			pushCategory(SONGS, "musicbox");
+		} else if (activeSongTab === "stage" && stageVisible) {
+			pushCategory(STAGE_SPECIAL_SONGS, "stage");
+		}
+		if (items.length === 0) {
+			const empty = document.createElement("div");
+			empty.className = "spkmod-jam-grid-empty";
+			empty.textContent = "—";
+			songGridEl.appendChild(empty);
+			return;
+		}
+		for (const item of items) {
 			const btn = document.createElement("button");
 			btn.type = "button";
-			btn.className = "spkmod-jam-ctrl";
-			btn.style.borderColor = "rgba(253,224,71,0.5)";
-			btn.textContent = getSongLabel(id);
-			btn.onclick = (e) => { e.stopPropagation(); playSong(id, true); };
-			songBtnMap.set(id, btn);
-			stageSpecialsBar.appendChild(btn);
+			btn.className = "spkmod-jam-song-btn" + (item.cat === "trickcal" ? " is-trickcal" : (item.cat === "stage" ? " is-stage" : "")) + (state.localSongId === item.id ? " is-playing" : "");
+			btn.textContent = item.label;
+			btn.title = item.label;
+			btn.onclick = (e) => { e.stopPropagation(); playSong(item.id, true); };
+			songBtnMap.set(item.id, btn);
+			songGridEl.appendChild(btn);
+		}
+	}
+
+	function rebuildStageSpecialButtons() {
+		updateSongTabLabels();
+		if (activeSongTab === "stage" || songSearchInput.value.trim()) {
+			renderSongGrid();
 		}
 		if (typeof rhythmSongSel !== "undefined") {
 			const existing = new Set([...rhythmSongSel.options].map(o => o.value));
@@ -3054,15 +3192,9 @@ const spkmodMusicJam = (() => {
 			}
 		}
 	}
-	rebuildStageSpecialButtons();
-
-	const stopBtn = document.createElement("button");
-	stopBtn.type = "button";
-	stopBtn.className = "spkmod-jam-ctrl";
-	stopBtn.style.cssText = "border-color:#ef4444;color:#fca5a5;";
-	stopBtn.textContent = "⏹ " + tJam("jamStop");
-	stopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(true); };
-	songsBar.appendChild(stopBtn);
+	updateSongTabLabels();
+	updateSongTabStyles();
+	renderSongGrid();
 
 	const playersBar = document.createElement("div");
 	playersBar.className = "spkmod-jam-players";
@@ -3191,17 +3323,16 @@ const spkmodMusicJam = (() => {
 			syncJoinedInstButtons();
 			joinedBanner.style.display = "flex";
 			const isConcertLeader = isLocalOnConcertStage() && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
-			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = isConcertLeader ? "" : "none";
-			if (typeof songsBar !== "undefined") songsBar.style.display = isConcertLeader ? "" : "none";
-			if (typeof stageSpecialsBar !== "undefined") stageSpecialsBar.style.display = isConcertLeader ? "" : "none";
+			if (typeof songLibraryPanel !== "undefined") songLibraryPanel.style.display = isConcertLeader ? "" : "none";
+			updateStageSpecialsVisibility();
 			modal.classList.add("spkmod-jam-joined");
 		} else {
 			joinedBanner.style.display = "none";
-			if (typeof trickcalBar !== "undefined") trickcalBar.style.display = "";
-			if (typeof songsBar !== "undefined") songsBar.style.display = "";
+			if (typeof songLibraryPanel !== "undefined") songLibraryPanel.style.display = "";
 			updateStageSpecialsVisibility();
 			modal.classList.remove("spkmod-jam-joined");
 		}
+		syncPlayingSongHighlight();
 		updateJoinPromptBanner();
 	}
 
@@ -3213,7 +3344,7 @@ const spkmodMusicJam = (() => {
 	midiReminderEl.style.cssText = "color:#94a3b8;font-size:10px;text-align:center;line-height:1.3;padding:2px 4px;";
 	midiReminderEl.textContent = tJam("jamMidiReminder");
 
-	modal.append(head, joinPromptBanner, joinedBanner, controls, rhythmPanel, pianoEl, trickcalBar, songsBar, stageSpecialsBar, playersBar, statusEl, midiReminderEl);
+	modal.append(head, joinPromptBanner, joinedBanner, controls, rhythmPanel, pianoEl, songLibraryPanel, playersBar, statusEl, midiReminderEl);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -3406,10 +3537,9 @@ const spkmodMusicJam = (() => {
 		updateOctLabel();
 		updateKeysBtn();
 		syncLabel.textContent = tJam("jamLiveSync");
-		trickcalLabel.textContent = "🎀 " + (typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST") + ":";
-		songsLabel.textContent = "🎁 " + tJam("jamSongsLabel") + ":";
-		stageSpecialsLabel.textContent = "🎸 " + (typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials") + ":";
-		for (const [id, btn] of songBtnMap) btn.textContent = getSongLabel(id);
+		updateSongTabLabels();
+		songSearchInput.placeholder = tJam("jamSearchPlaceholder");
+		renderSongGrid();
 		for (const o of rhythmSongSel.options) o.textContent = getSongLabel(o.value);
 		for (const o of instSel.options) o.textContent = getInstrumentLabel(o.value);
 		if (nearbyPillInstSel) {

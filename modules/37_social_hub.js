@@ -629,6 +629,57 @@ const spkmodSocialHub = (() => {
 		sakura: [0xfbcfe8, 0xf9a8d4, 0xfda4af, 0xfff1f2],
 		hearts: [0xf43f5e, 0xec4899, 0xfb7185, 0xf9a8d4]
 	};
+	const FW_SHOW_STYLES = [
+		// 1-3: Classic Golden & Champagne New Year
+		{ shape: "chrysanthemum", colors: [0xfde047, 0xfbbf24, 0xffffff], tex: "spark", innerTex: "star", size: 1.15, grav: 1.5, drag: 0.24, strobe: false, sound: "classic" },
+		{ shape: "willow", colors: [0xfef08a, 0xf59e0b, 0xd97706], tex: "spark", innerTex: "diamond", size: 1.35, grav: 2.35, drag: 0.30, strobe: true, sound: "sizzle_willow" },
+		{ shape: "brocade_crown", colors: [0xffedd5, 0xfbbf24, 0xb45309], tex: "diamond", innerTex: "spark", size: 1.4, grav: 2.1, drag: 0.28, strobe: true, sound: "thunder" },
+		// 4-6: Ruby & Festive Red/Gold
+		{ shape: "peony", colors: [0xef4444, 0xfacc15, 0xffffff], tex: "spark", innerTex: "star", size: 1.1, grav: 1.3, drag: 0.22, strobe: false, sound: "classic" },
+		{ shape: "double_shell", colors: [0xf43f5e, 0xfde047, 0xffedd5], tex: "star", innerTex: "diamond", size: 1.3, grav: 1.55, drag: 0.25, strobe: true, sound: "double_boom" },
+		{ shape: "crossette", colors: [0xf87171, 0xfbbf24, 0xfff1f2], tex: "diamond", innerTex: "spark", size: 1.25, grav: 1.6, drag: 0.24, strobe: true, sound: "crossette_pop" },
+		// 7-9: Cyber Neon & Synthwave
+		{ shape: "ring", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.15, grav: 0.9, drag: 0.20, strobe: false, sound: "whistle_scream" },
+		{ shape: "double_ring", colors: [0x38bdf8, 0xe879f9, 0xa855f7], tex: "ring", innerTex: "star", size: 1.28, grav: 0.95, drag: 0.21, strobe: true, sound: "double_boom" },
+		{ shape: "spiral", colors: [0x06b6d4, 0xf0abfc, 0xfde047], tex: "star", innerTex: "spark", size: 1.2, grav: 1.05, drag: 0.22, strobe: true, sound: "chime_sparkle" },
+		// 10-12: Sakura & Rose Gold
+		{ shape: "heart", colors: [0xf472b6, 0xfda4af, 0xfff1f2], tex: "heart", innerTex: "petal", size: 1.18, grav: 0.85, drag: 0.19, strobe: false, sound: "chime_sparkle" },
+		{ shape: "peony", colors: [0xfbcfe8, 0xf9a8d4, 0xfbbf24], tex: "petal", innerTex: "spark", size: 1.05, grav: 1.1, drag: 0.22, strobe: true, sound: "classic" },
+		{ shape: "chrysanthemum", colors: [0xfb7185, 0xfed7aa, 0xffffff], tex: "spark", innerTex: "heart", size: 1.22, grav: 1.4, drag: 0.25, strobe: true, sound: "sizzle_willow" },
+		// 13-15: Aurora & Emerald Dragon
+		{ shape: "willow", colors: [0x4ade80, 0x2dd4bf, 0xa7f3d0], tex: "spark", innerTex: "diamond", size: 1.32, grav: 2.2, drag: 0.30, strobe: true, sound: "sizzle_willow" },
+		{ shape: "palm", colors: [0x10b981, 0xfde047, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 2.45, drag: 0.29, strobe: false, sound: "thunder" },
+		{ shape: "spiral", colors: [0x34d399, 0x38bdf8, 0xc084fc], tex: "diamond", innerTex: "spark", size: 1.18, grav: 1.1, drag: 0.22, strobe: true, sound: "whistle_scream" },
+		// 16-18: Ice Crystal & Frost
+		{ shape: "star", colors: [0xe0f2fe, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.24, grav: 0.88, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "crossette", colors: [0xbae6fd, 0x818cf8, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.16, grav: 1.35, drag: 0.23, strobe: true, sound: "crossette_pop" },
+		{ shape: "ring", colors: [0x7dd3fc, 0xc7d2fe, 0xffffff], tex: "ring", innerTex: "star", size: 1.05, grav: 0.8, drag: 0.18, strobe: false, sound: "whistle_scream" },
+		// 19-21: Solar Flare & Sunset
+		{ shape: "palm", colors: [0xfb923c, 0xfde047, 0xef4444], tex: "spark", innerTex: "spark", size: 1.48, grav: 2.4, drag: 0.28, strobe: false, sound: "thunder" },
+		{ shape: "double_shell", colors: [0xf97316, 0xfacc15, 0xf43f5e], tex: "spark", innerTex: "star", size: 1.34, grav: 1.65, drag: 0.26, strobe: true, sound: "double_boom" },
+		{ shape: "peony", colors: [0xfdba74, 0xf472b6, 0xfef08a], tex: "diamond", innerTex: "spark", size: 0.96, grav: 1.25, drag: 0.22, strobe: false, sound: "crackle" },
+		// 22-24: Royal Violet & Midnight Galaxy
+		{ shape: "brocade_crown", colors: [0xc084fc, 0xfde047, 0xffffff], tex: "star", innerTex: "diamond", size: 1.42, grav: 1.95, drag: 0.27, strobe: true, sound: "thunder" },
+		{ shape: "double_ring", colors: [0xa855f7, 0x6366f1, 0x38bdf8], tex: "ring", innerTex: "diamond", size: 1.2, grav: 0.95, drag: 0.20, strobe: true, sound: "double_boom" },
+		{ shape: "chrysanthemum", colors: [0xe879f9, 0x818cf8, 0xfdf4ff], tex: "diamond", innerTex: "star", size: 1.12, grav: 1.45, drag: 0.24, strobe: true, sound: "crackle" },
+		// 25-27: Rainbow Prism & Party Disco
+		{ shape: "chrysanthemum", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x38bdf8], tex: "star", innerTex: "spark", size: 1.45, grav: 1.4, drag: 0.23, strobe: true, sound: "crackle" },
+		{ shape: "double_shell", colors: [0xf472b6, 0x38bdf8, 0xfde047, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.52, grav: 1.55, drag: 0.25, strobe: true, sound: "thunder" },
+		{ shape: "spiral", colors: [0xfb7185, 0xfbbf24, 0x2dd4bf, 0x818cf8], tex: "star", innerTex: "ring", size: 1.32, grav: 1.0, drag: 0.21, strobe: true, sound: "chime_sparkle" },
+		// 28-30: Silver Glitter & Electric Blue
+		{ shape: "willow", colors: [0xf8fafc, 0xcbd5e1, 0x60a5fa], tex: "diamond", innerTex: "spark", size: 1.36, grav: 2.3, drag: 0.32, strobe: true, sound: "sizzle_willow" },
+		{ shape: "crossette", colors: [0x60a5fa, 0xffffff, 0x38bdf8], tex: "spark", innerTex: "diamond", size: 1.28, grav: 1.5, drag: 0.24, strobe: true, sound: "crossette_pop" },
+		{ shape: "star", colors: [0xfef08a, 0x60a5fa, 0xffffff], tex: "star", innerTex: "spark", size: 1.3, grav: 0.92, drag: 0.19, strobe: true, sound: "whistle_scream" },
+		// 31-33: Mini Poppers & Glittering Strobe
+		{ shape: "peony", colors: [0xfef08a, 0x86efac, 0xffffff], tex: "diamond", innerTex: "star", size: 0.82, grav: 1.0, drag: 0.18, strobe: true, sound: "crackle" },
+		{ shape: "heart", colors: [0xf43f5e, 0xfbbf24, 0xfbcfe8], tex: "heart", innerTex: "diamond", size: 1.34, grav: 0.82, drag: 0.18, strobe: true, sound: "chime_sparkle" },
+		{ shape: "ring", colors: [0x4ade80, 0xfde047, 0xf472b6], tex: "star", innerTex: "ring", size: 1.22, grav: 0.92, drag: 0.20, strobe: false, sound: "classic" },
+		// 34-36: Grand Finale Mega Shells
+		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "thunder" },
+		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "double_boom" },
+		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "crossette_pop" }
+	];
+	let lastFwStyleIdx = -1;
 	const _fwTexCache = {};
 	function getFwTexture(THREE, kind) {
 		if (_fwTexCache[kind]) return _fwTexCache[kind];
@@ -687,6 +738,35 @@ const spkmodSocialHub = (() => {
 			ctx.closePath();
 			ctx.fill();
 			ctx.restore();
+		} else if (kind === "diamond") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			for (let i = 0; i < 8; i++) {
+				const r = i % 2 === 0 ? 25 : 5.5;
+				const a = (i * Math.PI) / 4;
+				if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+				else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+			}
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "ring") {
+			ctx.save();
+			ctx.translate(32, 32);
+			const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 28);
+			g.addColorStop(0, "rgba(255,255,255,0)");
+			g.addColorStop(0.55, "rgba(255,255,255,0.25)");
+			g.addColorStop(0.75, "rgba(255,255,255,1)");
+			g.addColorStop(1, "rgba(255,255,255,0)");
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(0, 0, 28, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.restore();
 		}
 		const tex = new THREE.CanvasTexture(c);
 		tex.needsUpdate = true;
@@ -706,7 +786,7 @@ const spkmodSocialHub = (() => {
 			return _fwAudioCtx;
 		} catch (_) { return null; }
 	}
-	function playFwSound(kind, worldPos) {
+	function playFwSound(kind, worldPos, soundStyle = "classic") {
 		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
@@ -760,22 +840,66 @@ const spkmodSocialHub = (() => {
 		} else if (kind === "hearts") {
 			[523, 659, 784, 1046].forEach((f, i) => playTone(i % 2 ? "sine" : "triangle", f, f * 1.04, i * 0.075, 0.35, 0.32));
 		} else {
-			// firework: rising whistle -> apex boom + crackle
-			playTone("sine", 420, 1350, 0, 0.48, 0.26);
-			playTone("sine", 140, 38, 0.52, 0.55, 0.95);
-			playNoise(0.52, 0.65, "bandpass", 950, 1.2, 0.65);
-			playNoise(0.72, 0.48, "highpass", 2400, 0.9, 0.28);
+			const pv = 0.9 + Math.random() * 0.2;
+			if (soundStyle === "thunder") {
+				playTone("sine", 360 * pv, 1180 * pv, 0, 0.52, 0.22);
+				playTone("sine", 125 * pv, 28, 0.54, 0.78, 1.25);
+				playNoise(0.54, 1.15, "lowpass", 420 * pv, 0.9, 0.9);
+				playNoise(0.60, 0.85, "bandpass", 780 * pv, 1.1, 0.45);
+			} else if (soundStyle === "crackle") {
+				playTone("sine", 480 * pv, 1500 * pv, 0, 0.45, 0.22);
+				playTone("sine", 160 * pv, 48, 0.50, 0.36, 0.72);
+				playNoise(0.50, 0.35, "bandpass", 1200 * pv, 1.1, 0.45);
+				for (let i = 0; i < 6; i++) {
+					playNoise(0.66 + i * 0.11 + Math.random() * 0.05, 0.10, "highpass", 2200 + Math.random() * 1400, 1.4, 0.34);
+				}
+			} else if (soundStyle === "whistle_scream") {
+				playTone("sine", 700 * pv, 2650 * pv, 0, 0.50, 0.20);
+				playTone("triangle", 190 * pv, 45, 0.52, 0.34, 0.75);
+				playNoise(0.52, 0.42, "bandpass", 1700 * pv, 2.0, 0.48);
+			} else if (soundStyle === "chime_sparkle") {
+				playTone("sine", 520 * pv, 1480 * pv, 0, 0.46, 0.16);
+				playTone("sine", 150 * pv, 44, 0.50, 0.38, 0.62);
+				playNoise(0.50, 0.45, "highpass", 2000 * pv, 1.0, 0.32);
+				[1046, 1318, 1568, 2093, 2637].forEach((f, i) => playTone("sine", f * pv, f * pv * 1.01, 0.54 + i * 0.065, 0.55, 0.16));
+			} else if (soundStyle === "double_boom") {
+				playTone("sine", 400 * pv, 1300 * pv, 0, 0.48, 0.22);
+				playTone("sine", 135 * pv, 36, 0.52, 0.48, 0.88);
+				playNoise(0.52, 0.48, "bandpass", 880 * pv, 1.1, 0.58);
+				playTone("sine", 110 * pv, 30, 0.94, 0.58, 1.05);
+				playNoise(0.94, 0.68, "lowpass", 650 * pv, 0.9, 0.72);
+			} else if (soundStyle === "crossette_pop") {
+				playTone("sine", 440 * pv, 1400 * pv, 0, 0.48, 0.22);
+				playTone("sine", 145 * pv, 42, 0.52, 0.42, 0.82);
+				playNoise(0.52, 0.40, "bandpass", 1050 * pv, 1.2, 0.55);
+				for (let i = 0; i < 4; i++) {
+					const tPop = 1.02 + i * 0.09 + Math.random() * 0.04;
+					playTone("triangle", 220 * pv, 72, tPop, 0.14, 0.42);
+					playNoise(tPop, 0.18, "highpass", 1900 + i * 320, 1.2, 0.34);
+				}
+			} else if (soundStyle === "sizzle_willow") {
+				playTone("sine", 380 * pv, 1120 * pv, 0, 0.50, 0.20);
+				playTone("sine", 120 * pv, 36, 0.54, 0.62, 0.88);
+				playNoise(0.54, 1.35, "bandpass", 1450 * pv, 0.7, 0.42);
+				playNoise(0.75, 1.25, "highpass", 3100 * pv, 0.8, 0.22);
+			} else {
+				// classic: rising whistle -> apex boom + crackle
+				playTone("sine", 420 * pv, 1350 * pv, 0, 0.48, 0.24);
+				playTone("sine", 140 * pv, 38, 0.52, 0.55, 0.95);
+				playNoise(0.52, 0.65, "bandpass", 950 * pv, 1.2, 0.65);
+				playNoise(0.72, 0.48, "highpass", 2400 * pv, 0.9, 0.28);
+			}
 		}
 	}
 
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
-		if (activeFwBursts >= 6 || !worldPos) return;
+		if (activeFwBursts >= 10 || !worldPos) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
-		playFwSound(kind, worldPos);
+		if (kind !== "firework") playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
 		const stageLift = typeof window.spkmodGetStageLiftForPos === "function" ? (window.spkmodGetStageLiftForPos(worldPos, false) || 0) : 0;
@@ -1006,21 +1130,34 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 
-		// Default: 2-phase real firework (rocket trail -> dual-shell chrysanthemum starburst)
+		// Default: Randomized New Year's 2-phase firework (36 styles, 12 3D shapes, 6 textures, 8 sounds)
+		let styleIdx = Math.floor(Math.random() * FW_SHOW_STYLES.length);
+		if (FW_SHOW_STYLES.length > 1 && styleIdx === lastFwStyleIdx) {
+			styleIdx = (styleIdx + 1 + Math.floor(Math.random() * (FW_SHOW_STYLES.length - 1))) % FW_SHOW_STYLES.length;
+		}
+		lastFwStyleIdx = styleIdx;
+		const style = FW_SHOW_STYLES[styleIdx];
+		playFwSound(kind, worldPos, style.sound);
+
 		const sparkTex = getFwTexture(THREE, "spark");
-		const starTex = getFwTexture(THREE, "star");
-		const primaryHex = palette[Math.floor(Math.random() * palette.length)];
-		const secondaryHex = palette[(palette.indexOf(primaryHex) + 2) % palette.length];
-		const apexY = baseY + 8.6;
+		const outerTex = getFwTexture(THREE, style.tex || "spark");
+		const innerTex = getFwTexture(THREE, style.innerTex || "star");
+		const styleColors = style.colors && style.colors.length ? style.colors : palette;
+		const sizeScale = (style.size || 1.1) * (0.9 + Math.random() * 0.25);
+		const driftX = (Math.random() - 0.5) * 2.8;
+		const driftZ = (Math.random() - 0.5) * 2.8;
+		const apexX = baseX + driftX;
+		const apexY = baseY + 7.2 + Math.random() * 4.2;
+		const apexZ = baseZ + driftZ;
 
 		const rocket = new THREE.Sprite(new THREE.SpriteMaterial({
-			map: sparkTex, color: 0xfef08a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+			map: sparkTex, color: styleColors[0], transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 		}));
-		rocket.scale.set(0.45, 0.45, 1);
+		rocket.scale.set(0.42 * Math.min(1.25, sizeScale), 0.42 * Math.min(1.25, sizeScale), 1);
 		rocket.position.set(baseX, baseY + 0.8, baseZ);
 		gs.scene.add(rocket);
 
-		const MAX_TRAIL = 20;
+		const MAX_TRAIL = 22;
 		const trailPos = new Float32Array(MAX_TRAIL * 3);
 		for (let i = 0; i < MAX_TRAIL; i++) {
 			trailPos[i * 3] = baseX; trailPos[i * 3 + 1] = baseY + 0.8; trailPos[i * 3 + 2] = baseZ;
@@ -1028,19 +1165,155 @@ const spkmodSocialHub = (() => {
 		const trailGeo = new THREE.BufferGeometry();
 		trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
 		const trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({
-			map: sparkTex, size: 0.28, color: 0xfbbf24, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+			map: sparkTex, size: 0.28, color: styleColors[0], transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false
 		}));
 		gs.scene.add(trailPts);
 
+		const tiltYaw = Math.random() * Math.PI * 2;
+		const tiltPitch = (Math.random() - 0.5) * 0.9;
+		const tiltRoll = (Math.random() - 0.5) * 0.5;
+		const cosY = Math.cos(tiltYaw), sinY = Math.sin(tiltYaw);
+		const cosP = Math.cos(tiltPitch), sinP = Math.sin(tiltPitch);
+		const cosR = Math.cos(tiltRoll), sinR = Math.sin(tiltRoll);
+		const orientVec = (x, y, z) => {
+			const x1 = x * cosR - y * sinR;
+			const y1 = x * sinR + y * cosR;
+			const y2 = y1 * cosP - z * sinP;
+			const z2 = y1 * sinP + z * cosP;
+			return [x1 * cosY + z2 * sinY, y2, -x1 * sinY + z2 * cosY];
+		};
+
+		const buildShapeVelocities = (shape, count, minSpd, maxSpd, scale) => {
+			const vels = [];
+			const randSpd = () => (minSpd + Math.random() * (maxSpd - minSpd)) * scale;
+			if (shape === "ring") {
+				for (let i = 0; i < count; i++) {
+					const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.04;
+					const spd = randSpd();
+					vels.push(orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 0.35 * scale));
+				}
+			} else if (shape === "double_ring") {
+				const half = Math.floor(count / 2);
+				for (let i = 0; i < count; i++) {
+					const isSecond = i >= half;
+					const a = ((i % half) / half) * Math.PI * 2;
+					const spd = randSpd() * (isSecond ? 0.78 : 1.0);
+					vels.push(isSecond
+						? orientVec(Math.cos(a) * spd, (Math.random() - 0.5) * 0.25 * scale, Math.sin(a) * spd)
+						: orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 0.25 * scale));
+				}
+			} else if (shape === "star") {
+				for (let i = 0; i < count; i++) {
+					const f = (i / count) * 5;
+					const seg = Math.floor(f);
+					const t = f - seg;
+					const a0 = (seg / 5) * Math.PI * 2 - Math.PI / 2;
+					const a1 = ((seg + 0.5) / 5) * Math.PI * 2 - Math.PI / 2;
+					const a2 = ((seg + 1) / 5) * Math.PI * 2 - Math.PI / 2;
+					const p0x = Math.cos(a0), p0y = Math.sin(a0);
+					const p1x = Math.cos(a1) * 0.42, p1y = Math.sin(a1) * 0.42;
+					const p2x = Math.cos(a2), p2y = Math.sin(a2);
+					const sx = t < 0.5 ? p0x + (p1x - p0x) * (t * 2) : p1x + (p2x - p1x) * ((t - 0.5) * 2);
+					const sy = t < 0.5 ? p0y + (p1y - p0y) * (t * 2) : p1y + (p2y - p1y) * ((t - 0.5) * 2);
+					const spd = maxSpd * scale * (0.94 + Math.random() * 0.12);
+					vels.push(orientVec(sx * spd, sy * spd, (Math.random() - 0.5) * 0.3 * scale));
+				}
+			} else if (shape === "heart") {
+				for (let i = 0; i < count; i++) {
+					const t = (i / count) * Math.PI * 2;
+					const hx = 16 * Math.pow(Math.sin(t), 3) / 16;
+					const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+					const spd = maxSpd * scale * (0.95 + Math.random() * 0.1);
+					vels.push(orientVec(hx * spd, hy * spd, (Math.random() - 0.5) * 0.3 * scale));
+				}
+			} else if (shape === "palm") {
+				const fronds = 6 + Math.floor(Math.random() * 3);
+				for (let i = 0; i < count; i++) {
+					const fIdx = i % fronds;
+					const layer = Math.floor(i / fronds) / Math.max(1, Math.floor(count / fronds));
+					const theta = (fIdx / fronds) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+					const elev = 0.38 + (Math.random() - 0.5) * 0.18;
+					const spd = (minSpd + (maxSpd - minSpd) * (0.45 + layer * 0.65)) * scale;
+					vels.push([Math.cos(theta) * Math.cos(elev) * spd, Math.sin(elev) * spd + 0.9 * scale, Math.sin(theta) * Math.cos(elev) * spd]);
+				}
+			} else if (shape === "spiral") {
+				const arms = 2 + Math.floor(Math.random() * 2);
+				for (let i = 0; i < count; i++) {
+					const arm = i % arms;
+					const k = Math.floor(i / arms) / Math.max(1, Math.floor(count / arms));
+					const a = arm * (Math.PI * 2 / arms) + k * Math.PI * 2.8;
+					const spd = (0.55 + k * 0.85) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (k - 0.5) * 1.4 * scale));
+				}
+			} else if (shape === "crossette") {
+				const beams = 6 + Math.floor(Math.random() * 3);
+				for (let i = 0; i < count; i++) {
+					const bIdx = i % beams;
+					const theta = (bIdx / beams) * Math.PI * 2;
+					const phi = bIdx % 2 === 0 ? 1.05 : 2.08;
+					const spd = maxSpd * scale * (0.85 + Math.random() * 0.2);
+					const j = 0.35 * scale;
+					vels.push([
+						Math.sin(phi) * Math.cos(theta) * spd + (Math.random() - 0.5) * j,
+						Math.cos(phi) * spd + (Math.random() - 0.5) * j,
+						Math.sin(phi) * Math.sin(theta) * spd + (Math.random() - 0.5) * j
+					]);
+				}
+			} else if (shape === "brocade_crown") {
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = i % 3 === 0 ? (Math.PI * 0.5 + (Math.random() - 0.5) * 0.2) : Math.acos(Math.random() * 0.92);
+					const spd = randSpd();
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd + 0.35 * scale, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			} else if (shape === "willow") {
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = randSpd() * 0.88;
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd * 0.8 + 0.55 * scale, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			} else {
+				// peony, chrysanthemum, double_shell
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = shape === "peony" ? (maxSpd * scale * (0.88 + Math.random() * 0.16)) : randSpd();
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			}
+			return vels;
+		};
+
 		let exploded = false;
+		let extraTriggered = false;
 		let outerPts = null, outerGeo = null, outerVels = null;
 		let innerPts = null, innerGeo = null, innerVels = null;
+		let extraPts = null, extraGeo = null, extraVels = null;
 		let flashSp = null;
 		const ROCKET_MS = 620;
-		const BURST_MS = 2030;
+		const BURST_MS = style.shape === "willow" || style.shape === "brocade_crown" ? 2550 : 2180;
 		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
 		let prev = start;
+
+		const mkShellAt = (ox, oy, oz, count, tex, vels, size, hexArr) => {
+			const pos = new Float32Array(count * 3);
+			const cols = new Float32Array(count * 3);
+			for (let i = 0; i < count; i++) {
+				pos[i * 3] = ox; pos[i * 3 + 1] = oy; pos[i * 3 + 2] = oz;
+				col.setHex(hexArr[i % hexArr.length]);
+				cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
+			}
+			const g = new THREE.BufferGeometry();
+			g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+			g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+			const p = new THREE.Points(g, new THREE.PointsMaterial({
+				map: tex, size, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+			}));
+			gs.scene.add(p);
+			return { p, g, vels };
+		};
 
 		const step = () => {
 			const now = performance.now();
@@ -1052,6 +1325,7 @@ const spkmodSocialHub = (() => {
 				disposeObj(trailPts);
 				disposeObj(outerPts);
 				disposeObj(innerPts);
+				disposeObj(extraPts);
 				disposeObj(flashSp);
 				done();
 				return;
@@ -1059,17 +1333,17 @@ const spkmodSocialHub = (() => {
 			if (elapsed < ROCKET_MS) {
 				const k = elapsed / ROCKET_MS;
 				const eased = 1 - Math.pow(1 - k, 2.2);
+				const cx = baseX + driftX * k + Math.sin(k * Math.PI * 5) * 0.08;
 				const cy = baseY + 0.8 + (apexY - (baseY + 0.8)) * eased;
-				const wobbleX = baseX + Math.sin(k * Math.PI * 5) * 0.08;
-				const wobbleZ = baseZ + Math.cos(k * Math.PI * 4) * 0.08;
-				rocket.position.set(wobbleX, cy, wobbleZ);
+				const cz = baseZ + driftZ * k + Math.cos(k * Math.PI * 4) * 0.08;
+				rocket.position.set(cx, cy, cz);
 				const arr = trailGeo.attributes.position.array;
 				for (let i = MAX_TRAIL - 1; i > 0; i--) {
 					arr[i * 3] = arr[(i - 1) * 3];
 					arr[i * 3 + 1] = arr[(i - 1) * 3 + 1];
 					arr[i * 3 + 2] = arr[(i - 1) * 3 + 2];
 				}
-				arr[0] = wobbleX; arr[1] = cy; arr[2] = wobbleZ;
+				arr[0] = cx; arr[1] = cy; arr[2] = cz;
 				trailGeo.attributes.position.needsUpdate = true;
 			} else {
 				if (!exploded) {
@@ -1078,50 +1352,73 @@ const spkmodSocialHub = (() => {
 					rocket.parent = null;
 					trailPts.material.opacity = 0.45;
 					flashSp = new THREE.Sprite(new THREE.SpriteMaterial({
-						map: sparkTex, color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+						map: sparkTex, color: styleColors[0], transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 					}));
-					flashSp.position.set(baseX, apexY, baseZ);
-					flashSp.scale.set(2.4, 2.4, 1);
+					flashSp.position.set(apexX, apexY, apexZ);
+					flashSp.scale.set(2.2 * sizeScale, 2.2 * sizeScale, 1);
 					gs.scene.add(flashSp);
 
-					const mkShell = (count, tex, minSpd, maxSpd, size, hexA, hexB) => {
-						const pos = new Float32Array(count * 3);
-						const cols = new Float32Array(count * 3);
-						const vels = [];
-						for (let i = 0; i < count; i++) {
-							pos[i * 3] = baseX; pos[i * 3 + 1] = apexY; pos[i * 3 + 2] = baseZ;
-							col.setHex(i % 2 === 0 ? hexA : hexB);
-							cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
-							const theta = Math.random() * Math.PI * 2;
-							const phi = Math.acos(2 * Math.random() - 1);
-							const spd = minSpd + Math.random() * (maxSpd - minSpd);
-							vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
-						}
-						const g = new THREE.BufferGeometry();
-						g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-						g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-						const p = new THREE.Points(g, new THREE.PointsMaterial({
-							map: tex, size, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
-						}));
-						gs.scene.add(p);
-						return { p, g, vels };
-					};
-					const outer = mkShell(56, sparkTex, 2.8, 4.4, 0.36, primaryHex, 0xffffff);
+					const outerCount = style.shape === "palm" ? 72 : (style.shape === "willow" || style.shape === "brocade_crown" ? 84 : 68);
+					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 26 : 36;
+					const outerV = buildShapeVelocities(style.shape, outerCount, 2.5, 4.4, sizeScale);
+					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.36 * Math.min(1.35, sizeScale), styleColors);
 					outerPts = outer.p; outerGeo = outer.g; outerVels = outer.vels;
-					const inner = mkShell(28, starTex, 1.3, 2.4, 0.44, secondaryHex, 0xfef08a);
-					innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
+
+					if (style.shape !== "double_shell") {
+						const innerShape = style.shape === "double_ring" ? "peony" : (style.shape === "palm" ? "chrysanthemum" : "peony");
+						const innerV = buildShapeVelocities(innerShape, innerCount, 1.1, 2.2, sizeScale);
+						const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], 0xfef08a, 0xffffff];
+						const inner = mkShellAt(apexX, apexY, apexZ, innerCount, innerTex, innerV, 0.42 * Math.min(1.25, sizeScale), innerPalette);
+						innerPts = inner.p; innerGeo = inner.g; innerVels = inner.vels;
+					}
 				}
 				const bt = (elapsed - ROCKET_MS) / BURST_MS;
+				if (!extraTriggered && (style.shape === "double_shell" && bt >= 0.24)) {
+					extraTriggered = true;
+					const innerV = buildShapeVelocities("chrysanthemum", 44, 1.6, 2.9, sizeScale);
+					const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], styleColors[styleColors.length - 1], 0xffffff];
+					const ex = mkShellAt(apexX, apexY, apexZ, 44, innerTex, innerV, 0.46 * Math.min(1.25, sizeScale), innerPalette);
+					extraPts = ex.p; extraGeo = ex.g; extraVels = ex.vels;
+				} else if (!extraTriggered && style.shape === "crossette" && bt >= 0.34 && outerGeo) {
+					extraTriggered = true;
+					const arrSrc = outerGeo.attributes.position.array;
+					const seedCount = Math.min(6, Math.floor(arrSrc.length / 3));
+					const exPos = new Float32Array(seedCount * 8 * 3);
+					const exCols = new Float32Array(seedCount * 8 * 3);
+					const exVels = [];
+					for (let s = 0; s < seedCount; s++) {
+						const si = Math.floor((s / seedCount) * (arrSrc.length / 3));
+						const sx = arrSrc[si * 3], sy = arrSrc[si * 3 + 1], sz = arrSrc[si * 3 + 2];
+						for (let j = 0; j < 8; j++) {
+							const idx = s * 8 + j;
+							exPos[idx * 3] = sx; exPos[idx * 3 + 1] = sy; exPos[idx * 3 + 2] = sz;
+							col.setHex(styleColors[(s + j) % styleColors.length]);
+							exCols[idx * 3] = col.r; exCols[idx * 3 + 1] = col.g; exCols[idx * 3 + 2] = col.b;
+							const th = Math.random() * Math.PI * 2;
+							const ph = Math.acos(2 * Math.random() - 1);
+							const sp = (1.1 + Math.random() * 1.4) * sizeScale;
+							exVels.push([Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp]);
+						}
+					}
+					const g = new THREE.BufferGeometry();
+					g.setAttribute("position", new THREE.BufferAttribute(exPos, 3));
+					g.setAttribute("color", new THREE.BufferAttribute(exCols, 3));
+					extraPts = new THREE.Points(g, new THREE.PointsMaterial({
+						map: innerTex, size: 0.34 * Math.min(1.25, sizeScale), vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+					}));
+					extraGeo = g; extraVels = exVels;
+					gs.scene.add(extraPts);
+				}
 				if (trailPts.parent) trailPts.material.opacity = Math.max(0, 0.45 * (1 - bt * 2.5));
 				if (flashSp && flashSp.parent) {
 					const fk = Math.min(1, bt / 0.16);
-					const fs = 2.4 + fk * 2.8;
+					const fs = (2.2 + fk * 2.8) * sizeScale;
 					flashSp.scale.set(fs, fs, 1);
 					flashSp.material.opacity = Math.max(0, 1 - fk);
 					if (fk >= 1) { disposeObj(flashSp); flashSp = null; }
 				}
-				const drag = Math.pow(0.24, dt);
-				const updateShell = (pts, geo, vels, grav, twinkleBase) => {
+				const drag = Math.pow(style.drag || 0.24, dt);
+				const updateShell = (pts, geo, vels, grav, twinkleBase, strobeMult = 1) => {
 					if (!pts || !geo) return;
 					const arr = geo.attributes.position.array;
 					for (let i = 0; i < vels.length; i++) {
@@ -1133,11 +1430,15 @@ const spkmodSocialHub = (() => {
 						arr[i * 3 + 2] += vels[i][2] * dt;
 					}
 					geo.attributes.position.needsUpdate = true;
-					const twinkle = bt > 0.55 ? (0.7 + 0.3 * Math.sin(elapsed * 0.04 + twinkleBase)) : 1;
-					pts.material.opacity = Math.max(0, (1 - Math.pow(bt, 1.6)) * twinkle);
+					const twinkle = (style.strobe && bt > 0.35)
+						? (0.52 + 0.48 * Math.sin(elapsed * 0.065 * strobeMult + twinkleBase))
+						: (bt > 0.55 ? (0.72 + 0.28 * Math.sin(elapsed * 0.04 + twinkleBase)) : 1);
+					pts.material.opacity = Math.max(0, (1 - Math.pow(bt, 1.55)) * twinkle);
 				};
-				updateShell(outerPts, outerGeo, outerVels, 1.55, 0);
-				updateShell(innerPts, innerGeo, innerVels, 1.15, 1.7);
+				const gMain = style.grav || 1.5;
+				updateShell(outerPts, outerGeo, outerVels, gMain, 0, 1);
+				updateShell(innerPts, innerGeo, innerVels, gMain * 0.78, 1.7, 1.3);
+				updateShell(extraPts, extraGeo, extraVels, gMain * 0.85, 3.1, 1.6);
 			}
 			requestAnimationFrame(step);
 		};

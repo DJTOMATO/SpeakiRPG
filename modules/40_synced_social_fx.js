@@ -1707,8 +1707,8 @@ const spkmodSyncedSocialFx = (function () {
 			g.add(body, whiteKeys, stand, legL, legR);
 			g.position.set(0, 0.52, 0.66);
 		}
-		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.65 });
-		beacon.position.set(-g.position.x, 2.65 - g.position.y, -g.position.z);
+		const beacon = makeTextSprite(THREE, "🎵", { size: 96, scale: 0.48 });
+		beacon.position.set(0.78 - g.position.x, 1.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
 		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot };
@@ -1799,6 +1799,7 @@ const spkmodSyncedSocialFx = (function () {
 			group: built.group,
 			inst,
 			isJoined: !!isJoined,
+			phase: Math.random() * Math.PI * 2,
 			expiresAt: performance.now() + 3800,
 			baseY: built.baseY,
 			crank: built.crank,
@@ -2341,11 +2342,12 @@ const spkmodSyncedSocialFx = (function () {
 			jammingContainers.set(ji.group.parent, ji.inst || "piano");
 			if (!ji.isJoined) jammingHostContainers.add(ji.group.parent);
 			const jiStageLift = ji.group.parent.position ? getStageLiftForPos(ji.group.parent.position, k === "local") : 0;
-			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5) * 0.03;
+			const jiPh = ji.phase || 0;
+			ji.group.position.y = ji.baseY + jiStageLift + Math.sin(t * 7.5 + jiPh) * 0.035;
 			if (ji.crank) ji.crank.rotation.x += dt * 6;
-			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14) * 0.45;
-			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9) * 0.14;
-			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7) * 0.08;
+			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14 + jiPh) * 0.45;
+			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9 + jiPh) * 0.14;
+			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7 + jiPh) * 0.10;
 			if (ji.jamAura) {
 				const p = ji.group.parent.position;
 				if (ji.auraOrigin && p && Math.hypot(p.x - ji.auraOrigin.x, p.z - ji.auraOrigin.z) > 3.0) {
@@ -2433,33 +2435,73 @@ const spkmodSyncedSocialFx = (function () {
 						baseRotZ: visual.rotation.z,
 						baseSx: visual.scale.x,
 						baseSy: visual.scale.y,
-						baseSz: visual.scale.z
+						baseSz: visual.scale.z,
+						phase: Math.random() * Math.PI * 2,
+						speed: 0.88 + Math.random() * 0.26,
+						dir: Math.random() < 0.5 ? -1 : 1,
+						style: Math.floor(Math.random() * 5),
+						nextStyleAt: t + 3.5 + Math.random() * 3.0,
+						curRx: 0,
+						curRy: 0,
+						curRz: 0,
+						curBounce: 0,
+						curSc: 1
 					};
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
 				}
-				if (isStageSecondary) {
-					const ph = ((container.id || 0) % 7) * 0.7;
-					const beat = t * 6.8 + ph;
-					visual.rotation.x = rSt.baseRotX + Math.sin(beat) * 0.14;
-					visual.rotation.y = rSt.baseRotY + Math.sin(beat * 0.5) * 0.28;
-					visual.rotation.z = rSt.baseRotZ + Math.sin(beat * 0.5) * 0.22;
-					const sc = 1 + Math.sin(beat * 2) * 0.055;
-					visual.scale.set(rSt.baseSx * sc, rSt.baseSy * (2 - sc), rSt.baseSz * sc);
-					rockBounce = Math.abs(Math.sin(beat)) * 0.24;
-				} else {
-					visual.rotation.y = rSt.baseRotY;
-					visual.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
-					if (ROCK_INSTRUMENTS.has(jamInst)) {
-						visual.rotation.x = rSt.baseRotX + Math.sin(t * 7.5) * 0.16;
-						visual.rotation.z = rSt.baseRotZ + Math.sin(t * 3.75) * 0.14;
-						rockBounce = Math.abs(Math.sin(t * 7.5)) * 0.08;
-					} else {
-						visual.rotation.x = rSt.baseRotX + Math.sin(t * 8.0) * 0.06;
-						visual.rotation.z = rSt.baseRotZ + Math.sin(t * 4.2) * 0.11;
-						rockBounce = Math.abs(Math.sin(t * 4.2)) * 0.045;
-					}
+				if (t >= rSt.nextStyleAt) {
+					const nextStyle = (rSt.style + 1 + Math.floor(Math.random() * 4)) % 5;
+					rSt.style = nextStyle;
+					if (Math.random() < 0.5) rSt.dir *= -1;
+					rSt.nextStyleAt = t + 3.5 + Math.random() * 3.0;
 				}
+				const amp = (isStageSecondary || onConcertStage) ? 1.0 : (ROCK_INSTRUMENTS.has(jamInst) ? 0.75 : 0.52);
+				const beat = t * (isStageSecondary ? 6.6 : 6.2) * rSt.speed + rSt.phase;
+				const dir = rSt.dir;
+				let rx = 0, ry = 0, rz = 0, bounce = 0, sc = 1;
+				if (rSt.style === 0) {
+					rx = Math.sin(beat * 1.15) * 0.20 * amp;
+					rz = Math.sin(beat * 0.5) * 0.08 * amp * dir;
+					ry = Math.sin(beat * 0.5) * 0.12 * amp * dir;
+					bounce = Math.abs(Math.sin(beat * 1.15)) * 0.16 * amp;
+					sc = 1 + Math.sin(beat * 2.3) * 0.045 * amp;
+				} else if (rSt.style === 1) {
+					rz = Math.sin(beat * 0.55) * 0.24 * amp * dir;
+					ry = Math.cos(beat * 0.55) * 0.26 * amp * dir;
+					rx = Math.sin(beat * 1.1) * 0.08 * amp;
+					bounce = Math.abs(Math.sin(beat * 0.55)) * 0.14 * amp;
+					sc = 1 + Math.sin(beat * 1.1) * 0.04 * amp;
+				} else if (rSt.style === 2) {
+					bounce = Math.pow(Math.abs(Math.sin(beat * 0.95)), 1.3) * 0.28 * amp;
+					rz = Math.sin(beat * 0.475) * 0.18 * amp * dir;
+					ry = Math.sin(beat * 0.475) * 0.20 * amp * dir;
+					rx = -0.05 * amp + Math.sin(beat * 0.95) * 0.10 * amp;
+					sc = 1 + Math.sin(beat * 1.9) * 0.06 * amp;
+				} else if (rSt.style === 3) {
+					ry = Math.sin(beat * 0.7) * 0.34 * amp * dir;
+					rz = -Math.sin(beat * 0.7) * 0.15 * amp * dir;
+					rx = Math.sin(beat * 1.4) * 0.09 * amp;
+					bounce = Math.abs(Math.sin(beat * 1.4)) * 0.12 * amp;
+					sc = 1 + Math.sin(beat * 1.4) * 0.035 * amp;
+				} else {
+					rx = -0.07 * amp + Math.sin(beat * 1.3) * 0.14 * amp;
+					rz = Math.sin(beat * 0.65) * 0.21 * amp * dir;
+					ry = Math.sin(beat * 0.35) * 0.24 * amp * dir;
+					bounce = Math.abs(Math.sin(beat * 1.3)) * 0.18 * amp;
+					sc = 1 + Math.sin(beat * 2.6) * 0.05 * amp;
+				}
+				const blend = Math.min(1, dt * 7);
+				rSt.curRx += (rx - rSt.curRx) * blend;
+				rSt.curRy += (ry - rSt.curRy) * blend;
+				rSt.curRz += (rz - rSt.curRz) * blend;
+				rSt.curBounce += (bounce - rSt.curBounce) * blend;
+				rSt.curSc += (sc - rSt.curSc) * blend;
+				visual.rotation.x = rSt.baseRotX + rSt.curRx;
+				visual.rotation.y = rSt.baseRotY + rSt.curRy;
+				visual.rotation.z = rSt.baseRotZ + rSt.curRz;
+				visual.scale.set(rSt.baseSx * rSt.curSc, rSt.baseSy * (2 - rSt.curSc), rSt.baseSz * rSt.curSc);
+				rockBounce = rSt.curBounce;
 			} else if (jamRockedVisuals.has(visual)) {
 				restoreJamRock(visual);
 			}
