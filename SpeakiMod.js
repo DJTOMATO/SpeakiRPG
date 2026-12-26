@@ -77106,6 +77106,11 @@ const spkmodMusicJam = (() => {
 		jamFreePlay: "Free Play",
 		jamFreePlayHint: "Free Play — play the keys to jam along!",
 		jamSearchPlaceholder: "Search songs...",
+		jamBroadcastMidi: "Broadcast MIDI",
+		jamBroadcastMidiHint: "Choose a MIDI file to play for nearby players. The file stays on your device.",
+		jamStopMidiBroadcast: "Stop sharing",
+		jamMidiLocalOnly: "MIDI broadcast stopped. Playback continues locally.",
+		jamMidiInvalid: "Could not read any playable notes from this MIDI file.",
 		jamConcertMemberWaitHint: "Only the party leader on stage can pick songs — you'll auto-join when they play!"
 	};
 	function tJam(key, ...args) {
@@ -77510,11 +77515,21 @@ const spkmodMusicJam = (() => {
 		return bestKey;
 	}
 
+	let midiBroadcast = null;
+
 	function playNoteSequence(notes, opts = {}) {
 		if (!Array.isArray(notes) || notes.length === 0) return;
 		const isRemote = !!opts.isRemote;
+		const midiSession = !isRemote && opts.broadcastNotes ? {
+			origin: getMyInfo(), cursor: 0, nextAt: 0, requests: new Set(),
+			end: notes.reduce((end, [, offset, duration]) => Math.max(end, offset + duration), 0)
+		} : null;
 		if (!isRemote) {
-			stopLocalSongs(false, true);
+			stopLocalSongs(!!midiSession, true);
+			if (midiSession) {
+				midiBroadcast = midiSession;
+				updateMidiButton();
+			}
 			state.joinedLeaderKey = opts.joinedLeaderKey || "";
 			state.localSongBroadcasting = !!opts.isLeaderBroadcast;
 			if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(true, "jam");
@@ -77547,7 +77562,7 @@ const spkmodMusicJam = (() => {
 			updateJoinedUi();
 			if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
 		}
-		const effectiveOffset = Math.max(0, performance.now() - startTime);
+		const effectiveOffset = midiSession ? 0 : Math.max(0, performance.now() - startTime);
 		let idx = 0;
 		while (idx < notes.length && notes[idx][1] < effectiveOffset) idx++;
 		let lastFloatAt = 0;
@@ -77628,6 +77643,9 @@ const spkmodMusicJam = (() => {
 				)
 			);
 			const elapsed = performance.now() - startTime;
+			if (midiSession && midiSession === midiBroadcast && elapsed >= midiSession.nextAt) {
+				broadcastMidiNotes(midiSession, notes, elapsed, octaveShift);
+			}
 			if (!isRemote && opts.isLeaderBroadcast && opts.songId && !state.joinedLeaderKey) {
 				const nowMs = performance.now();
 				if (nowMs - lastSyncHeartbeatAt >= 6000) {
@@ -77667,7 +77685,6 @@ const spkmodMusicJam = (() => {
 					}
 				}
 				if (!isRemote) {
-					if (opts.broadcastNotes) queueLocalNote(shifted, durMs);
 					if (state.songTimers.size < 40) {
 						const tid = setTimeout(() => {
 							state.songTimers.delete(tid);
@@ -77705,6 +77722,8 @@ const spkmodMusicJam = (() => {
 				}
 			}
 			if (idx >= notes.length && intervalId !== null) {
+				if (midiSession && elapsed < midiSession.end) return;
+				if (midiSession) stopMidiBroadcast();
 				clearInterval(intervalId);
 				targetSet.delete(intervalId);
 				if (isRemote && remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
@@ -78127,13 +78146,17 @@ const spkmodMusicJam = (() => {
 	function flushBatch() {
 		state.batchTimer = null;
 		if (state.pendingBatch.length === 0) return;
-		const batch = state.pendingBatch.splice(0, 32);
+		sendNoteBatch(state.pendingBatch.splice(0, 32)).catch(() => {});
+	}
+
+	async function sendNoteBatch(batch, signal) {
 		const info = getMyInfo();
 		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		if (!baseUrl) return;
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		safeFetch(`${baseUrl}/api/jam/play`, {
+		return safeFetch(`${baseUrl}/api/jam/play`, {
+			signal,
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -78146,7 +78169,7 @@ const spkmodMusicJam = (() => {
 				instrument: state.instrument,
 				notes: batch
 			})
-		}).catch(() => {});
+		});
 	}
 
 	function queueLocalNote(midi, durMs = 360) {
@@ -78223,6 +78246,7 @@ const spkmodMusicJam = (() => {
 	}
 
 	function stopLocalSongs(broadcastStop = false, skipUi = false) {
+		stopMidiBroadcast();
 		state.loadingToken++;
 		for (const id of state.songTimers) clearTimeout(id);
 		state.songTimers.clear();
@@ -80015,6 +80039,7 @@ const spkmodMusicJam = (() => {
 		else void startRhythm();
 	};
 	function setRhythmMode(open) {
+		if (open) stopMidiBroadcast();
 		rhythmState.open = !!open;
 		rhythmPanel.classList.toggle("hidden", !rhythmState.open);
 		rhythmToggleBtn.classList.toggle("active", rhythmState.open);
@@ -80155,6 +80180,64 @@ const spkmodMusicJam = (() => {
 	const libActions = document.createElement("div");
 	libActions.className = "spkmod-jam-lib-actions";
 
+	function showMidiStatus(message) {
+		statusEl.style.color = "#fde047";
+		statusEl.textContent = message;
+		statusEl.style.display = "block";
+		setTimeout(() => {
+			if (statusEl.textContent === message) statusEl.style.display = "none";
+		}, 3500);
+	}
+
+	function updateMidiButton() {
+		midiBtn.classList.toggle("active", !!midiBroadcast);
+		midiBtn.textContent = midiBroadcast ? "⏹ " + tJam("jamStopMidiBroadcast") : "📡 " + tJam("jamBroadcastMidi");
+		midiBtn.title = tJam(midiBroadcast ? "jamStopMidiBroadcast" : "jamBroadcastMidiHint");
+	}
+
+	function stopMidiBroadcast(keepPlaying = false) {
+		if (!midiBroadcast) return;
+		for (const controller of midiBroadcast.requests) controller.abort();
+		midiBroadcast = null;
+		updateMidiButton();
+		if (keepPlaying) showMidiStatus(tJam("jamMidiLocalOnly"));
+	}
+
+	function canBroadcastMidi(origin) {
+		const info = getMyInfo();
+		return window.spkmodMusicJamEnabled !== false && !modal.classList.contains("hidden") && !rhythmState.open
+			&& info.level >= 3 && info.username && info.username !== "Anonymous"
+			&& (!origin || (info.channel === origin.channel && info.zone === origin.zone
+				&& info.playerId === origin.playerId && info.username === origin.username));
+	}
+
+	// Use the piano transport, but time notes from the score rather than the lookahead tick.
+	async function broadcastMidiNotes(session, notes, elapsed, octaveShift) {
+		if (!canBroadcastMidi(session.origin) || isBlockedByConcertHall() || findBlockingJamHost() || session.requests.size >= 3) {
+			stopMidiBroadcast(true);
+			return;
+		}
+		session.nextAt = elapsed + 320;
+		const batch = [];
+		while (session.cursor < notes.length && notes[session.cursor][1] < session.nextAt) {
+			const [pitch, offset, duration] = notes[session.cursor++];
+			if (offset < elapsed - 120 || batch.length >= 32) continue;
+			const shifted = Math.max(36, Math.min(96, pitch + octaveShift * 12));
+			batch.push([shifted, Math.max(0, Math.round(offset - elapsed)), duration]);
+		}
+		if (!batch.length) return;
+		const controller = new AbortController();
+		session.requests.add(controller);
+		try {
+			const response = await sendNoteBatch(batch, controller.signal);
+			if (!response?.ok && midiBroadcast === session) stopMidiBroadcast(true);
+		} catch (_) {
+			if (midiBroadcast === session) stopMidiBroadcast(true);
+		} finally {
+			session.requests.delete(controller);
+		}
+	}
+
 	const midiInput = document.createElement("input");
 	midiInput.type = "file";
 	midiInput.accept = ".mid,.midi";
@@ -80163,31 +80246,35 @@ const spkmodMusicJam = (() => {
 		const file = midiInput.files && midiInput.files[0];
 		midiInput.value = "";
 		if (!file) return;
+		const token = ++state.loadingToken;
+		const origin = getMyInfo();
+		let notes;
+		try {
+			notes = parseMidiFile(await file.arrayBuffer());
+		} catch (_) {
+			notes = [];
+		}
+		if (token !== state.loadingToken || !canBroadcastMidi(origin)) return;
+		if (!notes.length) return showMidiStatus(tJam("jamMidiInvalid"));
 		if (isBlockedByConcertHall()) {
 			showConcertHallBlockedWarning();
 			return;
 		}
 		const blocker = findBlockingJamHost();
-		if (blocker) {
-			if (statusEl) {
-				statusEl.style.color = "#fde047";
-				statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${blocker})`;
-				statusEl.style.display = "block";
-				setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
-			}
-			return;
-		}
-		try {
-			const notes = parseMidiFile(await file.arrayBuffer());
-			if (notes.length > 0) playNoteSequence(notes);
-		} catch (_) {}
+		if (blocker) return showMidiStatus(`⚠️ ${tJam("jamTooClose")} (${blocker})`);
+		playNoteSequence(notes, { broadcastNotes: true });
 	};
 	const midiBtn = document.createElement("button");
 	midiBtn.type = "button";
 	midiBtn.className = "spkmod-jam-ctrl";
-	midiBtn.textContent = "📂 .mid";
-	midiBtn.title = "Import MIDI (.mid) file (e.g. from OnlineSequencer Export MIDI)";
-	midiBtn.onclick = (e) => { e.stopPropagation(); midiInput.click(); };
+	updateMidiButton();
+	midiBtn.onclick = (e) => {
+		e.stopPropagation();
+		if (midiBroadcast) return stopMidiBroadcast(true);
+		if (!canBroadcastMidi()) return showMidiStatus(tJam("jamLevelRequired"));
+		if (isBlockedByConcertHall()) return showConcertHallBlockedWarning();
+		midiInput.click();
+	};
 
 	const stopBtn = document.createElement("button");
 	stopBtn.type = "button";
@@ -80638,6 +80725,7 @@ const spkmodMusicJam = (() => {
 		}
 		for (const item of joinedInstBtns) item.btn.textContent = getInstrumentLabel(item.id);
 		stopBtn.textContent = "⏹ " + tJam("jamStop");
+		updateMidiButton();
 		rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
 		rhythmPlayBtn.textContent = rhythmState.playing ? ("⏹ " + tJam("jamRhythmStop")) : ("▶ " + tJam("jamRhythmPlay"));
 		rhythmRankBtn.title = tJam("jamRhythmRanks");
