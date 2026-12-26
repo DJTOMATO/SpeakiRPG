@@ -2616,6 +2616,7 @@ function spkmodReapplyBgmSuppression() {
         suppressGameBgm(true);
     }
 }
+window.spkmodBgmSuppressSources = spkmodBgmSuppressSources;
 window.spkmodSuppressGameBgm = spkmodSuppressGameBgm;
 
 function suppressGameBgm(mute) {

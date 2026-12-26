@@ -530,13 +530,21 @@ const spkmodProfileHub = (() => {
 		try {
 		ensureStandingQuestsLoaded();
 		const nowMs = Date.now();
-		const deltaSec = Math.max(0, Math.min(30, Math.round((nowMs - lastPassiveTickAt) / 1000)));
+		const deltaSec = Math.max(0, Math.min(120, Math.round((nowMs - lastPassiveTickAt) / 1000)));
 		lastPassiveTickAt = nowMs;
-		const bgmSrc = typeof spkmodBgmSuppressSources !== "undefined" ? spkmodBgmSuppressSources : null;
-		if (deltaSec > 0 && bgmSrc?.cinema) {
-			const cSec = (parseInt(lsGet("spkmod-cinema-watch-sec", "0"), 10) || 0) + deltaSec;
+		const bgmSrc = window.spkmodBgmSuppressSources || (typeof spkmodBgmSuppressSources !== "undefined" ? spkmodBgmSuppressSources : null);
+		const isWatchingCinema = !!(
+			bgmSrc?.cinema ||
+			(typeof spkmodCinemaInZone !== "undefined" && spkmodCinemaInZone && window.spkmodCinemaConfig?.enabled !== false && !(typeof spkmodCinemaIsPaused !== "undefined" && spkmodCinemaIsPaused)) ||
+			(typeof spkmodCinemaModeActive !== "undefined" && spkmodCinemaModeActive && !(typeof spkmodCinemaIsPaused !== "undefined" && spkmodCinemaIsPaused))
+		);
+		let cSec = parseInt(lsGet("spkmod-cinema-watch-sec", "0"), 10) || 0;
+		if (deltaSec > 0 && isWatchingCinema) {
+			cSec += deltaSec;
 			lsSet("spkmod-cinema-watch-sec", String(cSec));
-			if (cSec >= 300) unlockAchievement("cinema_5m");
+		}
+		if (cSec >= 300) {
+			unlockAchievement("cinema_5m");
 			if (cSec >= 1800) unlockAchievement("cinema_30m");
 			if (cSec >= 7200) unlockAchievement("cinema_2h");
 			if (cSec >= 36000) unlockAchievement("cinema_10h");
