@@ -76955,6 +76955,8 @@ spkDepartureLight.start();
 const spkmodMusicJam = (() => {
 	const JAM_FALLBACK = {
 		jamJoinJam: "Join Jam",
+		jamFreePlay: "Free Play",
+		jamFreePlayHint: "Free Play — play the keys to jam along!",
 		jamConcertMemberWaitHint: "Only the party leader on stage can pick songs — you'll auto-join when they play!"
 	};
 	function tJam(key, ...args) {
@@ -78485,6 +78487,14 @@ const spkmodMusicJam = (() => {
 					syncChk.checked = true;
 					ensureAudioCtx();
 					toggleModal(true);
+					if (!isBlockedFromJoiningConcertHall() && nearbyPillKey && !state.activeRemoteSongs.has(nearbyPillKey) && statusEl) {
+						const hostInfo = state.activeJammers.get(nearbyPillKey);
+						const hName = hostInfo?.name ? `${hostInfo.name} · ` : "";
+						statusEl.style.color = "#67e8f9";
+						statusEl.textContent = `🎹 ${hName}${tJam("jamFreePlayHint")}`;
+						statusEl.style.display = "block";
+						setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 4500);
+					}
 				}
 			};
 			nearbyPillMuteBtn = document.createElement("button");
@@ -78554,9 +78564,15 @@ const spkmodMusicJam = (() => {
 			if (isBlockedFromJoiningConcertHall()) {
 				nearbyPillJoinBtn.classList.remove("spkmod-jam-join-cta");
 				nearbyPillJoinBtn.style.display = "none";
-			} else {
+			} else if (key && state.activeRemoteSongs.has(key)) {
+				nearbyPillJoinBtn.style.cssText = "";
 				nearbyPillJoinBtn.classList.add("spkmod-jam-join-cta");
 				nearbyPillJoinBtn.textContent = "🎸 " + tJam("jamJoinJam");
+				nearbyPillJoinBtn.style.display = "";
+			} else {
+				nearbyPillJoinBtn.classList.remove("spkmod-jam-join-cta");
+				nearbyPillJoinBtn.style.cssText = "background:linear-gradient(135deg,#312e81,#4338ca);border:1px solid #818cf8;color:#e0e7ff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;cursor:pointer;";
+				nearbyPillJoinBtn.textContent = "🎹 " + tJam("jamFreePlay");
 				nearbyPillJoinBtn.style.display = "";
 			}
 			nearbyPillMuteBtn.style.display = "";
@@ -78685,7 +78701,8 @@ const spkmodMusicJam = (() => {
 				playerId: evt.playerId || "",
 				username: evt.username || ""
 			});
-			if (!isJoinSync && !syncMatch && spatial.gain > 0.01 && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
+			const postPrimaryKey = getPrimaryRemoteSongKey();
+			if (!isJoinSync && spatial.gain > 0.01 && (!postPrimaryKey || postPrimaryKey === key)) {
 				showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 			}
 			if (!isJoinSync && state.joinedLeaderKey && state.joinedLeaderKey === key) {
@@ -78725,7 +78742,8 @@ const spkmodMusicJam = (() => {
 					playerId: evt.playerId || "",
 					username: evt.username || ""
 				});
-				if (!isJoinSync && !syncMatch && spatial.gain > 0.01 && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
+				const postPrimaryKey = getPrimaryRemoteSongKey();
+				if (!isJoinSync && spatial.gain > 0.01 && (!postPrimaryKey || postPrimaryKey === key)) {
 					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 				}
 				if (!isJoinSync && state.joinedLeaderKey && state.joinedLeaderKey === key) {
