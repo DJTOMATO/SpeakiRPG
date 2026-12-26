@@ -987,8 +987,12 @@ document.head.appendChild(buildElement(
 			display: none !important;
 		}
 		
-		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn, .spkmod-floating-button {
+		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn {
 			z-index: 2147483500 !important;
+		}
+
+		.spkmod-floating-button {
+			z-index: 2147483645 !important;
 		}
 
 		#spkmod-settings-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal,

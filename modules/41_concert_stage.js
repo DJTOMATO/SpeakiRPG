@@ -384,15 +384,23 @@ const spkmodConcertStage = (() => {
 		return x >= 715 && x <= 741 && z >= 249 && z <= 275;
 	}
 
+	function isInConcertJamLockArea(pos) {
+		if (!pos || !isInConcertZone()) return false;
+		const x = Number(pos.x);
+		const z = Number(pos.z);
+		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+		return x >= 703 && x <= 753 && z >= 237 && z <= 287;
+	}
+
 	function canLocalStartConcertJam() {
 		const pos = getGS()?.playerContainer?.position;
-		if (!isInConcertHallArea(pos)) return true;
+		if (!isInConcertJamLockArea(pos)) return true;
 		return isOnConcertStage(pos) && isLocalPartyLeader();
 	}
 
 	function canLocalJoinConcertJam() {
 		const pos = getGS()?.playerContainer?.position;
-		if (!isInConcertHallArea(pos)) return true;
+		if (!isInConcertJamLockArea(pos)) return true;
 		return isOnConcertStage(pos) && isLocalInParty();
 	}
 
@@ -1881,6 +1889,7 @@ const spkmodConcertStage = (() => {
 		isInConcertZone,
 		isOnConcertStage,
 		isInConcertHallArea,
+		isInConcertJamLockArea,
 		isLocalInConcertHall,
 		canLocalStartConcertJam,
 		canLocalJoinConcertJam,

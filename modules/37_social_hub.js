@@ -2145,6 +2145,7 @@ const spkmodSocialHub = (() => {
 	}
 
 	function playMinigame(kind) {
+		if (isLocalInConcertHallOrStage()) return;
 		if (Date.now() < gameCooldownUntil) return;
 		let label = "";
 		let val = "";
@@ -2887,15 +2888,10 @@ const spkmodSocialHub = (() => {
 	duelRow.append(duelSel, duelBtn, duelRanksBtn);
 	syncConcertDuelLockUi = (locked = isLocalInConcertHallOrStage()) => {
 		const on = !!locked;
-		duelBtn.disabled = on;
-		duelBtn.style.opacity = on ? "0.42" : "";
-		duelBtn.style.filter = on ? "grayscale(1)" : "";
-		duelBtn.style.cursor = on ? "not-allowed" : "pointer";
-		duelBtn.title = on ? tSoc("socialDuelDisabledConcert") : "";
-		duelSel.disabled = on;
-		duelSel.style.opacity = on ? "0.5" : "";
-		duelSel.style.cursor = on ? "not-allowed" : "";
-		duelSel.title = on ? tSoc("socialDuelDisabledConcert") : "";
+		gamesLabel.style.display = on ? "none" : "";
+		gamesRow.style.display = on ? "none" : "grid";
+		duelHeaderEl.style.display = on ? "none" : "";
+		duelRow.style.display = on ? "none" : "flex";
 	};
 	syncConcertDuelLockUi();
 

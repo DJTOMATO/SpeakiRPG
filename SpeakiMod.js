@@ -10804,8 +10804,12 @@ document.head.appendChild(buildElement(
 			display: none !important;
 		}
 		
-		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn, .spkmod-floating-button {
+		#spkmod-hud, #spkmod-drag-btn, .spkmod-quick-btn {
 			z-index: 2147483500 !important;
+		}
+
+		.spkmod-floating-button {
+			z-index: 2147483645 !important;
 		}
 
 		#spkmod-settings-modal, #spkmod-patchnotes-modal, #spkmod-bbs-modal,
@@ -77841,6 +77845,9 @@ const spkmodMusicJam = (() => {
 		}
 		if (!targetPos) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const myPos = gs.playerContainer.position;
+		if (window.spkmodConcertStage?.isInConcertHallArea?.(myPos) && !isStageSpecial && !window.spkmodConcertStage?.isOnConcertStage?.(targetPos)) {
+			return { gain: 0, pan: 0, worldPos: targetPos, dist: Infinity };
+		}
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
@@ -82830,6 +82837,7 @@ const spkmodSocialHub = (() => {
 	}
 
 	function playMinigame(kind) {
+		if (isLocalInConcertHallOrStage()) return;
 		if (Date.now() < gameCooldownUntil) return;
 		let label = "";
 		let val = "";
@@ -83572,15 +83580,10 @@ const spkmodSocialHub = (() => {
 	duelRow.append(duelSel, duelBtn, duelRanksBtn);
 	syncConcertDuelLockUi = (locked = isLocalInConcertHallOrStage()) => {
 		const on = !!locked;
-		duelBtn.disabled = on;
-		duelBtn.style.opacity = on ? "0.42" : "";
-		duelBtn.style.filter = on ? "grayscale(1)" : "";
-		duelBtn.style.cursor = on ? "not-allowed" : "pointer";
-		duelBtn.title = on ? tSoc("socialDuelDisabledConcert") : "";
-		duelSel.disabled = on;
-		duelSel.style.opacity = on ? "0.5" : "";
-		duelSel.style.cursor = on ? "not-allowed" : "";
-		duelSel.title = on ? tSoc("socialDuelDisabledConcert") : "";
+		gamesLabel.style.display = on ? "none" : "";
+		gamesRow.style.display = on ? "none" : "grid";
+		duelHeaderEl.style.display = on ? "none" : "";
+		duelRow.style.display = on ? "none" : "flex";
 	};
 	syncConcertDuelLockUi();
 
@@ -91230,15 +91233,23 @@ const spkmodConcertStage = (() => {
 		return x >= 715 && x <= 741 && z >= 249 && z <= 275;
 	}
 
+	function isInConcertJamLockArea(pos) {
+		if (!pos || !isInConcertZone()) return false;
+		const x = Number(pos.x);
+		const z = Number(pos.z);
+		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+		return x >= 703 && x <= 753 && z >= 237 && z <= 287;
+	}
+
 	function canLocalStartConcertJam() {
 		const pos = getGS()?.playerContainer?.position;
-		if (!isInConcertHallArea(pos)) return true;
+		if (!isInConcertJamLockArea(pos)) return true;
 		return isOnConcertStage(pos) && isLocalPartyLeader();
 	}
 
 	function canLocalJoinConcertJam() {
 		const pos = getGS()?.playerContainer?.position;
-		if (!isInConcertHallArea(pos)) return true;
+		if (!isInConcertJamLockArea(pos)) return true;
 		return isOnConcertStage(pos) && isLocalInParty();
 	}
 
@@ -92727,6 +92738,7 @@ const spkmodConcertStage = (() => {
 		isInConcertZone,
 		isOnConcertStage,
 		isInConcertHallArea,
+		isInConcertJamLockArea,
 		isLocalInConcertHall,
 		canLocalStartConcertJam,
 		canLocalJoinConcertJam,

@@ -758,6 +758,9 @@ const spkmodMusicJam = (() => {
 		}
 		if (!targetPos) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
 		const myPos = gs.playerContainer.position;
+		if (window.spkmodConcertStage?.isInConcertHallArea?.(myPos) && !isStageSpecial && !window.spkmodConcertStage?.isOnConcertStage?.(targetPos)) {
+			return { gain: 0, pan: 0, worldPos: targetPos, dist: Infinity };
+		}
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
