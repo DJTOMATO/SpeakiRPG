@@ -1,5 +1,175 @@
 [
   {
+    "id": "s_song_2",
+    "label": "🎵 叛逆のルミナスライン",
+    "file": "叛逆のルミナスライン.mid"
+  },
+  {
+    "id": "s_lakisuta_gravity",
+    "label": "🎵 LAKISUTA Gravity",
+    "file": "LAKISUTA Gravity.mid"
+  },
+  {
+    "id": "s_pink_rose",
+    "label": "🎵 Pink Rose",
+    "file": "Pink Rose.mid"
+  },
+  {
+    "id": "s_song",
+    "label": "🎵 ドタバタ中ボスバトル",
+    "file": "ドタバタ中ボスバトル.mid"
+  },
+  {
+    "id": "s_trickcal",
+    "label": "🎵 Eternal Dreamer",
+    "file": "Trickcal.mid"
+  },
+  {
+    "id": "s_chobits",
+    "label": "🎵 Let me be with you",
+    "file": "Chobits.mid"
+  },
+  {
+    "id": "s_driver_s_high",
+    "label": "🎵 Driver's high",
+    "file": "Driver's high.mid"
+  },
+  {
+    "id": "s_hololive_idol_project",
+    "label": "🎵 Suspect",
+    "file": "hololive IDOL PROJECT.mid"
+  },
+  {
+    "id": "s_hololive_shiny_smily_story",
+    "label": "🎵 Shiny Smily Story",
+    "file": "Hololive Shiny Smily Story.mid"
+  },
+  {
+    "id": "s_ochame_kinou",
+    "label": "🎵 Ochame Kinou",
+    "file": "Ochame Kinou.mid"
+  },
+  {
+    "id": "s_lost_memory",
+    "label": "🎵 Lost Memory",
+    "file": "Lost Memory.mid"
+  },
+  {
+    "id": "s_don_t_say_lazy",
+    "label": "🎵 Don't Say Lazy",
+    "file": "Don't Say Lazy.mid"
+  },
+  {
+    "id": "s_3_no_junjou_na_kanjou",
+    "label": "🎵 3 no Junjou na Kanjou",
+    "file": "3 no Junjou na Kanjou.mid"
+  },
+  {
+    "id": "s_duvet",
+    "label": "🎵 Duvet",
+    "file": "Duvet.mid"
+  },
+  {
+    "id": "s_rorona_no_atelier",
+    "label": "🎵 Rorona no Atelier",
+    "file": "Rorona no Atelier.mid"
+  },
+  {
+    "id": "s_ride_on_shooting_star",
+    "label": "🎵 Ride on Shooting Star",
+    "file": "Ride on Shooting Star.mid"
+  },
+  {
+    "id": "s_memory_of_summer",
+    "label": "🎵 Memory of Summer",
+    "file": "Memory of Summer.mid"
+  },
+  {
+    "id": "s_little_busters",
+    "label": "🎵 Little Busters",
+    "file": "Little Busters.mid"
+  },
+  {
+    "id": "s_hybrid_rainbow",
+    "label": "🎵 Hybrid Rainbow",
+    "file": "Hybrid Rainbow.mid"
+  },
+  {
+    "id": "s_funny_bunny",
+    "label": "🎵 Funny Bunny",
+    "file": "Funny Bunny.mid"
+  },
+  {
+    "id": "s_lilium",
+    "label": "🎵 Lilium",
+    "file": "Lilium.mid"
+  },
+  {
+    "id": "s_braveheart",
+    "label": "🎵 BraveHeart",
+    "file": "BraveHeart.mid"
+  },
+  {
+    "id": "s_bigdreamer",
+    "label": "🎵 BigDreamer",
+    "file": "BigDreamer.mid"
+  },
+  {
+    "id": "s_butterfly",
+    "label": "🎵 Butterfly",
+    "file": "Butterfly.mid"
+  },
+  {
+    "id": "s_the_brave",
+    "label": "🎵 The Brave",
+    "file": "The Brave.mid"
+  },
+  {
+    "id": "s_string_theocracy",
+    "label": "🎵 String Theocracy",
+    "file": "String Theocracy(神权政治之绳).mid"
+  },
+  {
+    "id": "s_limbus_company",
+    "label": "🎵 Muga Ryoshu",
+    "file": "Limbus Company.mid"
+  },
+  {
+    "id": "s_rendezvous_limbus_company_ost",
+    "label": "🎵 Rendezvous",
+    "file": "Rendezvous Limbus Company OST.mid"
+  },
+  {
+    "id": "s_omae_no_xxx_de",
+    "label": "🎵 Omae no XXX de",
+    "file": "Omae no XXX de.mid"
+  },
+  {
+    "id": "s_silhouette",
+    "label": "🎵 Silhouette",
+    "file": "Silhouette.mid"
+  },
+  {
+    "id": "s_platinum",
+    "label": "🎵 Platinum",
+    "file": "Platinum.mid"
+  },
+  {
+    "id": "s_never_gonna_give_you_up_rick_astley",
+    "label": "🎵 Never Gonna Give You Up",
+    "file": "Never Gonna Give You Up (Rick Astley).mid"
+  },
+  {
+    "id": "s_viva_la_vida",
+    "label": "🎵 Viva La Vida",
+    "file": "Viva La Vida.mid"
+  },
+  {
+    "id": "s_to8p_party",
+    "label": "🎵 Party Night",
+    "file": "To8P Party.mid"
+  },
+  {
     "id": "s_coldplay_viva_la_vida_2",
     "label": "🎵 Viva La Vida",
     "file": "Coldplay_-_Viva_La_Vida.mid"
