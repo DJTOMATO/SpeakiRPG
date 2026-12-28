@@ -80,6 +80,20 @@ function spkmodComputeActiveCount(active24h, windowMs, serverDateMs) {
 
 function spkmodApplyTelemetryCounts(data, serverDateMs) {
 	if (!data || !data.success) return false;
+	if (!window.__spkmodTelemetryModUsers) window.__spkmodTelemetryModUsers = new Set();
+	if (Array.isArray(data.active24h)) {
+		for (let i = 0; i < data.active24h.length; i++) {
+			const entry = data.active24h[i];
+			if (!entry) continue;
+			const pid = String(entry.playerId || "").trim();
+			const uname = String(entry.username || "").trim().toLowerCase();
+			if (pid) window.__spkmodTelemetryModUsers.add(pid);
+			if (uname) window.__spkmodTelemetryModUsers.add(uname);
+			if (typeof window.spkmodMarkKnownModUser === "function") {
+				window.spkmodMarkKnownModUser(entry.playerId, entry.username);
+			}
+		}
+	}
 	let count10m = null;
 	if (typeof data.count10m === "number" && Number.isFinite(data.count10m)) {
 		count10m = data.count10m;

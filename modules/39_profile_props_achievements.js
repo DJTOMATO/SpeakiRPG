@@ -415,6 +415,7 @@ const spkmodProfileHub = (() => {
 		if (p) knownModUsers.add(p);
 		if (u) knownModUsers.add(u);
 	}
+	window.spkmodMarkKnownModUser = markKnownModUser;
 	const remoteProps = new Map(); // key -> Group[]
 	const attachedSprites = new Map(); // container -> { sprite, sig }
 
@@ -1111,9 +1112,60 @@ const spkmodProfileHub = (() => {
 		return !!w && getComputedStyle(w).display !== "none";
 	}
 
+	function collectCandidateIdsAndNames(rp, pid, uname) {
+		const ids = new Set();
+		const names = new Set();
+		const addId = (v) => {
+			const s = String(v == null ? "" : v).trim();
+			if (s) ids.add(s);
+		};
+		const addName = (v) => {
+			const s = String(v == null ? "" : v).trim().toLowerCase();
+			if (s && s !== "player" && s !== "anonymous") names.add(s);
+		};
+		addId(pid);
+		addId(rp?.info?.id);
+		addId(rp?.info?.playerId);
+		addId(rp?.id);
+		addName(uname);
+		addName(rp?.info?.__spkmodOrigName);
+		addName(rp?.info?.name);
+		addName(rp?.name);
+		return { ids, names };
+	}
+
+	function matchMapByIdOrName(map, ids, names) {
+		if (!map) return false;
+		if (typeof map.has === "function") {
+			for (const id of ids) {
+				if (map.has(id)) return true;
+			}
+			for (const nm of names) {
+				if (map.has(nm) || map.has(`name:${nm}`)) return true;
+			}
+		}
+		if (typeof map.values === "function") {
+			for (const entry of map.values()) {
+				if (!entry || typeof entry !== "object") continue;
+				const ep = String(entry.playerId ?? entry.id ?? "").trim();
+				const en = String(entry.playerName ?? entry.username ?? entry.name ?? "").trim().toLowerCase();
+				if (ep && ids.has(ep)) return true;
+				if (en && names.has(en)) return true;
+			}
+		}
+		return false;
+	}
+
 	function detectRemoteModUser(rp, pid, uname) {
-		const pidStr = String(pid || "").trim();
-		const unameL = String(uname || "").trim().toLowerCase();
+		const { ids, names } = collectCandidateIdsAndNames(rp, pid, uname);
+		if (window.__spkmodTelemetryModUsers) {
+			for (const id of ids) {
+				if (window.__spkmodTelemetryModUsers.has(id)) return true;
+			}
+			for (const nm of names) {
+				if (window.__spkmodTelemetryModUsers.has(nm)) return true;
+			}
+		}
 		if (rp && rp.container && typeof rp.container.traverse === "function") {
 			let found = false;
 			try {
@@ -1128,48 +1180,51 @@ const spkmodProfileHub = (() => {
 			if (found) return true;
 		}
 		try {
-			if (typeof _spkmodRemoteSkinStates !== "undefined" && _spkmodRemoteSkinStates && typeof _spkmodRemoteSkinStates.values === "function") {
-				for (const st of _spkmodRemoteSkinStates.values()) {
-					if (!st) continue;
-					const matchPid = pidStr && String(st.playerId || "").trim() === pidStr;
-					const matchName = unameL && String(st.playerName || "").trim().toLowerCase() === unameL;
-					if ((matchPid || matchName) && (st.skinId || (st.widthId && st.widthId !== "normal"))) return true;
-				}
-			}
+			if (typeof _spkmodRemoteSkinStates !== "undefined" && matchMapByIdOrName(_spkmodRemoteSkinStates, ids, names)) return true;
+			if (typeof _spkmodRemoteSkinPendingById !== "undefined" && matchMapByIdOrName(_spkmodRemoteSkinPendingById, ids, names)) return true;
+			if (typeof _spkmodRemoteSkinPendingByName !== "undefined" && matchMapByIdOrName(_spkmodRemoteSkinPendingByName, ids, names)) return true;
+			if (typeof _spkmodRemoteModNativeSkinCodes !== "undefined" && matchMapByIdOrName(_spkmodRemoteModNativeSkinCodes, ids, names)) return true;
+			if (typeof _spkmodAppliedSkins !== "undefined" && matchMapByIdOrName(_spkmodAppliedSkins, ids, names)) return true;
 		} catch (_) {}
-		if ((pidStr && remoteProps.has(pidStr)) || (unameL && remoteProps.has(unameL))) return true;
+		try {
+			if (typeof spkmodRemotePetInstances !== "undefined" && matchMapByIdOrName(spkmodRemotePetInstances, ids, names)) return true;
+			if (typeof spkmodPendingRemotePetsById !== "undefined" && matchMapByIdOrName(spkmodPendingRemotePetsById, ids, names)) return true;
+			if (typeof spkmodPendingRemotePetsByName !== "undefined" && matchMapByIdOrName(spkmodPendingRemotePetsByName, ids, names)) return true;
+		} catch (_) {}
+		try {
+			if (typeof _spkmodRemoteVehicleStates !== "undefined" && matchMapByIdOrName(_spkmodRemoteVehicleStates, ids, names)) return true;
+			if (typeof _spkmodRemoteVehicleInstances !== "undefined" && matchMapByIdOrName(_spkmodRemoteVehicleInstances, ids, names)) return true;
+		} catch (_) {}
+		try {
+			if (typeof _spkmodRemoteCartSkinStates !== "undefined" && matchMapByIdOrName(_spkmodRemoteCartSkinStates, ids, names)) return true;
+		} catch (_) {}
+		try {
+			if (typeof spkmodRemoteAuras !== "undefined" && matchMapByIdOrName(spkmodRemoteAuras, ids, names)) return true;
+		} catch (_) {}
+		if (matchMapByIdOrName(remoteProps, ids, names)) return true;
 		try {
 			const rpJam = typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.recentPlayers;
-			if (rpJam && typeof rpJam.values === "function") {
-				for (const p of rpJam.values()) {
-					if (!p) continue;
-					if ((pidStr && String(p.playerId || "").trim() === pidStr) || (unameL && String(p.name || "").trim().toLowerCase() === unameL)) return true;
-				}
-			}
+			if (rpJam && matchMapByIdOrName(rpJam, ids, names)) return true;
 		} catch (_) {}
 		return false;
 	}
 
 	window.spkmodIsRemoteModUser = function (rp, pid, uname) {
-		const pidStr = String(pid || "").trim();
-		const unameL = String(uname || "").trim().toLowerCase();
-		if ((pidStr && knownModUsers.has(pidStr)) || (unameL && knownModUsers.has(unameL))) return true;
-		if (pidStr && remoteTitles.has(pidStr)) return true;
-		if (unameL) {
-			for (const v of remoteTitles.values()) {
-				if (v && v.username && v.username.toLowerCase() === unameL) return true;
-			}
+		const { ids, names } = collectCandidateIdsAndNames(rp, pid, uname);
+		for (const id of ids) {
+			if (knownModUsers.has(id) || remoteTitles.has(id)) return true;
+		}
+		for (const nm of names) {
+			if (knownModUsers.has(nm) || remoteTitles.has(nm)) return true;
+		}
+		for (const v of remoteTitles.values()) {
+			if (v && v.username && names.has(v.username.toLowerCase())) return true;
 		}
 		try {
 			const activeJammers = typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.activeJammers;
-			if (activeJammers && typeof activeJammers.values === "function") {
-				for (const p of activeJammers.values()) {
-					if (!p) continue;
-					if ((pidStr && String(p.playerId || "").trim() === pidStr) || (unameL && String(p.name || "").trim().toLowerCase() === unameL)) return true;
-				}
-			}
+			if (activeJammers && matchMapByIdOrName(activeJammers, ids, names)) return true;
 		} catch (_) {}
-		return detectRemoteModUser(rp, pidStr, uname);
+		return detectRemoteModUser(rp, pid, uname);
 	};
 
 	window.spkmodSetRightClickCardEnabled = (enabled) => {
@@ -1252,12 +1307,13 @@ const spkmodProfileHub = (() => {
 		const best = bestBox || bestNear;
 		if (!best) return false;
 		const pid = String(best.rp.info?.id || best.rp.id || best.key || "").trim();
-		const uname = String(best.rp.info?.name || best.rp.name || "Player").trim();
+		const uname = String(best.rp.info?.__spkmodOrigName || best.rp.info?.name || best.rp.name || "Player").trim();
+		const unameL = uname.toLowerCase();
 		const lv = best.rp.info?.level || best.rp.level || "?";
-		let prof = pid ? remoteTitles.get(pid) : null;
+		let prof = (unameL && remoteTitles.get(unameL)) || (pid && remoteTitles.get(pid)) || null;
 		if (!prof) {
 			for (const v of remoteTitles.values()) {
-				if (v.username && v.username.toLowerCase() === uname.toLowerCase()) { prof = v; break; }
+				if (v.username && v.username.toLowerCase() === unameL) { prof = v; break; }
 			}
 		}
 		const isMod = !!prof || window.spkmodIsRemoteModUser(best.rp, pid, uname);
@@ -1356,8 +1412,20 @@ const spkmodProfileHub = (() => {
 				if (k) applyRemoteProps(k, entry.props);
 			}
 		}
+		if (d) {
+			for (const field of ["emotes", "heldToys", "songs", "jammers", "players"]) {
+				if (!Array.isArray(d[field])) continue;
+				for (const entry of d[field]) {
+					if (entry) markKnownModUser(entry.playerId, entry.username || entry.name);
+				}
+			}
+		}
 		syncOverheadTitles();
 		setTimeout(broadcastMyProfile, 600);
+		setTimeout(() => {
+			const ctx = getRoomCtx();
+			if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3) broadcastMyProfile();
+		}, 3500);
 		if (activeProps.length > 0) {
 			setTimeout(broadcastMyProps, 900);
 		}
@@ -1402,6 +1470,12 @@ const spkmodProfileHub = (() => {
 
 	setInterval(syncOverheadTitles, 1200);
 	setInterval(checkPassiveAchievements, 15000);
+	setInterval(() => {
+		const ctx = getRoomCtx();
+		if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3 && ctx.baseUrl) {
+			broadcastMyProfile();
+		}
+	}, 4 * 60 * 1000);
 
 	// --- Placeable 3D Props ---
 	function disposePropGroup(group) {

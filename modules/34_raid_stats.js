@@ -131,6 +131,7 @@ function spkStatsBoot(gs) {
 		#spk-stats .spk-stats__foot { display: flex; justify-content: flex-end; margin-top: -2px; }
 		#spk-stats .spk-dd { pointer-events: auto; cursor: pointer; line-height: 1; min-width: 0; width: 16px; height: 12px; padding: 0; font-size: 9px; display: inline-flex; align-items: center; justify-content: center; background: #3a3d44 !important; color: #8d9098 !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important; text-shadow: none !important; opacity: .85; }
 		#spk-stats .spk-dd:hover { background: #4a4e57 !important; color: #b6b9c0 !important; opacity: 1; }
+		#spk-stats .spk-copy:hover { background: #4a4e57 !important; color: #fff !important; }
 		#spk-stats .spk-row.spk-small { font-size: 10px; }
 		#spk-stats .spk-row { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; color: #fff; font-weight: 700; font-size: 11px; text-shadow: 0 1px 2px rgba(0,0,0,.85); }
 		#spk-stats .spk-row__fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; transition: width .35s ease-out; }
@@ -139,7 +140,7 @@ function spkStatsBoot(gs) {
 		#spk-stats .spk-row__dmg { flex: 0 0 auto; margin-left: 8px; font-variant-numeric: tabular-nums; overflow: visible; text-overflow: clip; }   /* the damage text is never cut */`;
 	document.head.appendChild(css);
 	const root = document.createElement("div"); root.id = "spk-stats";
-	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-copy" title="Copy summary" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;width:18px;height:14px;padding:0;font-size:9px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;">📋</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
+	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-copy" title="Copy raid damage summary to clipboard" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;white-space:nowrap;">Copy</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
 	document.body.appendChild(root);
 	const titleEl = root.querySelector(".sr-party__title"), countEl = root.querySelector(".sr-party__count"), rowsEl = root.querySelector(".spk-stats__rows");
 	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy");
@@ -171,8 +172,29 @@ function spkStatsBoot(gs) {
 			return `${n}: ${fmt(d)}${dps}`;
 		});
 		const txt = `[Raid Damage] ` + lines.join(" | ");
-		try { navigator.clipboard?.writeText(txt); } catch (_) {}
-		copyBtn.textContent = "✓"; setTimeout(() => { copyBtn.textContent = "📋"; }, 1400);
+		const onCopied = () => {
+			copyBtn.textContent = "✓ Copied";
+			if (typeof chatLog === "function") chatLog("📋 Copied raid damage summary to clipboard.");
+			setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+		};
+		const fallbackCopy = () => {
+			try {
+				const ta = document.createElement("textarea");
+				ta.value = txt;
+				ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+				document.body.appendChild(ta);
+				ta.focus();
+				ta.select();
+				const ok = document.execCommand("copy");
+				ta.remove();
+				if (ok) onCopied();
+			} catch (_) {}
+		};
+		if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+			navigator.clipboard.writeText(txt).then(onCopied).catch(fallbackCopy);
+		} else {
+			fallbackCopy();
+		}
 	});
 	copyBtn.addEventListener("mousedown", e => e.stopPropagation());
 	const announce = on => { try { window.dispatchEvent(new CustomEvent("spk-stats-enabled", { detail: !!on })); } catch (_) {} };

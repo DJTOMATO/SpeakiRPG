@@ -690,6 +690,35 @@ const spkmodMusicJam = (() => {
 	if (!INSTRUMENTS.some(i => i.id === state.instrument)) state.instrument = "piano";
 
 	// --- WebAudio Synth ---
+	function getGameSfxScale() {
+		if (typeof window.spkmodGetEffectiveSfxVolume === "function") {
+			const v = Number(window.spkmodGetEffectiveSfxVolume());
+			if (Number.isFinite(v)) return Math.max(0, Math.min(1, v));
+		}
+		return 1;
+	}
+
+	function syncMasterBusGain() {
+		if (!state.masterBus) return;
+		const target = 0.85 * getGameSfxScale();
+		try {
+			const ac = state.audioCtx;
+			if (ac && typeof state.masterBus.gain.setTargetAtTime === "function") {
+				state.masterBus.gain.setTargetAtTime(target, ac.currentTime, 0.02);
+			} else {
+				state.masterBus.gain.value = target;
+			}
+		} catch (_) {
+			try { state.masterBus.gain.value = target; } catch (_e) {}
+		}
+	}
+
+	setInterval(() => {
+		if (state.masterBus && state.audioCtx && state.audioCtx.state === "running") {
+			syncMasterBusGain();
+		}
+	}, 250);
+
 	function ensureAudioCtx() {
 		try {
 			if (!state.audioCtx) {
@@ -698,7 +727,7 @@ const spkmodMusicJam = (() => {
 				const ac = new AC();
 				state.audioCtx = ac;
 				const bus = ac.createGain();
-				bus.gain.value = 0.85;
+				bus.gain.value = 0.85 * getGameSfxScale();
 				if (typeof ac.createDynamicsCompressor === "function") {
 					const comp = ac.createDynamicsCompressor();
 					comp.threshold.value = -14;
@@ -712,6 +741,7 @@ const spkmodMusicJam = (() => {
 					bus.connect(ac.destination);
 				}
 				state.masterBus = bus;
+				syncMasterBusGain();
 			}
 			if (state.audioCtx.state === "suspended") {
 				state.audioCtx.resume().catch(() => {});
@@ -794,6 +824,8 @@ const spkmodMusicJam = (() => {
 	const recentSynthNotes = new Map();
 
 	function playSynthNote(midi, durMs = 360, inst = "piano", gainScale = 1, pan = 0, delayMs = 0) {
+		syncMasterBusGain();
+		if (getGameSfxScale() <= 0.001) return;
 		const finalVol = state.volume * gainScale;
 		if (finalVol <= 0.005) return;
 		const ac = ensureAudioCtx();
@@ -1011,7 +1043,7 @@ const spkmodMusicJam = (() => {
 			const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
 			const el = document.createElement("span");
 			el.textContent = NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)];
-			el.style.cssText = `position:fixed;left:${x}px;top:${y}px;color:${color};font-size:18px;font-weight:900;text-shadow:0 1px 4px rgba(0,0,0,0.85);pointer-events:none;z-index:2147483400;transition:transform 1.1s ease-out,opacity 1.1s ease-out;opacity:1;transform:translate(-50%,0);`;
+			el.style.cssText = `position:fixed;left:${x}px;top:${y}px;color:${color};font-size:18px;font-weight:900;text-shadow:0 1px 4px rgba(0,0,0,0.85);pointer-events:none;z-index:1;transition:transform 1.1s ease-out,opacity 1.1s ease-out;opacity:1;transform:translate(-50%,0);`;
 			document.body.appendChild(el);
 			state.floatingNotes++;
 			requestAnimationFrame(() => {
@@ -1678,6 +1710,9 @@ const spkmodMusicJam = (() => {
 		if (evt.username && me.username && me.username !== "Anonymous" && me.username !== "Player" && String(evt.username).trim().toLowerCase() === me.username.toLowerCase()) return;
 		const key = String(evt.playerId || evt.username || "").trim();
 		if (!key) return;
+		if (typeof window.spkmodMarkKnownModUser === "function") {
+			window.spkmodMarkKnownModUser(evt.playerId, evt.username);
+		}
 		if (evt.songId === "__stop__") {
 			const prevId = state.remoteSongByPlayer.get(key);
 			if (prevId !== undefined) {

@@ -117,6 +117,18 @@ const spkmodSyncedSocialFx = (function () {
 		return found?.rp?.container || null;
 	}
 
+	function getAnimController(isLocal, playerId, username) {
+		const gs = getGS();
+		if (isLocal) {
+			return (typeof spkmodGetLocalAnimController === "function" ? spkmodGetLocalAnimController() : null)
+				|| gs?.localAnimationController
+				|| gs?.localAvatar?.animationController
+				|| null;
+		}
+		const found = findRemotePlayer(playerId, username);
+		return found?.rp?.avatar?.animationController || found?.rp?.container?.controller || null;
+	}
+
 	function getPlayerVisual(container, avatar) {
 		if (avatar?.root && avatar.root.parent) return avatar.root;
 		if (!container || !container.children) return null;
@@ -587,6 +599,16 @@ const spkmodSyncedSocialFx = (function () {
 		const st = activeEmotes.get(ownerKey);
 		if (!st) return;
 		activeEmotes.delete(ownerKey);
+		if (st.usedMountSit && st.ctrl && !st.wasMountSit) {
+			const onLocalVehicle = st.isLocal && typeof window.spkmodHasActiveLocalVehicle === "function" && window.spkmodHasActiveLocalVehicle();
+			const onRemoteVehicle = !st.isLocal && st.playerId && typeof window.spkmodHasRemoteVehicle === "function" && window.spkmodHasRemoteVehicle(st.playerId);
+			if (!onLocalVehicle && !onRemoteVehicle) {
+				try {
+					if (typeof st.ctrl.exitMountSit === "function") st.ctrl.exitMountSit();
+					else if (typeof st.ctrl.exitMountPose === "function") st.ctrl.exitMountPose();
+				} catch (_) {}
+			}
+		}
 		if (st.legBases && st.legBases.length > 0) {
 			for (const lb of st.legBases) {
 				try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
@@ -643,10 +665,24 @@ const spkmodSyncedSocialFx = (function () {
 		};
 		const armInfo = id === "wota" ? findArmBones(container) : null;
 		const fx = buildEmoteFx(THREE, id, container, armInfo);
-		const legBases = id === "sit" ? findLegBones(visual) : null;
+		let ctrl = null;
+		let wasMountSit = false;
+		let usedMountSit = false;
+		if (id === "sit") {
+			ctrl = getAnimController(isLocal, playerId, username);
+			wasMountSit = !!(ctrl && ctrl.mountSitPlaying);
+			if (ctrl && typeof ctrl.enterMountPose === "function") {
+				try {
+					ctrl.enterMountPose("sit");
+					usedMountSit = true;
+				} catch (_) {}
+			}
+		}
+		const legBases = (!usedMountSit && id === "sit") ? findLegBones(visual) : null;
 		const armBases = armInfo ? armInfo.armBases : null;
 		activeEmotes.set(ownerKey, {
 			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases,
+			ctrl, wasMountSit, usedMountSit,
 			t0: performance.now(),
 			x0: container.position.x,
 			z0: container.position.z,
@@ -1931,10 +1967,20 @@ const spkmodSyncedSocialFx = (function () {
 					sp.material.opacity = 1 - ph;
 				});
 			} else if (st.id === "sit") {
-				v.position.y = b.py - 0.12;
-				v.scale.set(b.sx, b.sy, b.sz);
-				v.rotation.x = b.rx - 0.08;
-				v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
+				if (st.usedMountSit) {
+					if (st.ctrl && !st.ctrl.mountSitPlaying && typeof st.ctrl.enterMountPose === "function") {
+						try { st.ctrl.enterMountPose("sit"); } catch (_) {}
+					}
+					v.position.y = b.py + 0.04;
+					v.scale.set(b.sx, b.sy, b.sz);
+					v.rotation.x = b.rx;
+					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.02;
+				} else {
+					v.position.y = b.py - 0.12;
+					v.scale.set(b.sx, b.sy, b.sz);
+					v.rotation.x = b.rx - 0.08;
+					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
+				}
 				if (st.fx) st.fx.position.y = stageLift;
 			} else if (st.id === "squash") {
 				v.position.y = b.py - 0.24;
