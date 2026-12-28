@@ -164,7 +164,8 @@ const spkmodMusicJam = (() => {
 		trickcal_theatre2: { label: "🎪 Trickcal Theatre", file: "Trickal Theatre.mid" },
 		trickcal_shasha: { label: "🦊 Shasha Theme", file: "Trickal Shasha theme.mid" },
 		trickcal_dragon_cave: { label: "🐉 Dragon Cave (Abyss)", file: "Trickal Dragon cave (Abyss).mid" },
-		trickcal_world_tree: { label: "🌳 Hail The World Tree", file: "Hail The World Tree.mid" }
+		trickcal_world_tree: { label: "🌳 Hail The World Tree", file: "Hail The World Tree.mid" },
+		trickcal_eternal_dreamer: { label: "💫 Eternal Dreamer", file: "Trickcal.mid" }
 	};
 	const STAGE_SPECIAL_SONGS = {
 		s_black_parade: { label: "🖤 Welcome to the Black Parade", file: "My Chemical Romance - Welcome To The Black Parade.mid" },
