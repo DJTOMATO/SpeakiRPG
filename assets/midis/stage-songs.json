@@ -1,5 +1,70 @@
 [
   {
+    "id": "s_the_biggest_dreamer",
+    "label": "🎵 The Biggest Dreamer",
+    "file": "The Biggest Dreamer.mid"
+  },
+  {
+    "id": "s_seven",
+    "label": "🎵 Seven",
+    "file": "Seven.mid"
+  },
+  {
+    "id": "s_itsumoitsudemo",
+    "label": "🎵 ItsumoItsudemo",
+    "file": "ItsumoItsudemo.mid"
+  },
+  {
+    "id": "s_breakup",
+    "label": "🎵 Breakup",
+    "file": "Breakup.mid"
+  },
+  {
+    "id": "s_beathitfull",
+    "label": "🎵 Beat Hit!",
+    "file": "Beathitfull.mid"
+  },
+  {
+    "id": "s_bokuwabokudatte",
+    "label": "🎵 BokuwaBokuDatte",
+    "file": "BokuwaBokuDatte.mid"
+  },
+  {
+    "id": "s_my_tomorrow",
+    "label": "🎵 My Tomorrow",
+    "file": "My Tomorrow.mid"
+  },
+  {
+    "id": "s_nanatsu_no_umi",
+    "label": "🎵 Nanatsu no Umi",
+    "file": "Nanatsu no Umi.mid"
+  },
+  {
+    "id": "s_dango_daikazoku",
+    "label": "🎵 Dango Daikazoku",
+    "file": "Dango Daikazoku.mid"
+  },
+  {
+    "id": "s_final_fantasy_x",
+    "label": "🎵 To Zanarkand",
+    "file": "Final Fantasy X.mid"
+  },
+  {
+    "id": "s_just_communication",
+    "label": "🎵 Just Communication",
+    "file": "Just Communication.mid"
+  },
+  {
+    "id": "s_sobakasu",
+    "label": "🎵 Sobakasu",
+    "file": "Sobakasu.mid"
+  },
+  {
+    "id": "s_slayers_give_a_reason_megumi_hayashi",
+    "label": "🎵 Give A Reason",
+    "file": "Slayers Give A Reason Megumi Hayashibara.mid"
+  },
+  {
     "id": "s_song_2",
     "label": "🎵 叛逆のルミナスライン",
     "file": "叛逆のルミナスライン.mid"
