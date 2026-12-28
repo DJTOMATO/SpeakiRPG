@@ -10579,7 +10579,7 @@
     "jamFreePlay": "自由演奏",
     "jamFreePlayHint": "自由演奏中 — 按下琴鍵一起合奏吧！",
     "jamSearchPlaceholder": "搜尋歌曲...",
-    "jamBroadcastMidi": "廣播 MID",
+    "jamBroadcastMidi": "廣播 MIDI",
     "jamBroadcastMidiHint": "選擇 MIDI 讓附近的玩家聽見，檔案只留在本機。",
     "jamStopMidiBroadcast": "停止廣播",
     "jamMidiLocalOnly": "已停止廣播，僅在本機播放。",

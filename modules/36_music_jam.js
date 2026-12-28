@@ -435,7 +435,7 @@ const spkmodMusicJam = (() => {
 		if (!Array.isArray(notes) || notes.length === 0) return;
 		const isRemote = !!opts.isRemote;
 		const midiSession = !isRemote && opts.broadcastNotes ? {
-			origin: getMyInfo(), cursor: 0, nextAt: 0, requests: new Set(),
+			origin: getMyInfo(), cursor: 0, nextAt: 0, failures: 0, requests: new Set(),
 			end: notes.reduce((end, [, offset, duration]) => Math.max(end, offset + duration), 0)
 		} : null;
 		if (!isRemote) {
@@ -637,7 +637,7 @@ const spkmodMusicJam = (() => {
 			}
 			if (idx >= notes.length && intervalId !== null) {
 				if (midiSession && elapsed < midiSession.end) return;
-				if (midiSession) stopMidiBroadcast();
+				if (midiSession && midiBroadcast === midiSession) stopMidiBroadcast();
 				clearInterval(intervalId);
 				targetSet.delete(intervalId);
 				if (isRemote && remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
@@ -3130,15 +3130,17 @@ const spkmodMusicJam = (() => {
 	libActions.className = "spkmod-jam-lib-actions";
 
 	function showMidiStatus(message) {
+		if (!statusEl) return;
 		statusEl.style.color = "#fde047";
 		statusEl.textContent = message;
 		statusEl.style.display = "block";
 		setTimeout(() => {
-			if (statusEl.textContent === message) statusEl.style.display = "none";
+			if (statusEl && statusEl.textContent === message) statusEl.style.display = "none";
 		}, 3500);
 	}
 
 	function updateMidiButton() {
+		if (typeof midiBtn === "undefined" || !midiBtn) return;
 		midiBtn.classList.toggle("active", !!midiBroadcast);
 		midiBtn.textContent = midiBroadcast ? "⏹ " + tJam("jamStopMidiBroadcast") : "📡 " + tJam("jamBroadcastMidi");
 		midiBtn.title = tJam(midiBroadcast ? "jamStopMidiBroadcast" : "jamBroadcastMidiHint");
@@ -3146,7 +3148,10 @@ const spkmodMusicJam = (() => {
 
 	function stopMidiBroadcast(keepPlaying = false) {
 		if (!midiBroadcast) return;
-		for (const controller of midiBroadcast.requests) controller.abort();
+		for (const controller of midiBroadcast.requests) {
+			try { controller.abort(); } catch (_) {}
+		}
+		midiBroadcast.requests.clear();
 		midiBroadcast = null;
 		updateMidiButton();
 		if (keepPlaying) showMidiStatus(tJam("jamMidiLocalOnly"));
@@ -3154,34 +3159,56 @@ const spkmodMusicJam = (() => {
 
 	function canBroadcastMidi(origin) {
 		const info = getMyInfo();
-		return window.spkmodMusicJamEnabled !== false && !modal.classList.contains("hidden") && !rhythmState.open
+		return window.spkmodMusicJamEnabled !== false && !window.spkmodCinemaActive && !rhythmState.open
 			&& info.level >= 3 && info.username && info.username !== "Anonymous"
 			&& (!origin || (info.channel === origin.channel && info.zone === origin.zone
 				&& info.playerId === origin.playerId && info.username === origin.username));
 	}
 
-	// Use the piano transport, but time notes from the score rather than the lookahead tick.
+	// Use the piano transport with a 500ms batch window and gentle 429/error backoff.
 	async function broadcastMidiNotes(session, notes, elapsed, octaveShift) {
 		if (!canBroadcastMidi(session.origin) || isBlockedByConcertHall() || findBlockingJamHost() || session.requests.size >= 3) {
 			stopMidiBroadcast(true);
 			return;
 		}
-		session.nextAt = elapsed + 320;
+		const WINDOW_MS = 500;
+		session.nextAt = elapsed + WINDOW_MS;
 		const batch = [];
 		while (session.cursor < notes.length && notes[session.cursor][1] < session.nextAt) {
 			const [pitch, offset, duration] = notes[session.cursor++];
 			if (offset < elapsed - 120 || batch.length >= 32) continue;
 			const shifted = Math.max(36, Math.min(96, pitch + octaveShift * 12));
-			batch.push([shifted, Math.max(0, Math.round(offset - elapsed)), duration]);
+			const relOffset = Math.max(0, Math.min(4000, Math.round(offset - elapsed)));
+			const clampedDur = Math.max(60, Math.min(2500, Math.round(Number(duration) || 320)));
+			batch.push([shifted, relOffset, clampedDur]);
 		}
 		if (!batch.length) return;
 		const controller = new AbortController();
 		session.requests.add(controller);
 		try {
 			const response = await sendNoteBatch(batch, controller.signal);
-			if (!response?.ok && midiBroadcast === session) stopMidiBroadcast(true);
-		} catch (_) {
-			if (midiBroadcast === session) stopMidiBroadcast(true);
+			if (midiBroadcast !== session) return;
+			if (response?.ok) {
+				session.failures = 0;
+				return;
+			}
+			if (response && (response.status === 401 || response.status === 403)) {
+				stopMidiBroadcast(true);
+				return;
+			}
+			session.failures = (session.failures || 0) + 1;
+			if (response && response.status === 429 && session.failures < 3) {
+				const ra = parseInt(response.headers?.get?.("Retry-After") || "", 10);
+				const backoffMs = Number.isFinite(ra) && ra > 0 ? Math.min(5000, Math.max(1000, ra * 1000)) : 1500;
+				session.nextAt = Math.max(session.nextAt, elapsed + backoffMs);
+				return;
+			}
+			if (session.failures >= 3) stopMidiBroadcast(true);
+		} catch (err) {
+			if (err && err.name === "AbortError") return;
+			if (midiBroadcast !== session) return;
+			session.failures = (session.failures || 0) + 1;
+			if (session.failures >= 3) stopMidiBroadcast(true);
 		} finally {
 			session.requests.delete(controller);
 		}
@@ -3195,6 +3222,7 @@ const spkmodMusicJam = (() => {
 		const file = midiInput.files && midiInput.files[0];
 		midiInput.value = "";
 		if (!file) return;
+		if (file.size > 2 * 1024 * 1024) return showMidiStatus(tJam("jamMidiInvalid"));
 		const token = ++state.loadingToken;
 		const origin = getMyInfo();
 		let notes;
@@ -3220,7 +3248,10 @@ const spkmodMusicJam = (() => {
 	midiBtn.onclick = (e) => {
 		e.stopPropagation();
 		if (midiBroadcast) return stopMidiBroadcast(true);
-		if (!canBroadcastMidi()) return showMidiStatus(tJam("jamLevelRequired"));
+		if (window.spkmodMusicJamEnabled === false) return;
+		if (rhythmState.open) setRhythmMode(false);
+		const info = getMyInfo();
+		if (info.level < 3 || !info.username || info.username === "Anonymous") return showMidiStatus(tJam("jamLevelRequired"));
 		if (isBlockedByConcertHall()) return showConcertHallBlockedWarning();
 		midiInput.click();
 	};
