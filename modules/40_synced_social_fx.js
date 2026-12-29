@@ -3189,12 +3189,12 @@ const spkmodSyncedSocialFx = (function () {
 							r.material.opacity = 0.5 + Math.random() * 0.5;
 						}
 					}
-					// Emit real 3D flying sparks from the sparkler tip into the scene
+					// Emit real crackling 3D spark streaks from the sparkler tip into the scene
 					const _T = typeof getThree === "function" ? getThree() : window.THREE;
-					const _gs = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
-					if (_T && _gs?.scene && sparklerSparks.length < 48) {
+					const _gs = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+					if (_T && _gs?.scene && sparklerSparks.length < 72) {
 						if (!sparklerSparkGeo) {
-							sparklerSparkGeo = new _T.SphereGeometry(0.018, 4, 4);
+							sparklerSparkGeo = new _T.BoxGeometry(0.022, 0.085, 0.022);
 							sparklerSparkMats = [
 								new _T.MeshBasicMaterial({ color: 0xffffff }),
 								new _T.MeshBasicMaterial({ color: 0xfef08a }),
@@ -3203,23 +3203,26 @@ const spkmodSyncedSocialFx = (function () {
 							];
 							sparklerTmpVec = new _T.Vector3();
 						}
+						if (typeof ht.group.updateWorldMatrix === "function") ht.group.updateWorldMatrix(true, true);
 						tip.getWorldPosition(sparklerTmpVec);
-						for (let si = 0; si < 2; si++) {
-							if (sparklerSparks.length >= 48) break;
+						for (let si = 0; si < 4; si++) {
+							if (sparklerSparks.length >= 72) break;
 							const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
 							sm.position.copy(sparklerTmpVec);
 							sm.userData = { __spkmodFx: true, __spkmodShared: true };
 							_gs.scene.add(sm);
 							const theta = Math.random() * Math.PI * 2;
-							const spd = 0.9 + Math.random() * 1.65;
+							const spd = 1.1 + Math.random() * 1.3;
+							const vy = 0.8 + Math.random() * 1.6;
+							const vx = Math.cos(theta) * spd;
+							const vz = Math.sin(theta) * spd;
+							sm.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
 							sparklerSparks.push({
 								mesh: sm,
 								scene: _gs.scene,
-								vx: Math.cos(theta) * spd,
-								vy: 0.6 + Math.random() * 1.7,
-								vz: Math.sin(theta) * spd,
+								vx, vy, vz,
 								age: 0,
-								maxLife: 0.22 + Math.random() * 0.2
+								maxLife: 0.32 + Math.random() * 0.23
 							});
 						}
 					}
@@ -3229,7 +3232,7 @@ const spkmodSyncedSocialFx = (function () {
 
 		// 3b. Update flying 3D sparkler sparks
 		if (sparklerSparks.length > 0) {
-			const _gsCur = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+			const _gsCur = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
 			const _curScene = _gsCur?.scene || null;
 			const _dt = 0.016;
 			for (let si = sparklerSparks.length - 1; si >= 0; si--) {
@@ -3244,8 +3247,8 @@ const spkmodSyncedSocialFx = (function () {
 				sp.mesh.position.x += sp.vx * _dt;
 				sp.mesh.position.y += sp.vy * _dt;
 				sp.mesh.position.z += sp.vz * _dt;
-				const s = Math.max(0.15, 1 - sp.age / sp.maxLife);
-				sp.mesh.scale.setScalar(s);
+				const s = Math.max(0.18, 1 - sp.age / sp.maxLife);
+				sp.mesh.scale.set(s, s * 1.1, s);
 			}
 		}
 

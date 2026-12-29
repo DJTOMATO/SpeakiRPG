@@ -1011,9 +1011,9 @@ const spkmodWerebeastVillage = (() => {
 		});
 		addMesh(THREE, g, new THREE.BoxGeometry(6.6, ONSEN_WATER_Y, 6.6), onsenWaterMat, 770.5, ONSEN_WATER_Y * 0.5, -56.5);
 
-		// Snow-capped rim rocks wrapping around all 4 sides (gap on west edge for entry ladder!)
+		// Snow-capped rim rocks wrapping around all 4 sides (gaps on west AND north edges for entry ladders!)
 		const rimCoords = [
-			[767.1, -59.7, 0.55], [768.4, -59.9, 0.56], [769.7, -59.9, 0.54], [771.0, -59.9, 0.52], [772.4, -59.9, 0.55], [773.8, -59.7, 0.56],
+			[767.1, -59.7, 0.55], [768.4, -59.9, 0.56], [769.7, -59.9, 0.54], [773.8, -59.7, 0.56],
 			[773.9, -58.3, 0.56], [774.0, -56.9, 0.58], [774.0, -55.5, 0.56], [773.9, -54.1, 0.56],
 			[773.7, -53.2, 0.55], [772.3, -53.1, 0.58], [770.9, -53.1, 0.54], [769.5, -53.1, 0.58], [768.2, -53.1, 0.54], [767.1, -53.3, 0.54],
 			[767.05, -54.5, 0.48], [767.05, -58.2, 0.48]
@@ -1030,6 +1030,14 @@ const spkmodWerebeastVillage = (() => {
 		}
 		for (const rz of [-56.98, -55.62]) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.05, 0.05, 0.85, 6), deckMat, 766.95, 0.52, rz);
+		}
+
+		// Wooden entry steps/ladder on NORTH pool edge (access to the north tea/rest alcove!)
+		for (let i = 0; i < 3; i++) {
+			addMesh(THREE, g, new THREE.BoxGeometry(1.55, 0.12, 0.42), stepWood, 771.9, 0.48 - i * 0.13, -59.9 + i * 0.28);
+		}
+		for (const rx of [771.1, 772.7]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.05, 0.05, 0.88, 6), deckMat, rx, 0.52, -59.85);
 		}
 
 		// Rustic bamboo water spout on EAST pool rim
@@ -1230,13 +1238,17 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.4, 0.14, -41.95, 0, 1.30);
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.15, 0.14, -41.95, 0, 1.30);
 
-		// Izakaya signpost + :t_50: front decal plaque
+		// Izakaya signpost + :t_50: front decal plaque (tilted flush to match A-frame slope!)
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 1.05);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 765.36, 0.68, -40.3);
+		const signPlaqueGrp = new THREE.Group();
+		signPlaqueGrp.position.set(765.38, 0.68, -40.3);
+		signPlaqueGrp.rotation.z = -0.24;
+		addMesh(THREE, signPlaqueGrp, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 0, 0, 0);
 		const signArt = createEmoteArtworkPlane(THREE, "t_50", "https://i.imgur.com/FZUwRoq.png", 0.52, 0.52);
-		signArt.position.set(765.33, 0.68, -40.3);
+		signArt.position.set(-0.022, 0, 0);
 		signArt.rotation.y = -Math.PI / 2;
-		g.add(signArt);
+		signPlaqueGrp.add(signArt);
+		g.add(signPlaqueGrp);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -1282,7 +1294,7 @@ const spkmodWerebeastVillage = (() => {
 
 		// Redesigned spacious layout matching Pic 13 arrows
 		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.2, 0.08, -45.5, Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 729.0, 0.08, -41.6, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 729.0, 0.08, -41.6, 0, { x: 1.25, y: 1.48, z: 1.25 });
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 727.7, 0.08, -41.6, Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 730.3, 0.08, -41.6, -Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 733.3, 0.08, -40.2, Math.PI, 1.0);

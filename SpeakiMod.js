@@ -96233,12 +96233,12 @@ const spkmodSyncedSocialFx = (function () {
 							r.material.opacity = 0.5 + Math.random() * 0.5;
 						}
 					}
-					// Emit real 3D flying sparks from the sparkler tip into the scene
+					// Emit real crackling 3D spark streaks from the sparkler tip into the scene
 					const _T = typeof getThree === "function" ? getThree() : window.THREE;
-					const _gs = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
-					if (_T && _gs?.scene && sparklerSparks.length < 48) {
+					const _gs = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+					if (_T && _gs?.scene && sparklerSparks.length < 72) {
 						if (!sparklerSparkGeo) {
-							sparklerSparkGeo = new _T.SphereGeometry(0.018, 4, 4);
+							sparklerSparkGeo = new _T.BoxGeometry(0.022, 0.085, 0.022);
 							sparklerSparkMats = [
 								new _T.MeshBasicMaterial({ color: 0xffffff }),
 								new _T.MeshBasicMaterial({ color: 0xfef08a }),
@@ -96247,23 +96247,26 @@ const spkmodSyncedSocialFx = (function () {
 							];
 							sparklerTmpVec = new _T.Vector3();
 						}
+						if (typeof ht.group.updateWorldMatrix === "function") ht.group.updateWorldMatrix(true, true);
 						tip.getWorldPosition(sparklerTmpVec);
-						for (let si = 0; si < 2; si++) {
-							if (sparklerSparks.length >= 48) break;
+						for (let si = 0; si < 4; si++) {
+							if (sparklerSparks.length >= 72) break;
 							const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
 							sm.position.copy(sparklerTmpVec);
 							sm.userData = { __spkmodFx: true, __spkmodShared: true };
 							_gs.scene.add(sm);
 							const theta = Math.random() * Math.PI * 2;
-							const spd = 0.9 + Math.random() * 1.65;
+							const spd = 1.1 + Math.random() * 1.3;
+							const vy = 0.8 + Math.random() * 1.6;
+							const vx = Math.cos(theta) * spd;
+							const vz = Math.sin(theta) * spd;
+							sm.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
 							sparklerSparks.push({
 								mesh: sm,
 								scene: _gs.scene,
-								vx: Math.cos(theta) * spd,
-								vy: 0.6 + Math.random() * 1.7,
-								vz: Math.sin(theta) * spd,
+								vx, vy, vz,
 								age: 0,
-								maxLife: 0.22 + Math.random() * 0.2
+								maxLife: 0.32 + Math.random() * 0.23
 							});
 						}
 					}
@@ -96273,7 +96276,7 @@ const spkmodSyncedSocialFx = (function () {
 
 		// 3b. Update flying 3D sparkler sparks
 		if (sparklerSparks.length > 0) {
-			const _gsCur = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+			const _gsCur = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
 			const _curScene = _gsCur?.scene || null;
 			const _dt = 0.016;
 			for (let si = sparklerSparks.length - 1; si >= 0; si--) {
@@ -96288,8 +96291,8 @@ const spkmodSyncedSocialFx = (function () {
 				sp.mesh.position.x += sp.vx * _dt;
 				sp.mesh.position.y += sp.vy * _dt;
 				sp.mesh.position.z += sp.vz * _dt;
-				const s = Math.max(0.15, 1 - sp.age / sp.maxLife);
-				sp.mesh.scale.setScalar(s);
+				const s = Math.max(0.18, 1 - sp.age / sp.maxLife);
+				sp.mesh.scale.set(s, s * 1.1, s);
 			}
 		}
 
@@ -100900,9 +100903,9 @@ const spkmodWerebeastVillage = (() => {
 		});
 		addMesh(THREE, g, new THREE.BoxGeometry(6.6, ONSEN_WATER_Y, 6.6), onsenWaterMat, 770.5, ONSEN_WATER_Y * 0.5, -56.5);
 
-		// Snow-capped rim rocks wrapping around all 4 sides (gap on west edge for entry ladder!)
+		// Snow-capped rim rocks wrapping around all 4 sides (gaps on west AND north edges for entry ladders!)
 		const rimCoords = [
-			[767.1, -59.7, 0.55], [768.4, -59.9, 0.56], [769.7, -59.9, 0.54], [771.0, -59.9, 0.52], [772.4, -59.9, 0.55], [773.8, -59.7, 0.56],
+			[767.1, -59.7, 0.55], [768.4, -59.9, 0.56], [769.7, -59.9, 0.54], [773.8, -59.7, 0.56],
 			[773.9, -58.3, 0.56], [774.0, -56.9, 0.58], [774.0, -55.5, 0.56], [773.9, -54.1, 0.56],
 			[773.7, -53.2, 0.55], [772.3, -53.1, 0.58], [770.9, -53.1, 0.54], [769.5, -53.1, 0.58], [768.2, -53.1, 0.54], [767.1, -53.3, 0.54],
 			[767.05, -54.5, 0.48], [767.05, -58.2, 0.48]
@@ -100919,6 +100922,14 @@ const spkmodWerebeastVillage = (() => {
 		}
 		for (const rz of [-56.98, -55.62]) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.05, 0.05, 0.85, 6), deckMat, 766.95, 0.52, rz);
+		}
+
+		// Wooden entry steps/ladder on NORTH pool edge (access to the north tea/rest alcove!)
+		for (let i = 0; i < 3; i++) {
+			addMesh(THREE, g, new THREE.BoxGeometry(1.55, 0.12, 0.42), stepWood, 771.9, 0.48 - i * 0.13, -59.9 + i * 0.28);
+		}
+		for (const rx of [771.1, 772.7]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.05, 0.05, 0.88, 6), deckMat, rx, 0.52, -59.85);
 		}
 
 		// Rustic bamboo water spout on EAST pool rim
@@ -101119,13 +101130,17 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.4, 0.14, -41.95, 0, 1.30);
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.15, 0.14, -41.95, 0, 1.30);
 
-		// Izakaya signpost + :t_50: front decal plaque
+		// Izakaya signpost + :t_50: front decal plaque (tilted flush to match A-frame slope!)
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 1.05);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 765.36, 0.68, -40.3);
+		const signPlaqueGrp = new THREE.Group();
+		signPlaqueGrp.position.set(765.38, 0.68, -40.3);
+		signPlaqueGrp.rotation.z = -0.24;
+		addMesh(THREE, signPlaqueGrp, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 0, 0, 0);
 		const signArt = createEmoteArtworkPlane(THREE, "t_50", "https://i.imgur.com/FZUwRoq.png", 0.52, 0.52);
-		signArt.position.set(765.33, 0.68, -40.3);
+		signArt.position.set(-0.022, 0, 0);
 		signArt.rotation.y = -Math.PI / 2;
-		g.add(signArt);
+		signPlaqueGrp.add(signArt);
+		g.add(signPlaqueGrp);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -101171,7 +101186,7 @@ const spkmodWerebeastVillage = (() => {
 
 		// Redesigned spacious layout matching Pic 13 arrows
 		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.2, 0.08, -45.5, Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 729.0, 0.08, -41.6, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 729.0, 0.08, -41.6, 0, { x: 1.25, y: 1.48, z: 1.25 });
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 727.7, 0.08, -41.6, Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 730.3, 0.08, -41.6, -Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 733.3, 0.08, -40.2, Math.PI, 1.0);
