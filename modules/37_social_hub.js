@@ -3447,10 +3447,9 @@ const spkmodSocialHub = (() => {
 
 	// --- Synced Lightstick Wave ---
 	const waveBtn = mkBtn(tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), "#0f766e", () => {
-		window.spkmodSendSticker?.("🌈");
 		const cols = ["#f472b6", "#38bdf8", "#fde047", "#4ade80", "#c084fc"];
 		const color = cols[Math.floor(Math.random() * cols.length)];
-		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color } }));
+		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color, triggerWota: true } }));
 		showOverheadBubble({ isLocal: true }, "🌈 Wave!", color);
 	});
 	waveBtn.id = "spkmod-soc-wave-btn";
@@ -4026,6 +4025,17 @@ const spkmodSocialHub = (() => {
 				gap: 3px;
 			}
 			#spkmod-social-quickbar.is-collapsed .spk-qb-body { display: none; }
+			#spkmod-social-quickbar.is-vertical {
+				flex-direction: column;
+			}
+			#spkmod-social-quickbar.is-vertical .spk-qb-body {
+				flex-direction: column;
+			}
+			#spkmod-social-quickbar.is-vertical .spk-qb-sep {
+				width: 18px;
+				height: 1px;
+				margin: 2px 0;
+			}
 			body.sr-hud-hidden #spkmod-social-quickbar,
 			body.sr-hud-hidden .spk-qb-popover {
 				display: none !important;
@@ -4039,6 +4049,7 @@ const spkmodSocialHub = (() => {
 				max-width: 280px;
 				max-height: 220px;
 				overflow-y: auto;
+				overscroll-behavior: contain;
 				padding: 6px;
 				border-radius: 9px;
 				background: rgba(18, 22, 34, 0.96);
@@ -4130,6 +4141,8 @@ const spkmodSocialHub = (() => {
 
 	const qbPopover = document.createElement("div");
 	qbPopover.className = "spk-qb-popover";
+	qbPopover.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+	quickBar.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
 	document.body.appendChild(qbPopover);
 	let qbPopoverOwner = "";
 	const closeQbPopover = () => { qbPopover.style.display = "none"; qbPopoverOwner = ""; };
@@ -4217,6 +4230,22 @@ const spkmodSocialHub = (() => {
 
 	const qbBody = document.createElement("div");
 	qbBody.className = "spk-qb-body";
+	const QUICKBAR_VERT_KEY = "spkmod-social-quickbar-vertical";
+	const QUICKBAR_HIDDEN_KEY = "spkmod-social-quickbar-hidden-secs";
+	let qbVertical = lsGet(QUICKBAR_VERT_KEY, "false") === "true";
+	let qbHiddenSecs = new Set();
+	try {
+		const rawH = JSON.parse(lsGet(QUICKBAR_HIDDEN_KEY, "[]") || "[]");
+		if (Array.isArray(rawH)) qbHiddenSecs = new Set(rawH.filter(Boolean));
+	} catch (_) {}
+	if (qbVertical) quickBar.classList.add("is-vertical");
+	const tagSec = (el, sec) => { el.dataset.qbSec = sec; return el; };
+	const applyQbLayout = () => {
+		quickBar.classList.toggle("is-vertical", qbVertical);
+		qbBody.querySelectorAll("[data-qb-sec]").forEach(el => {
+			el.style.display = qbHiddenSecs.has(el.dataset.qbSec) ? "none" : "";
+		});
+	};
 
 	const qbFwRefs = [];
 	for (const [fk, icon, tipKey, tipFb] of [
@@ -4229,20 +4258,20 @@ const spkmodSocialHub = (() => {
 		const fb = mkQbBtn(icon, tSocFmt(tipKey, tipFb), () => launchSocialFirework(fk));
 		fwBtns.push({ btn: fb, icon });
 		qbFwRefs.push([fb, tipKey, tipFb]);
-		qbBody.appendChild(fb);
+		qbBody.appendChild(tagSec(fb, "fw"));
 	}
-	qbBody.appendChild(mkQbSep());
+	qbBody.appendChild(tagSec(mkQbSep(), "em"));
 	for (const [eid, icon, tip] of [
 		["wave", "👋", "Wave (Full-Body)"],
 		["clap", "👏", "Clap (Full-Body)"],
 		["sit", "🪑", "Sit Emote"],
 		["wota", "🎇", "Wota Dance"]
 	]) {
-		qbBody.appendChild(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)));
+		qbBody.appendChild(tagSec(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)), "em"));
 	}
 	const qbTipRefs = [];
 	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); btn.title = tSocFmt(key, fb); return btn; };
-	qbBody.appendChild(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
 		const list = Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
 		const items = [["⏹ " + tSocFmt("socialQbStopEmote", "Stop Emote"), () => window.spkmodStopSyncedEmote?.()]];
 		for (const em of list) {
@@ -4250,19 +4279,19 @@ const spkmodSocialHub = (() => {
 			items.push([`${em.icon} ${lbl}`, () => window.spkmodPlaySyncedEmote?.(em.id)]);
 		}
 		openQbPopover(b, "all_emotes", items);
-	}), "socialQbAllEmotes", "All Emotes"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🎡", "Open Emote Wheel (Alt+E)", () => toggleWheel(true)), "socialQbWheel", "Open Emote Wheel (Alt+E)"));
-	qbBody.appendChild(regQbTip(mkQbBtn("⏹", "Stop Emote", () => window.spkmodStopSyncedEmote?.()), "socialQbStopEmote", "Stop Emote"));
-	qbBody.appendChild(mkQbSep());
-	qbBody.appendChild(regQbTip(mkQbBtn("💬", "Quick Stickers", (b) => openQbPopover(b, "stickers",
+	}), "socialQbAllEmotes", "All Emotes"), "em"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎡", "Open Emote Wheel (Alt+E)", () => toggleWheel(true)), "socialQbWheel", "Open Emote Wheel (Alt+E)"), "em"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("⏹", "Stop Emote", () => window.spkmodStopSyncedEmote?.()), "socialQbStopEmote", "Stop Emote"), "em"));
+	qbBody.appendChild(tagSec(mkQbSep(), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("💬", "Quick Stickers", (b) => openQbPopover(b, "stickers",
 		["❤️", "😂", "👏", "🔥", "⭐", "🎵", "✨", "😭"].map(s => [s, () => window.spkmodSendSticker?.(s)])
-	)), "socialQbStickers", "Quick Stickers"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🙌", "Paired Emotes", (b) => openQbPopover(b, "paired", [
+	)), "socialQbStickers", "Quick Stickers"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🙌", "Paired Emotes", (b) => openQbPopover(b, "paired", [
 		["🙌 " + tSoc("socialPairHighfive"), () => window.spkmodOfferPairedEmote?.("highfive")],
 		["🤗 " + tSoc("socialPairHug"), () => window.spkmodOfferPairedEmote?.("hug")],
 		["👋 " + tSoc("socialPairHeadpat"), () => window.spkmodOfferPairedEmote?.("headpat")]
-	])), "socialQbPaired", "Paired Emotes"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🎭", "Held Toy", (b) => openQbPopover(b, "toys", [
+	])), "socialQbPaired", "Paired Emotes"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎭", "Held Toy", (b) => openQbPopover(b, "toys", [
 		["✖ " + tSoc("socialToyNone"), () => window.spkmodSetHeldToy?.("")],
 		[tSoc("socialToyGlowstick"), () => window.spkmodSetHeldToy?.("glowstick")],
 		[tSoc("socialToyLollipop"), () => window.spkmodSetHeldToy?.("lollipop")],
@@ -4271,19 +4300,18 @@ const spkmodSocialHub = (() => {
 		[tSoc("socialToyMic"), () => window.spkmodSetHeldToy?.("mic")],
 		[tSoc("socialToySignboard"), () => window.spkmodSetHeldToy?.("signboard")],
 		[tSocFmt("socialToyBoba", "🧋 Boba Cup"), () => window.spkmodSetHeldToy?.("boba")]
-	])), "socialQbHeldToy", "Held Toy"));
-	qbBody.appendChild(regQbTip(mkQbBtn("✨", "Emote + FX Combos", (b) => openQbPopover(b, "combos",
+	])), "socialQbHeldToy", "Held Toy"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("✨", "Emote + FX Combos", (b) => openQbPopover(b, "combos",
 		loadCombos().map(cb => [comboDisplayName(cb), () => runCombo(cb)])
-	)), "socialQbCombos", "Emote + FX Combos"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🌈", "Mini-Toys & Lightstick Wave", (b) => openQbPopover(b, "minitoys", [
+	)), "socialQbCombos", "Emote + FX Combos"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🌈", "Mini-Toys & Lightstick Wave", (b) => openQbPopover(b, "minitoys", [
 		["🎲 " + tSoc("socialDice"), () => playMinigame("dice")],
 		["💰 " + tSoc("socialCoin"), () => playMinigame("coin")],
 		["✊ " + tSoc("socialRps"), () => playMinigame("rps")],
 		[tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), () => {
-			window.spkmodSendSticker?.("🌈");
-			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8" } }));
+			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8", triggerWota: true } }));
 		}]
-	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"));
+	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"), "soc"));
 	const qbFpsBtn = mkQbBtn("🚀", tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"), () => {
 		window.spkmodSetCrowdFpsBoost?.(!window.spkmodCrowdFpsBoost);
 	});
@@ -4292,14 +4320,16 @@ const spkmodSocialHub = (() => {
 		qbFpsBtn.style.background = "#854d0e";
 		qbFpsBtn.style.borderColor = "#fde047";
 	}
-	qbBody.appendChild(qbFpsBtn);
+	qbBody.appendChild(tagSec(qbFpsBtn, "util"));
 	let qbBallActive = false;
-	qbBody.appendChild(regQbTip(mkQbBtn("⚽", "Toggle Soccer Ball", () => {
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("⚽", "Toggle Soccer Ball", () => {
 		qbBallActive = !qbBallActive;
 		if (qbBallActive) window.spkmodSpawnToyBall?.();
 		else window.spkmodRemoveToyBall?.();
-	}), "socialQbBall", "Toggle Soccer Ball"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"));
+	}), "socialQbBall", "Toggle Soccer Ball"), "util"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🏕️", "3D Props", () => window.spkmodTogglePropsModal?.()), "socialQbProps", "3D Props"), "util"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"), "util"));
+	applyQbLayout();
 	function syncQuickBarI18n() {
 		for (const [btn, key, fb] of qbTipRefs) btn.title = tSocFmt(key, fb);
 		for (const [btn, key, fb] of qbFwRefs) btn.title = tSocFmt(key, fb);
@@ -4327,8 +4357,75 @@ const spkmodSocialHub = (() => {
 		syncQbCollapse();
 	};
 
-	quickBar.append(qbHandle, qbBody, qbCollapseBtn);
+	const qbCustBtn = regQbTip(mkQbBtn("⚙", "Customize Quick Bar", (b) => {
+		const toggleSec = (sec) => {
+			if (qbHiddenSecs.has(sec)) qbHiddenSecs.delete(sec);
+			else qbHiddenSecs.add(sec);
+			lsSet(QUICKBAR_HIDDEN_KEY, JSON.stringify([...qbHiddenSecs]));
+			applyQbLayout();
+		};
+		const secMark = (sec) => qbHiddenSecs.has(sec) ? "☐ " : "☑ ";
+		openQbPopover(b, "customize", [
+			[qbVertical ? tSocFmt("socialQbHorizontal", "↔ Horizontal Layout") : tSocFmt("socialQbVertical", "↕ Vertical Layout"), () => {
+				qbVertical = !qbVertical;
+				lsSet(QUICKBAR_VERT_KEY, qbVertical ? "true" : "false");
+				applyQbLayout();
+			}],
+			[secMark("fw") + tSocFmt("socialQbSecFw", "🎆 Fireworks"), () => toggleSec("fw")],
+			[secMark("em") + tSocFmt("socialQbSecEm", "💃 Emotes"), () => toggleSec("em")],
+			[secMark("soc") + tSocFmt("socialQbSecSoc", "🎭 Social Toys"), () => toggleSec("soc")],
+			[secMark("util") + tSocFmt("socialQbSecUtil", "🏕️ Props & Tools"), () => toggleSec("util")]
+		]);
+	}), "socialQbCustomize", "Customize Quick Bar");
+	qbCustBtn.style.cssText = "width:22px;font-size:11px;";
+
+	quickBar.append(qbHandle, qbBody, qbCustBtn, qbCollapseBtn);
 	document.body.appendChild(quickBar);
+
+	// --- Smart AFK Auto-Sit (60s) ---
+	const AUTO_AFK_SIT_KEY = "spkmod-auto-afk-sit";
+	window.spkmodAutoAfkSitEnabled = lsGet(AUTO_AFK_SIT_KEY, "false") === "true";
+	let afkLastActiveAt = Date.now();
+	let afkLastPos = null;
+	let afkAutoActive = false;
+	let afkPrevStatus = null;
+	const markAfkActive = () => {
+		afkLastActiveAt = Date.now();
+		if (afkAutoActive) {
+			afkAutoActive = false;
+			window.spkmodStopSyncedEmote?.();
+			if (afkPrevStatus !== null) {
+				setMyStatus(afkPrevStatus);
+				afkPrevStatus = null;
+			}
+		}
+	};
+	window.addEventListener("keydown", markAfkActive, true);
+	window.addEventListener("pointerdown", markAfkActive, true);
+	window.spkmodSetAutoAfkSit = (on) => {
+		window.spkmodAutoAfkSitEnabled = !!on;
+		lsSet(AUTO_AFK_SIT_KEY, on ? "true" : "false");
+		if (!on && afkAutoActive) markAfkActive();
+		const chk = document.getElementById("spkmod-auto-afk-sit-chk");
+		if (chk) chk.checked = !!on;
+	};
+	setInterval(() => {
+		if (document.hidden || !window.spkmodAutoAfkSitEnabled) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const p = gs?.playerContainer?.position;
+		if (p) {
+			if (afkLastPos && Math.hypot(p.x - afkLastPos.x, p.z - afkLastPos.z) > 0.08) {
+				markAfkActive();
+			}
+			afkLastPos = { x: p.x, z: p.z };
+		}
+		if (!afkAutoActive && Date.now() - afkLastActiveAt >= 60000) {
+			afkAutoActive = true;
+			afkPrevStatus = myStatus;
+			setMyStatus("afk");
+			window.spkmodPlaySyncedEmote?.("sit");
+		}
+	}, 2000);
 
 	// --- Quick Command Palette (Alt+K) ---
 	const cmdOverlay = document.createElement("div");
@@ -4346,6 +4443,8 @@ const spkmodSocialHub = (() => {
 	cmdHint.style.cssText = "font-size:10px;color:#94a3b8;text-align:right;";
 	cmdHint.textContent = tSocFmt("cmdPaletteHint", "↑↓ Navigate · Enter Run · Esc Close");
 	cmdBox.append(cmdInput, cmdList, cmdHint);
+	cmdBox.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+	cmdList.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
 	cmdOverlay.appendChild(cmdBox);
 	document.body.appendChild(cmdOverlay);
 
@@ -4462,6 +4561,7 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEmoteWheel = toggleWheel;
 	window.spkmodToggleChatHistory = toggleChatHistory;
 	window.spkmodToggleEventsModal = toggleEventsModal;
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear };
+	const broadcastStageFx = (fx) => { if (fx) broadcastSocial("stagefx", fx); };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx };
 })();
 window.spkmodSocialHub = spkmodSocialHub;

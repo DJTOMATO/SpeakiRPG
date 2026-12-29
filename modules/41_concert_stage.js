@@ -58,6 +58,7 @@ const spkmodConcertStage = (() => {
 	let stageSpinners = [];
 	let activeStageFx = [];
 	let stageFxBar = null;
+	let trussNeonMats = [];
 	let audienceCheerPill = null;
 	let audienceGlowIdx = 0;
 	const AUDIENCE_GLOW_COLORS = [
@@ -99,6 +100,7 @@ const spkmodConcertStage = (() => {
 	let npcCrowdGroup = null;
 	let npcCrowdList = [];
 	let npcCrowdOwnedResources = [];
+	let npcCrowdSkinOwners = [];
 	let lastNpcOccCheckAt = 0;
 	let glasSoloStageDebug = false;
 	const clampedAvatars = new Map();
@@ -524,6 +526,7 @@ const spkmodConcertStage = (() => {
 		wooferCones = [];
 		stageSpinners = [];
 		activeStageFx = [];
+		trussNeonMats = [];
 		mascotScreenMat = null;
 
 		// Shared lightweight materials (avoid heavy PBR shaders across ~300 stage/plaza meshes)
@@ -888,6 +891,30 @@ const spkmodConcertStage = (() => {
 			g.add(bulb);
 		}
 
+		// 12 Front Stage Footlight LEDs (pulsing dynamically with music)
+		const footGeo = new THREE.SphereGeometry(0.085, 8, 6);
+		const footCols = [0xf472b6, 0xfde047, 0x38bdf8, 0xc084fc];
+		for (let fi = 0; fi < 12; fi++) {
+			const fx = -3.85 + (fi / 11) * 7.7;
+			const fBulb = new THREE.Mesh(
+				footGeo,
+				new THREE.MeshBasicMaterial({ color: footCols[fi % footCols.length], transparent: true, opacity: 0.78 })
+			);
+			fBulb.position.set(fx, STAGE_H + 0.05, -1.96);
+			idleBulbs.push(fBulb);
+			g.add(fBulb);
+		}
+
+		// 4 Vertical Truss Neon Light Strips (recolored by Stage Theme)
+		const neonStripGeo = new THREE.CylinderGeometry(0.04, 0.04, 4.9, 6);
+		for (const [nx, nz, col] of [[-4.35, -1.85, 0x38bdf8], [4.35, -1.85, 0xf472b6], [-4.35, 1.85, 0xc084fc], [4.35, 1.85, 0xfde047]]) {
+			const nMat = new THREE.MeshBasicMaterial({ color: col });
+			trussNeonMats.push(nMat);
+			const nTube = new THREE.Mesh(neonStripGeo, nMat);
+			nTube.position.set(nx, 2.55, nz);
+			g.add(nTube);
+		}
+
 		const spotCols = [0xfde047, 0xf472b6, 0x38bdf8, 0xfbbf24, 0xc084fc, 0x38bdf8];
 		for (let i = 0; i < 6; i++) {
 			const sx = -3.4 + i * 1.36;
@@ -906,6 +933,25 @@ const spkmodConcertStage = (() => {
 			pivot.add(cone);
 			pivot.visible = false;
 			spotCones.push({ pivot, mat: coneMat, phase: i * 1.1 });
+			g.add(pivot);
+		}
+		// 2 Extra Sweeping Outer Spotlights
+		for (const [osIdx, osx] of [[0, -4.5], [1, 4.5]]) {
+			const pivot = new THREE.Group();
+			pivot.position.set(osx, 5.1, -1.85);
+			const coneMat = new THREE.MeshBasicMaterial({
+				color: osIdx === 0 ? 0x38bdf8 : 0xf472b6,
+				transparent: true,
+				opacity: 0.15,
+				side: THREE.DoubleSide,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending
+			});
+			const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, 5.4, 18, 1, true), coneMat);
+			cone.position.y = -2.7;
+			pivot.add(cone);
+			pivot.visible = false;
+			spotCones.push({ pivot, mat: coneMat, phase: 2.2 + osIdx * 1.6 });
 			g.add(pivot);
 		}
 
@@ -950,9 +996,11 @@ const spkmodConcertStage = (() => {
 				side < 0 ? "#f472b6" : "#38bdf8"
 			);
 			const wb = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.4), new THREE.MeshBasicMaterial({ map: wbTex, side: THREE.DoubleSide }));
-			wb.position.set(side * 6.2, 2.9, -1.85);
+			wb.position.set(side * 8.15, 2.9, -1.85);
 			wb.rotation.y = Math.PI;
-			g.add(wb);
+			const wbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.75, 8), darkMat);
+			wbPole.position.set(side * 8.15, 0.875, -1.85);
+			g.add(wb, wbPole);
 		}
 
 		// VIP crimson carpet runner down the center aisle + glowing bollards
@@ -964,11 +1012,13 @@ const spkmodConcertStage = (() => {
 			cBorder.position.set(side * 1.0, 0.018, -10.9);
 			g.add(cBorder);
 		}
+		const bollardPostGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6);
+		const bollardOrbGeo = new THREE.SphereGeometry(0.11, 8, 8);
 		for (const bz of [-3.8, -6.4, -9.0, -11.6, -14.2, -16.8, -19.2]) {
 			for (const side of [-1, 1]) {
-				const bPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6), darkMat);
+				const bPost = new THREE.Mesh(bollardPostGeo, darkMat);
 				bPost.position.set(side * 1.18, 0.21, bz);
-				const bOrb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), (bz === -19.2 || bz === -3.8) ? trimPinkMat : trimGoldMat);
+				const bOrb = new THREE.Mesh(bollardOrbGeo, (bz === -19.2 || bz === -3.8) ? trimPinkMat : trimGoldMat);
 				bOrb.position.set(side * 1.18, 0.48, bz);
 				g.add(bPost, bOrb);
 			}
@@ -991,17 +1041,21 @@ const spkmodConcertStage = (() => {
 		}
 
 		// --- 8. Lively Festival & Audience Area (expanded, tree-safe on -X side) ---
+		// Shared bench geometries to minimize allocations & VRAM churn
+		const benchSeatGeo = new THREE.BoxGeometry(1.28, 0.08, 0.42);
+		const benchBackGeo = new THREE.BoxGeometry(1.28, 0.38, 0.07);
+		const benchLegGeo = new THREE.BoxGeometry(0.08, 0.38, 0.36);
 		// 7 rows of wooden benches with center aisle (up to 4 columns per side, skipping tree zone on -X)
 		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0, -15.2, -17.4]) {
 			for (const rx of [-7.2, -5.4, -3.6, -1.8, 1.8, 3.6, 5.4, 7.2]) {
 				if (rx === -7.2 && rz >= -9.0) continue;
-				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
+				const seat = new THREE.Mesh(benchSeatGeo, woodMat);
 				seat.position.set(rx, 0.38, rz);
-				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
+				const back = new THREE.Mesh(benchBackGeo, woodMat);
 				back.position.set(rx, 0.58, rz - 0.18);
 				g.add(seat, back);
 				for (const lx of [-0.52, 0.52]) {
-					const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.36), darkMat);
+					const leg = new THREE.Mesh(benchLegGeo, darkMat);
 					leg.position.set(rx + lx, 0.19, rz);
 					g.add(leg);
 				}
@@ -1076,16 +1130,27 @@ const spkmodConcertStage = (() => {
 
 		// Festival light poles & criss-cross string-light garlands (tree-safe)
 		const bColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
+		const garlandBulbGeo = new THREE.SphereGeometry(0.09, 6, 6);
+		const garlandBulbMats = bColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
 		const addGarland = (x1, y1, z1, x2, y2, z2, steps = 6, sagAmt = 0.65) => {
-			for (let i = 1; i < steps; i++) {
+			const pts = [];
+			for (let i = 0; i <= steps; i++) {
 				const f = i / steps;
 				const gx = x1 + (x2 - x1) * f;
 				const gz = z1 + (z2 - z1) * f;
 				const gy = y1 + (y2 - y1) * f - Math.sin(f * Math.PI) * sagAmt;
-				const lb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: bColors[i % bColors.length] }));
-				lb.position.set(gx, gy, gz);
-				g.add(lb);
+				pts.push(new THREE.Vector3(gx, gy, gz));
+				if (i > 0 && i < steps) {
+					const lb = new THREE.Mesh(garlandBulbGeo, garlandBulbMats[i % garlandBulbMats.length]);
+					lb.position.set(gx, gy, gz);
+					g.add(lb);
+				}
 			}
+			const wire = new THREE.Mesh(
+				new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(12, steps * 2), 0.018, 5, false),
+				darkMat
+			);
+			g.add(wire);
 		};
 		const addLightPole = (px, pz) => {
 			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.8, 8), darkMat);
@@ -1096,6 +1161,23 @@ const spkmodConcertStage = (() => {
 		};
 		for (const pz of [-7.6, -13.4, -19.2]) addLightPole(8.6, pz);
 		for (const pz of [-11.0, -15.2, -19.2]) addLightPole(-8.6, pz);
+		// 6 Extra Festival Plaza Uplight Lanterns + soft additive floor light pools
+		const uplightPoleGeo = new THREE.CylinderGeometry(0.055, 0.08, 2.2, 6);
+		const uplightBulbGeo = new THREE.SphereGeometry(0.16, 8, 8);
+		const uplightPoolGeo = new THREE.CircleGeometry(1.35, 16);
+		const uplightCols = [0xf472b6, 0x38bdf8, 0xfde047, 0x4ade80, 0xc084fc, 0xfb923c];
+		const uplightCoords = [[-7.6, -5.5], [7.6, -5.5], [-7.6, -11.5], [7.6, -11.5], [-7.6, -17.5], [7.6, -17.5]];
+		uplightCoords.forEach(([ux, uz], uIdx) => {
+			const uc = uplightCols[uIdx % uplightCols.length];
+			const upPole = new THREE.Mesh(uplightPoleGeo, darkMat);
+			upPole.position.set(ux, 1.1, uz);
+			const upBulb = new THREE.Mesh(uplightBulbGeo, new THREE.MeshBasicMaterial({ color: uc }));
+			upBulb.position.set(ux, 2.28, uz);
+			const upPool = new THREE.Mesh(uplightPoolGeo, new THREE.MeshBasicMaterial({ color: uc, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+			upPool.rotation.x = -Math.PI / 2;
+			upPool.position.set(ux, 0.03, uz);
+			g.add(upPole, upBulb, upPool);
+		});
 
 		// Side garlands
 		addGarland(4.4, 4.6, -1.9, 8.6, 3.85, -7.6, 6, 0.65);
@@ -1112,7 +1194,7 @@ const spkmodConcertStage = (() => {
 
 		// Colorful floating balloon clusters (tree-safe)
 		for (const [bx, bz] of [
-			[-6.95, -2.6], [6.95, -2.6],
+			[-8.85, -2.6], [8.85, -2.6],
 			[9.0, -7.2], [9.0, -13.0], [8.6, -19.2],
 			[-8.6, -12.6], [-8.6, -19.2],
 			[-5.3, -19.2], [5.3, -19.2]
@@ -1183,9 +1265,9 @@ const spkmodConcertStage = (() => {
 		// 3. Side Effect Towers (entrance archway removed so MONATIUM FEST banner & vanilla streetlamp stay clear)
 		for (const side of [-1, 1]) {
 			const fxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.35, 10), darkMat);
-			fxTower.position.set(side * 6.2, 0.675, -3.6);
+			fxTower.position.set(side * 8.25, 0.675, -3.6);
 			const fxCap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), trimGoldMat);
-			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 6.2, 1.36, -3.6);
+			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 8.25, 1.36, -3.6);
 			g.add(fxTower, fxCap);
 		}
 
@@ -1211,15 +1293,15 @@ const spkmodConcertStage = (() => {
 			const sideBanTex = makeTextBannerTexture(THREE, sb.text, 256, 512, "900 48px sans-serif", sb.c1, sb.c2, sb.c3);
 			const sideBanMat = new THREE.MeshBasicMaterial({ map: sideBanTex, side: THREE.DoubleSide });
 			const sbFrame = new THREE.Mesh(sideBanFrameGeo, darkMat);
-			sbFrame.position.set(sb.side * 6.2, 2.75, -3.8);
+			sbFrame.position.set(sb.side * 8.25, 2.75, -3.8);
 			const sbFace = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
-			sbFace.position.set(sb.side * 6.2, 2.75, -3.855);
+			sbFace.position.set(sb.side * 8.25, 2.75, -3.855);
 			sbFace.rotation.y = Math.PI;
 			const sbBack = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
-			sbBack.position.set(sb.side * 6.2, 2.75, -3.745);
+			sbBack.position.set(sb.side * 8.25, 2.75, -3.745);
 			const sbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 6, 16), sb.side < 0 ? trimPinkMat : trimGoldMat);
 			sbRing.rotation.x = Math.PI / 2;
-			sbRing.position.set(sb.side * 6.2, 0.08, -3.6);
+			sbRing.position.set(sb.side * 8.25, 0.08, -3.6);
 			g.add(sbFrame, sbFace, sbBack, sbRing);
 		}
 
@@ -1228,18 +1310,25 @@ const spkmodConcertStage = (() => {
 		for (const bz of [-6.5, -13.0]) {
 			const bSpan = 16.4;
 			const bSteps = 9;
+			const bPts = [];
 			for (let bi = 0; bi < bSteps; bi++) {
 				const u = bi / (bSteps - 1);
 				const bx = -bSpan * 0.5 + u * bSpan;
 				const sag = Math.sin(u * Math.PI) * 0.55;
 				const by = 4.4 - sag;
+				bPts.push(new THREE.Vector3(bx, by, bz));
 				const bBulb = new THREE.Mesh(
 					buntingBulbGeo,
-					new THREE.MeshBasicMaterial({ color: bColors[(bi + (bz < -10 ? 2 : 0)) % bColors.length] })
+					garlandBulbMats[(bi + (bz < -10 ? 2 : 0)) % garlandBulbMats.length]
 				);
 				bBulb.position.set(bx, by, bz);
 				g.add(bBulb);
 			}
+			const bWire = new THREE.Mesh(
+				new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bPts), 18, 0.018, 5, false),
+				darkMat
+			);
+			g.add(bWire);
 		}
 
 		// 7. Suspended Center Mirror-Halo Rig
@@ -1264,6 +1353,12 @@ const spkmodConcertStage = (() => {
 	}
 
 	function disposeNpcCrowd() {
+		if (npcCrowdSkinOwners.length > 0 && typeof spkmodSkinClearOnOwner === "function") {
+			for (const ownerKey of npcCrowdSkinOwners) {
+				try { spkmodSkinClearOnOwner(ownerKey); } catch (_) {}
+			}
+		}
+		npcCrowdSkinOwners = [];
 		if (npcCrowdGroup && npcCrowdGroup.parent) {
 			npcCrowdGroup.parent.remove(npcCrowdGroup);
 		}
@@ -1278,43 +1373,100 @@ const spkmodConcertStage = (() => {
 		lastNpcOccCheckAt = 0;
 	}
 
-	function findVanillaSpeakiSource(gs) {
+	function collectSpeakiSources(gs) {
+		const seenSigs = new Set();
+		const nativeRoots = [];
+		const allRoots = [];
+		let baseRoot = null;
 		let fallback = null;
-		const inspect = (root) => {
-			if (!root) return null;
+		const inspect = (root, preferAsBase = false) => {
+			if (!root) return;
 			let hasSkinned = false;
 			let hasSkinAttachment = false;
+			const parts = [];
 			try {
 				root.traverse(o => {
 					if (!o) return;
-					if (o.isSkinnedMesh) hasSkinned = true;
+					if (o.isSkinnedMesh) {
+						hasSkinned = true;
+						const geoId = o.geometry?.uuid || "";
+						const m = Array.isArray(o.material) ? o.material[0] : o.material;
+						const mapId = m?.map?.uuid || "";
+						parts.push(geoId + ":" + mapId);
+					}
 					if (o.userData?.spkmodSkinAttachment) hasSkinAttachment = true;
 				});
 			} catch (_) {}
-			if (!hasSkinned) return null;
+			if (!hasSkinned) return;
 			const sy = Number(root.children?.[0]?.scale?.y ?? root.scale?.y) || 1;
 			const isNormalScale = sy >= 0.72 && sy <= 1.28;
-			if (!hasSkinAttachment && isNormalScale) return root;
-			if (!fallback || (!hasSkinAttachment && !fallback.userData?.__spkmodCleanPreferred)) fallback = root;
-			return null;
+			const isNativeSkin = root.userData?.skinAvatarRoot === true;
+			if (!isNormalScale) {
+				if (!fallback || !hasSkinAttachment) fallback = root;
+				return;
+			}
+			parts.sort();
+			const sig = (isNativeSkin ? "N:" : "B:") + parts.join("|");
+			if (seenSigs.has(sig)) {
+				if (!isNativeSkin && preferAsBase && !baseRoot) baseRoot = root;
+				return;
+			}
+			seenSigs.add(sig);
+			if (isNativeSkin) {
+				nativeRoots.push(root);
+			} else if (!baseRoot && (!hasSkinAttachment || preferAsBase)) {
+				baseRoot = root;
+			} else if (!baseRoot) {
+				baseRoot = root;
+			}
+			allRoots.push(root);
 		};
+		inspect(gs?.parts?.localAvatar?.localBaseAvatar?.root, true);
+		inspect(gs?.localAvatar?.root, false);
 		const rpMap = gs?.remotePlayers?.remotePlayers;
 		if (rpMap && typeof rpMap.values === "function") {
 			for (const rp of rpMap.values()) {
-				const found = inspect(rp?.avatar?.root);
-				if (found) return found;
+				inspect(rp?.avatar?.root, false);
 			}
 		}
-		const localFound = inspect(gs?.localAvatar?.root);
-		if (localFound) return localFound;
-		return fallback;
+		if (!baseRoot && allRoots.length === 0 && fallback) allRoots.push(fallback);
+		return { baseRoot, nativeRoots, allRoots };
 	}
 
 	function buildNpcCrowd(THREE) {
 		if (typeof spkmodCloneSceneWithSkins !== "function") return null;
 		const gs = getGS();
-		const srcRoot = findVanillaSpeakiSource(gs);
-		if (!srcRoot) return null;
+		const { baseRoot, nativeRoots, allRoots } = collectSpeakiSources(gs);
+		if (!baseRoot && nativeRoots.length === 0 && allRoots.length === 0) return null;
+
+		const canApplyModSkins = typeof spkmodApplySkinToAvatar === "function"
+			&& typeof spkmodIsSkinsSystemEnabled === "function"
+			&& spkmodIsSkinsSystemEnabled()
+			&& typeof SPKMOD_SKINS_BY_ID !== "undefined"
+			&& SPKMOD_SKINS_BY_ID;
+		const modSkinPool = [];
+		if (canApplyModSkins) {
+			for (const s of SPKMOD_SKINS_BY_ID.values()) {
+				if (s && !s.nativeSkinCode && !s.characterModel && !s.useNativeReviveHat && (s.costumeBuilder || s.recolor)) {
+					modSkinPool.push(s.id);
+				}
+			}
+			for (let i = modSkinPool.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				const tmp = modSkinPool[i];
+				modSkinPool[i] = modSkinPool[j];
+				modSkinPool[j] = tmp;
+			}
+		}
+		const shuffledNative = [...nativeRoots];
+		for (let i = shuffledNative.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			const tmp = shuffledNative[i];
+			shuffledNative[i] = shuffledNative[j];
+			shuffledNative[j] = tmp;
+		}
+		let nativeCursor = 0;
+		let modCursor = 0;
 
 		const grp = new THREE.Group();
 		grp.name = "spkmod_concert_npc_crowd";
@@ -1325,6 +1477,7 @@ const spkmodConcertStage = (() => {
 		const stickCols = [0x22d3ee, 0xf472b6, 0xfde047, 0x4ade80, 0xc084fc, 0xfb923c];
 		const stickMats = stickCols.map(c => new THREE.MeshBasicMaterial({ color: c }));
 		npcCrowdOwnedResources = [stickHandleGeo, stickBladeGeo, handleMat, ...stickMats];
+		npcCrowdSkinOwners = [];
 
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
@@ -1352,7 +1505,22 @@ const spkmodConcertStage = (() => {
 		const now = performance.now();
 
 		seats.forEach((seat, idx) => {
-			const cloned = spkmodCloneSceneWithSkins(srcRoot);
+			let chosenRoot = null;
+			if (shuffledNative.length > 0 && baseRoot) {
+				const maxNativeSeats = Math.max(shuffledNative.length, Math.floor(seats.length * 0.45));
+				if (nativeCursor < maxNativeSeats && Math.random() < 0.48) {
+					chosenRoot = shuffledNative[nativeCursor % shuffledNative.length];
+					nativeCursor++;
+				} else {
+					chosenRoot = baseRoot;
+				}
+			} else if (allRoots.length > 0) {
+				chosenRoot = allRoots[Math.floor(Math.random() * allRoots.length)];
+			} else {
+				chosenRoot = baseRoot || shuffledNative[0];
+			}
+			const chosenIsNative = chosenRoot?.userData?.skinAvatarRoot === true;
+			const cloned = spkmodCloneSceneWithSkins(chosenRoot);
 			if (!cloned) return;
 			cloned.visible = true;
 			cloned.position.set(0, 0, 0);
@@ -1392,12 +1560,16 @@ const spkmodConcertStage = (() => {
 				if (r.parent) r.parent.remove(r);
 			}
 
-			// Restore vanilla material if modded and apply a clean pastel tint per NPC
+			const applyModSkinId = (!chosenIsNative && modSkinPool.length > 0 && idx % 3 !== 0)
+				? modSkinPool[modCursor++ % modSkinPool.length]
+				: null;
+
+			// Restore vanilla material if modded; tint only plain vanilla Speakis so native & mod skins stay crisp
 			const tintHex = tintPalette[idx % tintPalette.length];
 			const tintOneMat = (mat) => {
 				if (!mat || typeof mat.clone !== "function") return mat;
 				const m = mat.clone();
-				if (m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
+				if (!chosenIsNative && !applyModSkinId && m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
 				npcCrowdOwnedResources.push(m);
 				return m;
 			};
@@ -1413,6 +1585,12 @@ const spkmodConcertStage = (() => {
 					obj.material = tintOneMat(baseMat);
 				}
 			});
+
+			if (applyModSkinId) {
+				const ownerKey = "concert_npc_" + idx;
+				npcCrowdSkinOwners.push(ownerKey);
+				try { Promise.resolve(spkmodApplySkinToAvatar(ownerKey, applyModSkinId, cloned, null)).catch(() => {}); } catch (_) {}
+			}
 
 			const npc = new THREE.Group();
 			npc.position.set(seat.x, 0.36, seat.z);
@@ -1568,7 +1746,72 @@ const spkmodConcertStage = (() => {
 		syncNpcCrowd(isConcertActive());
 	};
 
+	let hiddenEntranceObjs = [];
+	function restoreEntranceStones() {
+		for (const obj of hiddenEntranceObjs) {
+			try { obj.visible = true; } catch (_) {}
+		}
+		hiddenEntranceObjs = [];
+	}
+	function hideEntranceStones(gs, THREE) {
+		if (!gs?.scene || !THREE) return;
+		const skipSet = new Set();
+		if (stageGroup) skipSet.add(stageGroup);
+		if (otherChannelSignGroup) skipSet.add(otherChannelSignGroup);
+		if (gs.playerContainer) skipSet.add(gs.playerContainer);
+		const addRoots = (col) => {
+			if (!col) return;
+			const vals = col instanceof Map ? col.values() : (Array.isArray(col) ? col : Object.values(col));
+			for (const entry of vals) {
+				if (!entry) continue;
+				if (entry.isObject3D) skipSet.add(entry);
+				if (entry.container?.isObject3D) skipSet.add(entry.container);
+				if (entry.root?.isObject3D) skipSet.add(entry.root);
+				if (entry.mesh?.isObject3D) skipSet.add(entry.mesh);
+			}
+		};
+		addRoots(gs.remotePlayers);
+		addRoots(gs.npcs);
+		addRoots(gs.pets);
+		const box = new THREE.Box3();
+		const size = new THREE.Vector3();
+		const center = new THREE.Vector3();
+		const walk = (obj) => {
+			if (!obj || !obj.visible || skipSet.has(obj)) return;
+			if (obj.name && String(obj.name).startsWith("spkmod")) return;
+			if (obj.userData && (obj.userData.isPlayer || obj.userData.isNpc || obj.userData.isPet || obj.userData.isVehicle || obj.userData.playerId)) return;
+			if (obj.isLight || obj.isCamera || obj.isSprite) return;
+			let hasGeo = !!obj.isMesh;
+			if (!hasGeo && obj.children && obj.children.length > 0) {
+				obj.traverse((c) => { if (c.isMesh) hasGeo = true; });
+			}
+			if (!hasGeo) return;
+			box.setFromObject(obj);
+			if (box.isEmpty()) return;
+			box.getSize(size);
+			box.getCenter(center);
+			// Hide small entrance pedestals/stones & floor gears, never tall standalone props like streetlamps
+			if (size.x <= 2.2 && size.z <= 2.2 && box.max.y > 2.8) return;
+			if (
+				size.x <= 3.6 && size.z <= 3.6 &&
+				size.y >= 0.05 && size.y <= 2.35 &&
+				box.min.y >= -0.4 && box.max.y <= 2.4 &&
+				center.x >= 720.5 && center.x <= 734.5 &&
+				center.z >= 242.5 && center.z <= 253.8
+			) {
+				obj.visible = false;
+				hiddenEntranceObjs.push(obj);
+				return;
+			}
+			if (obj.children && obj.children.length > 0 && !obj.isMesh) {
+				for (const ch of obj.children) walk(ch);
+			}
+		};
+		for (const ch of gs.scene.children) walk(ch);
+	}
+
 	function disposeConcertStage() {
+		restoreEntranceStones();
 		disposeNpcCrowd();
 		if (animRaf) {
 			cancelAnimationFrame(animRaf);
@@ -1576,13 +1819,21 @@ const spkmodConcertStage = (() => {
 		}
 		if (stageGroup) {
 			if (stageGroup.parent) stageGroup.parent.remove(stageGroup);
+			const disposed = new Set();
 			stageGroup.traverse(obj => {
-				if (obj.geometry && typeof obj.geometry.dispose === "function") obj.geometry.dispose();
+				if (obj.geometry && !disposed.has(obj.geometry) && typeof obj.geometry.dispose === "function") {
+					disposed.add(obj.geometry);
+					obj.geometry.dispose();
+				}
 				if (obj.material && !obj.isSprite) {
 					const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
 					for (const m of mats) {
-						if (m) {
-							if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+						if (m && !disposed.has(m)) {
+							disposed.add(m);
+							if (m.map && !disposed.has(m.map) && typeof m.map.dispose === "function") {
+								disposed.add(m.map);
+								m.map.dispose();
+							}
 							if (typeof m.dispose === "function") m.dispose();
 						}
 					}
@@ -1608,6 +1859,7 @@ const spkmodConcertStage = (() => {
 			} catch (_) {}
 		}
 		activeStageFx = [];
+		trussNeonMats = [];
 		if (stageFxBar) stageFxBar.style.display = "none";
 		if (audienceCheerPill) audienceCheerPill.style.display = "none";
 		mascotScreenMat = null;
@@ -1828,8 +2080,15 @@ const spkmodConcertStage = (() => {
 				fx.mesh.position.x += fx.vx * dt;
 				fx.mesh.position.y += fx.vy * dt;
 				fx.mesh.position.z += fx.vz * dt;
-				fx.mesh.scale.setScalar(0.8 + p * 2.4);
-				fx.mesh.material.opacity = 0.42 * (1 - p);
+				fx.mesh.scale.setScalar(0.85 + p * 2.8);
+				fx.mesh.material.opacity = 0.44 * (1 - p);
+			} else if (fx.kind === "sparks") {
+				fx.vy -= 5.8 * dt;
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.z += fx.vz * dt;
+				fx.mesh.scale.setScalar(Math.max(0.2, 1.0 - p * 0.7));
+				fx.mesh.material.opacity = 1 - p * p;
 			}
 		}
 
@@ -2096,6 +2355,8 @@ const spkmodConcertStage = (() => {
 			const initPos = gs?.playerContainer?.position;
 			wasOnStageDeck = !!(initPos && initPos.x >= DECK_MIN_X - 0.15 && initPos.x <= DECK_MAX_X + 0.15 && initPos.z >= DECK_MIN_Z - 0.1 && initPos.z <= 272.75);
 			gs.scene.add(stageGroup);
+			hideEntranceStones(gs, THREE);
+			setTimeout(() => { if (stageGroup && stageScene === gs.scene) hideEntranceStones(gs, THREE); }, 1500);
 			syncNpcCrowd(isConcertActive());
 			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
@@ -2131,8 +2392,10 @@ const spkmodConcertStage = (() => {
 			if (stageFxBar) {
 				const q = (fx) => stageFxBar.querySelector(`[data-fx='${fx}']`);
 				const c = q("confetti"); if (c) c.textContent = tCs("stageFxConfetti", "🎉 Confetti");
+				const fw = q("fireworks"); if (fw) fw.textContent = tCs("stageFxFireworks", "🎆 Fireworks");
+				const sp = q("sparks"); if (sp) sp.textContent = tCs("stageFxSparks", "✨ Sparks");
 				const p = q("pyro"); if (p) p.textContent = tCs("stageFxPyro", "🔥 Pyro");
-				const f = q("fog"); if (f) f.textContent = tCs("stageFxFog", "💨 Fog");
+				const f = q("fog"); if (f) f.textContent = tCs("stageFxSmoke", "💨 Smoke");
 				const th = STAGE_THEMES[stageThemeIdx];
 				const tb = q("theme"); if (tb && th) tb.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
 			}
@@ -2159,7 +2422,7 @@ const spkmodConcertStage = (() => {
 
 	window.__spkmodIsConcertVoiceDuckActive = isLocalInConcertHall;
 
-	setInterval(ensureConcertStage, 1000);
+	setInterval(() => { if (!document.hidden) ensureConcertStage(); }, 1000);
 	ensureConcertStage();
 
 	function setGlasSoloDebug(enabled) {
@@ -2298,15 +2561,19 @@ const spkmodConcertStage = (() => {
 		if (glasDebugTimer) { clearInterval(glasDebugTimer); glasDebugTimer = null; }
 		if (willShow) {
 			renderGlasDebug();
-			glasDebugTimer = setInterval(renderGlasDebug, 500);
+			glasDebugTimer = setInterval(() => { if (!document.hidden) renderGlasDebug(); }, 500);
 		}
 		return willShow;
 	}
 
-	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null;
-	function triggerStageFx(type, themeName) {
+	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null, fxSparksGeo = null;
+	const STAGE_FW_STYLES = ["saturn", "phoenix", "grand_finale", "galaxy"];
+	function triggerStageFx(type, themeName, fromRemote = false) {
 		const THREE = getThree();
 		if (!THREE || !stageGroup) return false;
+		if (!fromRemote && type !== "theme") {
+			window.spkmodSocialHub?.broadcastStageFx?.(type);
+		}
 		if (type === "theme") {
 			if (themeName) {
 				const found = STAGE_THEMES.findIndex(th => th.name.toLowerCase() === String(themeName).toLowerCase());
@@ -2317,6 +2584,7 @@ const spkmodConcertStage = (() => {
 			const th = STAGE_THEMES[stageThemeIdx];
 			spotCones.forEach((sc, idx) => { try { sc.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			skyBeams.forEach((sb, idx) => { try { sb.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			trussNeonMats.forEach((nm, idx) => { try { nm.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			const themeBtn = stageFxBar?.querySelector?.("[data-fx='theme']");
 			if (themeBtn) themeBtn.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
 			return true;
@@ -2324,22 +2592,64 @@ const spkmodConcertStage = (() => {
 		const now = performance.now();
 		const throttled = !!window.spkmodIsPerfThrottled?.();
 		const pool = window.spkmod3dPool;
-		if (activeStageFx.length > (throttled ? 48 : 110)) return false;
+		if (type === "fireworks") {
+			const st = STAGE_FW_STYLES[Math.floor(Math.random() * STAGE_FW_STYLES.length)];
+			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X - 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, st);
+			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X + 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, st);
+			if (!fxSparksGeo) fxSparksGeo = pool ? pool.sphere(THREE, 0.11, 6, 6) : new THREE.SphereGeometry(0.11, 6, 6);
+			for (const sx of [-5.2, 5.2]) {
+				for (let j = 0; j < 5; j++) {
+					const mat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+					const mesh = new THREE.Mesh(fxSparksGeo, mat);
+					mesh.position.set(sx + (Math.random() - 0.5) * 0.25, STAGE_H + j * 0.3, 1.8);
+					stageGroup.add(mesh);
+					activeStageFx.push({ kind: "sparks", mesh, born: now, life: 700 + j * 90, vx: (Math.random() - 0.5) * 0.4, vy: 5.5 + Math.random() * 1.4, vz: 0 });
+				}
+			}
+			return true;
+		}
+		if (activeStageFx.length > (throttled ? 56 : 140)) return false;
 		if (type === "confetti") {
 			if (!fxConfGeo) fxConfGeo = pool ? pool.plane(THREE, 0.18, 0.11) : new THREE.PlaneGeometry(0.18, 0.11);
 			const cols = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c];
-			const n = throttled ? 18 : 34;
-			for (let i = 0; i < n; i++) {
-				const side = i % 2 === 0 ? -1 : 1;
-				const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
-				const mesh = new THREE.Mesh(fxConfGeo, mat);
-				mesh.position.set(side * 4.4, STAGE_H + 0.6, -1.2 + (Math.random() - 0.5) * 1.4);
-				stageGroup.add(mesh);
-				activeStageFx.push({
-					kind: "confetti", mesh, born: now, life: 2200 + Math.random() * 500,
-					vx: -side * (1.2 + Math.random() * 3.0), vy: 3.4 + Math.random() * 2.5, vz: (Math.random() - 0.5) * 2.8,
-					rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
-				});
+			const cannons = [-4.0, -1.5, 1.5, 4.0];
+			const per = throttled ? 5 : 9;
+			for (const cx of cannons) {
+				for (let i = 0; i < per; i++) {
+					const mat = new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
+					const mesh = new THREE.Mesh(fxConfGeo, mat);
+					mesh.position.set(cx + (Math.random() - 0.5) * 0.4, STAGE_H + 0.35, -1.85);
+					stageGroup.add(mesh);
+					activeStageFx.push({
+						kind: "confetti", mesh, born: now, life: 2400 + Math.random() * 500,
+						vx: (Math.random() - 0.5) * 2.8, vy: 3.8 + Math.random() * 2.4, vz: -1.8 - Math.random() * 2.8,
+						rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
+					});
+				}
+			}
+			return true;
+		}
+		if (type === "sparks") {
+			if (!fxSparksGeo) fxSparksGeo = pool ? pool.sphere(THREE, 0.09, 6, 6) : new THREE.SphereGeometry(0.09, 6, 6);
+			const nozzles = [-4.0, -2.4, -0.8, 0.8, 2.4, 4.0];
+			const per = throttled ? 3 : 5;
+			for (const nx of nozzles) {
+				for (let j = 0; j < per; j++) {
+					const mat = new THREE.MeshBasicMaterial({
+						color: j % 2 === 0 ? 0xfef08a : 0xffffff,
+						transparent: true,
+						opacity: 1,
+						blending: THREE.AdditiveBlending,
+						depthWrite: false
+					});
+					const mesh = new THREE.Mesh(fxSparksGeo, mat);
+					mesh.position.set(nx + (Math.random() - 0.5) * 0.14, STAGE_H + 0.08 + j * 0.08, -1.94);
+					stageGroup.add(mesh);
+					activeStageFx.push({
+						kind: "sparks", mesh, born: now, life: 1050 + Math.random() * 450,
+						vx: (Math.random() - 0.5) * 0.9, vy: 4.8 + Math.random() * 2.6, vz: (Math.random() - 0.5) * 0.45
+					});
+				}
 			}
 			return true;
 		}
@@ -2362,22 +2672,30 @@ const spkmodConcertStage = (() => {
 			return true;
 		}
 		if (type === "fog") {
-			if (!fxFogGeo) fxFogGeo = pool ? pool.sphere(THREE, 0.55, 8, 6) : new THREE.SphereGeometry(0.55, 8, 6);
-			const n = throttled ? 7 : 12;
+			if (!fxFogGeo) fxFogGeo = pool ? pool.sphere(THREE, 0.62, 8, 6) : new THREE.SphereGeometry(0.62, 8, 6);
+			const n = throttled ? 8 : 14;
 			for (let i = 0; i < n; i++) {
-				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.4, depthWrite: false });
+				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.44, depthWrite: false });
 				const mesh = new THREE.Mesh(fxFogGeo, mat);
-				mesh.position.set((Math.random() - 0.5) * 8.4, STAGE_H + 0.28, -1.6 + Math.random() * 2.4);
+				mesh.position.set((Math.random() - 0.5) * 8.6, STAGE_H + 0.26, -2.1 + Math.random() * 1.4);
 				stageGroup.add(mesh);
 				activeStageFx.push({
-					kind: "fog", mesh, born: now, life: 2400 + Math.random() * 600,
-					vx: (Math.random() - 0.5) * 0.7, vy: 0.15 + Math.random() * 0.2, vz: -0.45 - Math.random() * 0.4
+					kind: "fog", mesh, born: now, life: 2800 + Math.random() * 700,
+					vx: (Math.random() - 0.5) * 0.75, vy: 0.08 + Math.random() * 0.16, vz: -0.65 - Math.random() * 0.55
 				});
 			}
 			return true;
 		}
 		return false;
 	}
+	window.addEventListener("spkmod-social-event", (e) => {
+		const d = e?.detail;
+		if (!d || d.social?.kind !== "stagefx") return;
+		const fxType = String(d.social.value || "");
+		if (fxType && ["confetti", "fireworks", "sparks", "pyro", "fog"].includes(fxType)) {
+			triggerStageFx(fxType, undefined, true);
+		}
+	});
 
 	function ensureStageFxBar() {
 		if (stageFxBar) return;
@@ -2393,8 +2711,10 @@ const spkmodConcertStage = (() => {
 		};
 		stageFxBar.append(
 			mkFxBtn("confetti", tCs("stageFxConfetti", "🎉 Confetti")),
+			mkFxBtn("fireworks", tCs("stageFxFireworks", "🎆 Fireworks")),
+			mkFxBtn("sparks", tCs("stageFxSparks", "✨ Sparks")),
 			mkFxBtn("pyro", tCs("stageFxPyro", "🔥 Pyro")),
-			mkFxBtn("fog", tCs("stageFxFog", "💨 Fog")),
+			mkFxBtn("fog", tCs("stageFxSmoke", "💨 Smoke")),
 			mkFxBtn("theme", `🎨 ${tCs("stageTheme" + STAGE_THEMES[stageThemeIdx].name, STAGE_THEMES[stageThemeIdx].name)}`)
 		);
 		document.body.appendChild(stageFxBar);

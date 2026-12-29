@@ -1470,8 +1470,9 @@ const spkmodProfileHub = (() => {
 	});
 
 	setInterval(() => { if (!document.hidden) syncOverheadTitles(); }, 1200);
-	setInterval(checkPassiveAchievements, 15000);
+	setInterval(() => { if (!document.hidden) checkPassiveAchievements(); }, 15000);
 	setInterval(() => {
+		if (document.hidden) return;
 		const ctx = getRoomCtx();
 		if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3 && ctx.baseUrl) {
 			broadcastMyProfile();
@@ -1509,6 +1510,8 @@ const spkmodProfileHub = (() => {
 			trampBounceActive = false;
 			trampBaseY = null;
 		}
+		exitHammockNap();
+		if (typeof cancelPropPreview === "function") cancelPropPreview();
 		if (propInteractPill) propInteractPill.style.display = "none";
 		activePropInteractAction = null;
 		activePropZone = null;
@@ -1518,7 +1521,9 @@ const spkmodProfileHub = (() => {
 
 	function undoProp() {
 		if (activeProps.length === 0) return;
-		disposePropGroup(activeProps.pop().group);
+		const popped = activeProps.pop().group;
+		if (hammockNap && hammockNap.group === popped) exitHammockNap();
+		disposePropGroup(popped);
 		if (activeProps.length === 0) activePropZone = null;
 		broadcastMyProps();
 		if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
@@ -2318,36 +2323,60 @@ const spkmodProfileHub = (() => {
 			top.position.set(0, 1.6, 0);
 			group.add(top);
 		} else if (kind === "hammock") {
-			const trunkMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
-			const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7, side: THREE.DoubleSide });
-			for (const px of [-1.05, 1.05]) {
-				const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.9, 8), trunkMat);
-				trunk.position.set(px, 0.95, 0);
+			const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.88 });
+			const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.68, side: THREE.DoubleSide });
+			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xf5f5f4 });
+			const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 });
+			for (const px of [-1.45, 1.45]) {
+				const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.35, 8), trunkMat);
+				trunk.position.set(px, 1.175, 0);
 				group.add(trunk);
-				for (let i = 0; i < 5; i++) {
-					const a = (i / 5) * Math.PI * 2;
-					const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.7, 4), leafMat);
-					leaf.position.set(px + Math.cos(a) * 0.3, 1.88, Math.sin(a) * 0.3);
-					leaf.rotation.z = -Math.cos(a) * 1.2;
-					leaf.rotation.x = Math.sin(a) * 1.2;
+				for (let i = 0; i < 6; i++) {
+					const a = (i / 6) * Math.PI * 2;
+					const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.92, 4), leafMat);
+					leaf.position.set(px + Math.cos(a) * 0.42, 2.28, Math.sin(a) * 0.42);
+					leaf.rotation.z = -Math.cos(a) * 1.15;
+					leaf.rotation.x = Math.sin(a) * 1.15;
 					group.add(leaf);
 				}
 			}
-			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xe7e5e4 });
-			for (const sx of [-1, 1]) {
-				const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 5), ropeMat);
-				rope.position.set(sx * 0.86, 0.98, 0);
-				rope.rotation.z = sx * 0.9;
-				group.add(rope);
-			}
+			// Concave U-cradle sagging DOWNWARD (open side facing UP: bottom y = 0.54, edges y = 0.77)
 			const cloth = new THREE.Mesh(
-				new THREE.CylinderGeometry(0.34, 0.34, 1.36, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
+				new THREE.CylinderGeometry(0.42, 0.42, 1.72, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
 				new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85, side: THREE.DoubleSide })
 			);
-			cloth.rotation.z = Math.PI / 2;
-			cloth.rotation.y = Math.PI;
-			cloth.position.set(0, 1.0, 0);
+			cloth.rotation.z = -Math.PI / 2;
+			cloth.position.set(0, 0.96, 0);
 			group.add(cloth);
+			// Wooden spreader bars at each end
+			const barGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.8, 8);
+			const upVec = new THREE.Vector3(0, 1, 0);
+			for (const sx of [-1, 1]) {
+				const bar = new THREE.Mesh(barGeo, woodMat);
+				bar.rotation.x = Math.PI / 2;
+				bar.position.set(sx * 0.88, 0.78, 0);
+				group.add(bar);
+				// Taut ropes from spreader bar ends up to palm trunks
+				for (const sz of [-0.34, 0.34]) {
+					const p1 = new THREE.Vector3(sx * 0.88, 0.78, sz);
+					const p2 = new THREE.Vector3(sx * 1.45, 1.28, 0);
+					const dir = new THREE.Vector3().subVectors(p2, p1);
+					const len = dir.length();
+					const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 5), ropeMat);
+					rope.position.copy(p1).addScaledVector(dir, 0.5);
+					rope.quaternion.setFromUnitVectors(upVec, dir.normalize());
+					group.add(rope);
+				}
+			}
+			// Cozy white pillow
+			const pillow = new THREE.Mesh(
+				new THREE.BoxGeometry(0.32, 0.12, 0.44),
+				new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+			);
+			pillow.position.set(-0.58, 0.62, 0);
+			pillow.rotation.z = 0.12;
+			group.add(pillow);
+			group.userData.animProp = { kind: "interactive", propKind: "hammock", group };
 		} else if (kind === "street_lamp") {
 			const iron = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.6 });
 			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.18, 10), iron);
@@ -2867,14 +2896,14 @@ const spkmodProfileHub = (() => {
 		} else if (kind === "neon_arch") {
 			const rbCols = [0xef4444, 0xf97316, 0xfde047, 0x22c55e, 0x38bdf8, 0xa855f7];
 			rbCols.forEach((col, i) => {
-				const arc = new THREE.Mesh(new THREE.TorusGeometry(1.38 - i * 0.085, 0.048, 8, 28, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
-				arc.position.y = 0.28;
+				const arc = new THREE.Mesh(new THREE.TorusGeometry(3.4 - i * 0.18, 0.11, 10, 40, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
+				arc.position.y = 0.45;
 				group.add(arc);
 			});
-			const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-			for (const side of [-1.18, 1.18]) {
-				for (const [ox, oy, oz, r] of [[0, 0.22, 0, 0.28], [-0.22, 0.16, 0.08, 0.2], [0.22, 0.18, -0.06, 0.22]]) {
-					const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudMat);
+			const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x475569, emissiveIntensity: 0.45, roughness: 0.85 });
+			for (const side of [-2.95, 2.95]) {
+				for (const [ox, oy, oz, r] of [[0, 0.52, 0, 0.68], [-0.52, 0.36, 0.18, 0.52], [0.54, 0.4, -0.14, 0.56], [0.05, 0.32, 0.42, 0.48]]) {
+					const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudMat);
 					puff.position.set(side + ox, oy, oz);
 					group.add(puff);
 				}
@@ -3099,21 +3128,64 @@ const spkmodProfileHub = (() => {
 			group.add(flame);
 		} else if (kind === "disco_ball") {
 			const pool = window.spkmod3dPool;
-			const stand = new THREE.Mesh(pool ? pool.cyl(THREE, 0.05, 0.07, 1.9, 8) : new THREE.CylinderGeometry(0.05, 0.07, 1.9, 8), pool ? pool.lambertMat(THREE, 0x334155) : new THREE.MeshLambertMaterial({ color: 0x334155 }));
-			stand.position.y = 0.95;
-			const base = new THREE.Mesh(pool ? pool.cyl(THREE, 0.38, 0.42, 0.1, 12) : new THREE.CylinderGeometry(0.38, 0.42, 0.1, 12), pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-			base.position.y = 0.05;
-			const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), pool ? pool.basicMat(THREE, 0xe2e8f0) : new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: false }));
-			ball.position.y = 2.05;
-			const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 16), pool ? pool.basicMat(THREE, 0xf472b6, "t42ds", { side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
+			const frameMat = pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b });
+			const baseGeo = pool ? pool.cyl(THREE, 0.18, 0.22, 0.12, 10) : new THREE.CylinderGeometry(0.18, 0.22, 0.12, 10);
+			const postGeo = pool ? pool.cyl(THREE, 0.045, 0.055, 2.6, 8) : new THREE.CylinderGeometry(0.045, 0.055, 2.6, 8);
+			for (const sx of [-0.78, 0.78]) {
+				const b = new THREE.Mesh(baseGeo, frameMat);
+				b.position.set(sx, 0.06, 0);
+				const p = new THREE.Mesh(postGeo, frameMat);
+				p.position.set(sx, 1.3, 0);
+				group.add(b, p);
+			}
+			const crossbar = new THREE.Mesh(pool ? pool.box(THREE, 1.66, 0.07, 0.07) : new THREE.BoxGeometry(1.66, 0.07, 0.07), frameMat);
+			crossbar.position.y = 2.6;
+			const hangRod = new THREE.Mesh(pool ? pool.cyl(THREE, 0.018, 0.018, 0.28, 6) : new THREE.CylinderGeometry(0.018, 0.018, 0.28, 6), pool ? pool.lambertMat(THREE, 0x94a3b8) : new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+			hangRod.position.y = 2.46;
+			if (!window.__spkmodDiscoBallTex) {
+				const cv = document.createElement("canvas");
+				cv.width = 256;
+				cv.height = 128;
+				const cx = cv.getContext("2d");
+				cx.fillStyle = "#1e293b";
+				cx.fillRect(0, 0, 256, 128);
+				const tiles = ["#f8fafc", "#e2e8f0", "#bae6fd", "#fbcfe8", "#fef08a", "#cbd5e1", "#ffffff"];
+				const tw = 16, th = 16;
+				for (let y = 0; y < 128; y += th) {
+					for (let x = 0; x < 256; x += tw) {
+						cx.fillStyle = tiles[(Math.floor(x / tw) * 3 + Math.floor(y / th) * 5) % tiles.length];
+						cx.fillRect(x + 1, y + 1, tw - 2, th - 2);
+					}
+				}
+				const tex = new THREE.CanvasTexture(cv);
+				tex.wrapS = THREE.RepeatWrapping;
+				tex.wrapT = THREE.RepeatWrapping;
+				window.__spkmodDiscoBallTex = tex;
+			}
+			const ballMat = new THREE.MeshStandardMaterial({
+				map: window.__spkmodDiscoBallTex,
+				metalness: 0.85,
+				roughness: 0.18,
+				emissive: 0x1e293b,
+				emissiveIntensity: 0.45
+			});
+			const ball = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), ballMat);
+			ball.position.y = 2.04;
+			const halo = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.05, 24), new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }));
 			halo.rotation.x = -Math.PI / 2;
 			halo.position.y = 0.04;
-			const spot1 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), pool ? pool.basicMat(THREE, 0x38bdf8, "t65", { transparent: true, opacity: 0.65, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false }));
-			spot1.rotation.x = -Math.PI / 2; spot1.position.set(0.65, 0.05, 0);
-			const spot2 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), pool ? pool.basicMat(THREE, 0xfde047, "t65", { transparent: true, opacity: 0.65, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65, depthWrite: false }));
-			spot2.rotation.x = -Math.PI / 2; spot2.position.set(-0.65, 0.05, 0);
-			group.add(base, stand, ball, halo, spot1, spot2);
-			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2 };
+			const mkSpot = (col, x, z) => {
+				const s = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }));
+				s.rotation.x = -Math.PI / 2;
+				s.position.set(x, 0.05, z);
+				return s;
+			};
+			const spot1 = mkSpot(0x38bdf8, 0.88, 0);
+			const spot2 = mkSpot(0xfde047, -0.88, 0);
+			const spot3 = mkSpot(0xf472b6, 0, 0.88);
+			const spot4 = mkSpot(0x4ade80, 0, -0.88);
+			group.add(crossbar, hangRod, ball, halo, spot1, spot2, spot3, spot4);
+			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2, spot3, spot4 };
 		} else if (kind === "bubble_machine") {
 			const pool = window.spkmod3dPool;
 			const body = new THREE.Mesh(pool ? pool.box(THREE, 0.62, 0.56, 0.52) : new THREE.BoxGeometry(0.62, 0.56, 0.52), pool ? pool.lambertMat(THREE, 0x38bdf8) : new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
@@ -3167,22 +3239,46 @@ const spkmodProfileHub = (() => {
 			}
 		} else if (kind === "jacuzzi_tub") {
 			const pool = window.spkmod3dPool;
-			const tub = new THREE.Mesh(pool ? pool.cyl(THREE, 1.05, 0.96, 0.64, 18) : new THREE.CylinderGeometry(1.05, 0.96, 0.64, 18), pool ? pool.lambertMat(THREE, 0x92400e) : new THREE.MeshLambertMaterial({ color: 0x92400e }));
-			tub.position.y = 0.32;
-			const water = new THREE.Mesh(pool ? pool.cyl(THREE, 0.92, 0.92, 0.06, 18) : new THREE.CylinderGeometry(0.92, 0.92, 0.06, 18), pool ? pool.basicMat(THREE, 0x38bdf8, "t78", { transparent: true, opacity: 0.78 }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
-			water.position.y = 0.6;
-			group.add(tub, water);
+			const woodMat = new THREE.MeshLambertMaterial({ color: 0x92400e, side: THREE.DoubleSide });
+			const rimMat = pool ? pool.lambertMat(THREE, 0xb45309) : new THREE.MeshLambertMaterial({ color: 0xb45309 });
+			const hoopMat = pool ? pool.lambertMat(THREE, 0x64748b) : new THREE.MeshLambertMaterial({ color: 0x64748b });
+			const wall = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.58, 0.72, 28, 1, true), woodMat);
+			wall.position.y = 0.36;
+			const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(1.58, 28), pool ? pool.lambertMat(THREE, 0x78350f) : new THREE.MeshLambertMaterial({ color: 0x78350f }));
+			floorDisc.rotation.x = -Math.PI / 2;
+			floorDisc.position.y = 0.06;
+			const rim = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.12, 10, 28), rimMat);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = 0.72;
+			const hoop1 = new THREE.Mesh(new THREE.TorusGeometry(1.61, 0.032, 6, 28), hoopMat);
+			hoop1.rotation.x = Math.PI / 2;
+			hoop1.position.y = 0.22;
+			const hoop2 = new THREE.Mesh(new THREE.TorusGeometry(1.64, 0.032, 6, 28), hoopMat);
+			hoop2.rotation.x = Math.PI / 2;
+			hoop2.position.y = 0.52;
+			const step1 = new THREE.Mesh(pool ? pool.box(THREE, 0.9, 0.18, 0.36) : new THREE.BoxGeometry(0.9, 0.18, 0.36), rimMat);
+			step1.position.set(0, 0.09, 1.94);
+			const step2 = new THREE.Mesh(pool ? pool.box(THREE, 0.9, 0.36, 0.34) : new THREE.BoxGeometry(0.9, 0.36, 0.34), rimMat);
+			step2.position.set(0, 0.18, 1.66);
+			const water = new THREE.Mesh(new THREE.CircleGeometry(1.56, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, side: THREE.DoubleSide }));
+			water.rotation.x = -Math.PI / 2;
+			water.position.y = 0.64;
+			const foam = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.38, 28), new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+			foam.rotation.x = -Math.PI / 2;
+			foam.position.y = 0.65;
+			group.add(wall, floorDisc, rim, hoop1, hoop2, step1, step2, water, foam);
 			const bubbles = [];
 			const bMat = pool ? pool.basicMat(THREE, 0xe0f2fe, "t62", { transparent: true, opacity: 0.62, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
-			const bGeo = pool ? pool.sphere(THREE, 0.08, 6, 6) : new THREE.SphereGeometry(0.08, 6, 6);
-			for (let i = 0; i < 6; i++) {
+			const bGeo = pool ? pool.sphere(THREE, 0.09, 6, 6) : new THREE.SphereGeometry(0.09, 6, 6);
+			for (let i = 0; i < 10; i++) {
 				const b = new THREE.Mesh(bGeo, bMat);
-				const a = (i / 6) * Math.PI * 2;
-				b.position.set(Math.cos(a) * 0.45, 0.65, Math.sin(a) * 0.45);
+				const a = (i / 10) * Math.PI * 2;
+				const rad = 0.45 + (i % 3) * 0.35;
+				b.position.set(Math.cos(a) * rad, 0.67, Math.sin(a) * rad);
 				group.add(b);
-				bubbles.push({ mesh: b, phase: i / 6, ox: Math.cos(a) * 0.45, oz: Math.sin(a) * 0.45 });
+				bubbles.push({ mesh: b, phase: i / 10, ox: Math.cos(a) * rad, oz: Math.sin(a) * rad });
 			}
-			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.62, propKind: "jacuzzi_tub" };
+			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.66, propKind: "jacuzzi_tub" };
 		} else if (kind === "plush_sofa") {
 			const pool = window.spkmod3dPool;
 			const seat = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.42, 0.78) : new THREE.BoxGeometry(1.75, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
@@ -3230,8 +3326,128 @@ const spkmodProfileHub = (() => {
 			}
 			group.userData.animProp = { kind: "interactive", propKind: "boba_stand" };
 		}
+		if (PROP_INTERACT_DEFS[kind]) {
+			if (group.userData.animProp) {
+				if (!group.userData.animProp.propKind) group.userData.animProp.propKind = kind;
+			} else {
+				group.userData.animProp = { kind: "interactive", propKind: kind };
+			}
+		}
 		return group;
 	}
+
+	const _sitDef = { key: "propInteractSit", fallback: "🪑 Sit / Relax [F]", dist: 1.5, run: () => window.spkmodPlaySyncedEmote?.("sit") };
+	const _musicDef = { key: "propInteractPlayMusic", fallback: "🎹 Play Music [F]", dist: 1.85, run: () => window.spkmodToggleMusicJamModal?.() };
+	const _drinkDef = { key: "propInteractDrink", fallback: "☕ Grab Drink [F]", dist: 1.65, run: () => { window.spkmodSetHeldToy?.("boba"); window.spkmodSendSticker?.("☕"); window.spkmodPlayUiTone?.([523, 659], 0.08, 0.05); } };
+	const _mkTreat = (emoji) => ({ key: "propInteractTreat", fallback: "🍜 Enjoy Treat [F]", dist: 1.65, run: () => { window.spkmodSendSticker?.(emoji); window.spkmodPlayUiTone?.([587, 784], 0.08, 0.05); } });
+	const _gameDef = { key: "propInteractGame", fallback: "🎮 Play Game [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([440, 554, 659, 880], 0.06, 0.05); window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎮"); } };
+	const _FW_STYLES = ["saturn", "phoenix", "heart_ring", "butterfly", "galaxy", "crown", "confetti", "dragon_spiral"];
+	const PROP_INTERACT_DEFS = {
+		chair: _sitDef,
+		bench: _sitDef,
+		moon_chair: _sitDef,
+		swing: _sitDef,
+		kotatsu: _sitDef,
+		picnic: _sitDef,
+		picnic_blanket: _sitDef,
+		plush_pile: _sitDef,
+		plush_sofa: _sitDef,
+		jacuzzi_tub: { key: "propInteractRelax", fallback: "🛁 Relax [F]", dist: 2.05, run: () => window.spkmodPlaySyncedEmote?.("sit") },
+		hot_spring: { key: "propInteractRelax", fallback: "🛁 Relax [F]", dist: 1.85, run: () => window.spkmodPlaySyncedEmote?.("sit") },
+		piano: _musicDef,
+		piano_grand: _musicDef,
+		harp_stand: _musicDef,
+		jukebox: {
+			key: "propInteractJukebox",
+			fallback: "🎵 Open Jukebox [F]",
+			dist: 1.75,
+			run: () => {
+				if (typeof window.spkmodToggleJukeboxModal === "function") window.spkmodToggleJukeboxModal();
+				else document.getElementById("spkmod-jukebox-btn")?.click();
+			}
+		},
+		dj_booth: { key: "propInteractDj", fallback: "🎧 DJ Vibe [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎵"); window.spkmodPlayUiTone?.([261, 329, 392, 523], 0.07, 0.05); } },
+		disco_ball: { key: "propInteractDisco", fallback: "🪩 Disco Dance [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("disco"); window.spkmodPlayUiTone?.([392, 493, 587, 784], 0.07, 0.05); } },
+		boba_stand: { key: "propInteractBoba", fallback: "🧋 Grab Boba [F]", dist: 1.65, run: () => window.spkmodSetHeldToy?.("boba") },
+		coffee_cart: _drinkDef,
+		vending: _drinkDef,
+		drink_cooler: _drinkDef,
+		ramen_stand: _mkTreat("🍜"),
+		sushi_bar: _mkTreat("🍣"),
+		ice_cream_cart: _mkTreat("🍦"),
+		cake: _mkTreat("🍰"),
+		giant_donut: _mkTreat("🍩"),
+		campfire_pot: _mkTreat("🍲"),
+		fireworks_crate: {
+			key: "propInteractFirework",
+			fallback: "🎆 Launch Firework [F]",
+			dist: 1.75,
+			run: (g) => {
+				const st = _FW_STYLES[Math.floor(Math.random() * _FW_STYLES.length)];
+				window.spkmodSocialHub?.spawnFireworkBurst?.({ x: g.position.x, y: g.position.y + 0.6, z: g.position.z }, st);
+				window.spkmodPlayUiTone?.([330, 523, 784], 0.08, 0.05);
+			}
+		},
+		toy_rocket: {
+			key: "propInteractRocket",
+			fallback: "🚀 Launch Rocket [F]",
+			dist: 1.75,
+			run: (g) => {
+				window.spkmodSocialHub?.spawnFireworkBurst?.({ x: g.position.x, y: g.position.y + 1.2, z: g.position.z }, "phoenix");
+				window.spkmodSendSticker?.("🚀");
+				window.spkmodPlayUiTone?.([220, 330, 494, 659, 988], 0.07, 0.05);
+			}
+		},
+		shrine_bell: {
+			key: "propInteractShrine",
+			fallback: "🔔 Ring Bell & Wish [F]",
+			dist: 1.75,
+			run: () => {
+				window.spkmodPlayUiTone?.([880, 1175, 1319], 0.14, 0.06);
+				window.spkmodPlaySyncedEmote?.("bow");
+				window.spkmodSendSticker?.("✨");
+			}
+		},
+		fountain: {
+			key: "propInteractFountain",
+			fallback: "🪙 Toss Wish Coin [F]",
+			dist: 1.85,
+			run: () => {
+				window.spkmodPlayUiTone?.([1047, 1319], 0.11, 0.05);
+				window.spkmodSendSticker?.("✨");
+				showPropInfoToast(typeof tCustom === "function" ? tCustom("propInteractToastWish", "✨ You tossed a coin and made a wish!") : "✨ You tossed a coin and made a wish!");
+			}
+		},
+		gacha_machine: {
+			key: "propInteractGacha",
+			fallback: "🎰 Pull Gacha [F]",
+			dist: 1.65,
+			run: () => {
+				const r = Math.random();
+				const res = r < 0.45 ? "★" : r < 0.78 ? "★★" : r < 0.94 ? "★★★" : "🌟 SSR!";
+				window.spkmodPlayUiTone?.(r >= 0.94 ? [523, 659, 784, 1047] : [440, 587], 0.09, 0.06);
+				if (r >= 0.94) window.spkmodSendSticker?.("⭐");
+				const tpl = typeof tCustom === "function" ? tCustom("propInteractToastGacha", "🎰 Gacha Pull: {result}") : "🎰 Gacha Pull: {result}";
+				showPropInfoToast(String(tpl).replace("{result}", res));
+			}
+		},
+		treasure_chest: {
+			key: "propInteractChest",
+			fallback: "💎 Open Chest [F]",
+			dist: 1.75,
+			run: () => {
+				window.spkmodPlayUiTone?.([523, 659, 784, 1047], 0.09, 0.06);
+				window.spkmodSendSticker?.("💎");
+				window.spkmodPlaySyncedEmote?.("cheer");
+			}
+		},
+		photo_booth: { key: "propInteractPhoto", fallback: "📸 Open Photo Mode [F]", dist: 1.75, run: () => window.spkmodTogglePhotoWeatherModal?.() },
+		arcade: _gameDef,
+		gaming_desk: _gameDef,
+		telescope: { key: "propInteractTelescope", fallback: "🔭 Stargaze [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([659, 880, 1175], 0.1, 0.05); window.spkmodSendSticker?.("⭐"); } },
+		campfire: { key: "propInteractCampfire", fallback: "🔥 Warm Up [F]", dist: 1.75, run: () => { window.spkmodPlaySyncedEmote?.("sit"); window.spkmodSendSticker?.("🔥"); } },
+		wizard_table: { key: "propInteractMagic", fallback: "🔮 Cast Spell [F]", dist: 1.75, run: () => { window.spkmodSetHeldToy?.("wand"); window.spkmodSendSticker?.("✨"); window.spkmodPlayUiTone?.([523, 698, 880, 1175], 0.08, 0.05); } }
+	};
 
 	let propAnimRaf = 0;
 	function collectAnimatedProps() {
@@ -3252,6 +3468,148 @@ const spkmodProfileHub = (() => {
 	let trampBounceActive = false;
 	let trampBounceT0 = 0;
 	let trampBaseY = null;
+	let hammockNap = null;
+	function exitHammockNap() {
+		if (!hammockNap) return;
+		const gsH = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const av = gsH?.localAvatar?.root;
+		if (av) {
+			try {
+				av.position.y = hammockNap.baseY;
+				av.rotation.set(hammockNap.baseRx, hammockNap.baseRy, hammockNap.baseRz);
+			} catch (_) {}
+		}
+		if (Array.isArray(hammockNap.zSprites)) {
+			for (const zs of hammockNap.zSprites) {
+				try {
+					if (zs.sprite.parent) zs.sprite.parent.remove(zs.sprite);
+					zs.sprite.material?.dispose?.();
+				} catch (_) {}
+			}
+		}
+		hammockNap = null;
+	}
+	function spawnHammockZSprite(THREE, scene, pos) {
+		if (!THREE || !scene || !pos) return null;
+		if (!window.__spkmodHammockZTex) {
+			const cv = document.createElement("canvas");
+			cv.width = 64; cv.height = 64;
+			const cx = cv.getContext("2d");
+			cx.font = "900 44px system-ui,sans-serif";
+			cx.textAlign = "center";
+			cx.textBaseline = "middle";
+			cx.fillStyle = "#93c5fd";
+			cx.strokeStyle = "#0f172a";
+			cx.lineWidth = 5;
+			cx.strokeText("Z", 32, 34);
+			cx.fillText("Z", 32, 34);
+			window.__spkmodHammockZTex = new THREE.CanvasTexture(cv);
+		}
+		const mat = new THREE.SpriteMaterial({ map: window.__spkmodHammockZTex, transparent: true, opacity: 0.95, depthWrite: false });
+		const sp = new THREE.Sprite(mat);
+		sp.scale.set(0.32, 0.32, 1);
+		sp.position.set(pos.x + (Math.random() - 0.5) * 0.25, pos.y + 0.95, pos.z + (Math.random() - 0.5) * 0.2);
+		scene.add(sp);
+		return { sprite: sp, born: performance.now(), baseY: sp.position.y, baseX: sp.position.x };
+	}
+	let propPreviewMode = lsGet("spkmod-prop-preview", "true") !== "false";
+	let activePropPreview = null;
+	let propPreviewPill = null;
+	function ensurePropPreviewPill() {
+		if (propPreviewPill) return propPreviewPill;
+		propPreviewPill = document.createElement("div");
+		propPreviewPill.id = "spkmod-prop-preview-pill";
+		propPreviewPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		const mkBtn = (txt, bg, fn) => {
+			const b = document.createElement("button");
+			b.type = "button"; b.textContent = txt;
+			b.style.cssText = `background:${bg};border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;`;
+			b.onclick = (e) => { e.stopPropagation(); fn(); };
+			return b;
+		};
+		const hint = document.createElement("span");
+		hint.dataset.role = "hint";
+		hint.style.cssText = "color:#bae6fd;font-size:10.5px;";
+		hint.textContent = typeof tCustom === "function" ? tCustom("propPreviewHint", "Q/E Rotate · Enter Place · Esc Cancel") : "Q/E Rotate · Enter Place · Esc Cancel";
+		const rotL = mkBtn("⟲ Q", "#1e293b", () => { if (activePropPreview) activePropPreview.yaw -= Math.PI / 8; });
+		const rotR = mkBtn("⟳ E", "#1e293b", () => { if (activePropPreview) activePropPreview.yaw += Math.PI / 8; });
+		const okBtn = mkBtn(typeof tCustom === "function" ? tCustom("propPreviewPlace", "✓ Place") : "✓ Place", "#059669", () => confirmPropPreview());
+		okBtn.dataset.role = "place";
+		const cancelBtn = mkBtn(typeof tCustom === "function" ? tCustom("propPreviewCancel", "✕ Cancel") : "✕ Cancel", "#991b1b", () => cancelPropPreview());
+		cancelBtn.dataset.role = "cancel";
+		propPreviewPill.append(hint, rotL, rotR, okBtn, cancelBtn);
+		document.body.appendChild(propPreviewPill);
+		return propPreviewPill;
+	}
+	function cancelPropPreview() {
+		if (activePropPreview?.group) {
+			disposePropGroup(activePropPreview.group);
+		}
+		activePropPreview = null;
+		if (propPreviewPill) propPreviewPill.style.display = "none";
+	}
+	function confirmPropPreview() {
+		if (!activePropPreview) return;
+		const { kind, sign, yaw, group } = activePropPreview;
+		const pos = group?.position ? { x: group.position.x, y: group.position.y, z: group.position.z } : null;
+		cancelPropPreview();
+		spawnProp(kind, sign, yaw, pos);
+	}
+	function startPropPreview(kind, signText = "") {
+		if (window.spkmodPropsSystemEnabled === false) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
+		cancelPropPreview();
+		const group = buildPropGroup(THREE, kind, signText);
+		group.name = "spkmod_prop_preview";
+		group.traverse(o => {
+			if (!o || !o.isMesh) return;
+			const toGhost = (m) => {
+				if (!m || typeof m.clone !== "function") return m;
+				const gm = m.clone();
+				gm.transparent = true;
+				gm.opacity = 0.52;
+				gm.depthWrite = false;
+				if (gm.color && typeof gm.color.lerp === "function") gm.color.lerp(new THREE.Color(0x38bdf8), 0.35);
+				return gm;
+			};
+			o.material = Array.isArray(o.material) ? o.material.map(toGhost) : toGhost(o.material);
+		});
+		const yaw = (gs.playerContainer.rotation?.y || 0) + Math.PI;
+		const p = gs.playerContainer.position;
+		const dist = 1.8;
+		group.position.set(p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * dist, p.y, p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * dist);
+		group.rotation.y = yaw;
+		gs.scene.add(group);
+		activePropPreview = { kind, sign: signText, yaw, group };
+		const pill = ensurePropPreviewPill();
+		const h = pill.querySelector("[data-role='hint']"); if (h) h.textContent = typeof tCustom === "function" ? tCustom("propPreviewHint", "Q/E Rotate · Enter Place · Esc Cancel") : "Q/E Rotate · Enter Place · Esc Cancel";
+		const pl = pill.querySelector("[data-role='place']"); if (pl) pl.textContent = typeof tCustom === "function" ? tCustom("propPreviewPlace", "✓ Place") : "✓ Place";
+		const cn = pill.querySelector("[data-role='cancel']"); if (cn) cn.textContent = typeof tCustom === "function" ? tCustom("propPreviewCancel", "✕ Cancel") : "✕ Cancel";
+		pill.style.display = "inline-flex";
+		ensurePropAnimLoop();
+	}
+	window.addEventListener("keydown", (e) => {
+		if (!activePropPreview) return;
+		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+		const k = (e.key || "").toLowerCase();
+		if (k === "q") {
+			e.preventDefault(); e.stopPropagation();
+			activePropPreview.yaw -= Math.PI / 8;
+		} else if (k === "e") {
+			e.preventDefault(); e.stopPropagation();
+			activePropPreview.yaw += Math.PI / 8;
+		} else if (k === "enter") {
+			e.preventDefault(); e.stopPropagation();
+			confirmPropPreview();
+		} else if (k === "escape") {
+			e.preventDefault(); e.stopPropagation();
+			cancelPropPreview();
+		}
+	}, true);
+
 	function ensurePropInteractPill() {
 		if (propInteractPill) return propInteractPill;
 		propInteractPill = document.createElement("button");
@@ -3283,11 +3641,21 @@ const spkmodProfileHub = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
 		const avRoot = gs?.localAvatar?.root;
-		if (animated.length === 0 && !trampBounceActive) {
+		if (animated.length === 0 && !trampBounceActive && !hammockNap && !activePropPreview) {
 			if (propInteractPill) propInteractPill.style.display = "none";
 			activePropInteractAction = null;
 			propAnimRaf = 0;
 			return;
+		}
+		if (activePropPreview?.group && myPos) {
+			const pyawPlayer = gs?.playerContainer?.rotation?.y || 0;
+			const pDist = 1.8;
+			activePropPreview.group.position.set(
+				myPos.x + Math.sin(pyawPlayer) * pDist,
+				myPos.y,
+				myPos.z + Math.cos(pyawPlayer) * pDist
+			);
+			activePropPreview.group.rotation.y = activePropPreview.yaw;
 		}
 		const t = now * 0.001;
 		const boost = !!window.spkmodIsPerfThrottled?.();
@@ -3314,8 +3682,11 @@ const spkmodProfileHub = (() => {
 			if (boost && dist > 18) continue;
 			if (ap.kind === "disco_ball") {
 				ap.ball.rotation.y = t * 1.4;
-				ap.spot1.position.set(Math.cos(t * 2.2) * 0.65, 0.05, Math.sin(t * 2.2) * 0.65);
-				ap.spot2.position.set(-Math.cos(t * 2.2) * 0.65, 0.05, -Math.sin(t * 2.2) * 0.65);
+				ap.ball.rotation.x = Math.sin(t * 0.7) * 0.08;
+				ap.spot1.position.set(Math.cos(t * 1.8) * 0.88, 0.05, Math.sin(t * 1.8) * 0.88);
+				ap.spot2.position.set(-Math.cos(t * 1.8) * 0.88, 0.05, -Math.sin(t * 1.8) * 0.88);
+				if (ap.spot3) ap.spot3.position.set(-Math.sin(t * 1.8) * 0.88, 0.05, Math.cos(t * 1.8) * 0.88);
+				if (ap.spot4) ap.spot4.position.set(Math.sin(t * 1.8) * 0.88, 0.05, -Math.cos(t * 1.8) * 0.88);
 			} else if (ap.kind === "bubbles") {
 				for (const b of ap.bubbles) {
 					const ph = (t * 0.55 + b.phase) % 1;
@@ -3344,20 +3715,81 @@ const spkmodProfileHub = (() => {
 					ap.mat.position.y = 0.28;
 				}
 			}
-			if ((ap.propKind === "plush_sofa" || ap.propKind === "jacuzzi_tub") && dist < 1.5 && dist < bestPromptDist) {
+			if (ap.propKind === "hammock" && dist < 1.85 && dist < bestPromptDist) {
 				bestPromptDist = dist;
-				promptText = ap.propKind === "jacuzzi_tub"
-					? (typeof tCustom === "function" ? tCustom("propInteractRelax", "🛁 Relax [F]") : "🛁 Relax [F]")
-					: (typeof tCustom === "function" ? tCustom("propInteractSit", "🪑 Sit / Relax [F]") : "🪑 Sit / Relax [F]");
-				promptAction = () => window.spkmodPlaySyncedEmote?.("sit");
-			} else if (ap.propKind === "boba_stand" && dist < 1.65 && dist < bestPromptDist) {
-				bestPromptDist = dist;
-				promptText = typeof tCustom === "function" ? tCustom("propInteractBoba", "🧋 Grab Boba [F]") : "🧋 Grab Boba [F]";
-				promptAction = () => window.spkmodSetHeldToy?.("boba");
+				promptText = typeof tCustom === "function" ? tCustom("propInteractHammock", "🌴 Nap in Hammock [F]") : "🌴 Nap in Hammock [F]";
+				promptAction = () => {
+					if (hammockNap && hammockNap.group === g) {
+						exitHammockNap();
+						return;
+					}
+					exitHammockNap();
+					const gsH = typeof gameState !== "undefined" ? gameState : window.gameState;
+					const avH = gsH?.localAvatar?.root;
+					const pcH = gsH?.playerContainer?.position;
+					if (!avH) return;
+					if (pcH) {
+						pcH.x = g.position.x;
+						pcH.z = g.position.z;
+					}
+					hammockNap = {
+						group: g,
+						baseY: avH.position.y,
+						baseRx: avH.rotation.x,
+						baseRy: avH.rotation.y,
+						baseRz: avH.rotation.z,
+						startPos: { x: g.position.x, z: g.position.z },
+						zSprites: [],
+						nextZ: performance.now() + 250
+					};
+					avH.position.y = hammockNap.baseY + 0.56;
+					avH.rotation.x = -Math.PI / 2;
+					avH.rotation.y = (g.rotation?.y || 0) + Math.PI / 2;
+					ensurePropAnimLoop();
+				};
+			} else if (ap.propKind && PROP_INTERACT_DEFS[ap.propKind]) {
+				const def = PROP_INTERACT_DEFS[ap.propKind];
+				const maxDist = def.dist || 1.65;
+				if (dist < maxDist && dist < bestPromptDist) {
+					bestPromptDist = dist;
+					promptText = typeof tCustom === "function" ? tCustom(def.key, def.fallback) : def.fallback;
+					promptAction = () => def.run(g);
+				}
+			}
+		}
+		if (hammockNap && avRoot) {
+			if (!hammockNap.group?.parent || (myPos && Math.hypot(myPos.x - hammockNap.startPos.x, myPos.z - hammockNap.startPos.z) > 0.35)) {
+				exitHammockNap();
+			} else {
+				avRoot.position.y = hammockNap.baseY + 0.56 + Math.sin(t * 1.4) * 0.02;
+				avRoot.rotation.x = -Math.PI / 2;
+				avRoot.rotation.y = (hammockNap.group.rotation?.y || 0) + Math.PI / 2;
+				avRoot.rotation.z = hammockNap.baseRz + Math.sin(t * 1.4) * 0.08;
+				if (now >= hammockNap.nextZ) {
+					hammockNap.nextZ = now + 1400;
+					const T3 = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+					const zs = spawnHammockZSprite(T3, gs?.scene, hammockNap.group.position);
+					if (zs) hammockNap.zSprites.push(zs);
+				}
+				for (let zi = hammockNap.zSprites.length - 1; zi >= 0; zi--) {
+					const zs = hammockNap.zSprites[zi];
+					const zp = (now - zs.born) / 2200;
+					if (zp >= 1) {
+						try {
+							if (zs.sprite.parent) zs.sprite.parent.remove(zs.sprite);
+							zs.sprite.material?.dispose?.();
+						} catch (_) {}
+						hammockNap.zSprites.splice(zi, 1);
+					} else {
+						zs.sprite.position.y = zs.baseY + zp * 0.95;
+						zs.sprite.position.x = zs.baseX + Math.sin(zp * Math.PI * 2) * 0.12;
+						zs.sprite.material.opacity = 1 - zp;
+					}
+				}
 			}
 		}
 		if (trampBounceActive && avRoot) {
-			const bt = (now - trampBounceT0) / 560;
+			const bt = (now - trampBounceT0) / 1250;
 			if (bt >= 1) {
 				if (onTrampoline) {
 					trampBounceT0 = now;
@@ -3367,7 +3799,7 @@ const spkmodProfileHub = (() => {
 					trampBounceActive = false;
 				}
 			} else if (trampBaseY !== null) {
-				avRoot.position.y = trampBaseY + Math.sin(bt * Math.PI) * 1.35;
+				avRoot.position.y = trampBaseY + Math.pow(Math.sin(bt * Math.PI), 0.78) * 2.85;
 			}
 		}
 		if (promptText && promptAction) {
@@ -3383,7 +3815,16 @@ const spkmodProfileHub = (() => {
 	}
 	function ensurePropAnimLoop() {
 		if (propAnimRaf || (typeof document !== "undefined" && document.hidden)) return;
-		if (collectAnimatedProps().length > 0) propAnimRaf = requestAnimationFrame(stepPropAnims);
+		if (collectAnimatedProps().length > 0 || activePropPreview || hammockNap || trampBounceActive) propAnimRaf = requestAnimationFrame(stepPropAnims);
+	}
+
+	function showPropInfoToast(msg) {
+		const t = document.createElement("div");
+		t.textContent = msg;
+		t.style.cssText = "position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:2147483646;background:rgba(15,23,42,0.95);border:1.5px solid #34d399;border-radius:999px;padding:6px 14px;color:#ecfdf5;font-size:12px;font-weight:800;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		document.body.appendChild(t);
+		setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity 0.4s"; }, 2200);
+		setTimeout(() => t.remove(), 2650);
 	}
 
 	function showPropWarnToast(msg) {
@@ -3395,7 +3836,7 @@ const spkmodProfileHub = (() => {
 		setTimeout(() => t.remove(), 2250);
 	}
 
-	function spawnProp(kind, signText = "") {
+	function spawnProp(kind, signText = "", yawOverride = null, posOverride = null) {
 		if (window.spkmodPropsSystemEnabled === false) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
@@ -3403,9 +3844,9 @@ const spkmodProfileHub = (() => {
 		const p = gs.playerContainer.position;
 		const yaw = gs.playerContainer.rotation?.y || 0;
 		const dist = kind === "tent" ? 2.6 : ((kind === "sakura" || kind === "stage" || kind === "fountain" || kind === "torii" || kind === "parasol") ? 2.0 : 1.55);
-		const px = Math.round((p.x + Math.sin(yaw) * dist) * 100) / 100;
-		const py = Math.round(p.y * 100) / 100;
-		const pz = Math.round((p.z + Math.cos(yaw) * dist) * 100) / 100;
+		const px = posOverride ? Math.round(posOverride.x * 100) / 100 : Math.round((p.x + Math.sin(yaw) * dist) * 100) / 100;
+		const py = posOverride ? Math.round(posOverride.y * 100) / 100 : Math.round(p.y * 100) / 100;
+		const pz = posOverride ? Math.round(posOverride.z * 100) / 100 : Math.round((p.z + Math.cos(yaw) * dist) * 100) / 100;
 		const MIN_PROP_DIST = 1.8;
 		for (const other of activeProps) {
 			if (Math.hypot(px - other.x, pz - other.z) < MIN_PROP_DIST) {
@@ -3425,7 +3866,7 @@ const spkmodProfileHub = (() => {
 			disposePropGroup(activeProps.shift().group);
 		}
 		const group = buildPropGroup(THREE, kind, signText);
-		const pyaw = Math.round((yaw + Math.PI) * 100) / 100;
+		const pyaw = yawOverride !== null ? Math.round(yawOverride * 100) / 100 : Math.round((yaw + Math.PI) * 100) / 100;
 		group.position.set(px, py, pz);
 		group.rotation.y = pyaw;
 		gs.scene.add(group);
@@ -3440,6 +3881,7 @@ const spkmodProfileHub = (() => {
 	}
 
 	setInterval(() => {
+		if (document.hidden) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (gs && activePropZone !== null && gs.zoneId !== activePropZone) {
 			clearProp();
@@ -3856,7 +4298,24 @@ const spkmodProfileHub = (() => {
 		const syncTxt = document.createElement("span");
 		syncTxt.textContent = tPr("profPropsSync");
 		syncLbl.append(syncChk, syncTxt);
-		countRow.append(cntSpan, syncLbl);
+		const previewToggleBtn = document.createElement("button");
+		previewToggleBtn.type = "button";
+		const syncPreviewBtn = () => {
+			previewToggleBtn.textContent = propPreviewMode
+				? (typeof tCustom === "function" ? tCustom("propPreviewToggleOn", "👻 Preview: ON") : "👻 Preview: ON")
+				: (typeof tCustom === "function" ? tCustom("propPreviewToggleOff", "👻 Preview: OFF") : "👻 Preview: OFF");
+			previewToggleBtn.style.cssText = propPreviewMode
+				? "background:#0c4a6e;border:1px solid #38bdf8;color:#e0f2fe;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;"
+				: "background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;";
+		};
+		syncPreviewBtn();
+		previewToggleBtn.onclick = () => {
+			propPreviewMode = !propPreviewMode;
+			lsSet("spkmod-prop-preview", propPreviewMode ? "true" : "false");
+			if (!propPreviewMode) cancelPropPreview();
+			syncPreviewBtn();
+		};
+		countRow.append(cntSpan, previewToggleBtn, syncLbl);
 		const signInput = document.createElement("input");
 		signInput.type = "text"; signInput.maxLength = 16; signInput.value = lastSignText;
 		signInput.placeholder = tPr("profSignPlaceholder");
@@ -3942,7 +4401,10 @@ const spkmodProfileHub = (() => {
 					renderGrid();
 				};
 				b.append(lbl, star);
-				b.onclick = () => spawnProp(id, lastSignText);
+				b.onclick = () => {
+					if (propPreviewMode) startPropPreview(id, lastSignText);
+					else spawnProp(id, lastSignText);
+				};
 				grid.appendChild(b);
 			}
 		};
@@ -4123,6 +4585,7 @@ const spkmodProfileHub = (() => {
 			if (lunPanelElements.propsBtn) lunPanelElements.propsBtn.classList.toggle("hidden", !on);
 		}
 		if (!on) {
+			cancelPropPreview();
 			if (propsModal) propsModal.classList.add("hidden");
 			while (activeProps.length > 0) disposePropGroup(activeProps.pop().group);
 			activePropZone = null;

@@ -1636,7 +1636,133 @@ function spkmodBuildSettingsTabs(modal) {
 	addGroupHeader(panels[1], "fpsPresetLabel", "settingsGroupPerf", "Performance (FPS Boost)");
 	addGroupHeader(panels[1], "fpPitchLabel", "settingsGroupCamera", "Camera & Controls");
 	addGroupHeader(panels[1], "showCoordsToggleLabel", "settingsGroupWorld", "World & Gameplay");
+	if (panels[1] && !document.getElementById("spkmod-auto-afk-sit-row")) {
+		const afkRow = document.createElement("div");
+		afkRow.id = "spkmod-auto-afk-sit-row";
+		afkRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;";
+		const afkLbl = document.createElement("span");
+		afkLbl.id = "spkmod-auto-afk-sit-lbl";
+		afkLbl.style.cssText = "font-size:12px;font-weight:700;color:#e2e8f0;";
+		afkLbl.textContent = typeof tCustom === "function" ? tCustom("autoAfkSitLabel", "🪑 Smart AFK Auto-Sit (60s)") : "🪑 Smart AFK Auto-Sit (60s)";
+		const afkChk = document.createElement("input");
+		afkChk.id = "spkmod-auto-afk-sit-chk";
+		afkChk.type = "checkbox";
+		afkChk.checked = localStorage.getItem("spkmod-auto-afk-sit") === "true";
+		afkChk.onchange = () => window.spkmodSetAutoAfkSit?.(afkChk.checked);
+		afkRow.append(afkLbl, afkChk);
+		panels[1].appendChild(afkRow);
+		if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
+			spkmodI18nRenderers.push(() => {
+				afkLbl.textContent = typeof tCustom === "function" ? tCustom("autoAfkSitLabel", "🪑 Smart AFK Auto-Sit (60s)") : "🪑 Smart AFK Auto-Sit (60s)";
+			});
+		}
+	}
 	addGroupHeader(panels[2], null, "settingsGroupHudTrackers", "HUD & Trackers");
+	if (panels[2] && !document.getElementById("spkmod-mini-stats-row")) {
+		const msRow = document.createElement("div");
+		msRow.id = "spkmod-mini-stats-row";
+		msRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;";
+		const msLbl = document.createElement("span");
+		msLbl.id = "spkmod-mini-stats-lbl";
+		msLbl.style.cssText = "font-size:12px;font-weight:700;color:#e2e8f0;";
+		msLbl.textContent = typeof tCustom === "function" ? tCustom("miniStatsStripLabel", "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)") : "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)";
+		const msChk = document.createElement("input");
+		msChk.id = "spkmod-mini-stats-chk";
+		msChk.type = "checkbox";
+		msChk.checked = localStorage.getItem("spkmod-mini-stats-enabled") === "true";
+		msChk.onchange = () => window.spkmodSetMiniStatsEnabled?.(msChk.checked);
+		msRow.append(msLbl, msChk);
+		panels[2].appendChild(msRow);
+		if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
+			spkmodI18nRenderers.push(() => {
+				msLbl.textContent = typeof tCustom === "function" ? tCustom("miniStatsStripLabel", "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)") : "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)";
+			});
+		}
+	}
+	if (!document.getElementById("spkmod-mini-stats-strip")) {
+		const st = document.createElement("style");
+		st.id = "spkmod-mini-stats-style";
+		st.textContent = "body.sr-hud-hidden #spkmod-mini-stats-strip{display:none!important;}";
+		document.head.appendChild(st);
+		const strip = document.createElement("div");
+		strip.id = "spkmod-mini-stats-strip";
+		strip.title = "Drag Mini-Stats Strip (double-click to reset)";
+		strip.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:8px;padding:3px 10px;border-radius:999px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.38);color:#e2e8f0;font-family:monospace;font-size:10.5px;font-weight:700;cursor:move;user-select:none;box-shadow:0 4px 12px rgba(0,0,0,0.45);backdrop-filter:blur(4px);";
+		const MS_POS_KEY = "spkmod-pos-mini-stats";
+		const applyMsPos = () => {
+			try {
+				const sv = JSON.parse(localStorage.getItem(MS_POS_KEY) || "null");
+				if (sv && Number.isFinite(sv.left) && Number.isFinite(sv.top)) {
+					strip.style.transform = "none";
+					strip.style.left = Math.max(4, Math.min(window.innerWidth - 120, sv.left)) + "px";
+					strip.style.top = Math.max(4, Math.min(window.innerHeight - 28, sv.top)) + "px";
+					return;
+				}
+			} catch (_) {}
+			strip.style.transform = "translateX(-50%)";
+			strip.style.left = "50%";
+			strip.style.top = "8px";
+		};
+		applyMsPos();
+		let msDrag = false, msX = 0, msY = 0, msL = 0, msT = 0;
+		strip.addEventListener("pointerdown", (e) => {
+			if (window.spkmodUiLocked || (e.button !== 0 && e.pointerType === "mouse")) return;
+			const r = strip.getBoundingClientRect();
+			strip.style.transform = "none";
+			strip.style.left = r.left + "px"; strip.style.top = r.top + "px";
+			msDrag = true; msX = e.clientX; msY = e.clientY; msL = r.left; msT = r.top;
+			try { strip.setPointerCapture(e.pointerId); } catch (_) {}
+		});
+		strip.addEventListener("pointermove", (e) => {
+			if (!msDrag) return;
+			const r = strip.getBoundingClientRect();
+			strip.style.left = Math.round(Math.max(4, Math.min(window.innerWidth - r.width - 4, msL + (e.clientX - msX)))) + "px";
+			strip.style.top = Math.round(Math.max(4, Math.min(window.innerHeight - r.height - 4, msT + (e.clientY - msY)))) + "px";
+		});
+		const endMsDrag = (e) => {
+			if (!msDrag) return;
+			msDrag = false;
+			try { strip.releasePointerCapture(e.pointerId); } catch (_) {}
+			const r = strip.getBoundingClientRect();
+			try { localStorage.setItem(MS_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (_) {}
+		};
+		strip.addEventListener("pointerup", endMsDrag);
+		strip.addEventListener("pointercancel", endMsDrag);
+		strip.addEventListener("dblclick", () => {
+			try { localStorage.removeItem(MS_POS_KEY); } catch (_) {}
+			applyMsPos();
+		});
+		document.body.appendChild(strip);
+		const updateMiniStats = () => {
+			if (!window.spkmodMiniStatsEnabled || document.hidden) return;
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const fpsRaw = window.spkmodPerfState?.getFps?.();
+			const fps = Number.isFinite(fpsRaw) ? Math.round(fpsRaw) : "—";
+			const fpsCol = typeof fps === "number" ? (fps >= 50 ? "#4ade80" : fps >= 30 ? "#fde047" : "#f87171") : "#cbd5e1";
+			const sse = window.spkmodMusicJam?.getDebugInfo?.()?.sseState || "—";
+			const sseDot = sse === "OPEN" ? "🟢" : (sse === "CONNECTING" ? "🟡" : "🔴");
+			const ch = typeof window.spkmodGetCurrentChannel === "function" ? window.spkmodGetCurrentChannel() : "?";
+			const z = gs?.zoneId ?? "?";
+			const p = gs?.playerContainer?.position;
+			const coords = p ? `${Math.round(p.x)},${Math.round(p.z)}` : "—";
+			const d = new Date();
+			const hh = String(d.getHours()).padStart(2, "0");
+			const mm = String(d.getMinutes()).padStart(2, "0");
+			strip.innerHTML = `<span style="color:${fpsCol}">${fps} FPS</span><span>${sseDot}</span><span>Ch${ch}:Z${z}</span><span>(${coords})</span><span style="color:#bae6fd">${hh}:${mm}</span>`;
+		};
+		window.spkmodMiniStatsEnabled = localStorage.getItem("spkmod-mini-stats-enabled") === "true";
+		window.spkmodSetMiniStatsEnabled = (on) => {
+			window.spkmodMiniStatsEnabled = !!on;
+			try { localStorage.setItem("spkmod-mini-stats-enabled", on ? "true" : "false"); } catch (_) {}
+			strip.style.display = on ? "inline-flex" : "none";
+			const chk = document.getElementById("spkmod-mini-stats-chk");
+			if (chk) chk.checked = !!on;
+			if (on) updateMiniStats();
+		};
+		strip.style.display = window.spkmodMiniStatsEnabled ? "inline-flex" : "none";
+		if (window.spkmodMiniStatsEnabled) updateMiniStats();
+		setInterval(updateMiniStats, 1000);
+	}
 	addGroupHeader(panels[2], "uiScaleLabel", "settingsGroupTheme", "Theme & Layout");
 
 	modal.insertBefore(tabs, grid); modal.insertBefore(content, grid); grid.remove();

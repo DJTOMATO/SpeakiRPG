@@ -1462,11 +1462,37 @@ const spkmodMusicJam = (() => {
 		const onStage = isLocalOnConcertStage();
 		const isConcertLeader = onStage && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
 		const stageTabVisible = !!(onStage && (!state.joinedLeaderKey || isConcertLeader));
+		const inConcertArea = onStage || isBlockedByConcertHall();
 		if (typeof tabStage !== "undefined") {
 			tabStage.style.display = stageTabVisible ? "" : "none";
 		}
 		if (typeof tabClassical !== "undefined") {
 			tabClassical.style.display = stageTabVisible ? "" : "none";
+		}
+		if (typeof midiBtn !== "undefined" && midiBtn) midiBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof rhythmToggleBtn !== "undefined" && rhythmToggleBtn) rhythmToggleBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof keysBtn !== "undefined" && keysBtn) keysBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof pianoEl !== "undefined" && pianoEl) pianoEl.style.display = inConcertArea ? "none" : "";
+		if (
+			typeof headToolsWrap !== "undefined" && headToolsWrap &&
+			typeof libActions !== "undefined" && libActions &&
+			typeof reverbBtn !== "undefined" && typeof shuffleBtn !== "undefined" &&
+			typeof repeatBtn !== "undefined" && typeof queueBtn !== "undefined" &&
+			typeof randomBtn !== "undefined"
+		) {
+			const utilBtns = [reverbBtn, shuffleBtn, repeatBtn, queueBtn, randomBtn];
+			if (inConcertArea) {
+				headToolsWrap.style.display = "flex";
+				for (const b of utilBtns) {
+					if (b && b.parentElement !== headToolsWrap) headToolsWrap.appendChild(b);
+				}
+			} else {
+				headToolsWrap.style.display = "none";
+				const anchor = (typeof midiBtn !== "undefined" && midiBtn && midiBtn.parentElement === libActions) ? midiBtn : null;
+				for (const b of utilBtns) {
+					if (b && b.parentElement !== libActions) libActions.insertBefore(b, anchor);
+				}
+			}
 		}
 		if (!stageTabVisible && typeof activeSongTab !== "undefined" && (activeSongTab === "stage" || activeSongTab === "classical")) {
 			activeSongTab = "trickcal";
@@ -2445,12 +2471,14 @@ const spkmodMusicJam = (() => {
 	listenerBadge.className = "spkmod-jam-badge";
 	listenerBadge.textContent = "👥 0";
 	titleWrap.append(titleEl, listenerBadge);
+	const headToolsWrap = document.createElement("div");
+	headToolsWrap.style.cssText = "display:none;align-items:center;gap:4px;margin-left:auto;margin-right:6px;";
 	const closeBtn = document.createElement("button");
 	closeBtn.type = "button";
 	closeBtn.className = "spkmod-jam-ctrl";
 	closeBtn.textContent = "✕";
 	closeBtn.onclick = (e) => { e.stopPropagation(); toggleModal(false); };
-	head.append(titleWrap, closeBtn);
+	head.append(titleWrap, headToolsWrap, closeBtn);
 
 	const controls = document.createElement("div");
 	controls.className = "spkmod-jam-controls";
@@ -4300,7 +4328,7 @@ const spkmodMusicJam = (() => {
 				return;
 			}
 		}
-		if (!jamOpen || !state.pcKeysEnabled) return;
+		if (!jamOpen || !state.pcKeysEnabled || (typeof pianoEl !== "undefined" && pianoEl && pianoEl.style.display === "none")) return;
 		if (state.songIntervals.size > 0 && MOVE_CODES.has(e.code)) return;
 		const off = CODE_TO_OFFSET[e.code];
 		if (off === undefined) {

@@ -14350,7 +14350,133 @@ function spkmodBuildSettingsTabs(modal) {
 	addGroupHeader(panels[1], "fpsPresetLabel", "settingsGroupPerf", "Performance (FPS Boost)");
 	addGroupHeader(panels[1], "fpPitchLabel", "settingsGroupCamera", "Camera & Controls");
 	addGroupHeader(panels[1], "showCoordsToggleLabel", "settingsGroupWorld", "World & Gameplay");
+	if (panels[1] && !document.getElementById("spkmod-auto-afk-sit-row")) {
+		const afkRow = document.createElement("div");
+		afkRow.id = "spkmod-auto-afk-sit-row";
+		afkRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;";
+		const afkLbl = document.createElement("span");
+		afkLbl.id = "spkmod-auto-afk-sit-lbl";
+		afkLbl.style.cssText = "font-size:12px;font-weight:700;color:#e2e8f0;";
+		afkLbl.textContent = typeof tCustom === "function" ? tCustom("autoAfkSitLabel", "🪑 Smart AFK Auto-Sit (60s)") : "🪑 Smart AFK Auto-Sit (60s)";
+		const afkChk = document.createElement("input");
+		afkChk.id = "spkmod-auto-afk-sit-chk";
+		afkChk.type = "checkbox";
+		afkChk.checked = localStorage.getItem("spkmod-auto-afk-sit") === "true";
+		afkChk.onchange = () => window.spkmodSetAutoAfkSit?.(afkChk.checked);
+		afkRow.append(afkLbl, afkChk);
+		panels[1].appendChild(afkRow);
+		if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
+			spkmodI18nRenderers.push(() => {
+				afkLbl.textContent = typeof tCustom === "function" ? tCustom("autoAfkSitLabel", "🪑 Smart AFK Auto-Sit (60s)") : "🪑 Smart AFK Auto-Sit (60s)";
+			});
+		}
+	}
 	addGroupHeader(panels[2], null, "settingsGroupHudTrackers", "HUD & Trackers");
+	if (panels[2] && !document.getElementById("spkmod-mini-stats-row")) {
+		const msRow = document.createElement("div");
+		msRow.id = "spkmod-mini-stats-row";
+		msRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;";
+		const msLbl = document.createElement("span");
+		msLbl.id = "spkmod-mini-stats-lbl";
+		msLbl.style.cssText = "font-size:12px;font-weight:700;color:#e2e8f0;";
+		msLbl.textContent = typeof tCustom === "function" ? tCustom("miniStatsStripLabel", "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)") : "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)";
+		const msChk = document.createElement("input");
+		msChk.id = "spkmod-mini-stats-chk";
+		msChk.type = "checkbox";
+		msChk.checked = localStorage.getItem("spkmod-mini-stats-enabled") === "true";
+		msChk.onchange = () => window.spkmodSetMiniStatsEnabled?.(msChk.checked);
+		msRow.append(msLbl, msChk);
+		panels[2].appendChild(msRow);
+		if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
+			spkmodI18nRenderers.push(() => {
+				msLbl.textContent = typeof tCustom === "function" ? tCustom("miniStatsStripLabel", "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)") : "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)";
+			});
+		}
+	}
+	if (!document.getElementById("spkmod-mini-stats-strip")) {
+		const st = document.createElement("style");
+		st.id = "spkmod-mini-stats-style";
+		st.textContent = "body.sr-hud-hidden #spkmod-mini-stats-strip{display:none!important;}";
+		document.head.appendChild(st);
+		const strip = document.createElement("div");
+		strip.id = "spkmod-mini-stats-strip";
+		strip.title = "Drag Mini-Stats Strip (double-click to reset)";
+		strip.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:8px;padding:3px 10px;border-radius:999px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.38);color:#e2e8f0;font-family:monospace;font-size:10.5px;font-weight:700;cursor:move;user-select:none;box-shadow:0 4px 12px rgba(0,0,0,0.45);backdrop-filter:blur(4px);";
+		const MS_POS_KEY = "spkmod-pos-mini-stats";
+		const applyMsPos = () => {
+			try {
+				const sv = JSON.parse(localStorage.getItem(MS_POS_KEY) || "null");
+				if (sv && Number.isFinite(sv.left) && Number.isFinite(sv.top)) {
+					strip.style.transform = "none";
+					strip.style.left = Math.max(4, Math.min(window.innerWidth - 120, sv.left)) + "px";
+					strip.style.top = Math.max(4, Math.min(window.innerHeight - 28, sv.top)) + "px";
+					return;
+				}
+			} catch (_) {}
+			strip.style.transform = "translateX(-50%)";
+			strip.style.left = "50%";
+			strip.style.top = "8px";
+		};
+		applyMsPos();
+		let msDrag = false, msX = 0, msY = 0, msL = 0, msT = 0;
+		strip.addEventListener("pointerdown", (e) => {
+			if (window.spkmodUiLocked || (e.button !== 0 && e.pointerType === "mouse")) return;
+			const r = strip.getBoundingClientRect();
+			strip.style.transform = "none";
+			strip.style.left = r.left + "px"; strip.style.top = r.top + "px";
+			msDrag = true; msX = e.clientX; msY = e.clientY; msL = r.left; msT = r.top;
+			try { strip.setPointerCapture(e.pointerId); } catch (_) {}
+		});
+		strip.addEventListener("pointermove", (e) => {
+			if (!msDrag) return;
+			const r = strip.getBoundingClientRect();
+			strip.style.left = Math.round(Math.max(4, Math.min(window.innerWidth - r.width - 4, msL + (e.clientX - msX)))) + "px";
+			strip.style.top = Math.round(Math.max(4, Math.min(window.innerHeight - r.height - 4, msT + (e.clientY - msY)))) + "px";
+		});
+		const endMsDrag = (e) => {
+			if (!msDrag) return;
+			msDrag = false;
+			try { strip.releasePointerCapture(e.pointerId); } catch (_) {}
+			const r = strip.getBoundingClientRect();
+			try { localStorage.setItem(MS_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (_) {}
+		};
+		strip.addEventListener("pointerup", endMsDrag);
+		strip.addEventListener("pointercancel", endMsDrag);
+		strip.addEventListener("dblclick", () => {
+			try { localStorage.removeItem(MS_POS_KEY); } catch (_) {}
+			applyMsPos();
+		});
+		document.body.appendChild(strip);
+		const updateMiniStats = () => {
+			if (!window.spkmodMiniStatsEnabled || document.hidden) return;
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const fpsRaw = window.spkmodPerfState?.getFps?.();
+			const fps = Number.isFinite(fpsRaw) ? Math.round(fpsRaw) : "—";
+			const fpsCol = typeof fps === "number" ? (fps >= 50 ? "#4ade80" : fps >= 30 ? "#fde047" : "#f87171") : "#cbd5e1";
+			const sse = window.spkmodMusicJam?.getDebugInfo?.()?.sseState || "—";
+			const sseDot = sse === "OPEN" ? "🟢" : (sse === "CONNECTING" ? "🟡" : "🔴");
+			const ch = typeof window.spkmodGetCurrentChannel === "function" ? window.spkmodGetCurrentChannel() : "?";
+			const z = gs?.zoneId ?? "?";
+			const p = gs?.playerContainer?.position;
+			const coords = p ? `${Math.round(p.x)},${Math.round(p.z)}` : "—";
+			const d = new Date();
+			const hh = String(d.getHours()).padStart(2, "0");
+			const mm = String(d.getMinutes()).padStart(2, "0");
+			strip.innerHTML = `<span style="color:${fpsCol}">${fps} FPS</span><span>${sseDot}</span><span>Ch${ch}:Z${z}</span><span>(${coords})</span><span style="color:#bae6fd">${hh}:${mm}</span>`;
+		};
+		window.spkmodMiniStatsEnabled = localStorage.getItem("spkmod-mini-stats-enabled") === "true";
+		window.spkmodSetMiniStatsEnabled = (on) => {
+			window.spkmodMiniStatsEnabled = !!on;
+			try { localStorage.setItem("spkmod-mini-stats-enabled", on ? "true" : "false"); } catch (_) {}
+			strip.style.display = on ? "inline-flex" : "none";
+			const chk = document.getElementById("spkmod-mini-stats-chk");
+			if (chk) chk.checked = !!on;
+			if (on) updateMiniStats();
+		};
+		strip.style.display = window.spkmodMiniStatsEnabled ? "inline-flex" : "none";
+		if (window.spkmodMiniStatsEnabled) updateMiniStats();
+		setInterval(updateMiniStats, 1000);
+	}
 	addGroupHeader(panels[2], "uiScaleLabel", "settingsGroupTheme", "Theme & Layout");
 
 	modal.insertBefore(tabs, grid); modal.insertBefore(content, grid); grid.remove();
@@ -79260,11 +79386,37 @@ const spkmodMusicJam = (() => {
 		const onStage = isLocalOnConcertStage();
 		const isConcertLeader = onStage && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
 		const stageTabVisible = !!(onStage && (!state.joinedLeaderKey || isConcertLeader));
+		const inConcertArea = onStage || isBlockedByConcertHall();
 		if (typeof tabStage !== "undefined") {
 			tabStage.style.display = stageTabVisible ? "" : "none";
 		}
 		if (typeof tabClassical !== "undefined") {
 			tabClassical.style.display = stageTabVisible ? "" : "none";
+		}
+		if (typeof midiBtn !== "undefined" && midiBtn) midiBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof rhythmToggleBtn !== "undefined" && rhythmToggleBtn) rhythmToggleBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof keysBtn !== "undefined" && keysBtn) keysBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof pianoEl !== "undefined" && pianoEl) pianoEl.style.display = inConcertArea ? "none" : "";
+		if (
+			typeof headToolsWrap !== "undefined" && headToolsWrap &&
+			typeof libActions !== "undefined" && libActions &&
+			typeof reverbBtn !== "undefined" && typeof shuffleBtn !== "undefined" &&
+			typeof repeatBtn !== "undefined" && typeof queueBtn !== "undefined" &&
+			typeof randomBtn !== "undefined"
+		) {
+			const utilBtns = [reverbBtn, shuffleBtn, repeatBtn, queueBtn, randomBtn];
+			if (inConcertArea) {
+				headToolsWrap.style.display = "flex";
+				for (const b of utilBtns) {
+					if (b && b.parentElement !== headToolsWrap) headToolsWrap.appendChild(b);
+				}
+			} else {
+				headToolsWrap.style.display = "none";
+				const anchor = (typeof midiBtn !== "undefined" && midiBtn && midiBtn.parentElement === libActions) ? midiBtn : null;
+				for (const b of utilBtns) {
+					if (b && b.parentElement !== libActions) libActions.insertBefore(b, anchor);
+				}
+			}
 		}
 		if (!stageTabVisible && typeof activeSongTab !== "undefined" && (activeSongTab === "stage" || activeSongTab === "classical")) {
 			activeSongTab = "trickcal";
@@ -80243,12 +80395,14 @@ const spkmodMusicJam = (() => {
 	listenerBadge.className = "spkmod-jam-badge";
 	listenerBadge.textContent = "👥 0";
 	titleWrap.append(titleEl, listenerBadge);
+	const headToolsWrap = document.createElement("div");
+	headToolsWrap.style.cssText = "display:none;align-items:center;gap:4px;margin-left:auto;margin-right:6px;";
 	const closeBtn = document.createElement("button");
 	closeBtn.type = "button";
 	closeBtn.className = "spkmod-jam-ctrl";
 	closeBtn.textContent = "✕";
 	closeBtn.onclick = (e) => { e.stopPropagation(); toggleModal(false); };
-	head.append(titleWrap, closeBtn);
+	head.append(titleWrap, headToolsWrap, closeBtn);
 
 	const controls = document.createElement("div");
 	controls.className = "spkmod-jam-controls";
@@ -82098,7 +82252,7 @@ const spkmodMusicJam = (() => {
 				return;
 			}
 		}
-		if (!jamOpen || !state.pcKeysEnabled) return;
+		if (!jamOpen || !state.pcKeysEnabled || (typeof pianoEl !== "undefined" && pianoEl && pianoEl.style.display === "none")) return;
 		if (state.songIntervals.size > 0 && MOVE_CODES.has(e.code)) return;
 		const off = CODE_TO_OFFSET[e.code];
 		if (off === undefined) {
@@ -85738,10 +85892,9 @@ const spkmodSocialHub = (() => {
 
 	// --- Synced Lightstick Wave ---
 	const waveBtn = mkBtn(tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), "#0f766e", () => {
-		window.spkmodSendSticker?.("🌈");
 		const cols = ["#f472b6", "#38bdf8", "#fde047", "#4ade80", "#c084fc"];
 		const color = cols[Math.floor(Math.random() * cols.length)];
-		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color } }));
+		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color, triggerWota: true } }));
 		showOverheadBubble({ isLocal: true }, "🌈 Wave!", color);
 	});
 	waveBtn.id = "spkmod-soc-wave-btn";
@@ -86317,6 +86470,17 @@ const spkmodSocialHub = (() => {
 				gap: 3px;
 			}
 			#spkmod-social-quickbar.is-collapsed .spk-qb-body { display: none; }
+			#spkmod-social-quickbar.is-vertical {
+				flex-direction: column;
+			}
+			#spkmod-social-quickbar.is-vertical .spk-qb-body {
+				flex-direction: column;
+			}
+			#spkmod-social-quickbar.is-vertical .spk-qb-sep {
+				width: 18px;
+				height: 1px;
+				margin: 2px 0;
+			}
 			body.sr-hud-hidden #spkmod-social-quickbar,
 			body.sr-hud-hidden .spk-qb-popover {
 				display: none !important;
@@ -86330,6 +86494,7 @@ const spkmodSocialHub = (() => {
 				max-width: 280px;
 				max-height: 220px;
 				overflow-y: auto;
+				overscroll-behavior: contain;
 				padding: 6px;
 				border-radius: 9px;
 				background: rgba(18, 22, 34, 0.96);
@@ -86421,6 +86586,8 @@ const spkmodSocialHub = (() => {
 
 	const qbPopover = document.createElement("div");
 	qbPopover.className = "spk-qb-popover";
+	qbPopover.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+	quickBar.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
 	document.body.appendChild(qbPopover);
 	let qbPopoverOwner = "";
 	const closeQbPopover = () => { qbPopover.style.display = "none"; qbPopoverOwner = ""; };
@@ -86508,6 +86675,22 @@ const spkmodSocialHub = (() => {
 
 	const qbBody = document.createElement("div");
 	qbBody.className = "spk-qb-body";
+	const QUICKBAR_VERT_KEY = "spkmod-social-quickbar-vertical";
+	const QUICKBAR_HIDDEN_KEY = "spkmod-social-quickbar-hidden-secs";
+	let qbVertical = lsGet(QUICKBAR_VERT_KEY, "false") === "true";
+	let qbHiddenSecs = new Set();
+	try {
+		const rawH = JSON.parse(lsGet(QUICKBAR_HIDDEN_KEY, "[]") || "[]");
+		if (Array.isArray(rawH)) qbHiddenSecs = new Set(rawH.filter(Boolean));
+	} catch (_) {}
+	if (qbVertical) quickBar.classList.add("is-vertical");
+	const tagSec = (el, sec) => { el.dataset.qbSec = sec; return el; };
+	const applyQbLayout = () => {
+		quickBar.classList.toggle("is-vertical", qbVertical);
+		qbBody.querySelectorAll("[data-qb-sec]").forEach(el => {
+			el.style.display = qbHiddenSecs.has(el.dataset.qbSec) ? "none" : "";
+		});
+	};
 
 	const qbFwRefs = [];
 	for (const [fk, icon, tipKey, tipFb] of [
@@ -86520,20 +86703,20 @@ const spkmodSocialHub = (() => {
 		const fb = mkQbBtn(icon, tSocFmt(tipKey, tipFb), () => launchSocialFirework(fk));
 		fwBtns.push({ btn: fb, icon });
 		qbFwRefs.push([fb, tipKey, tipFb]);
-		qbBody.appendChild(fb);
+		qbBody.appendChild(tagSec(fb, "fw"));
 	}
-	qbBody.appendChild(mkQbSep());
+	qbBody.appendChild(tagSec(mkQbSep(), "em"));
 	for (const [eid, icon, tip] of [
 		["wave", "👋", "Wave (Full-Body)"],
 		["clap", "👏", "Clap (Full-Body)"],
 		["sit", "🪑", "Sit Emote"],
 		["wota", "🎇", "Wota Dance"]
 	]) {
-		qbBody.appendChild(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)));
+		qbBody.appendChild(tagSec(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)), "em"));
 	}
 	const qbTipRefs = [];
 	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); btn.title = tSocFmt(key, fb); return btn; };
-	qbBody.appendChild(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
 		const list = Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
 		const items = [["⏹ " + tSocFmt("socialQbStopEmote", "Stop Emote"), () => window.spkmodStopSyncedEmote?.()]];
 		for (const em of list) {
@@ -86541,19 +86724,19 @@ const spkmodSocialHub = (() => {
 			items.push([`${em.icon} ${lbl}`, () => window.spkmodPlaySyncedEmote?.(em.id)]);
 		}
 		openQbPopover(b, "all_emotes", items);
-	}), "socialQbAllEmotes", "All Emotes"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🎡", "Open Emote Wheel (Alt+E)", () => toggleWheel(true)), "socialQbWheel", "Open Emote Wheel (Alt+E)"));
-	qbBody.appendChild(regQbTip(mkQbBtn("⏹", "Stop Emote", () => window.spkmodStopSyncedEmote?.()), "socialQbStopEmote", "Stop Emote"));
-	qbBody.appendChild(mkQbSep());
-	qbBody.appendChild(regQbTip(mkQbBtn("💬", "Quick Stickers", (b) => openQbPopover(b, "stickers",
+	}), "socialQbAllEmotes", "All Emotes"), "em"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎡", "Open Emote Wheel (Alt+E)", () => toggleWheel(true)), "socialQbWheel", "Open Emote Wheel (Alt+E)"), "em"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("⏹", "Stop Emote", () => window.spkmodStopSyncedEmote?.()), "socialQbStopEmote", "Stop Emote"), "em"));
+	qbBody.appendChild(tagSec(mkQbSep(), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("💬", "Quick Stickers", (b) => openQbPopover(b, "stickers",
 		["❤️", "😂", "👏", "🔥", "⭐", "🎵", "✨", "😭"].map(s => [s, () => window.spkmodSendSticker?.(s)])
-	)), "socialQbStickers", "Quick Stickers"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🙌", "Paired Emotes", (b) => openQbPopover(b, "paired", [
+	)), "socialQbStickers", "Quick Stickers"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🙌", "Paired Emotes", (b) => openQbPopover(b, "paired", [
 		["🙌 " + tSoc("socialPairHighfive"), () => window.spkmodOfferPairedEmote?.("highfive")],
 		["🤗 " + tSoc("socialPairHug"), () => window.spkmodOfferPairedEmote?.("hug")],
 		["👋 " + tSoc("socialPairHeadpat"), () => window.spkmodOfferPairedEmote?.("headpat")]
-	])), "socialQbPaired", "Paired Emotes"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🎭", "Held Toy", (b) => openQbPopover(b, "toys", [
+	])), "socialQbPaired", "Paired Emotes"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎭", "Held Toy", (b) => openQbPopover(b, "toys", [
 		["✖ " + tSoc("socialToyNone"), () => window.spkmodSetHeldToy?.("")],
 		[tSoc("socialToyGlowstick"), () => window.spkmodSetHeldToy?.("glowstick")],
 		[tSoc("socialToyLollipop"), () => window.spkmodSetHeldToy?.("lollipop")],
@@ -86562,19 +86745,18 @@ const spkmodSocialHub = (() => {
 		[tSoc("socialToyMic"), () => window.spkmodSetHeldToy?.("mic")],
 		[tSoc("socialToySignboard"), () => window.spkmodSetHeldToy?.("signboard")],
 		[tSocFmt("socialToyBoba", "🧋 Boba Cup"), () => window.spkmodSetHeldToy?.("boba")]
-	])), "socialQbHeldToy", "Held Toy"));
-	qbBody.appendChild(regQbTip(mkQbBtn("✨", "Emote + FX Combos", (b) => openQbPopover(b, "combos",
+	])), "socialQbHeldToy", "Held Toy"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("✨", "Emote + FX Combos", (b) => openQbPopover(b, "combos",
 		loadCombos().map(cb => [comboDisplayName(cb), () => runCombo(cb)])
-	)), "socialQbCombos", "Emote + FX Combos"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🌈", "Mini-Toys & Lightstick Wave", (b) => openQbPopover(b, "minitoys", [
+	)), "socialQbCombos", "Emote + FX Combos"), "soc"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🌈", "Mini-Toys & Lightstick Wave", (b) => openQbPopover(b, "minitoys", [
 		["🎲 " + tSoc("socialDice"), () => playMinigame("dice")],
 		["💰 " + tSoc("socialCoin"), () => playMinigame("coin")],
 		["✊ " + tSoc("socialRps"), () => playMinigame("rps")],
 		[tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), () => {
-			window.spkmodSendSticker?.("🌈");
-			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8" } }));
+			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8", triggerWota: true } }));
 		}]
-	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"));
+	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"), "soc"));
 	const qbFpsBtn = mkQbBtn("🚀", tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"), () => {
 		window.spkmodSetCrowdFpsBoost?.(!window.spkmodCrowdFpsBoost);
 	});
@@ -86583,14 +86765,16 @@ const spkmodSocialHub = (() => {
 		qbFpsBtn.style.background = "#854d0e";
 		qbFpsBtn.style.borderColor = "#fde047";
 	}
-	qbBody.appendChild(qbFpsBtn);
+	qbBody.appendChild(tagSec(qbFpsBtn, "util"));
 	let qbBallActive = false;
-	qbBody.appendChild(regQbTip(mkQbBtn("⚽", "Toggle Soccer Ball", () => {
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("⚽", "Toggle Soccer Ball", () => {
 		qbBallActive = !qbBallActive;
 		if (qbBallActive) window.spkmodSpawnToyBall?.();
 		else window.spkmodRemoveToyBall?.();
-	}), "socialQbBall", "Toggle Soccer Ball"));
-	qbBody.appendChild(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"));
+	}), "socialQbBall", "Toggle Soccer Ball"), "util"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🏕️", "3D Props", () => window.spkmodTogglePropsModal?.()), "socialQbProps", "3D Props"), "util"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"), "util"));
+	applyQbLayout();
 	function syncQuickBarI18n() {
 		for (const [btn, key, fb] of qbTipRefs) btn.title = tSocFmt(key, fb);
 		for (const [btn, key, fb] of qbFwRefs) btn.title = tSocFmt(key, fb);
@@ -86618,8 +86802,75 @@ const spkmodSocialHub = (() => {
 		syncQbCollapse();
 	};
 
-	quickBar.append(qbHandle, qbBody, qbCollapseBtn);
+	const qbCustBtn = regQbTip(mkQbBtn("⚙", "Customize Quick Bar", (b) => {
+		const toggleSec = (sec) => {
+			if (qbHiddenSecs.has(sec)) qbHiddenSecs.delete(sec);
+			else qbHiddenSecs.add(sec);
+			lsSet(QUICKBAR_HIDDEN_KEY, JSON.stringify([...qbHiddenSecs]));
+			applyQbLayout();
+		};
+		const secMark = (sec) => qbHiddenSecs.has(sec) ? "☐ " : "☑ ";
+		openQbPopover(b, "customize", [
+			[qbVertical ? tSocFmt("socialQbHorizontal", "↔ Horizontal Layout") : tSocFmt("socialQbVertical", "↕ Vertical Layout"), () => {
+				qbVertical = !qbVertical;
+				lsSet(QUICKBAR_VERT_KEY, qbVertical ? "true" : "false");
+				applyQbLayout();
+			}],
+			[secMark("fw") + tSocFmt("socialQbSecFw", "🎆 Fireworks"), () => toggleSec("fw")],
+			[secMark("em") + tSocFmt("socialQbSecEm", "💃 Emotes"), () => toggleSec("em")],
+			[secMark("soc") + tSocFmt("socialQbSecSoc", "🎭 Social Toys"), () => toggleSec("soc")],
+			[secMark("util") + tSocFmt("socialQbSecUtil", "🏕️ Props & Tools"), () => toggleSec("util")]
+		]);
+	}), "socialQbCustomize", "Customize Quick Bar");
+	qbCustBtn.style.cssText = "width:22px;font-size:11px;";
+
+	quickBar.append(qbHandle, qbBody, qbCustBtn, qbCollapseBtn);
 	document.body.appendChild(quickBar);
+
+	// --- Smart AFK Auto-Sit (60s) ---
+	const AUTO_AFK_SIT_KEY = "spkmod-auto-afk-sit";
+	window.spkmodAutoAfkSitEnabled = lsGet(AUTO_AFK_SIT_KEY, "false") === "true";
+	let afkLastActiveAt = Date.now();
+	let afkLastPos = null;
+	let afkAutoActive = false;
+	let afkPrevStatus = null;
+	const markAfkActive = () => {
+		afkLastActiveAt = Date.now();
+		if (afkAutoActive) {
+			afkAutoActive = false;
+			window.spkmodStopSyncedEmote?.();
+			if (afkPrevStatus !== null) {
+				setMyStatus(afkPrevStatus);
+				afkPrevStatus = null;
+			}
+		}
+	};
+	window.addEventListener("keydown", markAfkActive, true);
+	window.addEventListener("pointerdown", markAfkActive, true);
+	window.spkmodSetAutoAfkSit = (on) => {
+		window.spkmodAutoAfkSitEnabled = !!on;
+		lsSet(AUTO_AFK_SIT_KEY, on ? "true" : "false");
+		if (!on && afkAutoActive) markAfkActive();
+		const chk = document.getElementById("spkmod-auto-afk-sit-chk");
+		if (chk) chk.checked = !!on;
+	};
+	setInterval(() => {
+		if (document.hidden || !window.spkmodAutoAfkSitEnabled) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const p = gs?.playerContainer?.position;
+		if (p) {
+			if (afkLastPos && Math.hypot(p.x - afkLastPos.x, p.z - afkLastPos.z) > 0.08) {
+				markAfkActive();
+			}
+			afkLastPos = { x: p.x, z: p.z };
+		}
+		if (!afkAutoActive && Date.now() - afkLastActiveAt >= 60000) {
+			afkAutoActive = true;
+			afkPrevStatus = myStatus;
+			setMyStatus("afk");
+			window.spkmodPlaySyncedEmote?.("sit");
+		}
+	}, 2000);
 
 	// --- Quick Command Palette (Alt+K) ---
 	const cmdOverlay = document.createElement("div");
@@ -86637,6 +86888,8 @@ const spkmodSocialHub = (() => {
 	cmdHint.style.cssText = "font-size:10px;color:#94a3b8;text-align:right;";
 	cmdHint.textContent = tSocFmt("cmdPaletteHint", "↑↓ Navigate · Enter Run · Esc Close");
 	cmdBox.append(cmdInput, cmdList, cmdHint);
+	cmdBox.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+	cmdList.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
 	cmdOverlay.appendChild(cmdBox);
 	document.body.appendChild(cmdOverlay);
 
@@ -86753,7 +87006,8 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEmoteWheel = toggleWheel;
 	window.spkmodToggleChatHistory = toggleChatHistory;
 	window.spkmodToggleEventsModal = toggleEventsModal;
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear };
+	const broadcastStageFx = (fx) => { if (fx) broadcastSocial("stagefx", fx); };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx };
 })();
 window.spkmodSocialHub = spkmodSocialHub;
 
@@ -86993,6 +87247,123 @@ const spkmodPhotoWeather = (() => {
 		document.body.appendChild(box);
 	}
 
+	let activePhotoFrame = "none";
+	let photoFrameEl = null;
+	let frameSelRef = null;
+	let poseSelRef = null;
+	const ensurePhotoFrame = () => {
+		if (photoFrameEl) return photoFrameEl;
+		photoFrameEl = document.createElement("div");
+		photoFrameEl.id = "spkmod-photo-frame";
+		photoFrameEl.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:49;display:none;box-sizing:border-box;";
+		document.body.appendChild(photoFrameEl);
+		return photoFrameEl;
+	};
+	const syncPhotoFrameOverlay = () => {
+		if (!photoActive || activePhotoFrame === "none") {
+			if (photoFrameEl) photoFrameEl.style.display = "none";
+			return;
+		}
+		const el = ensurePhotoFrame();
+		el.style.display = "block";
+		el.innerHTML = "";
+		if (activePhotoFrame === "fest") {
+			el.style.border = "10px solid #ec4899";
+			el.style.boxShadow = "inset 0 0 0 4px #38bdf8";
+			el.style.borderRadius = "0";
+			const top = document.createElement("div");
+			top.textContent = "🎵 MONATIUM FEST 2026 🎵";
+			top.style.cssText = "position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.88);border:2px solid #fde047;color:#fde047;border-radius:999px;padding:4px 18px;font-size:15px;font-weight:900;letter-spacing:1.2px;box-shadow:0 4px 16px rgba(0,0,0,0.65);";
+			const bot = document.createElement("div");
+			bot.textContent = "★ SpeakiRPG Concert Hall ★";
+			bot.style.cssText = "position:absolute;bottom:68px;right:20px;background:rgba(15,23,42,0.82);border:1.5px solid #38bdf8;color:#bae6fd;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:800;";
+			el.append(top, bot);
+		} else if (activePhotoFrame === "polaroid") {
+			el.style.border = "22px solid #f8fafc";
+			el.style.borderBottom = "84px solid #f8fafc";
+			el.style.boxShadow = "inset 0 0 0 2px #cbd5e1";
+			el.style.borderRadius = "0";
+			const cap = document.createElement("div");
+			cap.textContent = `SpeakiRPG · ${new Date().toLocaleDateString()}`;
+			cap.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:#334155;font-family:'Segoe Script',cursive,sans-serif;font-size:19px;font-weight:700;";
+			el.appendChild(cap);
+		} else if (activePhotoFrame === "card") {
+			el.style.border = "8px solid #fbbf24";
+			el.style.boxShadow = "inset 0 0 0 4px #f472b6, inset 0 0 48px rgba(244,114,182,0.28)";
+			el.style.borderRadius = "18px";
+			const badge = document.createElement("div");
+			badge.textContent = "✨ SPEAKI CARD ✨";
+			badge.style.cssText = "position:absolute;top:14px;left:18px;background:linear-gradient(90deg,#be185d,#b45309);border:1.5px solid #fde047;color:#fef3c7;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:900;letter-spacing:0.8px;";
+			el.appendChild(badge);
+		}
+	};
+	const drawPhotoFrameToCanvas = (ctx, w, h) => {
+		if (activePhotoFrame === "none") return;
+		ctx.save();
+		ctx.filter = "none";
+		if (activePhotoFrame === "fest") {
+			const bw = Math.max(8, Math.round(Math.min(w, h) * 0.015));
+			ctx.strokeStyle = "#ec4899"; ctx.lineWidth = bw;
+			ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+			ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = Math.max(3, bw * 0.38);
+			ctx.strokeRect(bw * 1.15, bw * 1.15, w - bw * 2.3, h - bw * 2.3);
+			const fs = Math.max(16, Math.round(w * 0.022));
+			ctx.font = `900 ${fs}px system-ui,sans-serif`;
+			ctx.textAlign = "center"; ctx.textBaseline = "middle";
+			ctx.fillStyle = "rgba(15,23,42,0.88)";
+			const pw = fs * 15, ph = fs * 1.9;
+			ctx.fillRect((w - pw) / 2, bw * 1.6, pw, ph);
+			ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3;
+			ctx.strokeRect((w - pw) / 2, bw * 1.6, pw, ph);
+			ctx.fillStyle = "#fde047";
+			ctx.fillText("🎵 MONATIUM FEST 2026 🎵", w / 2, bw * 1.6 + ph / 2);
+		} else if (activePhotoFrame === "polaroid") {
+			const side = Math.max(18, Math.round(w * 0.024));
+			const bot = Math.max(64, Math.round(h * 0.11));
+			ctx.fillStyle = "#f8fafc";
+			ctx.fillRect(0, 0, w, side);
+			ctx.fillRect(0, 0, side, h);
+			ctx.fillRect(w - side, 0, side, h);
+			ctx.fillRect(0, h - bot, w, bot);
+			const fs = Math.max(18, Math.round(bot * 0.28));
+			ctx.font = `700 ${fs}px cursive,sans-serif`;
+			ctx.fillStyle = "#334155";
+			ctx.textAlign = "center"; ctx.textBaseline = "middle";
+			ctx.fillText(`SpeakiRPG · ${new Date().toLocaleDateString()}`, w / 2, h - bot / 2);
+		} else if (activePhotoFrame === "card") {
+			const bw = Math.max(6, Math.round(Math.min(w, h) * 0.012));
+			ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = bw;
+			ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+			ctx.strokeStyle = "#f472b6"; ctx.lineWidth = Math.max(3, bw * 0.45);
+			ctx.strokeRect(bw * 1.25, bw * 1.25, w - bw * 2.5, h - bw * 2.5);
+			const fs = Math.max(14, Math.round(w * 0.018));
+			ctx.font = `900 ${fs}px system-ui,sans-serif`;
+			ctx.fillStyle = "rgba(190,24,93,0.92)";
+			ctx.fillRect(bw * 2.2, bw * 2.2, fs * 11.5, fs * 1.8);
+			ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+			ctx.strokeRect(bw * 2.2, bw * 2.2, fs * 11.5, fs * 1.8);
+			ctx.fillStyle = "#fef3c7"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+			ctx.fillText("✨ SPEAKI CARD ✨", bw * 2.2 + fs * 0.6, bw * 2.2 + fs * 0.9);
+		}
+		ctx.restore();
+	};
+	const FRAME_OPTS = [
+		["none", "photoFrameNone", "No Frame"],
+		["fest", "photoFrameFest", "🎵 Fest 2026"],
+		["polaroid", "photoFramePolaroid", "📷 Polaroid"],
+		["card", "photoFrameCard", "✨ Speaki Card"]
+	];
+	const POSE_OPTS = [
+		["", "photoPoseLabel", "💃 Pose"],
+		["wave", "", "👋 Wave"],
+		["cheer", "", "🎉 Cheer"],
+		["disco", "", "🪩 Disco"],
+		["salute", "", "🫡 Salute"],
+		["ballet", "", "🩰 Twirl"],
+		["sit", "", "🪑 Sit"],
+		["__stop__", "", "⏹ Stop"]
+	];
+
 	function capturePng(opts) {
 		const fromTimer = !!(opts && typeof opts === "object" && opts.fromTimer);
 		const prefix = (opts && typeof opts === "object" && typeof opts.filenamePrefix === "string")
@@ -87008,6 +87379,7 @@ const spkmodPhotoWeather = (() => {
 				const ctx = out.getContext("2d");
 				ctx.filter = FILTERS[activeFilter]?.css || "none";
 				ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+				drawPhotoFrameToCanvas(ctx, out.width, out.height);
 				const dataUrl = out.toDataURL("image/png");
 				const filename = `${prefix}-${Date.now()}.png`;
 				out.toBlob((blob) => {
@@ -87107,9 +87479,11 @@ const spkmodPhotoWeather = (() => {
 			ensurePhotoBar();
 			photoBar.style.display = "flex";
 			syncVignette(activeFilter);
+			syncPhotoFrameOverlay();
 		} else {
 			stopOrbit();
 			syncVignette("none");
+			if (photoFrameEl) photoFrameEl.style.display = "none";
 			hiddenHudEls.forEach(([el, prev]) => { el.style.visibility = prev; });
 			hiddenHudEls = [];
 			if (c) {
@@ -87202,7 +87576,33 @@ const spkmodPhotoWeather = (() => {
 		exitBtn.style.cssText = "background:#334155;color:#fff;border:1px solid #64748b;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
 		exitBtn.onclick = () => setPhotoMode(false);
 
-		photoBar.append(fovLabel, rollLabel, filterSel, orbitBtn, capBtn, cleanShotBtn, exitBtn);
+		const frameSel = document.createElement("select");
+		frameSelRef = frameSel;
+		frameSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
+		for (const [fid, fkey, ffb] of FRAME_OPTS) {
+			const opt = document.createElement("option");
+			opt.value = fid; opt.textContent = tPwFmt(fkey, ffb);
+			frameSel.appendChild(opt);
+		}
+		frameSel.value = activePhotoFrame;
+		frameSel.onchange = () => { activePhotoFrame = frameSel.value; syncPhotoFrameOverlay(); };
+
+		const poseSel = document.createElement("select");
+		poseSelRef = poseSel;
+		poseSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
+		for (const [pid, pkey, pfb] of POSE_OPTS) {
+			const opt = document.createElement("option");
+			opt.value = pid; opt.textContent = pkey ? tPwFmt(pkey, pfb) : pfb;
+			poseSel.appendChild(opt);
+		}
+		poseSel.onchange = () => {
+			const v = poseSel.value;
+			if (v === "__stop__") window.spkmodStopSyncedEmote?.();
+			else if (v) window.spkmodPlaySyncedEmote?.(v);
+			poseSel.value = "";
+		};
+
+		photoBar.append(fovLabel, rollLabel, filterSel, frameSel, poseSel, orbitBtn, capBtn, cleanShotBtn, exitBtn);
 		document.body.appendChild(photoBar);
 	}
 
@@ -87381,6 +87781,14 @@ const spkmodPhotoWeather = (() => {
 		}
 		if (filterSelRef) {
 			for (const opt of filterSelRef.options) opt.textContent = filterLabel(opt.value);
+		}
+		if (frameSelRef) {
+			FRAME_OPTS.forEach(([, fkey, ffb], i) => {
+				if (frameSelRef.options[i]) frameSelRef.options[i].textContent = tPwFmt(fkey, ffb);
+			});
+		}
+		if (poseSelRef && poseSelRef.options[0]) {
+			poseSelRef.options[0].textContent = tPwFmt("photoPoseLabel", "💃 Pose");
 		}
 		if (orbitBtn) orbitBtn.textContent = orbitActive ? tPwFmt("photoOrbitStop", "⏹ Stop Orbit") : tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
 		if (cleanShotBtnRef) {
@@ -88859,8 +89267,9 @@ const spkmodProfileHub = (() => {
 	});
 
 	setInterval(() => { if (!document.hidden) syncOverheadTitles(); }, 1200);
-	setInterval(checkPassiveAchievements, 15000);
+	setInterval(() => { if (!document.hidden) checkPassiveAchievements(); }, 15000);
 	setInterval(() => {
+		if (document.hidden) return;
 		const ctx = getRoomCtx();
 		if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3 && ctx.baseUrl) {
 			broadcastMyProfile();
@@ -88898,6 +89307,8 @@ const spkmodProfileHub = (() => {
 			trampBounceActive = false;
 			trampBaseY = null;
 		}
+		exitHammockNap();
+		if (typeof cancelPropPreview === "function") cancelPropPreview();
 		if (propInteractPill) propInteractPill.style.display = "none";
 		activePropInteractAction = null;
 		activePropZone = null;
@@ -88907,7 +89318,9 @@ const spkmodProfileHub = (() => {
 
 	function undoProp() {
 		if (activeProps.length === 0) return;
-		disposePropGroup(activeProps.pop().group);
+		const popped = activeProps.pop().group;
+		if (hammockNap && hammockNap.group === popped) exitHammockNap();
+		disposePropGroup(popped);
 		if (activeProps.length === 0) activePropZone = null;
 		broadcastMyProps();
 		if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
@@ -89707,36 +90120,60 @@ const spkmodProfileHub = (() => {
 			top.position.set(0, 1.6, 0);
 			group.add(top);
 		} else if (kind === "hammock") {
-			const trunkMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
-			const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7, side: THREE.DoubleSide });
-			for (const px of [-1.05, 1.05]) {
-				const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.9, 8), trunkMat);
-				trunk.position.set(px, 0.95, 0);
+			const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.88 });
+			const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.68, side: THREE.DoubleSide });
+			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xf5f5f4 });
+			const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 });
+			for (const px of [-1.45, 1.45]) {
+				const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.35, 8), trunkMat);
+				trunk.position.set(px, 1.175, 0);
 				group.add(trunk);
-				for (let i = 0; i < 5; i++) {
-					const a = (i / 5) * Math.PI * 2;
-					const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.7, 4), leafMat);
-					leaf.position.set(px + Math.cos(a) * 0.3, 1.88, Math.sin(a) * 0.3);
-					leaf.rotation.z = -Math.cos(a) * 1.2;
-					leaf.rotation.x = Math.sin(a) * 1.2;
+				for (let i = 0; i < 6; i++) {
+					const a = (i / 6) * Math.PI * 2;
+					const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.92, 4), leafMat);
+					leaf.position.set(px + Math.cos(a) * 0.42, 2.28, Math.sin(a) * 0.42);
+					leaf.rotation.z = -Math.cos(a) * 1.15;
+					leaf.rotation.x = Math.sin(a) * 1.15;
 					group.add(leaf);
 				}
 			}
-			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xe7e5e4 });
-			for (const sx of [-1, 1]) {
-				const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 5), ropeMat);
-				rope.position.set(sx * 0.86, 0.98, 0);
-				rope.rotation.z = sx * 0.9;
-				group.add(rope);
-			}
+			// Concave U-cradle sagging DOWNWARD (open side facing UP: bottom y = 0.54, edges y = 0.77)
 			const cloth = new THREE.Mesh(
-				new THREE.CylinderGeometry(0.34, 0.34, 1.36, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
+				new THREE.CylinderGeometry(0.42, 0.42, 1.72, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
 				new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85, side: THREE.DoubleSide })
 			);
-			cloth.rotation.z = Math.PI / 2;
-			cloth.rotation.y = Math.PI;
-			cloth.position.set(0, 1.0, 0);
+			cloth.rotation.z = -Math.PI / 2;
+			cloth.position.set(0, 0.96, 0);
 			group.add(cloth);
+			// Wooden spreader bars at each end
+			const barGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.8, 8);
+			const upVec = new THREE.Vector3(0, 1, 0);
+			for (const sx of [-1, 1]) {
+				const bar = new THREE.Mesh(barGeo, woodMat);
+				bar.rotation.x = Math.PI / 2;
+				bar.position.set(sx * 0.88, 0.78, 0);
+				group.add(bar);
+				// Taut ropes from spreader bar ends up to palm trunks
+				for (const sz of [-0.34, 0.34]) {
+					const p1 = new THREE.Vector3(sx * 0.88, 0.78, sz);
+					const p2 = new THREE.Vector3(sx * 1.45, 1.28, 0);
+					const dir = new THREE.Vector3().subVectors(p2, p1);
+					const len = dir.length();
+					const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 5), ropeMat);
+					rope.position.copy(p1).addScaledVector(dir, 0.5);
+					rope.quaternion.setFromUnitVectors(upVec, dir.normalize());
+					group.add(rope);
+				}
+			}
+			// Cozy white pillow
+			const pillow = new THREE.Mesh(
+				new THREE.BoxGeometry(0.32, 0.12, 0.44),
+				new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+			);
+			pillow.position.set(-0.58, 0.62, 0);
+			pillow.rotation.z = 0.12;
+			group.add(pillow);
+			group.userData.animProp = { kind: "interactive", propKind: "hammock", group };
 		} else if (kind === "street_lamp") {
 			const iron = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.6 });
 			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.18, 10), iron);
@@ -90256,14 +90693,14 @@ const spkmodProfileHub = (() => {
 		} else if (kind === "neon_arch") {
 			const rbCols = [0xef4444, 0xf97316, 0xfde047, 0x22c55e, 0x38bdf8, 0xa855f7];
 			rbCols.forEach((col, i) => {
-				const arc = new THREE.Mesh(new THREE.TorusGeometry(1.38 - i * 0.085, 0.048, 8, 28, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
-				arc.position.y = 0.28;
+				const arc = new THREE.Mesh(new THREE.TorusGeometry(3.4 - i * 0.18, 0.11, 10, 40, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
+				arc.position.y = 0.45;
 				group.add(arc);
 			});
-			const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-			for (const side of [-1.18, 1.18]) {
-				for (const [ox, oy, oz, r] of [[0, 0.22, 0, 0.28], [-0.22, 0.16, 0.08, 0.2], [0.22, 0.18, -0.06, 0.22]]) {
-					const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudMat);
+			const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x475569, emissiveIntensity: 0.45, roughness: 0.85 });
+			for (const side of [-2.95, 2.95]) {
+				for (const [ox, oy, oz, r] of [[0, 0.52, 0, 0.68], [-0.52, 0.36, 0.18, 0.52], [0.54, 0.4, -0.14, 0.56], [0.05, 0.32, 0.42, 0.48]]) {
+					const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudMat);
 					puff.position.set(side + ox, oy, oz);
 					group.add(puff);
 				}
@@ -90488,21 +90925,64 @@ const spkmodProfileHub = (() => {
 			group.add(flame);
 		} else if (kind === "disco_ball") {
 			const pool = window.spkmod3dPool;
-			const stand = new THREE.Mesh(pool ? pool.cyl(THREE, 0.05, 0.07, 1.9, 8) : new THREE.CylinderGeometry(0.05, 0.07, 1.9, 8), pool ? pool.lambertMat(THREE, 0x334155) : new THREE.MeshLambertMaterial({ color: 0x334155 }));
-			stand.position.y = 0.95;
-			const base = new THREE.Mesh(pool ? pool.cyl(THREE, 0.38, 0.42, 0.1, 12) : new THREE.CylinderGeometry(0.38, 0.42, 0.1, 12), pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-			base.position.y = 0.05;
-			const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), pool ? pool.basicMat(THREE, 0xe2e8f0) : new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: false }));
-			ball.position.y = 2.05;
-			const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 16), pool ? pool.basicMat(THREE, 0xf472b6, "t42ds", { side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
+			const frameMat = pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b });
+			const baseGeo = pool ? pool.cyl(THREE, 0.18, 0.22, 0.12, 10) : new THREE.CylinderGeometry(0.18, 0.22, 0.12, 10);
+			const postGeo = pool ? pool.cyl(THREE, 0.045, 0.055, 2.6, 8) : new THREE.CylinderGeometry(0.045, 0.055, 2.6, 8);
+			for (const sx of [-0.78, 0.78]) {
+				const b = new THREE.Mesh(baseGeo, frameMat);
+				b.position.set(sx, 0.06, 0);
+				const p = new THREE.Mesh(postGeo, frameMat);
+				p.position.set(sx, 1.3, 0);
+				group.add(b, p);
+			}
+			const crossbar = new THREE.Mesh(pool ? pool.box(THREE, 1.66, 0.07, 0.07) : new THREE.BoxGeometry(1.66, 0.07, 0.07), frameMat);
+			crossbar.position.y = 2.6;
+			const hangRod = new THREE.Mesh(pool ? pool.cyl(THREE, 0.018, 0.018, 0.28, 6) : new THREE.CylinderGeometry(0.018, 0.018, 0.28, 6), pool ? pool.lambertMat(THREE, 0x94a3b8) : new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+			hangRod.position.y = 2.46;
+			if (!window.__spkmodDiscoBallTex) {
+				const cv = document.createElement("canvas");
+				cv.width = 256;
+				cv.height = 128;
+				const cx = cv.getContext("2d");
+				cx.fillStyle = "#1e293b";
+				cx.fillRect(0, 0, 256, 128);
+				const tiles = ["#f8fafc", "#e2e8f0", "#bae6fd", "#fbcfe8", "#fef08a", "#cbd5e1", "#ffffff"];
+				const tw = 16, th = 16;
+				for (let y = 0; y < 128; y += th) {
+					for (let x = 0; x < 256; x += tw) {
+						cx.fillStyle = tiles[(Math.floor(x / tw) * 3 + Math.floor(y / th) * 5) % tiles.length];
+						cx.fillRect(x + 1, y + 1, tw - 2, th - 2);
+					}
+				}
+				const tex = new THREE.CanvasTexture(cv);
+				tex.wrapS = THREE.RepeatWrapping;
+				tex.wrapT = THREE.RepeatWrapping;
+				window.__spkmodDiscoBallTex = tex;
+			}
+			const ballMat = new THREE.MeshStandardMaterial({
+				map: window.__spkmodDiscoBallTex,
+				metalness: 0.85,
+				roughness: 0.18,
+				emissive: 0x1e293b,
+				emissiveIntensity: 0.45
+			});
+			const ball = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), ballMat);
+			ball.position.y = 2.04;
+			const halo = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.05, 24), new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }));
 			halo.rotation.x = -Math.PI / 2;
 			halo.position.y = 0.04;
-			const spot1 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), pool ? pool.basicMat(THREE, 0x38bdf8, "t65", { transparent: true, opacity: 0.65, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false }));
-			spot1.rotation.x = -Math.PI / 2; spot1.position.set(0.65, 0.05, 0);
-			const spot2 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), pool ? pool.basicMat(THREE, 0xfde047, "t65", { transparent: true, opacity: 0.65, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65, depthWrite: false }));
-			spot2.rotation.x = -Math.PI / 2; spot2.position.set(-0.65, 0.05, 0);
-			group.add(base, stand, ball, halo, spot1, spot2);
-			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2 };
+			const mkSpot = (col, x, z) => {
+				const s = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }));
+				s.rotation.x = -Math.PI / 2;
+				s.position.set(x, 0.05, z);
+				return s;
+			};
+			const spot1 = mkSpot(0x38bdf8, 0.88, 0);
+			const spot2 = mkSpot(0xfde047, -0.88, 0);
+			const spot3 = mkSpot(0xf472b6, 0, 0.88);
+			const spot4 = mkSpot(0x4ade80, 0, -0.88);
+			group.add(crossbar, hangRod, ball, halo, spot1, spot2, spot3, spot4);
+			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2, spot3, spot4 };
 		} else if (kind === "bubble_machine") {
 			const pool = window.spkmod3dPool;
 			const body = new THREE.Mesh(pool ? pool.box(THREE, 0.62, 0.56, 0.52) : new THREE.BoxGeometry(0.62, 0.56, 0.52), pool ? pool.lambertMat(THREE, 0x38bdf8) : new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
@@ -90556,22 +91036,46 @@ const spkmodProfileHub = (() => {
 			}
 		} else if (kind === "jacuzzi_tub") {
 			const pool = window.spkmod3dPool;
-			const tub = new THREE.Mesh(pool ? pool.cyl(THREE, 1.05, 0.96, 0.64, 18) : new THREE.CylinderGeometry(1.05, 0.96, 0.64, 18), pool ? pool.lambertMat(THREE, 0x92400e) : new THREE.MeshLambertMaterial({ color: 0x92400e }));
-			tub.position.y = 0.32;
-			const water = new THREE.Mesh(pool ? pool.cyl(THREE, 0.92, 0.92, 0.06, 18) : new THREE.CylinderGeometry(0.92, 0.92, 0.06, 18), pool ? pool.basicMat(THREE, 0x38bdf8, "t78", { transparent: true, opacity: 0.78 }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
-			water.position.y = 0.6;
-			group.add(tub, water);
+			const woodMat = new THREE.MeshLambertMaterial({ color: 0x92400e, side: THREE.DoubleSide });
+			const rimMat = pool ? pool.lambertMat(THREE, 0xb45309) : new THREE.MeshLambertMaterial({ color: 0xb45309 });
+			const hoopMat = pool ? pool.lambertMat(THREE, 0x64748b) : new THREE.MeshLambertMaterial({ color: 0x64748b });
+			const wall = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.58, 0.72, 28, 1, true), woodMat);
+			wall.position.y = 0.36;
+			const floorDisc = new THREE.Mesh(new THREE.CircleGeometry(1.58, 28), pool ? pool.lambertMat(THREE, 0x78350f) : new THREE.MeshLambertMaterial({ color: 0x78350f }));
+			floorDisc.rotation.x = -Math.PI / 2;
+			floorDisc.position.y = 0.06;
+			const rim = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.12, 10, 28), rimMat);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = 0.72;
+			const hoop1 = new THREE.Mesh(new THREE.TorusGeometry(1.61, 0.032, 6, 28), hoopMat);
+			hoop1.rotation.x = Math.PI / 2;
+			hoop1.position.y = 0.22;
+			const hoop2 = new THREE.Mesh(new THREE.TorusGeometry(1.64, 0.032, 6, 28), hoopMat);
+			hoop2.rotation.x = Math.PI / 2;
+			hoop2.position.y = 0.52;
+			const step1 = new THREE.Mesh(pool ? pool.box(THREE, 0.9, 0.18, 0.36) : new THREE.BoxGeometry(0.9, 0.18, 0.36), rimMat);
+			step1.position.set(0, 0.09, 1.94);
+			const step2 = new THREE.Mesh(pool ? pool.box(THREE, 0.9, 0.36, 0.34) : new THREE.BoxGeometry(0.9, 0.36, 0.34), rimMat);
+			step2.position.set(0, 0.18, 1.66);
+			const water = new THREE.Mesh(new THREE.CircleGeometry(1.56, 28), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, side: THREE.DoubleSide }));
+			water.rotation.x = -Math.PI / 2;
+			water.position.y = 0.64;
+			const foam = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.38, 28), new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+			foam.rotation.x = -Math.PI / 2;
+			foam.position.y = 0.65;
+			group.add(wall, floorDisc, rim, hoop1, hoop2, step1, step2, water, foam);
 			const bubbles = [];
 			const bMat = pool ? pool.basicMat(THREE, 0xe0f2fe, "t62", { transparent: true, opacity: 0.62, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
-			const bGeo = pool ? pool.sphere(THREE, 0.08, 6, 6) : new THREE.SphereGeometry(0.08, 6, 6);
-			for (let i = 0; i < 6; i++) {
+			const bGeo = pool ? pool.sphere(THREE, 0.09, 6, 6) : new THREE.SphereGeometry(0.09, 6, 6);
+			for (let i = 0; i < 10; i++) {
 				const b = new THREE.Mesh(bGeo, bMat);
-				const a = (i / 6) * Math.PI * 2;
-				b.position.set(Math.cos(a) * 0.45, 0.65, Math.sin(a) * 0.45);
+				const a = (i / 10) * Math.PI * 2;
+				const rad = 0.45 + (i % 3) * 0.35;
+				b.position.set(Math.cos(a) * rad, 0.67, Math.sin(a) * rad);
 				group.add(b);
-				bubbles.push({ mesh: b, phase: i / 6, ox: Math.cos(a) * 0.45, oz: Math.sin(a) * 0.45 });
+				bubbles.push({ mesh: b, phase: i / 10, ox: Math.cos(a) * rad, oz: Math.sin(a) * rad });
 			}
-			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.62, propKind: "jacuzzi_tub" };
+			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.66, propKind: "jacuzzi_tub" };
 		} else if (kind === "plush_sofa") {
 			const pool = window.spkmod3dPool;
 			const seat = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.42, 0.78) : new THREE.BoxGeometry(1.75, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
@@ -90619,8 +91123,128 @@ const spkmodProfileHub = (() => {
 			}
 			group.userData.animProp = { kind: "interactive", propKind: "boba_stand" };
 		}
+		if (PROP_INTERACT_DEFS[kind]) {
+			if (group.userData.animProp) {
+				if (!group.userData.animProp.propKind) group.userData.animProp.propKind = kind;
+			} else {
+				group.userData.animProp = { kind: "interactive", propKind: kind };
+			}
+		}
 		return group;
 	}
+
+	const _sitDef = { key: "propInteractSit", fallback: "🪑 Sit / Relax [F]", dist: 1.5, run: () => window.spkmodPlaySyncedEmote?.("sit") };
+	const _musicDef = { key: "propInteractPlayMusic", fallback: "🎹 Play Music [F]", dist: 1.85, run: () => window.spkmodToggleMusicJamModal?.() };
+	const _drinkDef = { key: "propInteractDrink", fallback: "☕ Grab Drink [F]", dist: 1.65, run: () => { window.spkmodSetHeldToy?.("boba"); window.spkmodSendSticker?.("☕"); window.spkmodPlayUiTone?.([523, 659], 0.08, 0.05); } };
+	const _mkTreat = (emoji) => ({ key: "propInteractTreat", fallback: "🍜 Enjoy Treat [F]", dist: 1.65, run: () => { window.spkmodSendSticker?.(emoji); window.spkmodPlayUiTone?.([587, 784], 0.08, 0.05); } });
+	const _gameDef = { key: "propInteractGame", fallback: "🎮 Play Game [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([440, 554, 659, 880], 0.06, 0.05); window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎮"); } };
+	const _FW_STYLES = ["saturn", "phoenix", "heart_ring", "butterfly", "galaxy", "crown", "confetti", "dragon_spiral"];
+	const PROP_INTERACT_DEFS = {
+		chair: _sitDef,
+		bench: _sitDef,
+		moon_chair: _sitDef,
+		swing: _sitDef,
+		kotatsu: _sitDef,
+		picnic: _sitDef,
+		picnic_blanket: _sitDef,
+		plush_pile: _sitDef,
+		plush_sofa: _sitDef,
+		jacuzzi_tub: { key: "propInteractRelax", fallback: "🛁 Relax [F]", dist: 2.05, run: () => window.spkmodPlaySyncedEmote?.("sit") },
+		hot_spring: { key: "propInteractRelax", fallback: "🛁 Relax [F]", dist: 1.85, run: () => window.spkmodPlaySyncedEmote?.("sit") },
+		piano: _musicDef,
+		piano_grand: _musicDef,
+		harp_stand: _musicDef,
+		jukebox: {
+			key: "propInteractJukebox",
+			fallback: "🎵 Open Jukebox [F]",
+			dist: 1.75,
+			run: () => {
+				if (typeof window.spkmodToggleJukeboxModal === "function") window.spkmodToggleJukeboxModal();
+				else document.getElementById("spkmod-jukebox-btn")?.click();
+			}
+		},
+		dj_booth: { key: "propInteractDj", fallback: "🎧 DJ Vibe [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎵"); window.spkmodPlayUiTone?.([261, 329, 392, 523], 0.07, 0.05); } },
+		disco_ball: { key: "propInteractDisco", fallback: "🪩 Disco Dance [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("disco"); window.spkmodPlayUiTone?.([392, 493, 587, 784], 0.07, 0.05); } },
+		boba_stand: { key: "propInteractBoba", fallback: "🧋 Grab Boba [F]", dist: 1.65, run: () => window.spkmodSetHeldToy?.("boba") },
+		coffee_cart: _drinkDef,
+		vending: _drinkDef,
+		drink_cooler: _drinkDef,
+		ramen_stand: _mkTreat("🍜"),
+		sushi_bar: _mkTreat("🍣"),
+		ice_cream_cart: _mkTreat("🍦"),
+		cake: _mkTreat("🍰"),
+		giant_donut: _mkTreat("🍩"),
+		campfire_pot: _mkTreat("🍲"),
+		fireworks_crate: {
+			key: "propInteractFirework",
+			fallback: "🎆 Launch Firework [F]",
+			dist: 1.75,
+			run: (g) => {
+				const st = _FW_STYLES[Math.floor(Math.random() * _FW_STYLES.length)];
+				window.spkmodSocialHub?.spawnFireworkBurst?.({ x: g.position.x, y: g.position.y + 0.6, z: g.position.z }, st);
+				window.spkmodPlayUiTone?.([330, 523, 784], 0.08, 0.05);
+			}
+		},
+		toy_rocket: {
+			key: "propInteractRocket",
+			fallback: "🚀 Launch Rocket [F]",
+			dist: 1.75,
+			run: (g) => {
+				window.spkmodSocialHub?.spawnFireworkBurst?.({ x: g.position.x, y: g.position.y + 1.2, z: g.position.z }, "phoenix");
+				window.spkmodSendSticker?.("🚀");
+				window.spkmodPlayUiTone?.([220, 330, 494, 659, 988], 0.07, 0.05);
+			}
+		},
+		shrine_bell: {
+			key: "propInteractShrine",
+			fallback: "🔔 Ring Bell & Wish [F]",
+			dist: 1.75,
+			run: () => {
+				window.spkmodPlayUiTone?.([880, 1175, 1319], 0.14, 0.06);
+				window.spkmodPlaySyncedEmote?.("bow");
+				window.spkmodSendSticker?.("✨");
+			}
+		},
+		fountain: {
+			key: "propInteractFountain",
+			fallback: "🪙 Toss Wish Coin [F]",
+			dist: 1.85,
+			run: () => {
+				window.spkmodPlayUiTone?.([1047, 1319], 0.11, 0.05);
+				window.spkmodSendSticker?.("✨");
+				showPropInfoToast(typeof tCustom === "function" ? tCustom("propInteractToastWish", "✨ You tossed a coin and made a wish!") : "✨ You tossed a coin and made a wish!");
+			}
+		},
+		gacha_machine: {
+			key: "propInteractGacha",
+			fallback: "🎰 Pull Gacha [F]",
+			dist: 1.65,
+			run: () => {
+				const r = Math.random();
+				const res = r < 0.45 ? "★" : r < 0.78 ? "★★" : r < 0.94 ? "★★★" : "🌟 SSR!";
+				window.spkmodPlayUiTone?.(r >= 0.94 ? [523, 659, 784, 1047] : [440, 587], 0.09, 0.06);
+				if (r >= 0.94) window.spkmodSendSticker?.("⭐");
+				const tpl = typeof tCustom === "function" ? tCustom("propInteractToastGacha", "🎰 Gacha Pull: {result}") : "🎰 Gacha Pull: {result}";
+				showPropInfoToast(String(tpl).replace("{result}", res));
+			}
+		},
+		treasure_chest: {
+			key: "propInteractChest",
+			fallback: "💎 Open Chest [F]",
+			dist: 1.75,
+			run: () => {
+				window.spkmodPlayUiTone?.([523, 659, 784, 1047], 0.09, 0.06);
+				window.spkmodSendSticker?.("💎");
+				window.spkmodPlaySyncedEmote?.("cheer");
+			}
+		},
+		photo_booth: { key: "propInteractPhoto", fallback: "📸 Open Photo Mode [F]", dist: 1.75, run: () => window.spkmodTogglePhotoWeatherModal?.() },
+		arcade: _gameDef,
+		gaming_desk: _gameDef,
+		telescope: { key: "propInteractTelescope", fallback: "🔭 Stargaze [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([659, 880, 1175], 0.1, 0.05); window.spkmodSendSticker?.("⭐"); } },
+		campfire: { key: "propInteractCampfire", fallback: "🔥 Warm Up [F]", dist: 1.75, run: () => { window.spkmodPlaySyncedEmote?.("sit"); window.spkmodSendSticker?.("🔥"); } },
+		wizard_table: { key: "propInteractMagic", fallback: "🔮 Cast Spell [F]", dist: 1.75, run: () => { window.spkmodSetHeldToy?.("wand"); window.spkmodSendSticker?.("✨"); window.spkmodPlayUiTone?.([523, 698, 880, 1175], 0.08, 0.05); } }
+	};
 
 	let propAnimRaf = 0;
 	function collectAnimatedProps() {
@@ -90641,6 +91265,148 @@ const spkmodProfileHub = (() => {
 	let trampBounceActive = false;
 	let trampBounceT0 = 0;
 	let trampBaseY = null;
+	let hammockNap = null;
+	function exitHammockNap() {
+		if (!hammockNap) return;
+		const gsH = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const av = gsH?.localAvatar?.root;
+		if (av) {
+			try {
+				av.position.y = hammockNap.baseY;
+				av.rotation.set(hammockNap.baseRx, hammockNap.baseRy, hammockNap.baseRz);
+			} catch (_) {}
+		}
+		if (Array.isArray(hammockNap.zSprites)) {
+			for (const zs of hammockNap.zSprites) {
+				try {
+					if (zs.sprite.parent) zs.sprite.parent.remove(zs.sprite);
+					zs.sprite.material?.dispose?.();
+				} catch (_) {}
+			}
+		}
+		hammockNap = null;
+	}
+	function spawnHammockZSprite(THREE, scene, pos) {
+		if (!THREE || !scene || !pos) return null;
+		if (!window.__spkmodHammockZTex) {
+			const cv = document.createElement("canvas");
+			cv.width = 64; cv.height = 64;
+			const cx = cv.getContext("2d");
+			cx.font = "900 44px system-ui,sans-serif";
+			cx.textAlign = "center";
+			cx.textBaseline = "middle";
+			cx.fillStyle = "#93c5fd";
+			cx.strokeStyle = "#0f172a";
+			cx.lineWidth = 5;
+			cx.strokeText("Z", 32, 34);
+			cx.fillText("Z", 32, 34);
+			window.__spkmodHammockZTex = new THREE.CanvasTexture(cv);
+		}
+		const mat = new THREE.SpriteMaterial({ map: window.__spkmodHammockZTex, transparent: true, opacity: 0.95, depthWrite: false });
+		const sp = new THREE.Sprite(mat);
+		sp.scale.set(0.32, 0.32, 1);
+		sp.position.set(pos.x + (Math.random() - 0.5) * 0.25, pos.y + 0.95, pos.z + (Math.random() - 0.5) * 0.2);
+		scene.add(sp);
+		return { sprite: sp, born: performance.now(), baseY: sp.position.y, baseX: sp.position.x };
+	}
+	let propPreviewMode = lsGet("spkmod-prop-preview", "true") !== "false";
+	let activePropPreview = null;
+	let propPreviewPill = null;
+	function ensurePropPreviewPill() {
+		if (propPreviewPill) return propPreviewPill;
+		propPreviewPill = document.createElement("div");
+		propPreviewPill.id = "spkmod-prop-preview-pill";
+		propPreviewPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		const mkBtn = (txt, bg, fn) => {
+			const b = document.createElement("button");
+			b.type = "button"; b.textContent = txt;
+			b.style.cssText = `background:${bg};border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;`;
+			b.onclick = (e) => { e.stopPropagation(); fn(); };
+			return b;
+		};
+		const hint = document.createElement("span");
+		hint.dataset.role = "hint";
+		hint.style.cssText = "color:#bae6fd;font-size:10.5px;";
+		hint.textContent = typeof tCustom === "function" ? tCustom("propPreviewHint", "Q/E Rotate · Enter Place · Esc Cancel") : "Q/E Rotate · Enter Place · Esc Cancel";
+		const rotL = mkBtn("⟲ Q", "#1e293b", () => { if (activePropPreview) activePropPreview.yaw -= Math.PI / 8; });
+		const rotR = mkBtn("⟳ E", "#1e293b", () => { if (activePropPreview) activePropPreview.yaw += Math.PI / 8; });
+		const okBtn = mkBtn(typeof tCustom === "function" ? tCustom("propPreviewPlace", "✓ Place") : "✓ Place", "#059669", () => confirmPropPreview());
+		okBtn.dataset.role = "place";
+		const cancelBtn = mkBtn(typeof tCustom === "function" ? tCustom("propPreviewCancel", "✕ Cancel") : "✕ Cancel", "#991b1b", () => cancelPropPreview());
+		cancelBtn.dataset.role = "cancel";
+		propPreviewPill.append(hint, rotL, rotR, okBtn, cancelBtn);
+		document.body.appendChild(propPreviewPill);
+		return propPreviewPill;
+	}
+	function cancelPropPreview() {
+		if (activePropPreview?.group) {
+			disposePropGroup(activePropPreview.group);
+		}
+		activePropPreview = null;
+		if (propPreviewPill) propPreviewPill.style.display = "none";
+	}
+	function confirmPropPreview() {
+		if (!activePropPreview) return;
+		const { kind, sign, yaw, group } = activePropPreview;
+		const pos = group?.position ? { x: group.position.x, y: group.position.y, z: group.position.z } : null;
+		cancelPropPreview();
+		spawnProp(kind, sign, yaw, pos);
+	}
+	function startPropPreview(kind, signText = "") {
+		if (window.spkmodPropsSystemEnabled === false) return;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
+		cancelPropPreview();
+		const group = buildPropGroup(THREE, kind, signText);
+		group.name = "spkmod_prop_preview";
+		group.traverse(o => {
+			if (!o || !o.isMesh) return;
+			const toGhost = (m) => {
+				if (!m || typeof m.clone !== "function") return m;
+				const gm = m.clone();
+				gm.transparent = true;
+				gm.opacity = 0.52;
+				gm.depthWrite = false;
+				if (gm.color && typeof gm.color.lerp === "function") gm.color.lerp(new THREE.Color(0x38bdf8), 0.35);
+				return gm;
+			};
+			o.material = Array.isArray(o.material) ? o.material.map(toGhost) : toGhost(o.material);
+		});
+		const yaw = (gs.playerContainer.rotation?.y || 0) + Math.PI;
+		const p = gs.playerContainer.position;
+		const dist = 1.8;
+		group.position.set(p.x + Math.sin(gs.playerContainer.rotation?.y || 0) * dist, p.y, p.z + Math.cos(gs.playerContainer.rotation?.y || 0) * dist);
+		group.rotation.y = yaw;
+		gs.scene.add(group);
+		activePropPreview = { kind, sign: signText, yaw, group };
+		const pill = ensurePropPreviewPill();
+		const h = pill.querySelector("[data-role='hint']"); if (h) h.textContent = typeof tCustom === "function" ? tCustom("propPreviewHint", "Q/E Rotate · Enter Place · Esc Cancel") : "Q/E Rotate · Enter Place · Esc Cancel";
+		const pl = pill.querySelector("[data-role='place']"); if (pl) pl.textContent = typeof tCustom === "function" ? tCustom("propPreviewPlace", "✓ Place") : "✓ Place";
+		const cn = pill.querySelector("[data-role='cancel']"); if (cn) cn.textContent = typeof tCustom === "function" ? tCustom("propPreviewCancel", "✕ Cancel") : "✕ Cancel";
+		pill.style.display = "inline-flex";
+		ensurePropAnimLoop();
+	}
+	window.addEventListener("keydown", (e) => {
+		if (!activePropPreview) return;
+		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+		const k = (e.key || "").toLowerCase();
+		if (k === "q") {
+			e.preventDefault(); e.stopPropagation();
+			activePropPreview.yaw -= Math.PI / 8;
+		} else if (k === "e") {
+			e.preventDefault(); e.stopPropagation();
+			activePropPreview.yaw += Math.PI / 8;
+		} else if (k === "enter") {
+			e.preventDefault(); e.stopPropagation();
+			confirmPropPreview();
+		} else if (k === "escape") {
+			e.preventDefault(); e.stopPropagation();
+			cancelPropPreview();
+		}
+	}, true);
+
 	function ensurePropInteractPill() {
 		if (propInteractPill) return propInteractPill;
 		propInteractPill = document.createElement("button");
@@ -90672,11 +91438,21 @@ const spkmodProfileHub = (() => {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
 		const avRoot = gs?.localAvatar?.root;
-		if (animated.length === 0 && !trampBounceActive) {
+		if (animated.length === 0 && !trampBounceActive && !hammockNap && !activePropPreview) {
 			if (propInteractPill) propInteractPill.style.display = "none";
 			activePropInteractAction = null;
 			propAnimRaf = 0;
 			return;
+		}
+		if (activePropPreview?.group && myPos) {
+			const pyawPlayer = gs?.playerContainer?.rotation?.y || 0;
+			const pDist = 1.8;
+			activePropPreview.group.position.set(
+				myPos.x + Math.sin(pyawPlayer) * pDist,
+				myPos.y,
+				myPos.z + Math.cos(pyawPlayer) * pDist
+			);
+			activePropPreview.group.rotation.y = activePropPreview.yaw;
 		}
 		const t = now * 0.001;
 		const boost = !!window.spkmodIsPerfThrottled?.();
@@ -90703,8 +91479,11 @@ const spkmodProfileHub = (() => {
 			if (boost && dist > 18) continue;
 			if (ap.kind === "disco_ball") {
 				ap.ball.rotation.y = t * 1.4;
-				ap.spot1.position.set(Math.cos(t * 2.2) * 0.65, 0.05, Math.sin(t * 2.2) * 0.65);
-				ap.spot2.position.set(-Math.cos(t * 2.2) * 0.65, 0.05, -Math.sin(t * 2.2) * 0.65);
+				ap.ball.rotation.x = Math.sin(t * 0.7) * 0.08;
+				ap.spot1.position.set(Math.cos(t * 1.8) * 0.88, 0.05, Math.sin(t * 1.8) * 0.88);
+				ap.spot2.position.set(-Math.cos(t * 1.8) * 0.88, 0.05, -Math.sin(t * 1.8) * 0.88);
+				if (ap.spot3) ap.spot3.position.set(-Math.sin(t * 1.8) * 0.88, 0.05, Math.cos(t * 1.8) * 0.88);
+				if (ap.spot4) ap.spot4.position.set(Math.sin(t * 1.8) * 0.88, 0.05, -Math.cos(t * 1.8) * 0.88);
 			} else if (ap.kind === "bubbles") {
 				for (const b of ap.bubbles) {
 					const ph = (t * 0.55 + b.phase) % 1;
@@ -90733,20 +91512,81 @@ const spkmodProfileHub = (() => {
 					ap.mat.position.y = 0.28;
 				}
 			}
-			if ((ap.propKind === "plush_sofa" || ap.propKind === "jacuzzi_tub") && dist < 1.5 && dist < bestPromptDist) {
+			if (ap.propKind === "hammock" && dist < 1.85 && dist < bestPromptDist) {
 				bestPromptDist = dist;
-				promptText = ap.propKind === "jacuzzi_tub"
-					? (typeof tCustom === "function" ? tCustom("propInteractRelax", "🛁 Relax [F]") : "🛁 Relax [F]")
-					: (typeof tCustom === "function" ? tCustom("propInteractSit", "🪑 Sit / Relax [F]") : "🪑 Sit / Relax [F]");
-				promptAction = () => window.spkmodPlaySyncedEmote?.("sit");
-			} else if (ap.propKind === "boba_stand" && dist < 1.65 && dist < bestPromptDist) {
-				bestPromptDist = dist;
-				promptText = typeof tCustom === "function" ? tCustom("propInteractBoba", "🧋 Grab Boba [F]") : "🧋 Grab Boba [F]";
-				promptAction = () => window.spkmodSetHeldToy?.("boba");
+				promptText = typeof tCustom === "function" ? tCustom("propInteractHammock", "🌴 Nap in Hammock [F]") : "🌴 Nap in Hammock [F]";
+				promptAction = () => {
+					if (hammockNap && hammockNap.group === g) {
+						exitHammockNap();
+						return;
+					}
+					exitHammockNap();
+					const gsH = typeof gameState !== "undefined" ? gameState : window.gameState;
+					const avH = gsH?.localAvatar?.root;
+					const pcH = gsH?.playerContainer?.position;
+					if (!avH) return;
+					if (pcH) {
+						pcH.x = g.position.x;
+						pcH.z = g.position.z;
+					}
+					hammockNap = {
+						group: g,
+						baseY: avH.position.y,
+						baseRx: avH.rotation.x,
+						baseRy: avH.rotation.y,
+						baseRz: avH.rotation.z,
+						startPos: { x: g.position.x, z: g.position.z },
+						zSprites: [],
+						nextZ: performance.now() + 250
+					};
+					avH.position.y = hammockNap.baseY + 0.56;
+					avH.rotation.x = -Math.PI / 2;
+					avH.rotation.y = (g.rotation?.y || 0) + Math.PI / 2;
+					ensurePropAnimLoop();
+				};
+			} else if (ap.propKind && PROP_INTERACT_DEFS[ap.propKind]) {
+				const def = PROP_INTERACT_DEFS[ap.propKind];
+				const maxDist = def.dist || 1.65;
+				if (dist < maxDist && dist < bestPromptDist) {
+					bestPromptDist = dist;
+					promptText = typeof tCustom === "function" ? tCustom(def.key, def.fallback) : def.fallback;
+					promptAction = () => def.run(g);
+				}
+			}
+		}
+		if (hammockNap && avRoot) {
+			if (!hammockNap.group?.parent || (myPos && Math.hypot(myPos.x - hammockNap.startPos.x, myPos.z - hammockNap.startPos.z) > 0.35)) {
+				exitHammockNap();
+			} else {
+				avRoot.position.y = hammockNap.baseY + 0.56 + Math.sin(t * 1.4) * 0.02;
+				avRoot.rotation.x = -Math.PI / 2;
+				avRoot.rotation.y = (hammockNap.group.rotation?.y || 0) + Math.PI / 2;
+				avRoot.rotation.z = hammockNap.baseRz + Math.sin(t * 1.4) * 0.08;
+				if (now >= hammockNap.nextZ) {
+					hammockNap.nextZ = now + 1400;
+					const T3 = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+					const zs = spawnHammockZSprite(T3, gs?.scene, hammockNap.group.position);
+					if (zs) hammockNap.zSprites.push(zs);
+				}
+				for (let zi = hammockNap.zSprites.length - 1; zi >= 0; zi--) {
+					const zs = hammockNap.zSprites[zi];
+					const zp = (now - zs.born) / 2200;
+					if (zp >= 1) {
+						try {
+							if (zs.sprite.parent) zs.sprite.parent.remove(zs.sprite);
+							zs.sprite.material?.dispose?.();
+						} catch (_) {}
+						hammockNap.zSprites.splice(zi, 1);
+					} else {
+						zs.sprite.position.y = zs.baseY + zp * 0.95;
+						zs.sprite.position.x = zs.baseX + Math.sin(zp * Math.PI * 2) * 0.12;
+						zs.sprite.material.opacity = 1 - zp;
+					}
+				}
 			}
 		}
 		if (trampBounceActive && avRoot) {
-			const bt = (now - trampBounceT0) / 560;
+			const bt = (now - trampBounceT0) / 1250;
 			if (bt >= 1) {
 				if (onTrampoline) {
 					trampBounceT0 = now;
@@ -90756,7 +91596,7 @@ const spkmodProfileHub = (() => {
 					trampBounceActive = false;
 				}
 			} else if (trampBaseY !== null) {
-				avRoot.position.y = trampBaseY + Math.sin(bt * Math.PI) * 1.35;
+				avRoot.position.y = trampBaseY + Math.pow(Math.sin(bt * Math.PI), 0.78) * 2.85;
 			}
 		}
 		if (promptText && promptAction) {
@@ -90772,7 +91612,16 @@ const spkmodProfileHub = (() => {
 	}
 	function ensurePropAnimLoop() {
 		if (propAnimRaf || (typeof document !== "undefined" && document.hidden)) return;
-		if (collectAnimatedProps().length > 0) propAnimRaf = requestAnimationFrame(stepPropAnims);
+		if (collectAnimatedProps().length > 0 || activePropPreview || hammockNap || trampBounceActive) propAnimRaf = requestAnimationFrame(stepPropAnims);
+	}
+
+	function showPropInfoToast(msg) {
+		const t = document.createElement("div");
+		t.textContent = msg;
+		t.style.cssText = "position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:2147483646;background:rgba(15,23,42,0.95);border:1.5px solid #34d399;border-radius:999px;padding:6px 14px;color:#ecfdf5;font-size:12px;font-weight:800;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,0.6);";
+		document.body.appendChild(t);
+		setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity 0.4s"; }, 2200);
+		setTimeout(() => t.remove(), 2650);
 	}
 
 	function showPropWarnToast(msg) {
@@ -90784,7 +91633,7 @@ const spkmodProfileHub = (() => {
 		setTimeout(() => t.remove(), 2250);
 	}
 
-	function spawnProp(kind, signText = "") {
+	function spawnProp(kind, signText = "", yawOverride = null, posOverride = null) {
 		if (window.spkmodPropsSystemEnabled === false) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
@@ -90792,9 +91641,9 @@ const spkmodProfileHub = (() => {
 		const p = gs.playerContainer.position;
 		const yaw = gs.playerContainer.rotation?.y || 0;
 		const dist = kind === "tent" ? 2.6 : ((kind === "sakura" || kind === "stage" || kind === "fountain" || kind === "torii" || kind === "parasol") ? 2.0 : 1.55);
-		const px = Math.round((p.x + Math.sin(yaw) * dist) * 100) / 100;
-		const py = Math.round(p.y * 100) / 100;
-		const pz = Math.round((p.z + Math.cos(yaw) * dist) * 100) / 100;
+		const px = posOverride ? Math.round(posOverride.x * 100) / 100 : Math.round((p.x + Math.sin(yaw) * dist) * 100) / 100;
+		const py = posOverride ? Math.round(posOverride.y * 100) / 100 : Math.round(p.y * 100) / 100;
+		const pz = posOverride ? Math.round(posOverride.z * 100) / 100 : Math.round((p.z + Math.cos(yaw) * dist) * 100) / 100;
 		const MIN_PROP_DIST = 1.8;
 		for (const other of activeProps) {
 			if (Math.hypot(px - other.x, pz - other.z) < MIN_PROP_DIST) {
@@ -90814,7 +91663,7 @@ const spkmodProfileHub = (() => {
 			disposePropGroup(activeProps.shift().group);
 		}
 		const group = buildPropGroup(THREE, kind, signText);
-		const pyaw = Math.round((yaw + Math.PI) * 100) / 100;
+		const pyaw = yawOverride !== null ? Math.round(yawOverride * 100) / 100 : Math.round((yaw + Math.PI) * 100) / 100;
 		group.position.set(px, py, pz);
 		group.rotation.y = pyaw;
 		gs.scene.add(group);
@@ -90829,6 +91678,7 @@ const spkmodProfileHub = (() => {
 	}
 
 	setInterval(() => {
+		if (document.hidden) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (gs && activePropZone !== null && gs.zoneId !== activePropZone) {
 			clearProp();
@@ -91245,7 +92095,24 @@ const spkmodProfileHub = (() => {
 		const syncTxt = document.createElement("span");
 		syncTxt.textContent = tPr("profPropsSync");
 		syncLbl.append(syncChk, syncTxt);
-		countRow.append(cntSpan, syncLbl);
+		const previewToggleBtn = document.createElement("button");
+		previewToggleBtn.type = "button";
+		const syncPreviewBtn = () => {
+			previewToggleBtn.textContent = propPreviewMode
+				? (typeof tCustom === "function" ? tCustom("propPreviewToggleOn", "👻 Preview: ON") : "👻 Preview: ON")
+				: (typeof tCustom === "function" ? tCustom("propPreviewToggleOff", "👻 Preview: OFF") : "👻 Preview: OFF");
+			previewToggleBtn.style.cssText = propPreviewMode
+				? "background:#0c4a6e;border:1px solid #38bdf8;color:#e0f2fe;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;"
+				: "background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;";
+		};
+		syncPreviewBtn();
+		previewToggleBtn.onclick = () => {
+			propPreviewMode = !propPreviewMode;
+			lsSet("spkmod-prop-preview", propPreviewMode ? "true" : "false");
+			if (!propPreviewMode) cancelPropPreview();
+			syncPreviewBtn();
+		};
+		countRow.append(cntSpan, previewToggleBtn, syncLbl);
 		const signInput = document.createElement("input");
 		signInput.type = "text"; signInput.maxLength = 16; signInput.value = lastSignText;
 		signInput.placeholder = tPr("profSignPlaceholder");
@@ -91331,7 +92198,10 @@ const spkmodProfileHub = (() => {
 					renderGrid();
 				};
 				b.append(lbl, star);
-				b.onclick = () => spawnProp(id, lastSignText);
+				b.onclick = () => {
+					if (propPreviewMode) startPropPreview(id, lastSignText);
+					else spawnProp(id, lastSignText);
+				};
 				grid.appendChild(b);
 			}
 		};
@@ -91512,6 +92382,7 @@ const spkmodProfileHub = (() => {
 			if (lunPanelElements.propsBtn) lunPanelElements.propsBtn.classList.toggle("hidden", !on);
 		}
 		if (!on) {
+			cancelPropPreview();
 			if (propsModal) propsModal.classList.add("hidden");
 			while (activeProps.length > 0) disposePropGroup(activeProps.pop().group);
 			activePropZone = null;
@@ -91741,6 +92612,9 @@ const spkmodSyncedSocialFx = (function () {
 	const activeEmotes = new Map(); // ownerKey -> state
 	const activeStickers = []; // { sprite, anchor, born, dur, baseY }
 	const activeBursts = []; // { obj, vel, born, dur, gravity }
+	const activeLightstickWaves = []; // { mesh, mat, born, dur }
+	let waveRingGeo = null;
+	const waveSparkTexCache = new Map();
 	const activePetTricks = []; // { inst, root, trick, born, dur, basePos, baseRot, fxSprites }
 	const pairedOffers = new Map(); // pairId -> { pairId, emote, ownerKey, ownerId, ownerName, isLocal, ring, born }
 	const activePairs = []; // { born, dur, cA, cB, vA, vB, baseA, baseB, emote, burstDone }
@@ -91820,6 +92694,7 @@ const spkmodSyncedSocialFx = (function () {
 		return activeEmotes.size > 0
 			|| activeStickers.length > 0
 			|| activeBursts.length > 0
+			|| activeLightstickWaves.length > 0
 			|| activePetTricks.length > 0
 			|| pairedOffers.size > 0
 			|| activePairs.length > 0
@@ -91896,12 +92771,12 @@ const spkmodSyncedSocialFx = (function () {
 					const w = Math.sin(t * 9.5);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz - (1.85 + w * 0.18));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.35 + w * 0.55));
-							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + w * 0.45);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - (0.65 + w * 0.16));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.45 + w * 0.35), ab.rz - (0.35 + w * 0.25));
+							else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * w * 0.25, ab.rz - w * 0.32);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.1, ab.ry + 0.25, ab.rz + 0.45);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry + 0.65, ab.rz + 0.2);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz + 0.12);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz - 0.1);
 						}
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.08, hd.ry + 0.15, hd.rz - 0.18 + Math.sin(t * 4.5) * 0.08);
@@ -91911,9 +92786,9 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "clap") {
 					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.45 + c * 0.35), ab.rz + ab.side * 0.25);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * (0.35 + c * 0.45), ab.rz);
-						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.25), ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.2 + c * 0.32), ab.rz - 0.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.3 + c * 0.28), ab.rz - 0.12);
+						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.2), ab.rz);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.2) * 0.14, hd.ry, hd.rz + Math.sin(t * 3.6) * 0.08);
 					if (sp) sp.bone.rotation.set(sp.rx + c * 0.1, sp.ry, sp.rz + Math.sin(t * 3.6) * 0.06);
@@ -91923,9 +92798,9 @@ const spkmodSyncedSocialFx = (function () {
 					const pulse = Math.sin(t * 4.2);
 					const show = Math.sin(t * 1.8);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.15, ab.rz - ab.side * (1.15 + pulse * 0.08));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.35 - Math.abs(pulse) * 0.15, ab.ry, ab.rz - ab.side * 0.95);
-						else ab.bone.rotation.set(ab.rx - 0.4, ab.ry, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.72, ab.rz - (0.35 + pulse * 0.1));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.55 + Math.abs(pulse) * 0.15), ab.rz - 0.62);
+						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.2, ab.rz - 0.25);
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.22 - Math.abs(pulse) * 0.08, sp.ry + show * 0.35, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + show * 0.38, hd.rz);
@@ -91936,8 +92811,8 @@ const spkmodSyncedSocialFx = (function () {
 					const f = t * 18;
 					for (const ab of arms) {
 						const p = Math.sin(f + (ab.side > 0 ? Math.PI : 0));
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.6 + p * 0.85, ab.ry, ab.rz - ab.side * (0.9 + Math.abs(p) * 0.65));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.4 + p * 0.65, ab.ry, ab.rz + p * 0.4);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.05 + p * 0.42), ab.rz - (0.35 + Math.abs(p) * 0.32));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.35 + p * 0.35), ab.rz - (0.2 + p * 0.25));
 					}
 					for (const lb of legs) {
 						const stomp = Math.sin(f * 0.9 + (lb.side > 0 ? Math.PI : 0));
@@ -91951,8 +92826,8 @@ const spkmodSyncedSocialFx = (function () {
 					const sw = t * 5.6;
 					for (const ab of arms) {
 						const ph = sw + (ab.side > 0 ? Math.PI : 0);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - Math.cos(ph) * 1.45, ab.ry + Math.sin(ph) * 0.35, ab.rz - ab.side * (0.45 + Math.max(0, Math.sin(ph)) * 0.65));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35 - Math.max(0, -Math.sin(ph)) * 0.6, ab.ry, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + Math.cos(ph) * 0.55), ab.rz - (0.22 + Math.max(0, Math.sin(ph)) * 0.42));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.35 + Math.max(0, -Math.sin(ph)) * 0.3), ab.rz - 0.18);
 					}
 					for (const lb of legs) {
 						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
@@ -91967,11 +92842,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftActive;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.25 * snap, ab.ry - ab.side * 0.18, ab.rz);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.65 + 0.9 * snap), ab.rz - 0.22);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz - 0.08);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.28, ab.ry, ab.rz + ab.side * 0.25);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.15, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.45, ab.rz - 0.15);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.55, ab.rz - 0.42);
 						}
 					}
 					for (const lb of legs) {
@@ -91985,11 +92860,11 @@ const spkmodSyncedSocialFx = (function () {
 					const c = t * 3.8;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.95 + Math.sin(c) * 0.45, ab.ry + Math.sin(c * 2) * 0.35, ab.rz - 0.35 - Math.cos(c) * 0.45);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35 + Math.cos(c * 2) * 0.4, ab.ry, ab.rz + Math.sin(c) * 0.35);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.15 + Math.sin(c) * 0.32), ab.rz - (0.42 + Math.cos(c) * 0.28));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.4 + Math.cos(c * 2) * 0.28), ab.rz - (0.28 + Math.sin(c) * 0.2));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.7 + Math.cos(c * 0.7) * 0.4, ab.ry, ab.rz + 0.35 + Math.sin(c * 0.7) * 0.25);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz + Math.sin(c * 0.7) * 0.3);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + Math.cos(c * 0.7) * 0.28), ab.rz - (0.3 + Math.sin(c * 0.7) * 0.2));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - (0.2 + Math.sin(c * 0.7) * 0.18));
 						}
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(c) * 0.14, sp.ry + Math.sin(c * 0.5) * 0.25, sp.rz + Math.cos(c * 0.5) * 0.14);
@@ -91999,8 +92874,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "jumpingjacks") {
 					const j = Math.abs(Math.sin(t * 5.2));
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (0.2 + j * 2.25));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (j * 0.25));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.55 + j * 0.5), ab.rz - (0.08 + j * 0.74));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.18 + j * 0.2), ab.rz - j * 0.22);
 					}
 					for (const lb of legs) {
 						lb.bone.rotation.z = lb.rz + lb.side * (0.05 + j * 0.58);
@@ -92011,8 +92886,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "cheer") {
 					const p = Math.sin(t * 9.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.2 + p * 0.25, ab.ry, ab.rz - ab.side * (1.85 + p * 0.35));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (0.25 + p * 0.2));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + p * 0.28), ab.rz - (0.52 + p * 0.28));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.35 + p * 0.2), ab.rz - (0.32 + p * 0.18));
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 9.5 + (lb.side > 0 ? Math.PI : 0)) * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + p * 0.08, sp.ry, sp.rz + Math.sin(t * 4.75) * 0.1);
@@ -92021,8 +92896,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "panic") {
 					const p = Math.sin(t * 16);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.4 + p * ab.side * 0.65, ab.ry, ab.rz - ab.side * (1.45 + Math.abs(p) * 0.4));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.5, ab.ry, ab.rz + p * 0.45);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + p * ab.side * 0.42), ab.rz - (0.48 + Math.abs(p) * 0.32));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - (0.28 + p * 0.28));
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 18 + (lb.side > 0 ? Math.PI : 0)) * 0.32;
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(t * 14) * 0.35, hd.rz);
@@ -92032,8 +92907,8 @@ const spkmodSyncedSocialFx = (function () {
 					const groove = Math.sin(t * 9.5);
 					const sway = Math.sin(t * 4.75);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + groove * 0.25, ab.ry, ab.rz - ab.side * (0.45 + sway * ab.side * 0.25));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + groove * 0.3, ab.ry, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + groove * 0.25), ab.rz - (0.24 + sway * ab.side * 0.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + groove * 0.25), ab.rz - 0.18);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + groove * 0.22, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
 					if (sp) sp.bone.rotation.set(sp.rx + groove * 0.14, sp.ry + sway * 0.18, sp.rz + sway * 0.1);
@@ -92045,7 +92920,8 @@ const spkmodSyncedSocialFx = (function () {
 					if (sp) sp.bone.rotation.set(sp.rx + env * 0.68, sp.ry, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx + env * 0.35, hd.ry, hd.rz);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.28, ab.ry, ab.rz + ab.side * 0.15);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (env * 0.65), ab.rz - env * 0.12);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (env * 0.25), ab.rz);
 					}
 					posed = true;
 				} else if (st.id === "airguitar") {
@@ -92053,11 +92929,11 @@ const spkmodSyncedSocialFx = (function () {
 					const sway = Math.sin(t * 3.5);
 					for (const ab of arms) {
 						if (ab.side === -1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.75, ab.ry + 0.55, ab.rz + 0.45);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + 0.3, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - 0.26);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.38, ab.rz - 0.18);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + strum * 0.32, ab.ry - 0.35, ab.rz - 0.25 + strum * 0.2);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.85 + strum * 0.48, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + strum * 0.22), ab.rz - (0.28 + strum * 0.22));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.45 + strum * 0.32), ab.rz - (0.2 + strum * 0.25));
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.22;
@@ -92068,11 +92944,11 @@ const spkmodSyncedSocialFx = (function () {
 					const br = Math.sin(t * 2.2) * 0.04;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.15, ab.ry - 0.1, ab.rz - 1.25);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.45, ab.ry - 0.25, ab.rz + 0.65);
-							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.2);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.08, ab.rz - 0.62);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.38, ab.rz - 0.58);
+							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.18);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + 0.06);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz + 0.08);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
@@ -92082,9 +92958,9 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "shrug") {
 					const sh = Math.sin(t * 2.6) * 0.5 + 0.5;
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz - ab.side * (0.45 + sh * 0.35));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.95, ab.ry - ab.side * 0.55, ab.rz - ab.side * 0.45);
-						else ab.bone.rotation.set(ab.rx - 0.4, ab.ry, ab.rz - ab.side * 0.4);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.72, ab.rz - (0.28 + sh * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.55, ab.rz - (0.35 + sh * 0.18));
+						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz - 0.22);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry, hd.rz + 0.26 * (sh - 0.3));
 					if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry, sp.rz - 0.08 * (sh - 0.5));
@@ -92095,11 +92971,11 @@ const spkmodSyncedSocialFx = (function () {
 					const up = p >= 0 ? 1 : -1;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + up * 0.95, ab.ry, ab.rz - (1.1 + up * 0.85));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.9 + up * 0.35), ab.rz - (0.48 + up * 0.32));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.28, ab.rz - (0.2 + up * 0.16));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + 0.2, ab.rz + 0.55);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + 0.55, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.55, ab.rz - 0.12);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.42, ab.rz - 0.25);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
@@ -92114,11 +92990,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftPunch;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.38 * ext, ab.ry - ab.side * 0.15, ab.rz);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + 0.72 * ext), ab.rz - 0.22);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.18, ab.rz - 0.08);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry, ab.rz + ab.side * 0.15);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.35, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.95, ab.rz - 0.32);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.52, ab.rz - 0.35);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
@@ -92129,11 +93005,11 @@ const spkmodSyncedSocialFx = (function () {
 					const sw = Math.sin(t * 4.2);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry, ab.rz - 0.95);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.05, ab.ry, ab.rz + 0.3);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.05, ab.rz - 0.52);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.42, ab.rz - 0.35);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.25 * sw, ab.ry, ab.rz + 0.35);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.55, ab.ry, ab.rz);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.55 + sw * 0.28), ab.rz - 0.16);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - 0.18);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 4.2 + (lb.side > 0 ? Math.PI : 0)) * 0.22;
@@ -92143,8 +93019,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "headbang") {
 					const hb = Math.sin(t * 11.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz - ab.side * (1.2 + Math.abs(hb) * 0.35));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + hb * 0.25, ab.ry, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.92, ab.rz - (0.38 + Math.abs(hb) * 0.28));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + hb * 0.22), ab.rz - 0.25);
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
@@ -92152,8 +93028,8 @@ const spkmodSyncedSocialFx = (function () {
 					posed = true;
 				} else if (st.id === "ballet") {
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry, ab.rz - ab.side * 2.15);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.55);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.65, ab.rz - 0.72);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.28, ab.rz - 0.38);
 					}
 					for (const lb of legs) {
 						if (lb.side === 1) lb.bone.rotation.z = lb.rz + 0.48;
@@ -92170,11 +93046,19 @@ const spkmodSyncedSocialFx = (function () {
 		}
 	}
 
+	let jamAnimPhase = 0;
+	let jamAnimLastAt = 0;
+	let jamSmoothBoost = 1.0;
 	function applyJamBonePoses(now) {
 		if (jamRockedVisuals.size === 0) return;
 		const t = now * 0.001;
+		const dt = jamAnimLastAt ? Math.min(0.05, Math.max(0, (now - jamAnimLastAt) * 0.001)) : 0.016;
+		jamAnimLastAt = now;
 		const spec = window.spkmodMusicJam?.getAudioSpectrum?.();
-		const beatBoost = spec?.active ? (1 + Math.min(0.6, spec.energy * 1.1)) : 1.0;
+		const targetBoost = spec?.active ? (1 + Math.min(0.35, spec.energy * 0.65)) : 1.0;
+		jamSmoothBoost += (targetBoost - jamSmoothBoost) * Math.min(1, dt * 6);
+		jamAnimPhase += dt * jamSmoothBoost;
+		const p = jamAnimPhase;
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st && st.visual) emoteVisuals.add(st.visual);
 		for (const vis of jamRockedVisuals) {
@@ -92192,126 +93076,126 @@ const spkmodSyncedSocialFx = (function () {
 			const inst = info.inst || "";
 			let posed = false;
 			if (info.isStageSecondary && !info.inst) {
-				// Dynamic stage bandmate choreography (mic singing, crowd wave, fist pumps)
+				// Dynamic stage bandmate choreography (chibi-safe arm axes)
 				const cyc = ((t + ph) % 9.0);
 				if (cyc < 3.0) {
-					const w = Math.sin(t * 7.5 * beatBoost + ph);
+					const w = Math.sin(p * 7.5 + ph);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry, ab.rz - 0.35);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.95 + w * 0.14, ab.ry, ab.rz - 0.25);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz - 0.52);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + w * 0.14), ab.rz - 0.36);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz + 1.35 + w * 0.4);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + w * 0.45);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.92, ab.rz - (0.45 + w * 0.25));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - (0.24 + w * 0.2));
 						}
 					}
-					if (hd) hd.bone.rotation.set(hd.rx - 0.08 + Math.sin(t * 5 + ph) * 0.12, hd.ry + Math.sin(t * 2.5 + ph) * 0.2, hd.rz);
-					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(t * 5 + ph) * 0.08, sp.ry + Math.sin(t * 2.5 + ph) * 0.18, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.06 + Math.sin(p * 5 + ph) * 0.1, hd.ry + Math.sin(p * 2.5 + ph) * 0.12, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(p * 5 + ph) * 0.08, sp.ry + Math.sin(p * 2.5 + ph) * 0.16, sp.rz);
 				} else if (cyc < 6.0) {
-					const sw = Math.sin(t * 5.2 * beatBoost + ph);
+					const sw = Math.sin(p * 5.2 + ph);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.2, ab.ry, ab.rz - ab.side * 1.95 + sw * 0.35);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sw * 0.4);
-						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sw * 0.35);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + sw * 0.22), ab.rz - (0.58 + sw * 0.22));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.32, ab.rz - (0.28 + sw * 0.2));
+						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - sw * 0.25);
 					}
-					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + sw * 0.18, hd.rz + sw * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + sw * 0.12, hd.rz + sw * 0.09);
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry, sp.rz + sw * 0.14);
 				} else {
-					const pump = Math.sin(t * 10.5 * beatBoost + ph);
+					const pump = Math.sin(p * 10.5 + ph);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 - Math.abs(pump) * 0.35, ab.ry, ab.rz - ab.side * (1.25 + pump * 0.45));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz - ab.side * (0.3 + pump * 0.2));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.0 + pump * 0.38), ab.rz - (0.48 + pump * 0.28));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + pump * 0.2), ab.rz - (0.28 + pump * 0.18));
 					}
-					if (hd) hd.bone.rotation.set(hd.rx + pump * 0.22, hd.ry, hd.rz);
+					if (hd) hd.bone.rotation.set(hd.rx + pump * 0.12, hd.ry, hd.rz);
 					if (sp) sp.bone.rotation.set(sp.rx + 0.1 + pump * 0.12, sp.ry, sp.rz);
 				}
 				posed = true;
 			} else if (inst === "piano" || inst === "synth" || inst === "organ" || inst === "chiptune") {
-				const lTap = Math.sin(t * 12 * beatBoost + ph);
-				const rTap = Math.sin(t * 14 * beatBoost + ph + 1.7);
+				const lTap = Math.sin(p * 12 + ph);
+				const rTap = Math.sin(p * 14 + ph + 1.7);
 				for (const ab of arms) {
 					const tap = ab.side < 0 ? lTap : rTap;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.15 + Math.sin(t * 2.4 + ph) * 0.12), ab.rz + ab.side * 0.12);
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.55 + tap * 0.2, ab.ry, ab.rz + Math.cos(t * 3 + ph) * 0.08);
-					else ab.bone.rotation.set(ab.rx + tap * 0.32, ab.ry, ab.rz);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.18 + Math.sin(p * 2.4 + ph) * 0.14), ab.rz - 0.16);
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + tap * 0.18), ab.rz - (0.14 + Math.cos(p * 3 + ph) * 0.08));
+					else ab.bone.rotation.set(ab.rx + tap * 0.22, ab.ry, ab.rz);
 				}
-				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 5.2 * beatBoost + ph) * 0.15, hd.ry + Math.sin(t * 2.2 + ph) * 0.16, hd.rz + Math.sin(t * 2.6 + ph) * 0.08);
-				if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(t * 2.2 + ph) * 0.1, sp.rz + Math.sin(t * 2.6 + ph) * 0.08);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 5.2 + ph) * 0.11, hd.ry + Math.sin(p * 2.2 + ph) * 0.12, hd.rz + Math.sin(p * 2.6 + ph) * 0.06);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(p * 2.2 + ph) * 0.1, sp.rz + Math.sin(p * 2.6 + ph) * 0.08);
 				posed = true;
 			} else if (inst === "guitar" || inst === "eguitar" || inst === "bass" || inst === "banjo") {
-				const strum = Math.sin(t * 15 * beatBoost + ph);
-				const fret = Math.sin(t * 4.5 + ph);
+				const strum = Math.sin(p * 15 + ph);
+				const fret = Math.sin(p * 4.5 + ph);
 				for (const ab of arms) {
 					if (ab.side === -1) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.78, ab.ry + 0.35 + fret * 0.16, ab.rz + 0.28);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + fret * 0.22, ab.rz);
-						else ab.bone.rotation.set(ab.rx + Math.sin(t * 9 + ph) * 0.15, ab.ry, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.08 + fret * 0.16), ab.rz - 0.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fret * 0.18), ab.rz - 0.16);
+						else ab.bone.rotation.set(ab.rx + Math.sin(p * 9 + ph) * 0.14, ab.ry, ab.rz);
 					} else {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.58 + strum * 0.18, ab.ry - 0.25, ab.rz - 0.32);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + strum * 0.42, ab.ry, ab.rz + strum * 0.2);
-						else ab.bone.rotation.set(ab.rx + strum * 0.35, ab.ry, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + strum * 0.2), ab.rz - (0.24 + strum * 0.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + strum * 0.26), ab.rz - (0.18 + strum * 0.2));
+						else ab.bone.rotation.set(ab.rx + strum * 0.25, ab.ry, ab.rz);
 					}
 				}
-				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.5 * beatBoost + ph) * 0.22, hd.ry + Math.sin(t * 3 + ph) * 0.18, hd.rz);
-				if (sp) sp.bone.rotation.set(sp.rx + 0.14 + Math.sin(t * 3.8 + ph) * 0.08, sp.ry + Math.sin(t * 3 + ph) * 0.14, sp.rz + Math.sin(t * 2.5 + ph) * 0.08);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 6.5 + ph) * 0.13, hd.ry + Math.sin(p * 3 + ph) * 0.12, hd.rz);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.14 + Math.sin(p * 3.8 + ph) * 0.08, sp.ry + Math.sin(p * 3 + ph) * 0.14, sp.rz + Math.sin(p * 2.5 + ph) * 0.08);
 				posed = true;
 			} else if (inst === "violin") {
-				const bow = Math.sin(t * 9 * beatBoost + ph);
+				const bow = Math.sin(p * 9 + ph);
 				for (const ab of arms) {
 					if (ab.side === -1) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry + 0.4, ab.rz + 0.22);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + Math.sin(t * 6 + ph) * 0.1, ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - 0.36);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + Math.sin(p * 6 + ph) * 0.08), ab.rz - 0.22);
 					} else {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry - 0.15 + bow * 0.35, ab.rz - 0.62 - bow * 0.2);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.52 + bow * 0.48, ab.ry, ab.rz + bow * 0.22);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.88 + bow * 0.28), ab.rz - (0.38 + bow * 0.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + bow * 0.24), ab.rz - (0.24 + bow * 0.18));
 					}
 				}
-				if (hd) hd.bone.rotation.set(hd.rx + 0.1 + Math.sin(t * 3.2 + ph) * 0.08, hd.ry + 0.2, hd.rz - 0.22 + Math.sin(t * 2.5 + ph) * 0.08);
-				if (sp) sp.bone.rotation.set(sp.rx + 0.06, sp.ry + Math.sin(t * 2.5 + ph) * 0.16, sp.rz - 0.08);
+				if (hd) hd.bone.rotation.set(hd.rx + 0.08 + Math.sin(p * 3.2 + ph) * 0.07, hd.ry + 0.12, hd.rz - 0.14 + Math.sin(p * 2.5 + ph) * 0.07);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.06, sp.ry + Math.sin(p * 2.5 + ph) * 0.16, sp.rz - 0.08);
 				posed = true;
 			} else if (inst === "sax" || inst === "trumpet" || inst === "flute" || inst === "ocarina") {
-				const fing = Math.sin(t * 11 * beatBoost + ph);
-				const sway = Math.sin(t * 3.4 + ph);
+				const fing = Math.sin(p * 11 + ph);
+				const sway = Math.sin(p * 3.4 + ph);
 				for (const ab of arms) {
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry - ab.side * 0.28, ab.rz + ab.side * (inst === "flute" ? -0.35 : 0.22));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.72 + fing * ab.side * 0.12, ab.ry, ab.rz);
-					else ab.bone.rotation.set(ab.rx + fing * ab.side * 0.22, ab.ry, ab.rz);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz - (inst === "flute" ? 0.36 : 0.28));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fing * 0.12), ab.rz - 0.24);
+					else ab.bone.rotation.set(ab.rx + fing * ab.side * 0.16, ab.ry, ab.rz);
 				}
-				if (hd) hd.bone.rotation.set(hd.rx - 0.12 + Math.abs(sway) * 0.1, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
+				if (hd) hd.bone.rotation.set(hd.rx - 0.08 + Math.abs(sway) * 0.08, hd.ry + sway * 0.12, hd.rz + sway * 0.1);
 				if (sp) sp.bone.rotation.set(sp.rx - 0.08 + Math.abs(sway) * 0.08, sp.ry + sway * 0.18, sp.rz + sway * 0.12);
 				posed = true;
 			} else if (inst === "taiko" || inst === "marimba") {
-				const sL = Math.max(0, Math.sin(t * 10 * beatBoost + ph));
-				const sR = Math.max(0, Math.sin(t * 10 * beatBoost + ph + Math.PI));
+				const sL = Math.max(0, Math.sin(p * 10 + ph));
+				const sR = Math.max(0, Math.sin(p * 10 + ph + Math.PI));
 				for (const ab of arms) {
 					const hit = ab.side < 0 ? sL : sR;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.95 + hit * 0.52, ab.ry - ab.side * 0.12, ab.rz - ab.side * (0.28 - hit * 0.1));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.8 + hit * 0.82, ab.ry, ab.rz);
-					else ab.bone.rotation.set(ab.rx + hit * 0.4, ab.ry, ab.rz);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + hit * 0.35), ab.rz - (0.38 - hit * 0.24));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.32 + hit * 0.22), ab.rz - (0.28 - hit * 0.18));
+					else ab.bone.rotation.set(ab.rx + hit * 0.28, ab.ry, ab.rz);
 				}
-				const twist = Math.sin(t * 5 * beatBoost + ph);
-				if (hd) hd.bone.rotation.set(hd.rx + Math.abs(twist) * 0.22, hd.ry + twist * 0.14, hd.rz);
+				const twist = Math.sin(p * 5 + ph);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.abs(twist) * 0.12, hd.ry + twist * 0.1, hd.rz);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.abs(twist) * 0.1, sp.ry + twist * 0.22, sp.rz);
 				posed = true;
 			} else if (inst === "accordion") {
-				const pump = Math.sin(t * 7 * beatBoost + ph);
+				const pump = Math.sin(p * 7 + ph);
 				for (const ab of arms) {
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry - ab.side * (0.18 + pump * 0.22), ab.rz - ab.side * (0.35 + pump * 0.18));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.88, ab.ry + ab.side * pump * 0.28, ab.rz);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.92 + pump * 0.22), ab.rz - (0.22 + pump * 0.12));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 - pump * 0.18), ab.rz - 0.18);
 				}
-				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 3.5 + ph) * 0.1, hd.ry + pump * 0.18, hd.rz + pump * 0.1);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 3.5 + ph) * 0.08, hd.ry + pump * 0.12, hd.rz + pump * 0.08);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.08, sp.ry + pump * 0.16, sp.rz + pump * 0.12);
 				posed = true;
 			} else if (inst === "harp" || inst === "bell" || inst === "musicbox") {
-				const pl = Math.sin(t * 6.5 * beatBoost + ph);
+				const pl = Math.sin(p * 6.5 + ph);
 				for (const ab of arms) {
 					const alt = ab.side < 0 ? pl : -pl;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72 + alt * 0.22, ab.ry - ab.side * 0.2, ab.rz - ab.side * 0.18);
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.52 + alt * 0.32, ab.ry, ab.rz + (inst === "bell" ? pl * 0.4 : 0));
-					else ab.bone.rotation.set(ab.rx + alt * 0.28, ab.ry, ab.rz);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.98 + alt * 0.2), ab.rz - (0.24 + alt * 0.16));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + alt * 0.2), ab.rz - (0.18 + (inst === "bell" ? pl * 0.25 : 0)));
+					else ab.bone.rotation.set(ab.rx + alt * 0.22, ab.ry, ab.rz);
 				}
-				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 3.2 + ph) * 0.1, hd.ry + pl * 0.12, hd.rz + Math.sin(t * 2.5 + ph) * 0.08);
-				if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry + pl * 0.1, sp.rz + Math.sin(t * 2.5 + ph) * 0.06);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 3.2 + ph) * 0.08, hd.ry + pl * 0.1, hd.rz + Math.sin(p * 2.5 + ph) * 0.06);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry + pl * 0.1, sp.rz + Math.sin(p * 2.5 + ph) * 0.06);
 				posed = true;
 			}
 			if (posed) {
@@ -94559,12 +95443,41 @@ const spkmodSyncedSocialFx = (function () {
 		for (let i = activeBursts.length - 1; i >= 0; i--) {
 			const b = activeBursts[i];
 			const p = (now - b.born) / b.dur;
-			if (p >= 1) { disposeObj3D(b.obj); activeBursts.splice(i, 1); continue; }
+			if (p >= 1) {
+				if (b.sharedMap) {
+					try {
+						if (b.obj.parent) b.obj.parent.remove(b.obj);
+						b.obj.material?.dispose?.();
+					} catch (_) {}
+				} else {
+					disposeObj3D(b.obj);
+				}
+				activeBursts.splice(i, 1);
+				continue;
+			}
 			b.vel.y -= b.gravity * dt;
 			b.obj.position.x += b.vel.x * dt;
 			b.obj.position.y += b.vel.y * dt;
 			b.obj.position.z += b.vel.z * dt;
 			b.obj.material.opacity = 1 - p;
+		}
+
+		// 5b. Synced lightstick wave rings
+		for (let i = activeLightstickWaves.length - 1; i >= 0; i--) {
+			const wv = activeLightstickWaves[i];
+			const p = (now - wv.born) / wv.dur;
+			if (p >= 1 || !wv.mesh.parent) {
+				try {
+					if (wv.mesh.parent) wv.mesh.parent.remove(wv.mesh);
+					wv.mat?.dispose?.();
+				} catch (_) {}
+				activeLightstickWaves.splice(i, 1);
+				continue;
+			}
+			const eased = 1 - Math.pow(1 - p, 2);
+			const sc = 1 + eased * 13;
+			wv.mesh.scale.set(sc, sc, 1);
+			wv.mat.opacity = 0.85 * (1 - p);
 		}
 
 		// 6. Paired offers & walk-up button
@@ -95098,6 +96011,7 @@ const spkmodSyncedSocialFx = (function () {
 
 	// Idle watcher to wake animation loop when a Mini Stage is placed
 	setInterval(() => {
+		if (document.hidden) return;
 		if (!animRaf && (hasAnyStages() || stageLiftedVisuals.size > 0)) {
 			ensureAnimLoop();
 		}
@@ -95211,9 +96125,86 @@ const spkmodSyncedSocialFx = (function () {
 		}
 	});
 
+	window.addEventListener("spkmod-lightstick-wave", (e) => {
+		const colorHex = e?.detail?.color || "#38bdf8";
+		const triggerWota = !!e?.detail?.triggerWota;
+		if (triggerWota) {
+			const localSt = activeEmotes.get("local");
+			if (!localSt || localSt.id !== "wota") {
+				window.spkmodPlaySyncedEmote?.("wota");
+			}
+		}
+		const THREE = getThree();
+		const gs = getGS();
+		if (!THREE || !gs?.scene) return;
+		const palette = ["#f472b6", "#38bdf8", "#fde047", "#4ade80", "#c084fc", "#fb923c"];
+		const mainCol = new THREE.Color(colorHex);
+		const compCol = new THREE.Color(colorHex).offsetHSL(0.42, 0, 0);
+		for (const st of activeEmotes.values()) {
+			if (st?.id !== "wota" || !st.fx?.userData) continue;
+			const ud = st.fx.userData;
+			if (ud.leftGlow?.color) ud.leftGlow.color.copy(mainCol);
+			if (ud.leftTrail?.color) ud.leftTrail.color.copy(mainCol);
+			if (ud.rightGlow?.color) ud.rightGlow.color.copy(compCol);
+			if (ud.rightTrail?.color) ud.rightTrail.color.copy(compCol);
+		}
+		const pc = gs.playerContainer?.position;
+		if (!pc) return;
+		if (!waveRingGeo) waveRingGeo = new THREE.RingGeometry(0.65, 1.05, 48);
+		const mat = new THREE.MeshBasicMaterial({
+			color: mainCol,
+			side: THREE.DoubleSide,
+			transparent: true,
+			opacity: 0.85,
+			blending: THREE.AdditiveBlending,
+			depthWrite: false
+		});
+		const ring = new THREE.Mesh(waveRingGeo, mat);
+		ring.rotation.x = -Math.PI / 2;
+		ring.position.set(pc.x, pc.y + 0.08, pc.z);
+		gs.scene.add(ring);
+		const now = performance.now();
+		activeLightstickWaves.push({ mesh: ring, mat, born: now, dur: 2200 });
+		for (let i = 0; i < 18; i++) {
+			const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.2;
+			const rad = 0.7 + Math.random() * 0.9;
+			const ch = i % 2 === 0 ? "✨" : "★";
+			const col = palette[i % palette.length];
+			const ck = ch + "|" + col;
+			let tex = waveSparkTexCache.get(ck);
+			if (!tex) {
+				const cv = document.createElement("canvas");
+				cv.width = 64; cv.height = 64;
+				const cx = cv.getContext("2d");
+				cx.font = "44px sans-serif";
+				cx.textAlign = "center";
+				cx.textBaseline = "middle";
+				cx.fillStyle = col;
+				cx.fillText(ch, 32, 34);
+				tex = new THREE.CanvasTexture(cv);
+				waveSparkTexCache.set(ck, tex);
+			}
+			const spMat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 1, depthWrite: false });
+			const sp = new THREE.Sprite(spMat);
+			const sc = 0.34 + Math.random() * 0.16;
+			sp.scale.set(sc, sc, 1);
+			sp.position.set(pc.x + Math.cos(ang) * rad, pc.y + 0.35 + Math.random() * 0.5, pc.z + Math.sin(ang) * rad);
+			gs.scene.add(sp);
+			activeBursts.push({
+				obj: sp,
+				sharedMap: true,
+				vel: { x: Math.cos(ang) * (1.2 + Math.random() * 1.4), y: 2.2 + Math.random() * 1.8, z: Math.sin(ang) * (1.2 + Math.random() * 1.4) },
+				born: now,
+				dur: 1500 + Math.random() * 700,
+				gravity: 1.6
+			});
+		}
+		ensureAnimLoop();
+	});
+
 	// Periodically re-attach saved local held toy after load / skin rebuild / bone readiness
 	setInterval(() => {
-		if (!heldToyId || window.spkmodSocialFxEnabled === false) return;
+		if (document.hidden || !heldToyId || window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
 		if (!gs?.playerContainer) return;
 		const cur = heldToyMeshes.get("local");
@@ -95309,6 +96300,7 @@ const spkmodConcertStage = (() => {
 	let stageSpinners = [];
 	let activeStageFx = [];
 	let stageFxBar = null;
+	let trussNeonMats = [];
 	let audienceCheerPill = null;
 	let audienceGlowIdx = 0;
 	const AUDIENCE_GLOW_COLORS = [
@@ -95350,6 +96342,7 @@ const spkmodConcertStage = (() => {
 	let npcCrowdGroup = null;
 	let npcCrowdList = [];
 	let npcCrowdOwnedResources = [];
+	let npcCrowdSkinOwners = [];
 	let lastNpcOccCheckAt = 0;
 	let glasSoloStageDebug = false;
 	const clampedAvatars = new Map();
@@ -95775,6 +96768,7 @@ const spkmodConcertStage = (() => {
 		wooferCones = [];
 		stageSpinners = [];
 		activeStageFx = [];
+		trussNeonMats = [];
 		mascotScreenMat = null;
 
 		// Shared lightweight materials (avoid heavy PBR shaders across ~300 stage/plaza meshes)
@@ -96139,6 +97133,30 @@ const spkmodConcertStage = (() => {
 			g.add(bulb);
 		}
 
+		// 12 Front Stage Footlight LEDs (pulsing dynamically with music)
+		const footGeo = new THREE.SphereGeometry(0.085, 8, 6);
+		const footCols = [0xf472b6, 0xfde047, 0x38bdf8, 0xc084fc];
+		for (let fi = 0; fi < 12; fi++) {
+			const fx = -3.85 + (fi / 11) * 7.7;
+			const fBulb = new THREE.Mesh(
+				footGeo,
+				new THREE.MeshBasicMaterial({ color: footCols[fi % footCols.length], transparent: true, opacity: 0.78 })
+			);
+			fBulb.position.set(fx, STAGE_H + 0.05, -1.96);
+			idleBulbs.push(fBulb);
+			g.add(fBulb);
+		}
+
+		// 4 Vertical Truss Neon Light Strips (recolored by Stage Theme)
+		const neonStripGeo = new THREE.CylinderGeometry(0.04, 0.04, 4.9, 6);
+		for (const [nx, nz, col] of [[-4.35, -1.85, 0x38bdf8], [4.35, -1.85, 0xf472b6], [-4.35, 1.85, 0xc084fc], [4.35, 1.85, 0xfde047]]) {
+			const nMat = new THREE.MeshBasicMaterial({ color: col });
+			trussNeonMats.push(nMat);
+			const nTube = new THREE.Mesh(neonStripGeo, nMat);
+			nTube.position.set(nx, 2.55, nz);
+			g.add(nTube);
+		}
+
 		const spotCols = [0xfde047, 0xf472b6, 0x38bdf8, 0xfbbf24, 0xc084fc, 0x38bdf8];
 		for (let i = 0; i < 6; i++) {
 			const sx = -3.4 + i * 1.36;
@@ -96157,6 +97175,25 @@ const spkmodConcertStage = (() => {
 			pivot.add(cone);
 			pivot.visible = false;
 			spotCones.push({ pivot, mat: coneMat, phase: i * 1.1 });
+			g.add(pivot);
+		}
+		// 2 Extra Sweeping Outer Spotlights
+		for (const [osIdx, osx] of [[0, -4.5], [1, 4.5]]) {
+			const pivot = new THREE.Group();
+			pivot.position.set(osx, 5.1, -1.85);
+			const coneMat = new THREE.MeshBasicMaterial({
+				color: osIdx === 0 ? 0x38bdf8 : 0xf472b6,
+				transparent: true,
+				opacity: 0.15,
+				side: THREE.DoubleSide,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending
+			});
+			const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, 5.4, 18, 1, true), coneMat);
+			cone.position.y = -2.7;
+			pivot.add(cone);
+			pivot.visible = false;
+			spotCones.push({ pivot, mat: coneMat, phase: 2.2 + osIdx * 1.6 });
 			g.add(pivot);
 		}
 
@@ -96201,9 +97238,11 @@ const spkmodConcertStage = (() => {
 				side < 0 ? "#f472b6" : "#38bdf8"
 			);
 			const wb = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.4), new THREE.MeshBasicMaterial({ map: wbTex, side: THREE.DoubleSide }));
-			wb.position.set(side * 6.2, 2.9, -1.85);
+			wb.position.set(side * 8.15, 2.9, -1.85);
 			wb.rotation.y = Math.PI;
-			g.add(wb);
+			const wbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.75, 8), darkMat);
+			wbPole.position.set(side * 8.15, 0.875, -1.85);
+			g.add(wb, wbPole);
 		}
 
 		// VIP crimson carpet runner down the center aisle + glowing bollards
@@ -96215,11 +97254,13 @@ const spkmodConcertStage = (() => {
 			cBorder.position.set(side * 1.0, 0.018, -10.9);
 			g.add(cBorder);
 		}
+		const bollardPostGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6);
+		const bollardOrbGeo = new THREE.SphereGeometry(0.11, 8, 8);
 		for (const bz of [-3.8, -6.4, -9.0, -11.6, -14.2, -16.8, -19.2]) {
 			for (const side of [-1, 1]) {
-				const bPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6), darkMat);
+				const bPost = new THREE.Mesh(bollardPostGeo, darkMat);
 				bPost.position.set(side * 1.18, 0.21, bz);
-				const bOrb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), (bz === -19.2 || bz === -3.8) ? trimPinkMat : trimGoldMat);
+				const bOrb = new THREE.Mesh(bollardOrbGeo, (bz === -19.2 || bz === -3.8) ? trimPinkMat : trimGoldMat);
 				bOrb.position.set(side * 1.18, 0.48, bz);
 				g.add(bPost, bOrb);
 			}
@@ -96242,17 +97283,21 @@ const spkmodConcertStage = (() => {
 		}
 
 		// --- 8. Lively Festival & Audience Area (expanded, tree-safe on -X side) ---
+		// Shared bench geometries to minimize allocations & VRAM churn
+		const benchSeatGeo = new THREE.BoxGeometry(1.28, 0.08, 0.42);
+		const benchBackGeo = new THREE.BoxGeometry(1.28, 0.38, 0.07);
+		const benchLegGeo = new THREE.BoxGeometry(0.08, 0.38, 0.36);
 		// 7 rows of wooden benches with center aisle (up to 4 columns per side, skipping tree zone on -X)
 		for (const rz of [-4.4, -6.5, -8.6, -10.8, -13.0, -15.2, -17.4]) {
 			for (const rx of [-7.2, -5.4, -3.6, -1.8, 1.8, 3.6, 5.4, 7.2]) {
 				if (rx === -7.2 && rz >= -9.0) continue;
-				const seat = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.42), woodMat);
+				const seat = new THREE.Mesh(benchSeatGeo, woodMat);
 				seat.position.set(rx, 0.38, rz);
-				const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.38, 0.07), woodMat);
+				const back = new THREE.Mesh(benchBackGeo, woodMat);
 				back.position.set(rx, 0.58, rz - 0.18);
 				g.add(seat, back);
 				for (const lx of [-0.52, 0.52]) {
-					const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.36), darkMat);
+					const leg = new THREE.Mesh(benchLegGeo, darkMat);
 					leg.position.set(rx + lx, 0.19, rz);
 					g.add(leg);
 				}
@@ -96327,16 +97372,27 @@ const spkmodConcertStage = (() => {
 
 		// Festival light poles & criss-cross string-light garlands (tree-safe)
 		const bColors = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc];
+		const garlandBulbGeo = new THREE.SphereGeometry(0.09, 6, 6);
+		const garlandBulbMats = bColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
 		const addGarland = (x1, y1, z1, x2, y2, z2, steps = 6, sagAmt = 0.65) => {
-			for (let i = 1; i < steps; i++) {
+			const pts = [];
+			for (let i = 0; i <= steps; i++) {
 				const f = i / steps;
 				const gx = x1 + (x2 - x1) * f;
 				const gz = z1 + (z2 - z1) * f;
 				const gy = y1 + (y2 - y1) * f - Math.sin(f * Math.PI) * sagAmt;
-				const lb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: bColors[i % bColors.length] }));
-				lb.position.set(gx, gy, gz);
-				g.add(lb);
+				pts.push(new THREE.Vector3(gx, gy, gz));
+				if (i > 0 && i < steps) {
+					const lb = new THREE.Mesh(garlandBulbGeo, garlandBulbMats[i % garlandBulbMats.length]);
+					lb.position.set(gx, gy, gz);
+					g.add(lb);
+				}
 			}
+			const wire = new THREE.Mesh(
+				new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(12, steps * 2), 0.018, 5, false),
+				darkMat
+			);
+			g.add(wire);
 		};
 		const addLightPole = (px, pz) => {
 			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.8, 8), darkMat);
@@ -96347,6 +97403,23 @@ const spkmodConcertStage = (() => {
 		};
 		for (const pz of [-7.6, -13.4, -19.2]) addLightPole(8.6, pz);
 		for (const pz of [-11.0, -15.2, -19.2]) addLightPole(-8.6, pz);
+		// 6 Extra Festival Plaza Uplight Lanterns + soft additive floor light pools
+		const uplightPoleGeo = new THREE.CylinderGeometry(0.055, 0.08, 2.2, 6);
+		const uplightBulbGeo = new THREE.SphereGeometry(0.16, 8, 8);
+		const uplightPoolGeo = new THREE.CircleGeometry(1.35, 16);
+		const uplightCols = [0xf472b6, 0x38bdf8, 0xfde047, 0x4ade80, 0xc084fc, 0xfb923c];
+		const uplightCoords = [[-7.6, -5.5], [7.6, -5.5], [-7.6, -11.5], [7.6, -11.5], [-7.6, -17.5], [7.6, -17.5]];
+		uplightCoords.forEach(([ux, uz], uIdx) => {
+			const uc = uplightCols[uIdx % uplightCols.length];
+			const upPole = new THREE.Mesh(uplightPoleGeo, darkMat);
+			upPole.position.set(ux, 1.1, uz);
+			const upBulb = new THREE.Mesh(uplightBulbGeo, new THREE.MeshBasicMaterial({ color: uc }));
+			upBulb.position.set(ux, 2.28, uz);
+			const upPool = new THREE.Mesh(uplightPoolGeo, new THREE.MeshBasicMaterial({ color: uc, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+			upPool.rotation.x = -Math.PI / 2;
+			upPool.position.set(ux, 0.03, uz);
+			g.add(upPole, upBulb, upPool);
+		});
 
 		// Side garlands
 		addGarland(4.4, 4.6, -1.9, 8.6, 3.85, -7.6, 6, 0.65);
@@ -96363,7 +97436,7 @@ const spkmodConcertStage = (() => {
 
 		// Colorful floating balloon clusters (tree-safe)
 		for (const [bx, bz] of [
-			[-6.95, -2.6], [6.95, -2.6],
+			[-8.85, -2.6], [8.85, -2.6],
 			[9.0, -7.2], [9.0, -13.0], [8.6, -19.2],
 			[-8.6, -12.6], [-8.6, -19.2],
 			[-5.3, -19.2], [5.3, -19.2]
@@ -96434,9 +97507,9 @@ const spkmodConcertStage = (() => {
 		// 3. Side Effect Towers (entrance archway removed so MONATIUM FEST banner & vanilla streetlamp stay clear)
 		for (const side of [-1, 1]) {
 			const fxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.35, 10), darkMat);
-			fxTower.position.set(side * 6.2, 0.675, -3.6);
+			fxTower.position.set(side * 8.25, 0.675, -3.6);
 			const fxCap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), trimGoldMat);
-			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 6.2, 1.36, -3.6);
+			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 8.25, 1.36, -3.6);
 			g.add(fxTower, fxCap);
 		}
 
@@ -96462,15 +97535,15 @@ const spkmodConcertStage = (() => {
 			const sideBanTex = makeTextBannerTexture(THREE, sb.text, 256, 512, "900 48px sans-serif", sb.c1, sb.c2, sb.c3);
 			const sideBanMat = new THREE.MeshBasicMaterial({ map: sideBanTex, side: THREE.DoubleSide });
 			const sbFrame = new THREE.Mesh(sideBanFrameGeo, darkMat);
-			sbFrame.position.set(sb.side * 6.2, 2.75, -3.8);
+			sbFrame.position.set(sb.side * 8.25, 2.75, -3.8);
 			const sbFace = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
-			sbFace.position.set(sb.side * 6.2, 2.75, -3.855);
+			sbFace.position.set(sb.side * 8.25, 2.75, -3.855);
 			sbFace.rotation.y = Math.PI;
 			const sbBack = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
-			sbBack.position.set(sb.side * 6.2, 2.75, -3.745);
+			sbBack.position.set(sb.side * 8.25, 2.75, -3.745);
 			const sbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 6, 16), sb.side < 0 ? trimPinkMat : trimGoldMat);
 			sbRing.rotation.x = Math.PI / 2;
-			sbRing.position.set(sb.side * 6.2, 0.08, -3.6);
+			sbRing.position.set(sb.side * 8.25, 0.08, -3.6);
 			g.add(sbFrame, sbFace, sbBack, sbRing);
 		}
 
@@ -96479,18 +97552,25 @@ const spkmodConcertStage = (() => {
 		for (const bz of [-6.5, -13.0]) {
 			const bSpan = 16.4;
 			const bSteps = 9;
+			const bPts = [];
 			for (let bi = 0; bi < bSteps; bi++) {
 				const u = bi / (bSteps - 1);
 				const bx = -bSpan * 0.5 + u * bSpan;
 				const sag = Math.sin(u * Math.PI) * 0.55;
 				const by = 4.4 - sag;
+				bPts.push(new THREE.Vector3(bx, by, bz));
 				const bBulb = new THREE.Mesh(
 					buntingBulbGeo,
-					new THREE.MeshBasicMaterial({ color: bColors[(bi + (bz < -10 ? 2 : 0)) % bColors.length] })
+					garlandBulbMats[(bi + (bz < -10 ? 2 : 0)) % garlandBulbMats.length]
 				);
 				bBulb.position.set(bx, by, bz);
 				g.add(bBulb);
 			}
+			const bWire = new THREE.Mesh(
+				new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bPts), 18, 0.018, 5, false),
+				darkMat
+			);
+			g.add(bWire);
 		}
 
 		// 7. Suspended Center Mirror-Halo Rig
@@ -96515,6 +97595,12 @@ const spkmodConcertStage = (() => {
 	}
 
 	function disposeNpcCrowd() {
+		if (npcCrowdSkinOwners.length > 0 && typeof spkmodSkinClearOnOwner === "function") {
+			for (const ownerKey of npcCrowdSkinOwners) {
+				try { spkmodSkinClearOnOwner(ownerKey); } catch (_) {}
+			}
+		}
+		npcCrowdSkinOwners = [];
 		if (npcCrowdGroup && npcCrowdGroup.parent) {
 			npcCrowdGroup.parent.remove(npcCrowdGroup);
 		}
@@ -96529,43 +97615,100 @@ const spkmodConcertStage = (() => {
 		lastNpcOccCheckAt = 0;
 	}
 
-	function findVanillaSpeakiSource(gs) {
+	function collectSpeakiSources(gs) {
+		const seenSigs = new Set();
+		const nativeRoots = [];
+		const allRoots = [];
+		let baseRoot = null;
 		let fallback = null;
-		const inspect = (root) => {
-			if (!root) return null;
+		const inspect = (root, preferAsBase = false) => {
+			if (!root) return;
 			let hasSkinned = false;
 			let hasSkinAttachment = false;
+			const parts = [];
 			try {
 				root.traverse(o => {
 					if (!o) return;
-					if (o.isSkinnedMesh) hasSkinned = true;
+					if (o.isSkinnedMesh) {
+						hasSkinned = true;
+						const geoId = o.geometry?.uuid || "";
+						const m = Array.isArray(o.material) ? o.material[0] : o.material;
+						const mapId = m?.map?.uuid || "";
+						parts.push(geoId + ":" + mapId);
+					}
 					if (o.userData?.spkmodSkinAttachment) hasSkinAttachment = true;
 				});
 			} catch (_) {}
-			if (!hasSkinned) return null;
+			if (!hasSkinned) return;
 			const sy = Number(root.children?.[0]?.scale?.y ?? root.scale?.y) || 1;
 			const isNormalScale = sy >= 0.72 && sy <= 1.28;
-			if (!hasSkinAttachment && isNormalScale) return root;
-			if (!fallback || (!hasSkinAttachment && !fallback.userData?.__spkmodCleanPreferred)) fallback = root;
-			return null;
+			const isNativeSkin = root.userData?.skinAvatarRoot === true;
+			if (!isNormalScale) {
+				if (!fallback || !hasSkinAttachment) fallback = root;
+				return;
+			}
+			parts.sort();
+			const sig = (isNativeSkin ? "N:" : "B:") + parts.join("|");
+			if (seenSigs.has(sig)) {
+				if (!isNativeSkin && preferAsBase && !baseRoot) baseRoot = root;
+				return;
+			}
+			seenSigs.add(sig);
+			if (isNativeSkin) {
+				nativeRoots.push(root);
+			} else if (!baseRoot && (!hasSkinAttachment || preferAsBase)) {
+				baseRoot = root;
+			} else if (!baseRoot) {
+				baseRoot = root;
+			}
+			allRoots.push(root);
 		};
+		inspect(gs?.parts?.localAvatar?.localBaseAvatar?.root, true);
+		inspect(gs?.localAvatar?.root, false);
 		const rpMap = gs?.remotePlayers?.remotePlayers;
 		if (rpMap && typeof rpMap.values === "function") {
 			for (const rp of rpMap.values()) {
-				const found = inspect(rp?.avatar?.root);
-				if (found) return found;
+				inspect(rp?.avatar?.root, false);
 			}
 		}
-		const localFound = inspect(gs?.localAvatar?.root);
-		if (localFound) return localFound;
-		return fallback;
+		if (!baseRoot && allRoots.length === 0 && fallback) allRoots.push(fallback);
+		return { baseRoot, nativeRoots, allRoots };
 	}
 
 	function buildNpcCrowd(THREE) {
 		if (typeof spkmodCloneSceneWithSkins !== "function") return null;
 		const gs = getGS();
-		const srcRoot = findVanillaSpeakiSource(gs);
-		if (!srcRoot) return null;
+		const { baseRoot, nativeRoots, allRoots } = collectSpeakiSources(gs);
+		if (!baseRoot && nativeRoots.length === 0 && allRoots.length === 0) return null;
+
+		const canApplyModSkins = typeof spkmodApplySkinToAvatar === "function"
+			&& typeof spkmodIsSkinsSystemEnabled === "function"
+			&& spkmodIsSkinsSystemEnabled()
+			&& typeof SPKMOD_SKINS_BY_ID !== "undefined"
+			&& SPKMOD_SKINS_BY_ID;
+		const modSkinPool = [];
+		if (canApplyModSkins) {
+			for (const s of SPKMOD_SKINS_BY_ID.values()) {
+				if (s && !s.nativeSkinCode && !s.characterModel && !s.useNativeReviveHat && (s.costumeBuilder || s.recolor)) {
+					modSkinPool.push(s.id);
+				}
+			}
+			for (let i = modSkinPool.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				const tmp = modSkinPool[i];
+				modSkinPool[i] = modSkinPool[j];
+				modSkinPool[j] = tmp;
+			}
+		}
+		const shuffledNative = [...nativeRoots];
+		for (let i = shuffledNative.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			const tmp = shuffledNative[i];
+			shuffledNative[i] = shuffledNative[j];
+			shuffledNative[j] = tmp;
+		}
+		let nativeCursor = 0;
+		let modCursor = 0;
 
 		const grp = new THREE.Group();
 		grp.name = "spkmod_concert_npc_crowd";
@@ -96576,6 +97719,7 @@ const spkmodConcertStage = (() => {
 		const stickCols = [0x22d3ee, 0xf472b6, 0xfde047, 0x4ade80, 0xc084fc, 0xfb923c];
 		const stickMats = stickCols.map(c => new THREE.MeshBasicMaterial({ color: c }));
 		npcCrowdOwnedResources = [stickHandleGeo, stickBladeGeo, handleMat, ...stickMats];
+		npcCrowdSkinOwners = [];
 
 		const tintPalette = [0xffffff, 0xffd1e6, 0xc7ecff, 0xc7f9d9, 0xfff3b0, 0xe8d5ff, 0xffdfc2, 0xffcfcf];
 		const weaponNameRe = /weapon|staff|sword|shield|gun|rifle/i;
@@ -96603,7 +97747,22 @@ const spkmodConcertStage = (() => {
 		const now = performance.now();
 
 		seats.forEach((seat, idx) => {
-			const cloned = spkmodCloneSceneWithSkins(srcRoot);
+			let chosenRoot = null;
+			if (shuffledNative.length > 0 && baseRoot) {
+				const maxNativeSeats = Math.max(shuffledNative.length, Math.floor(seats.length * 0.45));
+				if (nativeCursor < maxNativeSeats && Math.random() < 0.48) {
+					chosenRoot = shuffledNative[nativeCursor % shuffledNative.length];
+					nativeCursor++;
+				} else {
+					chosenRoot = baseRoot;
+				}
+			} else if (allRoots.length > 0) {
+				chosenRoot = allRoots[Math.floor(Math.random() * allRoots.length)];
+			} else {
+				chosenRoot = baseRoot || shuffledNative[0];
+			}
+			const chosenIsNative = chosenRoot?.userData?.skinAvatarRoot === true;
+			const cloned = spkmodCloneSceneWithSkins(chosenRoot);
 			if (!cloned) return;
 			cloned.visible = true;
 			cloned.position.set(0, 0, 0);
@@ -96643,12 +97802,16 @@ const spkmodConcertStage = (() => {
 				if (r.parent) r.parent.remove(r);
 			}
 
-			// Restore vanilla material if modded and apply a clean pastel tint per NPC
+			const applyModSkinId = (!chosenIsNative && modSkinPool.length > 0 && idx % 3 !== 0)
+				? modSkinPool[modCursor++ % modSkinPool.length]
+				: null;
+
+			// Restore vanilla material if modded; tint only plain vanilla Speakis so native & mod skins stay crisp
 			const tintHex = tintPalette[idx % tintPalette.length];
 			const tintOneMat = (mat) => {
 				if (!mat || typeof mat.clone !== "function") return mat;
 				const m = mat.clone();
-				if (m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
+				if (!chosenIsNative && !applyModSkinId && m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
 				npcCrowdOwnedResources.push(m);
 				return m;
 			};
@@ -96664,6 +97827,12 @@ const spkmodConcertStage = (() => {
 					obj.material = tintOneMat(baseMat);
 				}
 			});
+
+			if (applyModSkinId) {
+				const ownerKey = "concert_npc_" + idx;
+				npcCrowdSkinOwners.push(ownerKey);
+				try { Promise.resolve(spkmodApplySkinToAvatar(ownerKey, applyModSkinId, cloned, null)).catch(() => {}); } catch (_) {}
+			}
 
 			const npc = new THREE.Group();
 			npc.position.set(seat.x, 0.36, seat.z);
@@ -96819,7 +97988,72 @@ const spkmodConcertStage = (() => {
 		syncNpcCrowd(isConcertActive());
 	};
 
+	let hiddenEntranceObjs = [];
+	function restoreEntranceStones() {
+		for (const obj of hiddenEntranceObjs) {
+			try { obj.visible = true; } catch (_) {}
+		}
+		hiddenEntranceObjs = [];
+	}
+	function hideEntranceStones(gs, THREE) {
+		if (!gs?.scene || !THREE) return;
+		const skipSet = new Set();
+		if (stageGroup) skipSet.add(stageGroup);
+		if (otherChannelSignGroup) skipSet.add(otherChannelSignGroup);
+		if (gs.playerContainer) skipSet.add(gs.playerContainer);
+		const addRoots = (col) => {
+			if (!col) return;
+			const vals = col instanceof Map ? col.values() : (Array.isArray(col) ? col : Object.values(col));
+			for (const entry of vals) {
+				if (!entry) continue;
+				if (entry.isObject3D) skipSet.add(entry);
+				if (entry.container?.isObject3D) skipSet.add(entry.container);
+				if (entry.root?.isObject3D) skipSet.add(entry.root);
+				if (entry.mesh?.isObject3D) skipSet.add(entry.mesh);
+			}
+		};
+		addRoots(gs.remotePlayers);
+		addRoots(gs.npcs);
+		addRoots(gs.pets);
+		const box = new THREE.Box3();
+		const size = new THREE.Vector3();
+		const center = new THREE.Vector3();
+		const walk = (obj) => {
+			if (!obj || !obj.visible || skipSet.has(obj)) return;
+			if (obj.name && String(obj.name).startsWith("spkmod")) return;
+			if (obj.userData && (obj.userData.isPlayer || obj.userData.isNpc || obj.userData.isPet || obj.userData.isVehicle || obj.userData.playerId)) return;
+			if (obj.isLight || obj.isCamera || obj.isSprite) return;
+			let hasGeo = !!obj.isMesh;
+			if (!hasGeo && obj.children && obj.children.length > 0) {
+				obj.traverse((c) => { if (c.isMesh) hasGeo = true; });
+			}
+			if (!hasGeo) return;
+			box.setFromObject(obj);
+			if (box.isEmpty()) return;
+			box.getSize(size);
+			box.getCenter(center);
+			// Hide small entrance pedestals/stones & floor gears, never tall standalone props like streetlamps
+			if (size.x <= 2.2 && size.z <= 2.2 && box.max.y > 2.8) return;
+			if (
+				size.x <= 3.6 && size.z <= 3.6 &&
+				size.y >= 0.05 && size.y <= 2.35 &&
+				box.min.y >= -0.4 && box.max.y <= 2.4 &&
+				center.x >= 720.5 && center.x <= 734.5 &&
+				center.z >= 242.5 && center.z <= 253.8
+			) {
+				obj.visible = false;
+				hiddenEntranceObjs.push(obj);
+				return;
+			}
+			if (obj.children && obj.children.length > 0 && !obj.isMesh) {
+				for (const ch of obj.children) walk(ch);
+			}
+		};
+		for (const ch of gs.scene.children) walk(ch);
+	}
+
 	function disposeConcertStage() {
+		restoreEntranceStones();
 		disposeNpcCrowd();
 		if (animRaf) {
 			cancelAnimationFrame(animRaf);
@@ -96827,13 +98061,21 @@ const spkmodConcertStage = (() => {
 		}
 		if (stageGroup) {
 			if (stageGroup.parent) stageGroup.parent.remove(stageGroup);
+			const disposed = new Set();
 			stageGroup.traverse(obj => {
-				if (obj.geometry && typeof obj.geometry.dispose === "function") obj.geometry.dispose();
+				if (obj.geometry && !disposed.has(obj.geometry) && typeof obj.geometry.dispose === "function") {
+					disposed.add(obj.geometry);
+					obj.geometry.dispose();
+				}
 				if (obj.material && !obj.isSprite) {
 					const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
 					for (const m of mats) {
-						if (m) {
-							if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+						if (m && !disposed.has(m)) {
+							disposed.add(m);
+							if (m.map && !disposed.has(m.map) && typeof m.map.dispose === "function") {
+								disposed.add(m.map);
+								m.map.dispose();
+							}
 							if (typeof m.dispose === "function") m.dispose();
 						}
 					}
@@ -96859,6 +98101,7 @@ const spkmodConcertStage = (() => {
 			} catch (_) {}
 		}
 		activeStageFx = [];
+		trussNeonMats = [];
 		if (stageFxBar) stageFxBar.style.display = "none";
 		if (audienceCheerPill) audienceCheerPill.style.display = "none";
 		mascotScreenMat = null;
@@ -97079,8 +98322,15 @@ const spkmodConcertStage = (() => {
 				fx.mesh.position.x += fx.vx * dt;
 				fx.mesh.position.y += fx.vy * dt;
 				fx.mesh.position.z += fx.vz * dt;
-				fx.mesh.scale.setScalar(0.8 + p * 2.4);
-				fx.mesh.material.opacity = 0.42 * (1 - p);
+				fx.mesh.scale.setScalar(0.85 + p * 2.8);
+				fx.mesh.material.opacity = 0.44 * (1 - p);
+			} else if (fx.kind === "sparks") {
+				fx.vy -= 5.8 * dt;
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.z += fx.vz * dt;
+				fx.mesh.scale.setScalar(Math.max(0.2, 1.0 - p * 0.7));
+				fx.mesh.material.opacity = 1 - p * p;
 			}
 		}
 
@@ -97347,6 +98597,8 @@ const spkmodConcertStage = (() => {
 			const initPos = gs?.playerContainer?.position;
 			wasOnStageDeck = !!(initPos && initPos.x >= DECK_MIN_X - 0.15 && initPos.x <= DECK_MAX_X + 0.15 && initPos.z >= DECK_MIN_Z - 0.1 && initPos.z <= 272.75);
 			gs.scene.add(stageGroup);
+			hideEntranceStones(gs, THREE);
+			setTimeout(() => { if (stageGroup && stageScene === gs.scene) hideEntranceStones(gs, THREE); }, 1500);
 			syncNpcCrowd(isConcertActive());
 			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
@@ -97382,8 +98634,10 @@ const spkmodConcertStage = (() => {
 			if (stageFxBar) {
 				const q = (fx) => stageFxBar.querySelector(`[data-fx='${fx}']`);
 				const c = q("confetti"); if (c) c.textContent = tCs("stageFxConfetti", "🎉 Confetti");
+				const fw = q("fireworks"); if (fw) fw.textContent = tCs("stageFxFireworks", "🎆 Fireworks");
+				const sp = q("sparks"); if (sp) sp.textContent = tCs("stageFxSparks", "✨ Sparks");
 				const p = q("pyro"); if (p) p.textContent = tCs("stageFxPyro", "🔥 Pyro");
-				const f = q("fog"); if (f) f.textContent = tCs("stageFxFog", "💨 Fog");
+				const f = q("fog"); if (f) f.textContent = tCs("stageFxSmoke", "💨 Smoke");
 				const th = STAGE_THEMES[stageThemeIdx];
 				const tb = q("theme"); if (tb && th) tb.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
 			}
@@ -97410,7 +98664,7 @@ const spkmodConcertStage = (() => {
 
 	window.__spkmodIsConcertVoiceDuckActive = isLocalInConcertHall;
 
-	setInterval(ensureConcertStage, 1000);
+	setInterval(() => { if (!document.hidden) ensureConcertStage(); }, 1000);
 	ensureConcertStage();
 
 	function setGlasSoloDebug(enabled) {
@@ -97549,15 +98803,19 @@ const spkmodConcertStage = (() => {
 		if (glasDebugTimer) { clearInterval(glasDebugTimer); glasDebugTimer = null; }
 		if (willShow) {
 			renderGlasDebug();
-			glasDebugTimer = setInterval(renderGlasDebug, 500);
+			glasDebugTimer = setInterval(() => { if (!document.hidden) renderGlasDebug(); }, 500);
 		}
 		return willShow;
 	}
 
-	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null;
-	function triggerStageFx(type, themeName) {
+	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null, fxSparksGeo = null;
+	const STAGE_FW_STYLES = ["saturn", "phoenix", "grand_finale", "galaxy"];
+	function triggerStageFx(type, themeName, fromRemote = false) {
 		const THREE = getThree();
 		if (!THREE || !stageGroup) return false;
+		if (!fromRemote && type !== "theme") {
+			window.spkmodSocialHub?.broadcastStageFx?.(type);
+		}
 		if (type === "theme") {
 			if (themeName) {
 				const found = STAGE_THEMES.findIndex(th => th.name.toLowerCase() === String(themeName).toLowerCase());
@@ -97568,6 +98826,7 @@ const spkmodConcertStage = (() => {
 			const th = STAGE_THEMES[stageThemeIdx];
 			spotCones.forEach((sc, idx) => { try { sc.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			skyBeams.forEach((sb, idx) => { try { sb.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			trussNeonMats.forEach((nm, idx) => { try { nm.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			const themeBtn = stageFxBar?.querySelector?.("[data-fx='theme']");
 			if (themeBtn) themeBtn.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
 			return true;
@@ -97575,22 +98834,64 @@ const spkmodConcertStage = (() => {
 		const now = performance.now();
 		const throttled = !!window.spkmodIsPerfThrottled?.();
 		const pool = window.spkmod3dPool;
-		if (activeStageFx.length > (throttled ? 48 : 110)) return false;
+		if (type === "fireworks") {
+			const st = STAGE_FW_STYLES[Math.floor(Math.random() * STAGE_FW_STYLES.length)];
+			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X - 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, st);
+			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X + 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, st);
+			if (!fxSparksGeo) fxSparksGeo = pool ? pool.sphere(THREE, 0.11, 6, 6) : new THREE.SphereGeometry(0.11, 6, 6);
+			for (const sx of [-5.2, 5.2]) {
+				for (let j = 0; j < 5; j++) {
+					const mat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+					const mesh = new THREE.Mesh(fxSparksGeo, mat);
+					mesh.position.set(sx + (Math.random() - 0.5) * 0.25, STAGE_H + j * 0.3, 1.8);
+					stageGroup.add(mesh);
+					activeStageFx.push({ kind: "sparks", mesh, born: now, life: 700 + j * 90, vx: (Math.random() - 0.5) * 0.4, vy: 5.5 + Math.random() * 1.4, vz: 0 });
+				}
+			}
+			return true;
+		}
+		if (activeStageFx.length > (throttled ? 56 : 140)) return false;
 		if (type === "confetti") {
 			if (!fxConfGeo) fxConfGeo = pool ? pool.plane(THREE, 0.18, 0.11) : new THREE.PlaneGeometry(0.18, 0.11);
 			const cols = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c];
-			const n = throttled ? 18 : 34;
-			for (let i = 0; i < n; i++) {
-				const side = i % 2 === 0 ? -1 : 1;
-				const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
-				const mesh = new THREE.Mesh(fxConfGeo, mat);
-				mesh.position.set(side * 4.4, STAGE_H + 0.6, -1.2 + (Math.random() - 0.5) * 1.4);
-				stageGroup.add(mesh);
-				activeStageFx.push({
-					kind: "confetti", mesh, born: now, life: 2200 + Math.random() * 500,
-					vx: -side * (1.2 + Math.random() * 3.0), vy: 3.4 + Math.random() * 2.5, vz: (Math.random() - 0.5) * 2.8,
-					rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
-				});
+			const cannons = [-4.0, -1.5, 1.5, 4.0];
+			const per = throttled ? 5 : 9;
+			for (const cx of cannons) {
+				for (let i = 0; i < per; i++) {
+					const mat = new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
+					const mesh = new THREE.Mesh(fxConfGeo, mat);
+					mesh.position.set(cx + (Math.random() - 0.5) * 0.4, STAGE_H + 0.35, -1.85);
+					stageGroup.add(mesh);
+					activeStageFx.push({
+						kind: "confetti", mesh, born: now, life: 2400 + Math.random() * 500,
+						vx: (Math.random() - 0.5) * 2.8, vy: 3.8 + Math.random() * 2.4, vz: -1.8 - Math.random() * 2.8,
+						rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
+					});
+				}
+			}
+			return true;
+		}
+		if (type === "sparks") {
+			if (!fxSparksGeo) fxSparksGeo = pool ? pool.sphere(THREE, 0.09, 6, 6) : new THREE.SphereGeometry(0.09, 6, 6);
+			const nozzles = [-4.0, -2.4, -0.8, 0.8, 2.4, 4.0];
+			const per = throttled ? 3 : 5;
+			for (const nx of nozzles) {
+				for (let j = 0; j < per; j++) {
+					const mat = new THREE.MeshBasicMaterial({
+						color: j % 2 === 0 ? 0xfef08a : 0xffffff,
+						transparent: true,
+						opacity: 1,
+						blending: THREE.AdditiveBlending,
+						depthWrite: false
+					});
+					const mesh = new THREE.Mesh(fxSparksGeo, mat);
+					mesh.position.set(nx + (Math.random() - 0.5) * 0.14, STAGE_H + 0.08 + j * 0.08, -1.94);
+					stageGroup.add(mesh);
+					activeStageFx.push({
+						kind: "sparks", mesh, born: now, life: 1050 + Math.random() * 450,
+						vx: (Math.random() - 0.5) * 0.9, vy: 4.8 + Math.random() * 2.6, vz: (Math.random() - 0.5) * 0.45
+					});
+				}
 			}
 			return true;
 		}
@@ -97613,22 +98914,30 @@ const spkmodConcertStage = (() => {
 			return true;
 		}
 		if (type === "fog") {
-			if (!fxFogGeo) fxFogGeo = pool ? pool.sphere(THREE, 0.55, 8, 6) : new THREE.SphereGeometry(0.55, 8, 6);
-			const n = throttled ? 7 : 12;
+			if (!fxFogGeo) fxFogGeo = pool ? pool.sphere(THREE, 0.62, 8, 6) : new THREE.SphereGeometry(0.62, 8, 6);
+			const n = throttled ? 8 : 14;
 			for (let i = 0; i < n; i++) {
-				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.4, depthWrite: false });
+				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.44, depthWrite: false });
 				const mesh = new THREE.Mesh(fxFogGeo, mat);
-				mesh.position.set((Math.random() - 0.5) * 8.4, STAGE_H + 0.28, -1.6 + Math.random() * 2.4);
+				mesh.position.set((Math.random() - 0.5) * 8.6, STAGE_H + 0.26, -2.1 + Math.random() * 1.4);
 				stageGroup.add(mesh);
 				activeStageFx.push({
-					kind: "fog", mesh, born: now, life: 2400 + Math.random() * 600,
-					vx: (Math.random() - 0.5) * 0.7, vy: 0.15 + Math.random() * 0.2, vz: -0.45 - Math.random() * 0.4
+					kind: "fog", mesh, born: now, life: 2800 + Math.random() * 700,
+					vx: (Math.random() - 0.5) * 0.75, vy: 0.08 + Math.random() * 0.16, vz: -0.65 - Math.random() * 0.55
 				});
 			}
 			return true;
 		}
 		return false;
 	}
+	window.addEventListener("spkmod-social-event", (e) => {
+		const d = e?.detail;
+		if (!d || d.social?.kind !== "stagefx") return;
+		const fxType = String(d.social.value || "");
+		if (fxType && ["confetti", "fireworks", "sparks", "pyro", "fog"].includes(fxType)) {
+			triggerStageFx(fxType, undefined, true);
+		}
+	});
 
 	function ensureStageFxBar() {
 		if (stageFxBar) return;
@@ -97644,8 +98953,10 @@ const spkmodConcertStage = (() => {
 		};
 		stageFxBar.append(
 			mkFxBtn("confetti", tCs("stageFxConfetti", "🎉 Confetti")),
+			mkFxBtn("fireworks", tCs("stageFxFireworks", "🎆 Fireworks")),
+			mkFxBtn("sparks", tCs("stageFxSparks", "✨ Sparks")),
 			mkFxBtn("pyro", tCs("stageFxPyro", "🔥 Pyro")),
-			mkFxBtn("fog", tCs("stageFxFog", "💨 Fog")),
+			mkFxBtn("fog", tCs("stageFxSmoke", "💨 Smoke")),
 			mkFxBtn("theme", `🎨 ${tCs("stageTheme" + STAGE_THEMES[stageThemeIdx].name, STAGE_THEMES[stageThemeIdx].name)}`)
 		);
 		document.body.appendChild(stageFxBar);

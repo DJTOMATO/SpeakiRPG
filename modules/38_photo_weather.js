@@ -248,6 +248,123 @@ const spkmodPhotoWeather = (() => {
 		document.body.appendChild(box);
 	}
 
+	let activePhotoFrame = "none";
+	let photoFrameEl = null;
+	let frameSelRef = null;
+	let poseSelRef = null;
+	const ensurePhotoFrame = () => {
+		if (photoFrameEl) return photoFrameEl;
+		photoFrameEl = document.createElement("div");
+		photoFrameEl.id = "spkmod-photo-frame";
+		photoFrameEl.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:49;display:none;box-sizing:border-box;";
+		document.body.appendChild(photoFrameEl);
+		return photoFrameEl;
+	};
+	const syncPhotoFrameOverlay = () => {
+		if (!photoActive || activePhotoFrame === "none") {
+			if (photoFrameEl) photoFrameEl.style.display = "none";
+			return;
+		}
+		const el = ensurePhotoFrame();
+		el.style.display = "block";
+		el.innerHTML = "";
+		if (activePhotoFrame === "fest") {
+			el.style.border = "10px solid #ec4899";
+			el.style.boxShadow = "inset 0 0 0 4px #38bdf8";
+			el.style.borderRadius = "0";
+			const top = document.createElement("div");
+			top.textContent = "🎵 MONATIUM FEST 2026 🎵";
+			top.style.cssText = "position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.88);border:2px solid #fde047;color:#fde047;border-radius:999px;padding:4px 18px;font-size:15px;font-weight:900;letter-spacing:1.2px;box-shadow:0 4px 16px rgba(0,0,0,0.65);";
+			const bot = document.createElement("div");
+			bot.textContent = "★ SpeakiRPG Concert Hall ★";
+			bot.style.cssText = "position:absolute;bottom:68px;right:20px;background:rgba(15,23,42,0.82);border:1.5px solid #38bdf8;color:#bae6fd;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:800;";
+			el.append(top, bot);
+		} else if (activePhotoFrame === "polaroid") {
+			el.style.border = "22px solid #f8fafc";
+			el.style.borderBottom = "84px solid #f8fafc";
+			el.style.boxShadow = "inset 0 0 0 2px #cbd5e1";
+			el.style.borderRadius = "0";
+			const cap = document.createElement("div");
+			cap.textContent = `SpeakiRPG · ${new Date().toLocaleDateString()}`;
+			cap.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:#334155;font-family:'Segoe Script',cursive,sans-serif;font-size:19px;font-weight:700;";
+			el.appendChild(cap);
+		} else if (activePhotoFrame === "card") {
+			el.style.border = "8px solid #fbbf24";
+			el.style.boxShadow = "inset 0 0 0 4px #f472b6, inset 0 0 48px rgba(244,114,182,0.28)";
+			el.style.borderRadius = "18px";
+			const badge = document.createElement("div");
+			badge.textContent = "✨ SPEAKI CARD ✨";
+			badge.style.cssText = "position:absolute;top:14px;left:18px;background:linear-gradient(90deg,#be185d,#b45309);border:1.5px solid #fde047;color:#fef3c7;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:900;letter-spacing:0.8px;";
+			el.appendChild(badge);
+		}
+	};
+	const drawPhotoFrameToCanvas = (ctx, w, h) => {
+		if (activePhotoFrame === "none") return;
+		ctx.save();
+		ctx.filter = "none";
+		if (activePhotoFrame === "fest") {
+			const bw = Math.max(8, Math.round(Math.min(w, h) * 0.015));
+			ctx.strokeStyle = "#ec4899"; ctx.lineWidth = bw;
+			ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+			ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = Math.max(3, bw * 0.38);
+			ctx.strokeRect(bw * 1.15, bw * 1.15, w - bw * 2.3, h - bw * 2.3);
+			const fs = Math.max(16, Math.round(w * 0.022));
+			ctx.font = `900 ${fs}px system-ui,sans-serif`;
+			ctx.textAlign = "center"; ctx.textBaseline = "middle";
+			ctx.fillStyle = "rgba(15,23,42,0.88)";
+			const pw = fs * 15, ph = fs * 1.9;
+			ctx.fillRect((w - pw) / 2, bw * 1.6, pw, ph);
+			ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3;
+			ctx.strokeRect((w - pw) / 2, bw * 1.6, pw, ph);
+			ctx.fillStyle = "#fde047";
+			ctx.fillText("🎵 MONATIUM FEST 2026 🎵", w / 2, bw * 1.6 + ph / 2);
+		} else if (activePhotoFrame === "polaroid") {
+			const side = Math.max(18, Math.round(w * 0.024));
+			const bot = Math.max(64, Math.round(h * 0.11));
+			ctx.fillStyle = "#f8fafc";
+			ctx.fillRect(0, 0, w, side);
+			ctx.fillRect(0, 0, side, h);
+			ctx.fillRect(w - side, 0, side, h);
+			ctx.fillRect(0, h - bot, w, bot);
+			const fs = Math.max(18, Math.round(bot * 0.28));
+			ctx.font = `700 ${fs}px cursive,sans-serif`;
+			ctx.fillStyle = "#334155";
+			ctx.textAlign = "center"; ctx.textBaseline = "middle";
+			ctx.fillText(`SpeakiRPG · ${new Date().toLocaleDateString()}`, w / 2, h - bot / 2);
+		} else if (activePhotoFrame === "card") {
+			const bw = Math.max(6, Math.round(Math.min(w, h) * 0.012));
+			ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = bw;
+			ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+			ctx.strokeStyle = "#f472b6"; ctx.lineWidth = Math.max(3, bw * 0.45);
+			ctx.strokeRect(bw * 1.25, bw * 1.25, w - bw * 2.5, h - bw * 2.5);
+			const fs = Math.max(14, Math.round(w * 0.018));
+			ctx.font = `900 ${fs}px system-ui,sans-serif`;
+			ctx.fillStyle = "rgba(190,24,93,0.92)";
+			ctx.fillRect(bw * 2.2, bw * 2.2, fs * 11.5, fs * 1.8);
+			ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+			ctx.strokeRect(bw * 2.2, bw * 2.2, fs * 11.5, fs * 1.8);
+			ctx.fillStyle = "#fef3c7"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+			ctx.fillText("✨ SPEAKI CARD ✨", bw * 2.2 + fs * 0.6, bw * 2.2 + fs * 0.9);
+		}
+		ctx.restore();
+	};
+	const FRAME_OPTS = [
+		["none", "photoFrameNone", "No Frame"],
+		["fest", "photoFrameFest", "🎵 Fest 2026"],
+		["polaroid", "photoFramePolaroid", "📷 Polaroid"],
+		["card", "photoFrameCard", "✨ Speaki Card"]
+	];
+	const POSE_OPTS = [
+		["", "photoPoseLabel", "💃 Pose"],
+		["wave", "", "👋 Wave"],
+		["cheer", "", "🎉 Cheer"],
+		["disco", "", "🪩 Disco"],
+		["salute", "", "🫡 Salute"],
+		["ballet", "", "🩰 Twirl"],
+		["sit", "", "🪑 Sit"],
+		["__stop__", "", "⏹ Stop"]
+	];
+
 	function capturePng(opts) {
 		const fromTimer = !!(opts && typeof opts === "object" && opts.fromTimer);
 		const prefix = (opts && typeof opts === "object" && typeof opts.filenamePrefix === "string")
@@ -263,6 +380,7 @@ const spkmodPhotoWeather = (() => {
 				const ctx = out.getContext("2d");
 				ctx.filter = FILTERS[activeFilter]?.css || "none";
 				ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+				drawPhotoFrameToCanvas(ctx, out.width, out.height);
 				const dataUrl = out.toDataURL("image/png");
 				const filename = `${prefix}-${Date.now()}.png`;
 				out.toBlob((blob) => {
@@ -362,9 +480,11 @@ const spkmodPhotoWeather = (() => {
 			ensurePhotoBar();
 			photoBar.style.display = "flex";
 			syncVignette(activeFilter);
+			syncPhotoFrameOverlay();
 		} else {
 			stopOrbit();
 			syncVignette("none");
+			if (photoFrameEl) photoFrameEl.style.display = "none";
 			hiddenHudEls.forEach(([el, prev]) => { el.style.visibility = prev; });
 			hiddenHudEls = [];
 			if (c) {
@@ -457,7 +577,33 @@ const spkmodPhotoWeather = (() => {
 		exitBtn.style.cssText = "background:#334155;color:#fff;border:1px solid #64748b;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
 		exitBtn.onclick = () => setPhotoMode(false);
 
-		photoBar.append(fovLabel, rollLabel, filterSel, orbitBtn, capBtn, cleanShotBtn, exitBtn);
+		const frameSel = document.createElement("select");
+		frameSelRef = frameSel;
+		frameSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
+		for (const [fid, fkey, ffb] of FRAME_OPTS) {
+			const opt = document.createElement("option");
+			opt.value = fid; opt.textContent = tPwFmt(fkey, ffb);
+			frameSel.appendChild(opt);
+		}
+		frameSel.value = activePhotoFrame;
+		frameSel.onchange = () => { activePhotoFrame = frameSel.value; syncPhotoFrameOverlay(); };
+
+		const poseSel = document.createElement("select");
+		poseSelRef = poseSel;
+		poseSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
+		for (const [pid, pkey, pfb] of POSE_OPTS) {
+			const opt = document.createElement("option");
+			opt.value = pid; opt.textContent = pkey ? tPwFmt(pkey, pfb) : pfb;
+			poseSel.appendChild(opt);
+		}
+		poseSel.onchange = () => {
+			const v = poseSel.value;
+			if (v === "__stop__") window.spkmodStopSyncedEmote?.();
+			else if (v) window.spkmodPlaySyncedEmote?.(v);
+			poseSel.value = "";
+		};
+
+		photoBar.append(fovLabel, rollLabel, filterSel, frameSel, poseSel, orbitBtn, capBtn, cleanShotBtn, exitBtn);
 		document.body.appendChild(photoBar);
 	}
 
@@ -636,6 +782,14 @@ const spkmodPhotoWeather = (() => {
 		}
 		if (filterSelRef) {
 			for (const opt of filterSelRef.options) opt.textContent = filterLabel(opt.value);
+		}
+		if (frameSelRef) {
+			FRAME_OPTS.forEach(([, fkey, ffb], i) => {
+				if (frameSelRef.options[i]) frameSelRef.options[i].textContent = tPwFmt(fkey, ffb);
+			});
+		}
+		if (poseSelRef && poseSelRef.options[0]) {
+			poseSelRef.options[0].textContent = tPwFmt("photoPoseLabel", "💃 Pose");
 		}
 		if (orbitBtn) orbitBtn.textContent = orbitActive ? tPwFmt("photoOrbitStop", "⏹ Stop Orbit") : tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
 		if (cleanShotBtnRef) {
