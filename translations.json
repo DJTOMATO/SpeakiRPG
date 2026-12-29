@@ -3010,7 +3010,13 @@
     "concertCamArenaWide": "Outside Arena View",
     "concertCamStagePov": "On-Stage Performer POV",
     "concertCamStageCloseup": "Inside Stage Close-Up",
-    "concertCamStageWings": "Stage Wings View"
+    "concertCamStageWings": "Stage Wings View",
+    "gvToastLanternCooldown": "The river is still glowing... wait {s}s before launching another lantern.",
+    "emote_shuffle": "Shuffle",
+    "emote_rave": "Rave",
+    "emote_caramelldansen": "Caramell",
+    "emote_robot": "Robot",
+    "socialWheelPageDances": "Dances"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -6052,7 +6058,13 @@
     "concertCamArenaWide": "会場ワイド視点",
     "concertCamStagePov": "ステージ演者視点",
     "concertCamStageCloseup": "ステージ内クローズアップ",
-    "concertCamStageWings": "ステージ袖視点"
+    "concertCamStageWings": "ステージ袖視点",
+    "gvToastLanternCooldown": "川の灯りがまだ揺れています…次の灯籠まであと{s}秒。",
+    "emote_shuffle": "シャッフル",
+    "emote_rave": "レイヴ",
+    "emote_caramelldansen": "ウッーウッー",
+    "emote_robot": "ロボット",
+    "socialWheelPageDances": "ダンス"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -9064,7 +9076,13 @@
     "concertCamArenaWide": "공연장 전체 시점",
     "concertCamStagePov": "무대 위 공연자 시점",
     "concertCamStageCloseup": "무대 내부 클로즈업",
-    "concertCamStageWings": "무대 옆 날개 시점"
+    "concertCamStageWings": "무대 옆 날개 시점",
+    "gvToastLanternCooldown": "강물 등불이 아직 빛나고 있어요... {s}초 뒤에 다시 띄워주세요.",
+    "emote_shuffle": "셔플 댄스",
+    "emote_rave": "레이브",
+    "emote_caramelldansen": "카라멜 댄스",
+    "emote_robot": "로봇 댄스",
+    "socialWheelPageDances": "댄스"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -11968,7 +11986,13 @@
     "concertCamArenaWide": "場外全景視角",
     "concertCamStagePov": "舞台上演出者視角",
     "concertCamStageCloseup": "舞台內特寫視角",
-    "concertCamStageWings": "舞台側翼視角"
+    "concertCamStageWings": "舞台側翼視角",
+    "gvToastLanternCooldown": "河面燈火仍在搖曳…請等待 {s} 秒再放流下一個水燈。",
+    "emote_shuffle": "曳步舞",
+    "emote_rave": "電音狂歡",
+    "emote_caramelldansen": "焦糖舞",
+    "emote_robot": "機械舞",
+    "socialWheelPageDances": "舞蹈"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -14933,7 +14957,13 @@
     "concertCamArenaWide": "场外全景视角",
     "concertCamStagePov": "舞台上演出者视角",
     "concertCamStageCloseup": "舞台内特写视角",
-    "concertCamStageWings": "舞台侧翼视角"
+    "concertCamStageWings": "舞台侧翼视角",
+    "gvToastLanternCooldown": "河面灯火仍在摇曳…请等待 {s} 秒再放流下一个水灯。",
+    "emote_shuffle": "曳步舞",
+    "emote_rave": "电音狂欢",
+    "emote_caramelldansen": "焦糖舞",
+    "emote_robot": "机械舞",
+    "socialWheelPageDances": "舞蹈"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -17943,6 +17973,12 @@
     "concertCamArenaWide": "Vista Panorámica Exterior",
     "concertCamStagePov": "Vista desde el Escenario",
     "concertCamStageCloseup": "Primer Plano en Escenario",
-    "concertCamStageWings": "Vista Lateral del Escenario"
+    "concertCamStageWings": "Vista Lateral del Escenario",
+    "gvToastLanternCooldown": "El río aún brilla... espera {s}s antes de soltar otro farol.",
+    "emote_shuffle": "Shuffle",
+    "emote_rave": "Rave",
+    "emote_caramelldansen": "Caramell",
+    "emote_robot": "Robot",
+    "socialWheelPageDances": "Bailes"
   }
 }

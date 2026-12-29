@@ -2792,6 +2792,20 @@ const spkmodSocialHub = (() => {
 				{ label: "Rock On", icon: "🤘", syncedId: "headbang" },
 				{ label: "Twirl", icon: "🩰", syncedId: "ballet" }
 			]
+		},
+		{
+			nameKey: "socialWheelPageDances",
+			name: "Dances",
+			items: [
+				{ label: "Disco", icon: "🕺", syncedId: "disco" },
+				{ label: "Shuffle", icon: "👟", syncedId: "shuffle" },
+				{ label: "Rave", icon: "🎆", syncedId: "rave" },
+				{ label: "Caramell", icon: "🐱", syncedId: "caramelldansen" },
+				{ label: "Robot", icon: "🤖", syncedId: "robot" },
+				{ label: "Wota", icon: "🎇", syncedId: "wota" },
+				{ label: "Twirl", icon: "🩰", syncedId: "ballet" },
+				{ label: "Vibe", icon: "🎸", syncedId: "vibe" }
+			]
 		}
 	];
 	let wheelPageIdx = 0;
@@ -4569,6 +4583,7 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleChatHistory = toggleChatHistory;
 	window.spkmodToggleEventsModal = toggleEventsModal;
 	const broadcastStageFx = (fx) => { if (fx) broadcastSocial("stagefx", fx); };
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx };
+	const broadcastVillageFx = (fx, extra = null) => { if (fx) broadcastSocial("villagefx", fx, extra); };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx };
 })();
 window.spkmodSocialHub = spkmodSocialHub;

@@ -56,6 +56,7 @@ const spkmodConcertStage = (() => {
 	let vipRopes = [];
 	let wooferCones = [];
 	let stageSpinners = [];
+	let stageBlinderFlares = [];
 	let activeStageFx = [];
 	let stageFxBar = null;
 	let trussNeonMats = [];
@@ -525,6 +526,7 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		wooferCones = [];
 		stageSpinners = [];
+		stageBlinderFlares = [];
 		activeStageFx = [];
 		trussNeonMats = [];
 		mascotScreenMat = null;
@@ -664,6 +666,116 @@ const spkmodConcertStage = (() => {
 			beam.position.set(side * 5.3, 5.15, -1.65);
 			g.add(beam);
 		}
+
+		// --- 3b. Anamorphic Starburst Stage Blinders (Front Truss + Wing Towers) ---
+		const makeStarburstFlareTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 256; c.height = 256;
+			const ctx = c.getContext("2d");
+			ctx.translate(128, 128);
+			// Warm-white golden radial core
+			const rad = ctx.createRadialGradient(0, 0, 2, 0, 0, 96);
+			rad.addColorStop(0.0, "rgba(255,255,245,1.0)");
+			rad.addColorStop(0.18, "rgba(255,240,185,0.85)");
+			rad.addColorStop(0.45, "rgba(255,214,120,0.28)");
+			rad.addColorStop(1.0, "rgba(255,200,100,0.0)");
+			ctx.fillStyle = rad;
+			ctx.fillRect(-128, -128, 256, 256);
+			// Crisp 6-point diagonal starburst spikes
+			const drawSpike = (angleDeg, length, width, alpha) => {
+				ctx.save();
+				ctx.rotate((angleDeg * Math.PI) / 180);
+				const gSpike = ctx.createLinearGradient(-length, 0, length, 0);
+				gSpike.addColorStop(0.0, "rgba(255,235,175,0.0)");
+				gSpike.addColorStop(0.42, `rgba(255,245,210,${(alpha * 0.45).toFixed(2)})`);
+				gSpike.addColorStop(0.5, `rgba(255,255,248,${alpha.toFixed(2)})`);
+				gSpike.addColorStop(0.58, `rgba(255,245,210,${(alpha * 0.45).toFixed(2)})`);
+				gSpike.addColorStop(1.0, "rgba(255,235,175,0.0)");
+				ctx.fillStyle = gSpike;
+				ctx.fillRect(-length, -width * 0.5, length * 2, width);
+				ctx.restore();
+			};
+			drawSpike(0, 126, 5.5, 0.92);   // Horizontal anamorphic streak
+			drawSpike(90, 108, 4.0, 0.78);  // Vertical spike
+			drawSpike(35, 114, 3.2, 0.72);  // Diagonal spike 1
+			drawSpike(-35, 114, 3.2, 0.72); // Diagonal spike 2
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+		const makeAnamorphicBarTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 512; c.height = 64;
+			const ctx = c.getContext("2d");
+			const gx = ctx.createLinearGradient(0, 0, 512, 0);
+			gx.addColorStop(0.0, "rgba(255,230,170,0.0)");
+			gx.addColorStop(0.22, "rgba(255,242,205,0.45)");
+			gx.addColorStop(0.5, "rgba(255,255,248,1.0)");
+			gx.addColorStop(0.78, "rgba(255,242,205,0.45)");
+			gx.addColorStop(1.0, "rgba(255,230,170,0.0)");
+			ctx.fillStyle = gx;
+			ctx.fillRect(0, 0, 512, 64);
+			ctx.globalCompositeOperation = "destination-in";
+			const gy = ctx.createLinearGradient(0, 0, 0, 64);
+			gy.addColorStop(0.0, "rgba(255,255,255,0.0)");
+			gy.addColorStop(0.4, "rgba(255,255,255,0.65)");
+			gy.addColorStop(0.5, "rgba(255,255,255,1.0)");
+			gy.addColorStop(0.6, "rgba(255,255,255,0.65)");
+			gy.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = gy;
+			ctx.fillRect(0, 0, 512, 64);
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+
+		const starburstTex = makeStarburstFlareTexture();
+		const anamorphicTex = makeAnamorphicBarTexture();
+		const canGeo = new THREE.CylinderGeometry(0.22, 0.19, 0.28, 10);
+		const lensGeo = new THREE.CircleGeometry(0.18, 12);
+		const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+		const blinderSpots = [
+			...[-4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4].map(bx => [bx, 5.14, -2.18, bx === 0 ? 2.5 : (Math.abs(bx) >= 3.3 ? 2.2 : 1.75)]),
+			[-6.15, 5.05, -1.78, 2.55],
+			[6.15, 5.05, -1.78, 2.55]
+		];
+		blinderSpots.forEach(([bx, by, bz, baseScale], bi) => {
+			const can = new THREE.Mesh(canGeo, darkMat);
+			can.position.set(bx, by, bz);
+			can.rotation.x = Math.PI / 2 - 0.18;
+			const lens = new THREE.Mesh(lensGeo, lensMat);
+			lens.position.set(bx, by - 0.02, bz - 0.145);
+			lens.rotation.y = Math.PI;
+			g.add(can, lens);
+			const spMat = new THREE.SpriteMaterial({
+				map: starburstTex,
+				color: 0xfff6d6,
+				transparent: true,
+				opacity: 0.45,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending
+			});
+			const sp = new THREE.Sprite(spMat);
+			sp.position.set(bx, by - 0.02, bz - 0.18);
+			sp.scale.set(baseScale * 1.2, baseScale, 1);
+			sp.renderOrder = 12;
+			g.add(sp);
+			stageBlinderFlares.push({ sprite: sp, mat: spMat, baseScale, phase: bi * 0.72, isMaster: false });
+		});
+		const masterFlareMat = new THREE.SpriteMaterial({
+			map: anamorphicTex,
+			color: 0xfff7dc,
+			transparent: true,
+			opacity: 0.12,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending
+		});
+		const masterFlare = new THREE.Sprite(masterFlareMat);
+		masterFlare.position.set(0, 5.14, -2.42);
+		masterFlare.scale.set(14.5, 1.15, 1);
+		masterFlare.renderOrder = 12;
+		g.add(masterFlare);
+		stageBlinderFlares.push({ sprite: masterFlare, mat: masterFlareMat, baseScale: 1, phase: 0, isMaster: true });
 
 		// --- 4. Curved Hanging Line-Array Speakers & Floor Subwoofers ---
 		const makeLineArray = (lx, ly, lz, rotY) => {
@@ -1783,6 +1895,7 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		wooferCones = [];
 		stageSpinners = [];
+		stageBlinderFlares = [];
 		for (const fx of activeStageFx) {
 			try {
 				if (fx.mesh?.parent) fx.mesh.parent.remove(fx.mesh);
@@ -1976,6 +2089,34 @@ const spkmodConcertStage = (() => {
 		for (const wc of wooferCones) {
 			const s = active ? (audioLive ? (1 + spec.bass * 0.28) : (1 + Math.abs(Math.sin(t * 6)) * 0.15)) : 1;
 			wc.scale.set(s, s, 1);
+		}
+		// Bass-reactive anamorphic starburst blinder lights across front roof truss & wing towers
+		if (stageBlinderFlares.length > 0) {
+			const peak = active
+				? (audioLive ? Math.min(1, spec.bass * 0.85 + spec.energy * 0.45) : (0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 2)))
+				: 0;
+			for (const fl of stageBlinderFlares) {
+				if (fl.isMaster) {
+					if (active) {
+						fl.mat.opacity = 0.18 + peak * 0.68;
+						fl.sprite.scale.set(11.5 + peak * 6.5, 0.75 + peak * 0.85, 1);
+					} else {
+						fl.mat.opacity = 0.08 + 0.04 * Math.sin(t * 1.8);
+						fl.sprite.scale.set(9.5, 0.5, 1);
+					}
+				} else {
+					const tw = 0.5 + 0.5 * Math.sin(t * (active ? 6.5 : 2.2) + fl.phase);
+					if (active) {
+						fl.mat.opacity = 0.58 + peak * 0.42;
+						const s = fl.baseScale * (1.15 + peak * 1.15 + tw * 0.25);
+						fl.sprite.scale.set(s * 1.35, s, 1);
+					} else {
+						fl.mat.opacity = 0.34 + tw * 0.18;
+						const s = fl.baseScale * (0.72 + tw * 0.16);
+						fl.sprite.scale.set(s * 1.2, s, 1);
+					}
+				}
+			}
 		}
 		// Gently rotate suspended center mirror-halo rig during active concerts
 		for (const spn of stageSpinners) {
@@ -2712,7 +2853,7 @@ const spkmodConcertStage = (() => {
 		if (stageFxBar) return;
 		stageFxBar = document.createElement("div");
 		stageFxBar.id = "spkmod-stage-fx-bar";
-		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
+		stageFxBar.style.cssText = "position:fixed;bottom:152px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
 		const mkFxBtn = (fx, label) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.fx = fx; b.textContent = label;
@@ -2735,7 +2876,7 @@ const spkmodConcertStage = (() => {
 		if (audienceCheerPill) return;
 		audienceCheerPill = document.createElement("div");
 		audienceCheerPill.id = "spkmod-audience-cheer-pill";
-		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
+		audienceCheerPill.style.cssText = "position:fixed;bottom:152px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
 		const mkAud = (id, text, tip, fn) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.aud = id; b.textContent = text; b.title = tip;

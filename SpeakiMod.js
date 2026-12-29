@@ -85614,6 +85614,20 @@ const spkmodSocialHub = (() => {
 				{ label: "Rock On", icon: "🤘", syncedId: "headbang" },
 				{ label: "Twirl", icon: "🩰", syncedId: "ballet" }
 			]
+		},
+		{
+			nameKey: "socialWheelPageDances",
+			name: "Dances",
+			items: [
+				{ label: "Disco", icon: "🕺", syncedId: "disco" },
+				{ label: "Shuffle", icon: "👟", syncedId: "shuffle" },
+				{ label: "Rave", icon: "🎆", syncedId: "rave" },
+				{ label: "Caramell", icon: "🐱", syncedId: "caramelldansen" },
+				{ label: "Robot", icon: "🤖", syncedId: "robot" },
+				{ label: "Wota", icon: "🎇", syncedId: "wota" },
+				{ label: "Twirl", icon: "🩰", syncedId: "ballet" },
+				{ label: "Vibe", icon: "🎸", syncedId: "vibe" }
+			]
 		}
 	];
 	let wheelPageIdx = 0;
@@ -87391,7 +87405,8 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleChatHistory = toggleChatHistory;
 	window.spkmodToggleEventsModal = toggleEventsModal;
 	const broadcastStageFx = (fx) => { if (fx) broadcastSocial("stagefx", fx); };
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx };
+	const broadcastVillageFx = (fx, extra = null) => { if (fx) broadcastSocial("villagefx", fx, extra); };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx };
 })();
 window.spkmodSocialHub = spkmodSocialHub;
 
@@ -93145,7 +93160,11 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
 		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
 		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
-		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true }
+		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true },
+		{ id: "shuffle", icon: "👟", label: "Shuffle", loop: true },
+		{ id: "rave", icon: "🎆", label: "Rave", loop: true },
+		{ id: "caramelldansen", icon: "🐱", label: "Caramell", loop: true },
+		{ id: "robot", icon: "🤖", label: "Robot", loop: true }
 	];
 	window.spkmodGetSyncedEmoteLabel = (id) => {
 		const tr = tFx("emote_" + id);
@@ -93714,20 +93733,19 @@ const spkmodSyncedSocialFx = (function () {
 					posed = true;
 				} else if (st.id === "disco") {
 					const p = Math.sin(t * 5.6);
-					const up = p >= 0 ? 1 : -1;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.38, ab.ry + ab.side * 0.16, ab.rz - (0.92 + up * 0.48));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz - (0.24 + up * 0.18));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.28, ab.rz - (1.08 + p * 0.36));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.06, ab.ry + ab.side * 0.1, ab.rz - (0.16 + p * 0.12));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry + ab.side * 0.12, ab.rz - 0.55);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz - 0.35);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.26, ab.rz - (0.82 - p * 0.22));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.05, ab.ry + ab.side * 0.1, ab.rz - 0.18);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
-					if (pv) pv.bone.rotation.z = pv.rz + p * 0.22;
-					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry + p * 0.32, sp.rz - p * 0.16);
-					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.24, hd.rz);
+					if (pv) pv.bone.rotation.z = pv.rz + p * 0.2;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.06, sp.ry + p * 0.22, sp.rz - p * 0.14);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.2, hd.rz);
 					posed = true;
 				} else if (st.id === "boxing") {
 					const jab = Math.sin(t * 10.5);
@@ -93783,6 +93801,51 @@ const spkmodSyncedSocialFx = (function () {
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry, sp.rz + Math.sin(t * 3.5) * 0.1);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz - Math.sin(t * 3.5) * 0.12);
+					posed = true;
+				} else if (st.id === "shuffle") {
+					const sh = Math.sin(t * 10);
+					for (const ab of arms) {
+						const alt = Math.sin(t * 10 + ab.side * Math.PI);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + alt * 0.2), ab.ry + ab.side * 0.28, ab.rz - (0.82 + alt * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.1, ab.rz - 0.18);
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 10 + lb.side * Math.PI) * 0.45;
+					if (sp) sp.bone.rotation.set(sp.rx + Math.abs(sh) * 0.08, sp.ry + sh * 0.22, sp.rz - sh * 0.1);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.06, hd.ry - sh * 0.16, hd.rz + sh * 0.1);
+					posed = true;
+				} else if (st.id === "rave") {
+					for (const ab of arms) {
+						const p = Math.sin(t * 11 + ab.side * 1.2);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.24, ab.rz - (1.22 + p * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.08, ab.ry + ab.side * 0.1, ab.rz - (0.18 + p * 0.12));
+					}
+					const bnc = Math.sin(t * 11);
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 11 + (lb.side > 0 ? Math.PI : 0)) * 0.28;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + bnc * 0.08, sp.ry + Math.sin(t * 5.5) * 0.2, sp.rz + Math.sin(t * 5.5) * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.12 + bnc * 0.14, hd.ry, hd.rz - Math.sin(t * 5.5) * 0.14);
+					posed = true;
+				} else if (st.id === "caramelldansen") {
+					const sw = Math.sin(t * 9.5);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.24, ab.rz - (1.36 + sw * 0.16));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz - 0.18);
+					}
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * (0.08 + Math.abs(sw) * 0.14);
+					if (pv) pv.bone.rotation.z = pv.rz + sw * 0.28;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.05, sp.ry + sw * 0.14, sp.rz + sw * 0.14);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.06, hd.ry, hd.rz - sw * 0.22);
+					posed = true;
+				} else if (st.id === "robot") {
+					const q = Math.floor(t * 4.5);
+					const s = Math.sin(q * 1.7);
+					for (const ab of arms) {
+						const raised = (s * ab.side) > 0;
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (raised ? 0.34 : 0.18), ab.ry + ab.side * 0.3, ab.rz - (0.94 + (raised ? 0.36 : 0)));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (raised ? 0.26 : 0.08), ab.ry + ab.side * 0.12, ab.rz - 0.16);
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + ((q % 2 === 0 ? 1 : -1) * lb.side) * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(q * 1.3) * 0.26, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(q * 2.1) * 0.38, hd.rz);
 					posed = true;
 				}
 			}
@@ -94211,6 +94274,30 @@ const spkmodSyncedSocialFx = (function () {
 			for (let i = 0; i < 3; i++) {
 				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 0 ? "#fbcfe8" : "#fde047", scale: 0.24 });
 				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "shuffle") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "⚡" : "🎵", { size: 64, color: i === 0 ? "#fde047" : "#38bdf8", scale: 0.26 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "rave") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "✨" : (i === 1 ? "💜" : "💙"), { size: 64, scale: 0.26 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "caramelldansen") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "💖" : "🎵", { size: 64, color: i === 0 ? "#f472b6" : "#fde047", scale: 0.26 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "robot") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "⚙️" : "⚡", { size: 64, color: i === 0 ? "#38bdf8" : "#fde047", scale: 0.26 });
+				sp.userData.side = i === 0 ? -1 : 1;
 				fx.add(sp);
 			}
 		} else {
@@ -96366,6 +96453,48 @@ const spkmodSyncedSocialFx = (function () {
 						sp.position.set(Math.cos(a) * 0.62, 0.85 + Math.sin(a * 2) * 0.35, Math.sin(a) * 0.62);
 					});
 				}
+			} else if (st.id === "shuffle") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 10)) * 0.12;
+				v.rotation.y = b.ry + Math.sin(t * 5) * 0.26;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 5.6 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.62, 0.45 + Math.abs(Math.sin(t * 8 + a)) * 0.45, Math.sin(a) * 0.55);
+					});
+				}
+			} else if (st.id === "rave") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 11)) * 0.15;
+				v.rotation.y = b.ry + Math.sin(t * 5.5) * 0.2;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 4.2 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.7, 1.2 + Math.sin(t * 6 + a) * 0.3, Math.sin(a) * 0.62);
+					});
+				}
+			} else if (st.id === "caramelldansen") {
+				const sw = Math.sin(t * 9.5);
+				v.position.y = b.py + Math.abs(sw) * 0.13;
+				v.rotation.z = b.rz + sw * 0.08;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.58, 1.25 + Math.abs(Math.sin(t * 9.5 + side)) * 0.28, 0.15);
+					});
+				}
+			} else if (st.id === "robot") {
+				const q = Math.floor(t * 4.5);
+				v.position.y = b.py + (q % 2 === 0 ? 0.06 : 0);
+				v.rotation.y = b.ry + Math.sin(q * 1.5) * 0.25;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.56, 1.18 + ((q % 2 === 0 ? 1 : -1) * side) * 0.14, 0.12);
+					});
+				}
 			}
 		}
 
@@ -97414,6 +97543,7 @@ const spkmodConcertStage = (() => {
 	let vipRopes = [];
 	let wooferCones = [];
 	let stageSpinners = [];
+	let stageBlinderFlares = [];
 	let activeStageFx = [];
 	let stageFxBar = null;
 	let trussNeonMats = [];
@@ -97883,6 +98013,7 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		wooferCones = [];
 		stageSpinners = [];
+		stageBlinderFlares = [];
 		activeStageFx = [];
 		trussNeonMats = [];
 		mascotScreenMat = null;
@@ -98022,6 +98153,116 @@ const spkmodConcertStage = (() => {
 			beam.position.set(side * 5.3, 5.15, -1.65);
 			g.add(beam);
 		}
+
+		// --- 3b. Anamorphic Starburst Stage Blinders (Front Truss + Wing Towers) ---
+		const makeStarburstFlareTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 256; c.height = 256;
+			const ctx = c.getContext("2d");
+			ctx.translate(128, 128);
+			// Warm-white golden radial core
+			const rad = ctx.createRadialGradient(0, 0, 2, 0, 0, 96);
+			rad.addColorStop(0.0, "rgba(255,255,245,1.0)");
+			rad.addColorStop(0.18, "rgba(255,240,185,0.85)");
+			rad.addColorStop(0.45, "rgba(255,214,120,0.28)");
+			rad.addColorStop(1.0, "rgba(255,200,100,0.0)");
+			ctx.fillStyle = rad;
+			ctx.fillRect(-128, -128, 256, 256);
+			// Crisp 6-point diagonal starburst spikes
+			const drawSpike = (angleDeg, length, width, alpha) => {
+				ctx.save();
+				ctx.rotate((angleDeg * Math.PI) / 180);
+				const gSpike = ctx.createLinearGradient(-length, 0, length, 0);
+				gSpike.addColorStop(0.0, "rgba(255,235,175,0.0)");
+				gSpike.addColorStop(0.42, `rgba(255,245,210,${(alpha * 0.45).toFixed(2)})`);
+				gSpike.addColorStop(0.5, `rgba(255,255,248,${alpha.toFixed(2)})`);
+				gSpike.addColorStop(0.58, `rgba(255,245,210,${(alpha * 0.45).toFixed(2)})`);
+				gSpike.addColorStop(1.0, "rgba(255,235,175,0.0)");
+				ctx.fillStyle = gSpike;
+				ctx.fillRect(-length, -width * 0.5, length * 2, width);
+				ctx.restore();
+			};
+			drawSpike(0, 126, 5.5, 0.92);   // Horizontal anamorphic streak
+			drawSpike(90, 108, 4.0, 0.78);  // Vertical spike
+			drawSpike(35, 114, 3.2, 0.72);  // Diagonal spike 1
+			drawSpike(-35, 114, 3.2, 0.72); // Diagonal spike 2
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+		const makeAnamorphicBarTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 512; c.height = 64;
+			const ctx = c.getContext("2d");
+			const gx = ctx.createLinearGradient(0, 0, 512, 0);
+			gx.addColorStop(0.0, "rgba(255,230,170,0.0)");
+			gx.addColorStop(0.22, "rgba(255,242,205,0.45)");
+			gx.addColorStop(0.5, "rgba(255,255,248,1.0)");
+			gx.addColorStop(0.78, "rgba(255,242,205,0.45)");
+			gx.addColorStop(1.0, "rgba(255,230,170,0.0)");
+			ctx.fillStyle = gx;
+			ctx.fillRect(0, 0, 512, 64);
+			ctx.globalCompositeOperation = "destination-in";
+			const gy = ctx.createLinearGradient(0, 0, 0, 64);
+			gy.addColorStop(0.0, "rgba(255,255,255,0.0)");
+			gy.addColorStop(0.4, "rgba(255,255,255,0.65)");
+			gy.addColorStop(0.5, "rgba(255,255,255,1.0)");
+			gy.addColorStop(0.6, "rgba(255,255,255,0.65)");
+			gy.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = gy;
+			ctx.fillRect(0, 0, 512, 64);
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+
+		const starburstTex = makeStarburstFlareTexture();
+		const anamorphicTex = makeAnamorphicBarTexture();
+		const canGeo = new THREE.CylinderGeometry(0.22, 0.19, 0.28, 10);
+		const lensGeo = new THREE.CircleGeometry(0.18, 12);
+		const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+		const blinderSpots = [
+			...[-4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4].map(bx => [bx, 5.14, -2.18, bx === 0 ? 2.5 : (Math.abs(bx) >= 3.3 ? 2.2 : 1.75)]),
+			[-6.15, 5.05, -1.78, 2.55],
+			[6.15, 5.05, -1.78, 2.55]
+		];
+		blinderSpots.forEach(([bx, by, bz, baseScale], bi) => {
+			const can = new THREE.Mesh(canGeo, darkMat);
+			can.position.set(bx, by, bz);
+			can.rotation.x = Math.PI / 2 - 0.18;
+			const lens = new THREE.Mesh(lensGeo, lensMat);
+			lens.position.set(bx, by - 0.02, bz - 0.145);
+			lens.rotation.y = Math.PI;
+			g.add(can, lens);
+			const spMat = new THREE.SpriteMaterial({
+				map: starburstTex,
+				color: 0xfff6d6,
+				transparent: true,
+				opacity: 0.45,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending
+			});
+			const sp = new THREE.Sprite(spMat);
+			sp.position.set(bx, by - 0.02, bz - 0.18);
+			sp.scale.set(baseScale * 1.2, baseScale, 1);
+			sp.renderOrder = 12;
+			g.add(sp);
+			stageBlinderFlares.push({ sprite: sp, mat: spMat, baseScale, phase: bi * 0.72, isMaster: false });
+		});
+		const masterFlareMat = new THREE.SpriteMaterial({
+			map: anamorphicTex,
+			color: 0xfff7dc,
+			transparent: true,
+			opacity: 0.12,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending
+		});
+		const masterFlare = new THREE.Sprite(masterFlareMat);
+		masterFlare.position.set(0, 5.14, -2.42);
+		masterFlare.scale.set(14.5, 1.15, 1);
+		masterFlare.renderOrder = 12;
+		g.add(masterFlare);
+		stageBlinderFlares.push({ sprite: masterFlare, mat: masterFlareMat, baseScale: 1, phase: 0, isMaster: true });
 
 		// --- 4. Curved Hanging Line-Array Speakers & Floor Subwoofers ---
 		const makeLineArray = (lx, ly, lz, rotY) => {
@@ -99141,6 +99382,7 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		wooferCones = [];
 		stageSpinners = [];
+		stageBlinderFlares = [];
 		for (const fx of activeStageFx) {
 			try {
 				if (fx.mesh?.parent) fx.mesh.parent.remove(fx.mesh);
@@ -99334,6 +99576,34 @@ const spkmodConcertStage = (() => {
 		for (const wc of wooferCones) {
 			const s = active ? (audioLive ? (1 + spec.bass * 0.28) : (1 + Math.abs(Math.sin(t * 6)) * 0.15)) : 1;
 			wc.scale.set(s, s, 1);
+		}
+		// Bass-reactive anamorphic starburst blinder lights across front roof truss & wing towers
+		if (stageBlinderFlares.length > 0) {
+			const peak = active
+				? (audioLive ? Math.min(1, spec.bass * 0.85 + spec.energy * 0.45) : (0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 2)))
+				: 0;
+			for (const fl of stageBlinderFlares) {
+				if (fl.isMaster) {
+					if (active) {
+						fl.mat.opacity = 0.18 + peak * 0.68;
+						fl.sprite.scale.set(11.5 + peak * 6.5, 0.75 + peak * 0.85, 1);
+					} else {
+						fl.mat.opacity = 0.08 + 0.04 * Math.sin(t * 1.8);
+						fl.sprite.scale.set(9.5, 0.5, 1);
+					}
+				} else {
+					const tw = 0.5 + 0.5 * Math.sin(t * (active ? 6.5 : 2.2) + fl.phase);
+					if (active) {
+						fl.mat.opacity = 0.58 + peak * 0.42;
+						const s = fl.baseScale * (1.15 + peak * 1.15 + tw * 0.25);
+						fl.sprite.scale.set(s * 1.35, s, 1);
+					} else {
+						fl.mat.opacity = 0.34 + tw * 0.18;
+						const s = fl.baseScale * (0.72 + tw * 0.16);
+						fl.sprite.scale.set(s * 1.2, s, 1);
+					}
+				}
+			}
 		}
 		// Gently rotate suspended center mirror-halo rig during active concerts
 		for (const spn of stageSpinners) {
@@ -100070,7 +100340,7 @@ const spkmodConcertStage = (() => {
 		if (stageFxBar) return;
 		stageFxBar = document.createElement("div");
 		stageFxBar.id = "spkmod-stage-fx-bar";
-		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
+		stageFxBar.style.cssText = "position:fixed;bottom:152px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
 		const mkFxBtn = (fx, label) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.fx = fx; b.textContent = label;
@@ -100093,7 +100363,7 @@ const spkmodConcertStage = (() => {
 		if (audienceCheerPill) return;
 		audienceCheerPill = document.createElement("div");
 		audienceCheerPill.id = "spkmod-audience-cheer-pill";
-		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
+		audienceCheerPill.style.cssText = "position:fixed;bottom:152px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
 		const mkAud = (id, text, tip, fn) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.aud = id; b.textContent = text; b.title = tip;
@@ -100171,7 +100441,7 @@ const spkmodWerebeastVillage = (() => {
 			{ minX: 725, maxX: 741, minZ: -61, maxZ: -52 }
 		],
 		alley: [
-			{ minX: 726, maxX: 732, minZ: -73, maxZ: -61 }
+			{ minX: 726, maxX: 734, minZ: -74.5, maxZ: -61 }
 		],
 		plaza: [
 			{ minX: 743, maxX: 754, minZ: -54, maxZ: -45 }
@@ -100204,15 +100474,15 @@ const spkmodWerebeastVillage = (() => {
 		shrine: {
 			labelKey: "wbCamAreaShrine",
 			presets: [
-				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.35, -50.4], lookAt: [729.5, 1.65, -56.8] },
+				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.05, -52.6], lookAt: [729.5, 1.6, -56.8] },
 				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [742.2, 3.6, -50.8], lookAt: [732.0, 1.5, -56.5] }
 			]
 		},
 		alley: {
 			labelKey: "wbCamAreaAlley",
 			presets: [
-				{ id: "alley_tunnel", labelKey: "wbCamAlleyTunnel", pos: [729.5, 1.95, -61.8], lookAt: [729.5, 1.45, -70.2] },
-				{ id: "alley_portrait", labelKey: "wbCamAlleyPortrait", pos: [727.6, 1.55, -67.6], lookAt: [730.8, 1.4, -70.0] }
+				{ id: "alley_tunnel", labelKey: "wbCamAlleyTunnel", pos: [729.5, 1.85, -61.2], lookAt: [729.5, 1.55, -64.8] },
+				{ id: "alley_portrait", labelKey: "wbCamAlleyPortrait", pos: [731.0, 1.6, -73.8], lookAt: [731.0, 1.5, -70.05] }
 			]
 		},
 		plaza: {
@@ -100281,15 +100551,13 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 738.1, maxX: 738.9, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
 		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 },  // East torii pillar S
 
-		// Area 6 (Secret Lantern Alley — outer arch pillar edges only, central walkway X:727.9..731.1 stays wide open!)
-		{ minX: 727.3, maxX: 727.9, minZ: -62.75, maxZ: -62.25 },
-		{ minX: 731.1, maxX: 731.7, minZ: -62.75, maxZ: -62.25 },
-		{ minX: 727.3, maxX: 727.9, minZ: -65.25, maxZ: -64.75 },
-		{ minX: 731.1, maxX: 731.7, minZ: -65.25, maxZ: -64.75 },
-		{ minX: 727.3, maxX: 727.9, minZ: -67.75, maxZ: -67.25 },
-		{ minX: 731.1, maxX: 731.7, minZ: -67.75, maxZ: -67.25 },
-		{ minX: 727.3, maxX: 727.9, minZ: -70.25, maxZ: -69.75 },
-		{ minX: 731.1, maxX: 731.7, minZ: -70.25, maxZ: -69.75 }
+		// Area 6 (Secret Lantern Alley — clear of pine tree & gray block at Z:-65.5..-70.0)
+		{ minX: 727.3, maxX: 727.9, minZ: -62.25, maxZ: -61.75 },
+		{ minX: 731.1, maxX: 731.7, minZ: -62.25, maxZ: -61.75 },
+		{ minX: 727.3, maxX: 727.9, minZ: -64.45, maxZ: -63.95 },
+		{ minX: 731.1, maxX: 731.7, minZ: -64.45, maxZ: -63.95 },
+		{ minX: 728.9, maxX: 729.5, minZ: -73.05, maxZ: -72.55 },
+		{ minX: 732.5, maxX: 733.1, minZ: -73.05, maxZ: -72.55 }
 	];
 
 
@@ -100527,7 +100795,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "alley_photo",
 			areaId: "alley",
-			x: 729.6, y: 0, z: -69.5, radius: 1.65,
+			x: 731.0, y: 0, z: -71.6, radius: 1.75,
 			promptKey: "wbPromptAlleyPhoto",
 			toastKey: "wbToastAlleyPhoto",
 			toy: "", tones: [523, 659, 784, 1046], emote: "wave"
@@ -100948,7 +101216,7 @@ const spkmodWerebeastVillage = (() => {
 		const el = document.createElement("div");
 		el.id = "spkmod-wb-toast";
 		el.textContent = msg;
-		el.style.cssText = "position:fixed;bottom:146px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.92);color:#fef3c7;border:1px solid #fbbf24;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.45);pointer-events:none;white-space:nowrap;";
+		el.style.cssText = "position:fixed;bottom:192px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.92);color:#fef3c7;border:1px solid #fbbf24;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.45);pointer-events:none;white-space:nowrap;";
 		document.body.appendChild(el);
 		setTimeout(() => el.remove(), 2900);
 	}
@@ -100959,7 +101227,7 @@ const spkmodWerebeastVillage = (() => {
 		promptEl = document.createElement("button");
 		promptEl.id = "spkmod-wb-prompt";
 		promptEl.type = "button";
-		promptEl.style.cssText = "position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);color:#fde68a;border:1.5px solid #fbbf24;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
+		promptEl.style.cssText = "position:fixed;bottom:152px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);color:#fde68a;border:1.5px solid #fbbf24;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
 		promptEl.onclick = (e) => {
 			e.stopPropagation();
 			if (activeInteractable) triggerInteractable(activeInteractable);
@@ -101744,51 +102012,51 @@ const spkmodWerebeastVillage = (() => {
 		const lanternWarmMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
 		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
 
-		// Timber boardwalk connecting Shrine north edge (Z:-61.0) straight to the :spk_153: backdrop (Z:-71.5)
-		addMesh(THREE, g, new THREE.BoxGeometry(3.8, 0.08, 10.5), deckMat, 729.5, 0.04, -66.25);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 10.5), darkWood, 727.55, 0.05, -66.25);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 10.5), darkWood, 731.45, 0.05, -66.25);
+		// Split into two unobstructed zones avoiding the pine tree & gray block at Z:-65.5..-70.0
+		// --- South Lantern Gate (Z:-61.0..-64.8, X:727.6..731.4) ---
+		addMesh(THREE, g, new THREE.BoxGeometry(3.8, 0.08, 3.8), deckMat, 729.5, 0.04, -62.9);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.8), darkWood, 727.55, 0.05, -62.9);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.8), darkWood, 731.45, 0.05, -62.9);
 
-		// 4 arched bamboo/crimson-wood lantern frames with snow caps, corner braces & hanging red paper lanterns
-		const archZs = [-62.5, -65.0, -67.5, -70.0];
-		for (const az of archZs) {
-			// Vertical posts (outer edges matching SOLID_WALLS)
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, 727.6, 1.65, az);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, 731.4, 1.65, az);
-			// Stone/dark-wood bases
-			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, 727.6, 0.13, az);
-			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, 731.4, 0.13, az);
-			// Top lintel beam + snow cap
-			addMesh(THREE, g, new THREE.BoxGeometry(4.2, 0.18, 0.22), crimsonWood, 729.5, 3.35, az);
-			addMesh(THREE, g, new THREE.BoxGeometry(4.0, 0.08, 0.2), snowMat, 729.5, 3.47, az);
-			// Diagonal bamboo corner braces
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, 727.95, 2.95, az, 0, 0, -Math.PI / 4);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, 731.05, 2.95, az, 0, 0, Math.PI / 4);
-			// 2 hanging glowing red paper lanterns per arch
-			for (const lx of [728.35, 730.65]) {
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.28, 6), darkWood, lx, 3.16, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.16, 0.36, 10), lanternRedMat, lx, 2.85, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lx, 3.04, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lx, 2.66, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.015, 0.14, 6), goldMat, lx, 2.57, az);
+		const buildLanternArch = (cx, lx, rx, az, spanW) => {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, lx, 1.65, az);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, rx, 1.65, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, lx, 0.13, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, rx, 0.13, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(spanW, 0.18, 0.22), crimsonWood, cx, 3.35, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(spanW - 0.2, 0.08, 0.2), snowMat, cx, 3.47, az);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, lx + 0.35, 2.95, az, 0, 0, -Math.PI / 4);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, rx - 0.35, 2.95, az, 0, 0, Math.PI / 4);
+			for (const lanternX of [lx + 0.75, rx - 0.75]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.28, 6), darkWood, lanternX, 3.16, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.16, 0.36, 10), lanternRedMat, lanternX, 2.85, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lanternX, 3.04, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lanternX, 2.66, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.015, 0.14, 6), goldMat, lanternX, 2.57, az);
 			}
-		}
+		};
 
-		// Overhead warm string lights linking the 4 arches along both sides
-		for (let i = 0; i < archZs.length - 1; i++) {
-			addStringLights(THREE, g, 727.8, 3.25, archZs[i], 727.8, 3.25, archZs[i + 1], 4, 0xfde68a);
-			addStringLights(THREE, g, 731.2, 3.25, archZs[i], 731.2, 3.25, archZs[i + 1], 4, 0xfde68a);
-		}
+		buildLanternArch(729.5, 727.6, 731.4, -62.0, 4.2);
+		buildLanternArch(729.5, 727.6, 731.4, -64.2, 4.2);
+		addStringLights(THREE, g, 727.8, 3.25, -62.0, 727.8, 3.25, -64.2, 4, 0xfde68a);
+		addStringLights(THREE, g, 731.2, 3.25, -62.0, 731.2, 3.25, -64.2, 4, 0xfde68a);
 
-		// Cozy photo backdrop marker right by :spk_153: (729.6, -69.5)
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.92, 0.96, 0.025, 20), darkWood, 729.6, 0.085, -69.5);
-		addMesh(THREE, g, new THREE.TorusGeometry(0.86, 0.035, 8, 28), goldMat, 729.6, 0.105, -69.5, Math.PI / 2, 0, 0);
+		// --- North :spk_153: Photo Deck (Z:-70.2..-73.4, X:729.0..733.0) ---
+		addMesh(THREE, g, new THREE.BoxGeometry(4.0, 0.08, 3.2), deckMat, 731.0, 0.04, -71.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.2), darkWood, 728.95, 0.05, -71.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.2), darkWood, 733.05, 0.05, -71.8);
+
+		buildLanternArch(731.0, 729.2, 732.8, -72.8, 4.0);
+
+		// Cozy photo backdrop marker directly facing :spk_153: (731.0, -71.6)
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.92, 0.96, 0.025, 20), darkWood, 731.0, 0.085, -71.6);
+		addMesh(THREE, g, new THREE.TorusGeometry(0.86, 0.035, 8, 28), goldMat, 731.0, 0.105, -71.6, Math.PI / 2, 0, 0);
 
 		// 2 low glowing bamboo/stone floor lanterns flanking the :spk_153: portrait spot
-		for (const fx of [728.1, 731.1]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.18, 0.16, 8), darkWood, fx, 0.14, -70.3);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.34, 8), lanternWarmMat, fx, 0.39, -70.3);
-			addMesh(THREE, g, new THREE.ConeGeometry(0.19, 0.14, 6), bambooMat, fx, 0.62, -70.3);
+		for (const fx of [729.5, 732.5]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.18, 0.16, 8), darkWood, fx, 0.14, -70.6);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.34, 8), lanternWarmMat, fx, 0.39, -70.6);
+			addMesh(THREE, g, new THREE.ConeGeometry(0.19, 0.14, 6), bambooMat, fx, 0.62, -70.6);
 		}
 
 		// Subtle warm backdrop glow accent bar framing :spk_153: (731.0, 1.55, -70.05)
@@ -102317,6 +102585,7 @@ const spkmodGhostVillage = (() => {
 
 	const GHOST_ZONE_ID = 304;
 	const GRACE_MARGIN_M = 1.3;
+	const LANTERN_COOLDOWN_MS = 6000;
 
 	// Zone 304 (Ghost Swamp / Ghost Village) bounds across the 4 approved plots:
 	// #2 Ghost Disco Dance Club (beside Great Marsh Tree)
@@ -102437,6 +102706,7 @@ const spkmodGhostVillage = (() => {
 	const VIBE_ORDER = ["neon", "ghost", "sunset"];
 
 
+	const DISCO_DANCES = ["disco", "rave", "shuffle", "caramelldansen", "robot", "wota", "ballet"];
 	const INTERACTABLES = [
 		// Plot #2: Ghost Disco Dance Club
 		{
@@ -102445,21 +102715,41 @@ const spkmodGhostVillage = (() => {
 		},
 		{
 			id: "disco_floor", areaId: "disco", x: 678.0, z: -810.6, radius: 2.15,
-			promptKey: "gvPromptDiscoFloor", toastKey: "gvToastDiscoFloor", toy: "", emote: "disco", tones: [440, 554, 659]
+			promptKey: "gvPromptDiscoFloor", toastKey: "gvToastDiscoFloor", toy: "", cycleDance: true, tones: [440, 554, 659]
 		},
 		{
 			id: "disco_glowstick", areaId: "disco", x: 675.4, z: -807.6, radius: 1.55,
 			promptKey: "gvPromptDiscoGlowstick", toastKey: "gvToastDiscoGlowstick", toy: "glowstick", tones: [587, 784, 1046]
 		},
 		{
-			id: "disco_vip_w", areaId: "disco", x: 672.65, z: -810.5, radius: 1.55,
+			id: "disco_vip_w1", areaId: "disco", x: 672.65, z: -811.6, radius: 0.95,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 672.65, z: -811.6, yaw: Math.PI / 2, seatY: 0.34 }
+		},
+		{
+			id: "disco_vip_w2", areaId: "disco", x: 672.65, z: -810.5, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
 			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.34 }
 		},
 		{
-			id: "disco_vip_e", areaId: "disco", x: 683.35, z: -810.5, radius: 1.55,
+			id: "disco_vip_w3", areaId: "disco", x: 672.65, z: -809.4, radius: 0.95,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 672.65, z: -809.4, yaw: Math.PI / 2, seatY: 0.34 }
+		},
+		{
+			id: "disco_vip_e1", areaId: "disco", x: 683.35, z: -811.6, radius: 0.95,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 683.35, z: -811.6, yaw: -Math.PI / 2, seatY: 0.34 }
+		},
+		{
+			id: "disco_vip_e2", areaId: "disco", x: 683.35, z: -810.5, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
 			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.34 }
+		},
+		{
+			id: "disco_vip_e3", areaId: "disco", x: 683.35, z: -809.4, radius: 0.95,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 683.35, z: -809.4, yaw: -Math.PI / 2, seatY: 0.34 }
 		},
 
 		// Plot #3: Riverside Ghost Pier & Bonfire
@@ -102552,9 +102842,12 @@ const spkmodGhostVillage = (() => {
 
 	// Live Disco refs
 	let discoVibeIdx = 0;
+	let discoDanceIdx = 0;
 	let discoTiles = []; // { mesh, mat, ix, iz }
 	let eqBars = [];     // { mesh, mat, idx }
 	let discoBallGrp = null;
+	let discoBallRayMat = null;
+	let discoBallHaloMat = null;
 	let discoTurntables = [];
 	let discoWoofers = []; // { mesh, mat, baseScale, isAlt }
 	let discoBeams = [];   // { pivot, mat, idx }
@@ -102567,6 +102860,7 @@ const spkmodGhostVillage = (() => {
 	let bonfireFlames = [];
 	let wispPuffs = [];
 	let riverLanterns = []; // { grp, x, z, age, maxLife, phase }
+	let lastLanternLaunchAt = 0;
 	let plazaWisps = [];
 	let sharedWispGeo = null;
 	let ledFrameParity = 0;
@@ -102920,26 +103214,119 @@ const spkmodGhostVillage = (() => {
 			discoBeams.push({ pivot, mat: bMat, idx: i });
 		}
 
-		// Spinning Faceted Mirror Disco Ball center-stage
+		// Spinning Volumetric Faceted Mirror Disco Ball center-stage
+		const makeMirrorBallTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 256; c.height = 128;
+			const ctx = c.getContext("2d");
+			ctx.fillStyle = "#1e293b";
+			ctx.fillRect(0, 0, c.width, c.height);
+			const cols = 16, rows = 8;
+			const tw = c.width / cols, th = c.height / rows;
+			const shades = ["#f8fafc", "#e0f2fe", "#cbd5e1", "#bae6fd", "#f1f5f9", "#c7d2fe", "#fef9c3"];
+			for (let r = 0; r < rows; r++) {
+				for (let col = 0; col < cols; col++) {
+					ctx.fillStyle = shades[(r * 7 + col * 5) % shades.length];
+					ctx.fillRect(col * tw + 1.5, r * th + 1.5, tw - 3, th - 3);
+				}
+			}
+			const tex = new THREE.CanvasTexture(c);
+			tex.wrapS = THREE.RepeatWrapping;
+			tex.wrapT = THREE.ClampToEdgeWrapping;
+			tex.needsUpdate = true;
+			return tex;
+		};
+		const makeVolumetricRayTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 64; c.height = 256;
+			const ctx = c.getContext("2d");
+			const gradY = ctx.createLinearGradient(0, 0, 0, 256);
+			gradY.addColorStop(0.0, "rgba(255,255,255,0.95)");
+			gradY.addColorStop(0.18, "rgba(255,255,255,0.58)");
+			gradY.addColorStop(0.55, "rgba(255,255,255,0.22)");
+			gradY.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = gradY;
+			ctx.fillRect(0, 0, 64, 256);
+			ctx.globalCompositeOperation = "destination-in";
+			const gradX = ctx.createLinearGradient(0, 0, 64, 0);
+			gradX.addColorStop(0.0, "rgba(255,255,255,0.0)");
+			gradX.addColorStop(0.5, "rgba(255,255,255,1.0)");
+			gradX.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = gradX;
+			ctx.fillRect(0, 0, 64, 256);
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+		const makeSoftGlowTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 128; c.height = 128;
+			const ctx = c.getContext("2d");
+			const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+			grad.addColorStop(0.0, "rgba(255,255,255,0.95)");
+			grad.addColorStop(0.35, "rgba(255,255,255,0.42)");
+			grad.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = grad;
+			ctx.fillRect(0, 0, 128, 128);
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }), cx, 4.75, floorCz);
 		discoBallGrp = new THREE.Group();
 		discoBallGrp.position.set(cx, 4.05, floorCz);
+
+		const mirrorTex = makeMirrorBallTexture();
+		const rayTex = makeVolumetricRayTexture();
+		const glowTex = makeSoftGlowTexture();
+
 		const ballCore = new THREE.Mesh(
-			new THREE.IcosahedronGeometry(0.62, 1),
-			new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.14, flatShading: true, emissive: 0x38bdf8, emissiveIntensity: 0.25 })
+			new THREE.SphereGeometry(0.76, 20, 14),
+			new THREE.MeshBasicMaterial({ map: mirrorTex })
 		);
 		discoBallGrp.add(ballCore);
-		for (let i = 0; i < 14; i++) {
-			const phi = Math.acos(1 - 2 * ((i + 0.5) / 14));
-			const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-			const glint = new THREE.Mesh(
-				new THREE.PlaneGeometry(0.16, 0.16),
-				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xbae6fd, side: THREE.DoubleSide })
-			);
-			glint.position.setFromSphericalCoords(0.64, phi, theta);
-			glint.lookAt(glint.position.clone().multiplyScalar(2));
-			discoBallGrp.add(glint);
-		}
+
+		discoBallHaloMat = new THREE.SpriteMaterial({
+			map: glowTex,
+			color: v.beams[0],
+			transparent: true,
+			opacity: 0.72,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending
+		});
+		const haloSprite = new THREE.Sprite(discoBallHaloMat);
+		haloSprite.scale.set(3.2, 3.2, 1);
+		haloSprite.renderOrder = 9;
+		discoBallGrp.add(haloSprite);
+
+		const rayGeo = new THREE.ConeGeometry(0.46, 11.5, 6, 1, true);
+		rayGeo.translate(0, -5.75, 0);
+		discoBallRayMat = new THREE.MeshBasicMaterial({
+			map: rayTex,
+			color: v.beams[0],
+			transparent: true,
+			opacity: 0.22,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending,
+			side: THREE.DoubleSide
+		});
+		const downVec = new THREE.Vector3(0, -1, 0);
+		const rayBands = [0.32 * Math.PI, 0.56 * Math.PI, 0.78 * Math.PI];
+		rayBands.forEach((phi, bi) => {
+			for (let ri = 0; ri < 8; ri++) {
+				const theta = (ri / 8) * Math.PI * 2 + bi * (Math.PI / 8);
+				const dir = new THREE.Vector3(
+					Math.sin(phi) * Math.cos(theta),
+					-Math.cos(phi),
+					Math.sin(phi) * Math.sin(theta)
+				).normalize();
+				const rayMesh = new THREE.Mesh(rayGeo, discoBallRayMat);
+				rayMesh.quaternion.setFromUnitVectors(downVec, dir);
+				rayMesh.renderOrder = 10;
+				discoBallGrp.add(rayMesh);
+			}
+		});
 		g.add(discoBallGrp);
 
 		// Two Side VIP Lounge Booths (sittable sofas with ZERO colliders!)
@@ -103012,15 +103399,49 @@ const spkmodGhostVillage = (() => {
 		root.add(g);
 
 		const deckMat = new THREE.MeshStandardMaterial({ color: 0x3f334a, roughness: 0.9 });
+		const darkTimber = new THREE.MeshStandardMaterial({ color: 0x241a2c, roughness: 0.92 });
 		const railMat = new THREE.MeshStandardMaterial({ color: 0x2a2033, roughness: 0.88 });
 		const benchMat = new THREE.MeshStandardMaterial({ color: 0x564365, roughness: 0.85 });
+		const cushionMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.78 });
 		const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 });
+		const mossyStone = new THREE.MeshStandardMaterial({ color: 0x3b4d4f, roughness: 0.95 });
+		const ropeMat = new THREE.MeshStandardMaterial({ color: 0xa89270, roughness: 0.95 });
 		const glowMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+		const glowViolet = new THREE.MeshBasicMaterial({ color: 0xc084fc });
+		const goldTrim = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
+		const lanternBodyTeal = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.88, depthWrite: false });
+		const lanternBodyViolet = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.88, depthWrite: false });
 
-		// Elevated marsh timber boardwalk (14 x 9m)
+		// Elevated marsh timber boardwalk (14 x 9m) + dark fascia trim + subtle teal edge glow strips
 		addMesh(THREE, g, new THREE.BoxGeometry(14.0, 0.14, 9.0), deckMat, 681.0, 0.07, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(14.18, 0.18, 0.16), darkTimber, 681.0, 0.07, -834.04);
+		addMesh(THREE, g, new THREE.BoxGeometry(14.18, 0.18, 0.16), darkTimber, 681.0, 0.07, -824.96);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.16, 0.18, 9.16), darkTimber, 673.96, 0.07, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.16, 0.18, 9.16), darkTimber, 688.04, 0.07, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(13.9, 0.035, 0.07), glowMat, 681.0, 0.155, -833.92);
+		addMesh(THREE, g, new THREE.BoxGeometry(13.9, 0.035, 0.07), glowViolet, 681.0, 0.155, -825.08);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.035, 8.9), glowMat, 674.08, 0.155, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.035, 8.9), glowViolet, 687.92, 0.155, -829.5);
 
-		// North river railing with central launch opening (X: 679.6..682.4 open!)
+		// 6 Wooden dock pilings extending down along the river edge
+		for (const px of [674.45, 677.0, 679.35, 682.65, 685.0, 687.45]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.19, 0.21, 1.35, 8), darkTimber, px, -0.22, -834.05);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.22, 0.08, 8), ropeMat, px, 0.36, -834.05);
+		}
+
+		// Timber river launch steps at the central opening (X: 679.6..682.4)
+		addMesh(THREE, g, new THREE.BoxGeometry(2.6, 0.08, 0.42), darkTimber, 681.0, 0.06, -834.2);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.4, 0.08, 0.4), deckMat, 681.0, -0.04, -834.55);
+
+		// 2 Coiled-rope dock bollards flanking the launch opening
+		for (const bx of [679.35, 682.65]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.2, 0.56, 8), darkTimber, bx, 0.42, -833.4);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.2, 0.2, 0.08, 8), goldTrim, bx, 0.72, -833.4);
+			addMesh(THREE, g, new THREE.TorusGeometry(0.18, 0.045, 6, 12), ropeMat, bx, 0.32, -833.4, Math.PI / 2, 0, 0);
+			addMesh(THREE, g, new THREE.TorusGeometry(0.18, 0.045, 6, 12), ropeMat, bx, 0.41, -833.4, Math.PI / 2, 0, 0);
+		}
+
+		// North river railing with central launch opening (X: 679.6..682.4 open!) + spirit-jar post caps
 		for (const [rx1, rx2] of [[674.4, 679.6], [682.4, 687.6]]) {
 			const mid = (rx1 + rx2) * 0.5;
 			const len = rx2 - rx1;
@@ -103028,38 +103449,112 @@ const spkmodGhostVillage = (() => {
 			addMesh(THREE, g, new THREE.BoxGeometry(len, 0.09, 0.1), railMat, mid, 0.5, -833.7);
 			for (let px = rx1; px <= rx2 + 0.01; px += 1.3) {
 				addMesh(THREE, g, new THREE.BoxGeometry(0.14, 1.05, 0.14), railMat, px, 0.56, -833.7);
+				const jar = addMesh(THREE, g, new THREE.SphereGeometry(0.085, 7, 7), (Math.round(px * 10) % 2 === 0) ? glowMat : glowViolet, px, 1.15, -833.7);
+				jar.renderOrder = 4;
 			}
 		}
 
-		// Corner ghost-lantern posts + overhead string lights
+		// Spectral Lantern Launch Arch framing the central river gap
+		for (const ax of [679.4, 682.6]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.05, 8), darkTimber, ax, 1.66, -833.7);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.15, 0.17, 0.14, 8), goldTrim, ax, 0.22, -833.7);
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(3.9, 0.18, 0.22), darkTimber, 681.0, 3.12, -833.7);
+		addMesh(THREE, g, new THREE.BoxGeometry(4.3, 0.14, 0.34), benchMat, 681.0, 3.28, -833.7);
+		addMesh(THREE, g, new THREE.OctahedronGeometry(0.2, 0), glowMat, 681.0, 3.55, -833.7);
+		for (const lx of [680.1, 681.9]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.32, 6), goldTrim, lx, 2.94, -833.7);
+			const lb = addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.16, 0.34, 10), lx < 681 ? lanternBodyTeal : lanternBodyViolet, lx, 2.65, -833.7);
+			lb.renderOrder = 10;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkTimber, lx, 2.83, -833.7);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkTimber, lx, 2.47, -833.7);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.015, 0.14, 6), goldTrim, lx, 2.38, -833.7);
+		}
+
+		// Lantern Basket Stand beside the launch opening (X: 683.15, Z: -833.0) with 3 stacked river lanterns
+		addMesh(THREE, g, new THREE.BoxGeometry(0.95, 0.28, 0.72), darkTimber, 683.35, 0.28, -832.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.85, 0.06, 0.62), ropeMat, 683.35, 0.43, -832.95);
+		for (const [ox, oz, col] of [[-0.22, -0.1, lanternBodyTeal], [0.2, -0.06, lanternBodyViolet], [0.0, 0.14, lanternBodyTeal]]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.24, 0.05, 0.24), darkTimber, 683.35 + ox, 0.47, -832.95 + oz);
+			const miniL = addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.2, 0.18), col, 683.35 + ox, 0.59, -832.95 + oz);
+			miniL.renderOrder = 10;
+		}
+
+		// Corner ghost-lantern posts + overhead string lights with hanging paper lanterns
 		for (const [lx, lz] of [[674.6, -833.4], [687.4, -833.4], [674.6, -825.6], [687.4, -825.6]]) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.09, 2.75, 8), railMat, lx, 1.44, lz);
 			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 10, 10), glowMat, lx, 2.9, lz);
 		}
 		addStringLights(THREE, g, 674.6, 2.8, -833.4, 687.4, 2.8, -833.4, 9, [0x5eead4, 0xc084fc, 0x38bdf8]);
 		addStringLights(THREE, g, 674.6, 2.8, -825.6, 687.4, 2.8, -825.6, 9, [0xc084fc, 0x5eead4, 0xfef08a]);
+		for (const [hx, hz, col] of [[676.6, -833.4, lanternBodyTeal], [685.4, -833.4, lanternBodyViolet], [677.6, -825.6, lanternBodyViolet], [684.4, -825.6, lanternBodyTeal]]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6), goldTrim, hx, 2.55, hz);
+			const hl = addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.26, 8), col, hx, 2.34, hz);
+			hl.renderOrder = 10;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.09, 0.09, 0.04, 8), darkTimber, hx, 2.48, hz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.09, 0.09, 0.04, 8), darkTimber, hx, 2.2, hz);
+		}
 
-		// Blue/violet Spectral Bonfire pit in center
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.85, 0.98, 0.34, 8), stoneMat, 681.0, 0.31, -829.5);
-		const f1 = addMesh(THREE, g, new THREE.ConeGeometry(0.42, 1.05, 7), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.9, -829.5);
-		const f2 = addMesh(THREE, g, new THREE.ConeGeometry(0.24, 0.72, 7), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.82, -829.5);
-		const f3 = addMesh(THREE, g, new THREE.ConeGeometry(0.14, 0.45, 7), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95, depthWrite: false }), 681.0, 0.76, -829.5);
-		f1.renderOrder = f2.renderOrder = f3.renderOrder = 10;
-		bonfireFlames.push(f1, f2, f3);
+		// Upgraded Spectral Bonfire pit in center: rune ring + 8 mossy river stones + crossed logs + 4 layered flames
+		const runeRing = addMesh(THREE, g, new THREE.RingGeometry(1.12, 1.38, 24), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }), 681.0, 0.155, -829.5, -Math.PI / 2, 0, 0);
+		runeRing.renderOrder = 2;
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.76, 0.9, 0.18, 10), stoneMat, 681.0, 0.23, -829.5);
+		for (let i = 0; i < 8; i++) {
+			const ang = (i / 8) * Math.PI * 2;
+			addMesh(THREE, g, new THREE.DodecahedronGeometry(0.24, 0), i % 2 === 0 ? mossyStone : stoneMat, 681.0 + Math.cos(ang) * 0.86, 0.28, -829.5 + Math.sin(ang) * 0.86, ang * 0.5, ang, 0);
+		}
+		for (const rotY of [0.3, -0.85, 1.55]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.075, 0.085, 0.92, 6), darkTimber, 681.0, 0.37, -829.5, Math.PI / 2 - 0.18, rotY, 0);
+		}
+		const f1 = addMesh(THREE, g, new THREE.ConeGeometry(0.46, 1.15, 7), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, depthWrite: false }), 681.0, 0.95, -829.5);
+		const f2 = addMesh(THREE, g, new THREE.ConeGeometry(0.28, 0.84, 7), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.86, -829.5);
+		const f3 = addMesh(THREE, g, new THREE.ConeGeometry(0.16, 0.56, 7), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.92, depthWrite: false }), 681.0, 0.78, -829.5);
+		const f4 = addMesh(THREE, g, new THREE.ConeGeometry(0.1, 0.34, 6), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95, depthWrite: false }), 681.0, 0.72, -829.5);
+		f1.renderOrder = f2.renderOrder = f3.renderOrder = f4.renderOrder = 10;
+		bonfireFlames.push(f1, f2, f3, f4);
 
-		// 3 Sittable benches around bonfire (NO colliders!)
-		addMesh(THREE, g, new THREE.BoxGeometry(0.65, 0.42, 2.6), benchMat, 677.6, 0.35, -829.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.65, 0.42, 2.6), benchMat, 684.4, 0.35, -829.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(2.8, 0.42, 0.65), benchMat, 681.0, 0.35, -826.6);
+		// Upgraded 3 Sittable Benches (NO colliders!) with legs, plush cushions, slatted backrests & armrests
+		const buildFancyBench = (bx, bz, isNS, backDir) => {
+			if (isNS) {
+				addMesh(THREE, g, new THREE.BoxGeometry(0.66, 0.1, 2.6), benchMat, bx, 0.44, bz);
+				addMesh(THREE, g, new THREE.BoxGeometry(0.54, 0.07, 2.42), cushionMat, bx, 0.51, bz);
+				for (const oz of [-1.05, 1.05]) {
+					addMesh(THREE, g, new THREE.BoxGeometry(0.56, 0.28, 0.1), darkTimber, bx, 0.26, bz + oz);
+					addMesh(THREE, g, new THREE.BoxGeometry(0.62, 0.08, 0.12), benchMat, bx, 0.66, bz + oz);
+				}
+				const backX = bx + backDir * 0.28;
+				for (const oz of [-1.05, 0, 1.05]) {
+					addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.52, 0.08), darkTimber, backX, 0.68, bz + oz);
+				}
+				addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.14, 2.58), benchMat, backX, 0.86, bz);
+				addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.1, 2.58), benchMat, backX, 0.68, bz);
+			} else {
+				addMesh(THREE, g, new THREE.BoxGeometry(2.8, 0.1, 0.66), benchMat, bx, 0.44, bz);
+				addMesh(THREE, g, new THREE.BoxGeometry(2.62, 0.07, 0.54), cushionMat, bx, 0.51, bz);
+				for (const ox of [-1.15, 1.15]) {
+					addMesh(THREE, g, new THREE.BoxGeometry(0.1, 0.28, 0.56), darkTimber, bx + ox, 0.26, bz);
+					addMesh(THREE, g, new THREE.BoxGeometry(0.12, 0.08, 0.62), benchMat, bx + ox, 0.66, bz);
+				}
+				const backZ = bz + backDir * 0.28;
+				for (const ox of [-1.15, 0, 1.15]) {
+					addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.52, 0.08), darkTimber, bx + ox, 0.68, backZ);
+				}
+				addMesh(THREE, g, new THREE.BoxGeometry(2.78, 0.14, 0.07), benchMat, bx, 0.86, backZ);
+				addMesh(THREE, g, new THREE.BoxGeometry(2.78, 0.1, 0.07), benchMat, bx, 0.68, backZ);
+			}
+		};
+		buildFancyBench(677.6, -829.5, true, -1);
+		buildFancyBench(684.4, -829.5, true, 1);
+		buildFancyBench(681.0, -826.6, false, 1);
 
-		// Hidden Easter Eggs on outer Pier river railing
-		const t230 = createEmoteArtworkPlane(THREE, "t_230", "https://i.imgur.com/7vqnjKT.png", 0.50, 0.50);
-		t230.position.set(675.2, 0.62, -833.86);
-		t230.rotation.y = Math.PI;
+		// Hidden Easter Eggs (well concealed! tucked underneath west bench & low on outer river piling)
+		const t230 = createEmoteArtworkPlane(THREE, "t_230", "https://i.imgur.com/7vqnjKT.png", 0.34, 0.34);
+		t230.position.set(677.6, 0.22, -829.5);
+		t230.rotation.y = -Math.PI / 2;
 		g.add(t230);
 
-		const t332 = createEmoteArtworkPlane(THREE, "t_332", "https://i.imgur.com/QHDPDwe.png", 0.50, 0.50);
-		t332.position.set(686.8, 0.62, -833.86);
+		const t332 = createEmoteArtworkPlane(THREE, "t_332", "https://i.imgur.com/QHDPDwe.png", 0.34, 0.34);
+		t332.position.set(687.45, 0.30, -834.02);
 		t332.rotation.y = Math.PI;
 		g.add(t332);
 	}
@@ -103075,16 +103570,52 @@ const spkmodGhostVillage = (() => {
 		const counterMat = new THREE.MeshStandardMaterial({ color: 0x5b3d70, roughness: 0.78 });
 		const topMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.55 });
 		const stoolMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.7 });
+		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
+		const tealGlow = new THREE.MeshBasicMaterial({ color: 0x2dd4bf });
+		const violetGlow = new THREE.MeshBasicMaterial({ color: 0xc084fc });
+		const norenMat = new THREE.MeshStandardMaterial({ color: 0x5b21b6, roughness: 0.85, side: THREE.DoubleSide });
+		const runnerMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.8 });
+		const glassDomeMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.45, depthWrite: false });
+		const strawMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+		const pearlMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, roughness: 0.6 });
+		const lanternTeal = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9, depthWrite: false });
+		const lanternViolet = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.9, depthWrite: false });
 
+		// Floor + glowing deck perimeter edge trim + teal welcome mat at East entrance
 		addMesh(THREE, g, new THREE.BoxGeometry(13.0, 0.14, 9.0), floorMat, 628.5, 0.07, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(13.1, 0.04, 0.08), tealGlow, 628.5, 0.15, -814.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(13.1, 0.04, 0.08), violetGlow, 628.5, 0.15, -806.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.04, 9.0), tealGlow, 622.05, 0.15, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.04, 9.0), violetGlow, 634.95, 0.15, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.15, 0.03, 2.8), topMat, 634.3, 0.155, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.3, 0.025, 2.95), runnerMat, 634.3, 0.15, -810.5);
 
-		// 4 Corner pillars + high peaked gable roof (camera fits nicely underneath!)
+		// 4 Corner pillars + high peaked gable roof + teal eaves trim + purple ridge finials + corner lanterns
 		for (const [px, pz] of [[622.6, -814.6], [634.4, -814.6], [622.6, -806.4], [634.4, -806.4]]) {
 			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 4.9, 0.28), beamMat, px, 2.52, pz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.36, 0.18, 0.36), goldMat, px, 0.22, pz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.34, 6), goldMat, px, 4.74, pz);
+			const el = addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.14, 0.3, 8), pz < -810 ? lanternTeal : lanternViolet, px, 4.45, pz);
+			el.renderOrder = 10;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.11, 0.04, 8), beamMat, px, 4.61, pz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.11, 0.04, 8), beamMat, px, 4.29, pz);
 		}
 		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 5.2), roofMat, 628.5, 5.15, -812.6, -0.2, 0, 0);
 		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 5.2), roofMat, 628.5, 5.15, -808.4, 0.2, 0, 0);
 		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 0.22), beamMat, 628.5, 5.55, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.35, 0.09, 0.12), tealGlow, 628.5, 4.74, -815.1);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.35, 0.09, 0.12), tealGlow, 628.5, 4.74, -805.9);
+		for (const fx of [622.3, 634.7]) {
+			addMesh(THREE, g, new THREE.ConeGeometry(0.24, 0.65, 6), violetGlow, fx, 5.88, -810.5);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.12, 8, 8), goldMat, fx, 6.24, -810.5);
+		}
+
+		// 4 Spectral Noren Entrance Curtains framing the East entrance (high enough to walk cleanly under!)
+		for (const nz of [-813.3, -812.0, -809.0, -807.7]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.92, 1.02), norenMat, 634.4, 4.05, nz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.06, 0.06, 1.02), goldMat, 634.4, 3.6, nz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.06, 0.34), tealGlow, 634.4, 4.05, nz);
+		}
 
 		// West back wall + North/South railings
 		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 4.8, 8.6), beamMat, 622.65, 2.47, -810.5);
@@ -103096,24 +103627,81 @@ const spkmodGhostVillage = (() => {
 		// Potion / Ectoplasm Boba Bar Counter
 		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 6.4), counterMat, 625.2, 0.53, -810.5);
 		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 6.56), topMat, 625.2, 0.94, -810.5);
-		// Cute glowing boba cups & potion flasks on counter
-		const flaskCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6, 0xfde047];
-		for (let i = 0; i < 5; i++) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.06, 0.22, 10), new THREE.MeshBasicMaterial({ color: flaskCols[i] }), 625.15, 1.09, -812.8 + i * 1.15);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.05, 6.44), goldMat, 625.81, 0.88, -810.5);
+
+		// --- NORTH HALF (Z:-811.8, cafe_lantern spot): Clearly drawn Ghost Paper Lantern Display Rack! ---
+		for (const pz of [-812.55, -811.05]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.045, 0.76, 6), goldMat, 625.2, 1.36, pz);
 		}
-		// Back wall shelf + glowing bottles
-		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.08, 5.2), beamMat, 623.0, 2.1, -810.5);
-		for (let i = 0; i < 6; i++) {
-			addMesh(THREE, g, new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: flaskCols[i % flaskCols.length] }), 623.05, 2.25, -812.6 + i * 1.04);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.08, 1.72), beamMat, 625.2, 1.72, -811.8);
+		const drawHangingLantern = (lx, ly, lz, bodyMat) => {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), goldMat, lx, ly + 0.24, lz);
+			addMesh(THREE, g, new THREE.TorusGeometry(0.06, 0.014, 6, 12), goldMat, lx, ly + 0.18, lz);
+			const body = addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.14, 0.3, 10), bodyMat, lx, ly, lz);
+			body.renderOrder = 10;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.11, 0.045, 10), beamMat, lx, ly + 0.16, lz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.11, 0.045, 10), beamMat, lx, ly - 0.16, lz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.024, 0.012, 0.12, 6), goldMat, lx, ly - 0.24, lz);
+		};
+		drawHangingLantern(625.2, 1.38, -812.18, lanternTeal);
+		drawHangingLantern(625.2, 1.38, -811.42, lanternViolet);
+		// Standing tabletop ghost lantern right on the counter at cafe_lantern
+		const deskBody = addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.13, 0.26, 10), lanternTeal, 625.25, 1.15, -811.8);
+		deskBody.renderOrder = 10;
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.15, 0.05, 10), beamMat, 625.25, 1.005, -811.8);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.04, 10), beamMat, 625.25, 1.29, -811.8);
+		addMesh(THREE, g, new THREE.TorusGeometry(0.09, 0.014, 6, 12), goldMat, 625.25, 1.35, -811.8);
+
+		// --- SOUTH HALF (Z:-809.6, cafe_boba spot): Bubbling Ectoplasm Cauldron + 4 Detailed Boba Cups! ---
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.28, 0.34, 0.32, 12), beamMat, 625.15, 1.14, -808.05);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 625.15, 1.29, -808.05);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.07, 7, 7), lanternTeal, 625.08, 1.37, -808.1);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.05, 7, 7), lanternTeal, 625.22, 1.42, -807.98);
+		const bobaCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6];
+		const bobaZs = [-810.4, -809.8, -809.2, -808.65];
+		for (let i = 0; i < bobaZs.length; i++) {
+			const bz = bobaZs[i];
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.068, 0.055, 0.05, 10), pearlMat, 625.18, 1.005, bz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.082, 0.066, 0.19, 10), new THREE.MeshBasicMaterial({ color: bobaCols[i] }), 625.18, 1.12, bz);
+			const lid = addMesh(THREE, g, new THREE.SphereGeometry(0.082, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), glassDomeMat, 625.18, 1.215, bz);
+			lid.renderOrder = 8;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), strawMat, 625.2, 1.3, bz + 0.015, 0, 0, -0.2);
 		}
 
-		// 2 Round Café Tables + 4 Sittable Stools (NO colliders on stools!)
+		// Double-tiered back-wall apothecary shelves + glowing bottles + spectral teapot + framed menu board
+		const flaskCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6, 0xfde047];
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.08, 5.4), beamMat, 623.0, 1.85, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.08, 5.4), beamMat, 623.0, 2.65, -810.5);
+		for (let i = 0; i < 6; i++) {
+			addMesh(THREE, g, new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: flaskCols[i % flaskCols.length] }), 623.05, 2.0, -812.6 + i * 1.04);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.09, 0.22, 8), new THREE.MeshBasicMaterial({ color: flaskCols[(i + 2) % flaskCols.length] }), 623.05, 2.8, -812.6 + i * 1.04);
+		}
+		// Spectral teapot on lower shelf center
+		addMesh(THREE, g, new THREE.SphereGeometry(0.14, 10, 10), tealGlow, 623.06, 2.03, -810.5);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.04, 0.16, 6), goldMat, 623.16, 2.08, -810.5, 0, 0, -0.9);
+		// Framed glowing menu board above shelves
+		addMesh(THREE, g, new THREE.BoxGeometry(0.09, 0.92, 2.3), goldMat, 622.84, 3.35, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.11, 0.8, 2.15), beamMat, 622.85, 3.35, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.12, 0.09, 1.5), tealGlow, 622.86, 3.56, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.12, 0.07, 1.25), violetGlow, 622.86, 3.36, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.12, 0.07, 1.35), strawMat, 622.86, 3.16, -810.5);
+
+		// Upgraded 2 Round Café Tables + 4 Stools (NO colliders on stools!)
 		for (const tz of [-812.5, -808.5]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.16, 0.64, 8), beamMat, 629.5, 0.46, tz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.18, 0.64, 8), beamMat, 629.5, 0.46, tz);
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.68, 0.68, 0.08, 16), topMat, 629.5, 0.80, tz);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.055, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 629.5, 0.93, tz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.42, 0.02, 1.28), runnerMat, 629.5, 0.848, tz);
+			// Tabletop glowing candle-lantern + mini boba cup
+			const cLamp = addMesh(THREE, g, new THREE.CylinderGeometry(0.075, 0.08, 0.16, 8), lanternTeal, 629.38, 0.94, tz - 0.14);
+			cLamp.renderOrder = 10;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.06, 0.048, 0.15, 8), new THREE.MeshBasicMaterial({ color: 0xf472b6 }), 629.62, 0.93, tz + 0.16);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.01, 0.01, 0.14, 6), strawMat, 629.63, 1.05, tz + 0.16, 0, 0, -0.2);
 			for (const sx of [628.25, 630.75]) {
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.24, 0.2, 0.36, 10), stoolMat, sx, 0.32, tz);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.24, 0.22, 0.09, 10), stoolMat, sx, 0.47, tz);
+				addMesh(THREE, g, new THREE.TorusGeometry(0.18, 0.02, 6, 12), goldMat, sx, 0.25, tz, Math.PI / 2, 0, 0);
+				for (const [lx, lz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) {
+					addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.026, 0.32, 6), beamMat, sx + lx, 0.30, tz + lz);
+				}
 			}
 		}
 
@@ -103125,7 +103713,7 @@ const spkmodGhostVillage = (() => {
 		for (const rz of [-811.0, -810.0]) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), beamMat, 634.4, 4.92, rz);
 		}
-		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 1.42, 1.42), new THREE.MeshBasicMaterial({ color: 0x2dd4bf }), 634.4, 4.15, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 1.42, 1.42), tealGlow, 634.4, 4.15, -810.5);
 		addMesh(THREE, g, new THREE.BoxGeometry(0.12, 1.30, 1.30), beamMat, 634.4, 4.15, -810.5);
 		const shopLogoFront = createEmoteArtworkPlane(THREE, "t_444", "https://i.imgur.com/cR9ehTN.png", 1.18, 1.18);
 		shopLogoFront.position.set(634.475, 4.15, -810.5);
@@ -103201,7 +103789,7 @@ const spkmodGhostVillage = (() => {
 		}
 	}
 
-	function spawnRiverLantern(THREE) {
+	function spawnRiverLantern(THREE, fixedX = null) {
 		if (!gvGroup || riverLanterns.length >= 12) return;
 		const grp = new THREE.Group();
 		const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), new THREE.MeshStandardMaterial({ color: 0x452815 }));
@@ -103212,7 +103800,7 @@ const spkmodGhostVillage = (() => {
 		top.position.y = 0.42;
 		top.rotation.y = Math.PI / 4;
 		grp.add(base, glow, top);
-		const x = 681.0 + (Math.random() - 0.5) * 1.4;
+		const x = Number.isFinite(fixedX) ? fixedX : (681.0 + (Math.random() - 0.5) * 1.4);
 		const z = -835.6;
 		grp.position.set(x, 0.18, z);
 		gvGroup.add(grp);
@@ -103270,7 +103858,7 @@ const spkmodGhostVillage = (() => {
 		const el = document.createElement("div");
 		el.id = "spkmod-gv-toast";
 		el.textContent = msg;
-		el.style.cssText = "position:fixed;bottom:146px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.94);color:#a5f3fc;border:1px solid #2dd4bf;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.5);pointer-events:none;white-space:nowrap;";
+		el.style.cssText = "position:fixed;bottom:192px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.94);color:#a5f3fc;border:1px solid #2dd4bf;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.5);pointer-events:none;white-space:nowrap;";
 		document.body.appendChild(el);
 		setTimeout(() => el.remove(), 2900);
 	}
@@ -103281,7 +103869,7 @@ const spkmodGhostVillage = (() => {
 		promptEl = document.createElement("button");
 		promptEl.id = "spkmod-gv-prompt";
 		promptEl.type = "button";
-		promptEl.style.cssText = "position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);color:#99f6e4;border:1.5px solid #2dd4bf;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
+		promptEl.style.cssText = "position:fixed;bottom:152px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);color:#99f6e4;border:1.5px solid #2dd4bf;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
 		promptEl.onclick = (e) => {
 			e.stopPropagation();
 			if (activeInteractable) triggerInteractable(activeInteractable);
@@ -103346,6 +103934,18 @@ const spkmodGhostVillage = (() => {
 			return;
 		}
 
+		if (def.launchLantern) {
+			const now = Date.now();
+			const rem = LANTERN_COOLDOWN_MS - (now - lastLanternLaunchAt);
+			if (rem > 0) {
+				showToast(tGv("gvToastLanternCooldown", { s: Math.ceil(rem / 1000) }));
+				return;
+			}
+			lastLanternLaunchAt = now;
+			const lx = +(681.0 + (Math.random() - 0.5) * 1.4).toFixed(2);
+			spawnRiverLantern(THREE, lx);
+			try { window.spkmodSocialHub?.broadcastVillageFx?.("ghost_lantern", { x: lx }); } catch (_) {}
+		}
 		clearBuildingBuff(true, !!def.toy);
 
 		if (def.snapPos) {
@@ -103354,13 +103954,37 @@ const spkmodGhostVillage = (() => {
 			gs.playerContainer.position.z = def.snapPos.z;
 			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.snapPos.yaw;
 		}
-		if (def.launchLantern) spawnRiverLantern(THREE);
 		if (def.toy) try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
-		if (def.emote) try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
+		let toastMsg = def.toastKey ? tGv(def.toastKey) : "";
+		if (def.cycleDance) {
+			const danceId = DISCO_DANCES[discoDanceIdx];
+			discoDanceIdx = (discoDanceIdx + 1) % DISCO_DANCES.length;
+			try { window.spkmodPlaySyncedEmote?.(danceId); } catch (_) {}
+			const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
+			toastMsg = `${toastMsg} (${danceName})`;
+		} else if (def.emote) {
+			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
+		}
 		if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
 
 		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
-		if (def.toastKey) showToast(tGv(def.toastKey));
+		if (toastMsg) showToast(toastMsg);
+	}
+
+	// Sync initial river lantern launches across nearby players in Zone 304
+	if (typeof window !== "undefined") {
+		window.addEventListener("spkmod-social-event", (e) => {
+			const d = e?.detail;
+			if (!d || d.social?.kind !== "villagefx" || d.social?.value !== "ghost_lantern") return;
+			const gs = getGs();
+			const myName = String(gs?.myPlayerName || "").trim().toLowerCase();
+			const sender = String(d.username || "").trim().toLowerCase();
+			if (myName && sender && sender === myName) return;
+			if (!isInGhostVillage() || !ensureBuilt()) return;
+			const THREE = getThree();
+			if (!THREE) return;
+			spawnRiverLantern(THREE, Number(d.social.x));
+		});
 	}
 
 	// --- Per-Area Scenic Camera System ---
@@ -103515,6 +104139,8 @@ const spkmodGhostVillage = (() => {
 		discoTiles = [];
 		eqBars = [];
 		discoBallGrp = null;
+		discoBallRayMat = null;
+		discoBallHaloMat = null;
 		discoTurntables = [];
 		discoWoofers = [];
 		discoBeams = [];
@@ -103630,7 +104256,21 @@ const spkmodGhostVillage = (() => {
 			eq.mesh.scale.y = h;
 			eq.mesh.position.y = 0.62 + h * 0.5;
 		}
-		if (discoBallGrp) discoBallGrp.rotation.y = t * 1.1;
+		if (discoBallGrp) {
+			discoBallGrp.rotation.y = t * 0.55;
+			discoBallGrp.rotation.z = Math.sin(t * 0.45) * 0.14;
+		}
+		if (discoBallRayMat && discoBallHaloMat && v.beams.length > 0) {
+			const cPos = (t * 0.22) % v.beams.length;
+			const cIdxA = Math.floor(cPos);
+			const cIdxB = (cIdxA + 1) % v.beams.length;
+			const cFrac = cPos - cIdxA;
+			const colA = new THREE.Color(v.beams[cIdxA]);
+			const colB = new THREE.Color(v.beams[cIdxB]);
+			discoBallRayMat.color.copy(colA).lerp(colB, cFrac);
+			discoBallHaloMat.color.copy(discoBallRayMat.color);
+			discoBallRayMat.opacity = (perfThrottled ? 0.14 : 0.18) + beat * 0.09;
+		}
 		for (const tt of discoTurntables) tt.rotation.y = t * 3.2;
 		for (const wf of discoWoofers) wf.mesh.scale.setScalar(1 + beat * 0.2);
 		for (const bm of discoBeams) {

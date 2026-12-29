@@ -47,7 +47,11 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
 		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
 		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
-		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true }
+		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true },
+		{ id: "shuffle", icon: "👟", label: "Shuffle", loop: true },
+		{ id: "rave", icon: "🎆", label: "Rave", loop: true },
+		{ id: "caramelldansen", icon: "🐱", label: "Caramell", loop: true },
+		{ id: "robot", icon: "🤖", label: "Robot", loop: true }
 	];
 	window.spkmodGetSyncedEmoteLabel = (id) => {
 		const tr = tFx("emote_" + id);
@@ -616,20 +620,19 @@ const spkmodSyncedSocialFx = (function () {
 					posed = true;
 				} else if (st.id === "disco") {
 					const p = Math.sin(t * 5.6);
-					const up = p >= 0 ? 1 : -1;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.38, ab.ry + ab.side * 0.16, ab.rz - (0.92 + up * 0.48));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz - (0.24 + up * 0.18));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.28, ab.rz - (1.08 + p * 0.36));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.06, ab.ry + ab.side * 0.1, ab.rz - (0.16 + p * 0.12));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry + ab.side * 0.12, ab.rz - 0.55);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz - 0.35);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.26, ab.rz - (0.82 - p * 0.22));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.05, ab.ry + ab.side * 0.1, ab.rz - 0.18);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
-					if (pv) pv.bone.rotation.z = pv.rz + p * 0.22;
-					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry + p * 0.32, sp.rz - p * 0.16);
-					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.24, hd.rz);
+					if (pv) pv.bone.rotation.z = pv.rz + p * 0.2;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.06, sp.ry + p * 0.22, sp.rz - p * 0.14);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.2, hd.rz);
 					posed = true;
 				} else if (st.id === "boxing") {
 					const jab = Math.sin(t * 10.5);
@@ -685,6 +688,51 @@ const spkmodSyncedSocialFx = (function () {
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry, sp.rz + Math.sin(t * 3.5) * 0.1);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz - Math.sin(t * 3.5) * 0.12);
+					posed = true;
+				} else if (st.id === "shuffle") {
+					const sh = Math.sin(t * 10);
+					for (const ab of arms) {
+						const alt = Math.sin(t * 10 + ab.side * Math.PI);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + alt * 0.2), ab.ry + ab.side * 0.28, ab.rz - (0.82 + alt * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.1, ab.rz - 0.18);
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 10 + lb.side * Math.PI) * 0.45;
+					if (sp) sp.bone.rotation.set(sp.rx + Math.abs(sh) * 0.08, sp.ry + sh * 0.22, sp.rz - sh * 0.1);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.06, hd.ry - sh * 0.16, hd.rz + sh * 0.1);
+					posed = true;
+				} else if (st.id === "rave") {
+					for (const ab of arms) {
+						const p = Math.sin(t * 11 + ab.side * 1.2);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.24, ab.rz - (1.22 + p * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.08, ab.ry + ab.side * 0.1, ab.rz - (0.18 + p * 0.12));
+					}
+					const bnc = Math.sin(t * 11);
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 11 + (lb.side > 0 ? Math.PI : 0)) * 0.28;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + bnc * 0.08, sp.ry + Math.sin(t * 5.5) * 0.2, sp.rz + Math.sin(t * 5.5) * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.12 + bnc * 0.14, hd.ry, hd.rz - Math.sin(t * 5.5) * 0.14);
+					posed = true;
+				} else if (st.id === "caramelldansen") {
+					const sw = Math.sin(t * 9.5);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.24, ab.rz - (1.36 + sw * 0.16));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz - 0.18);
+					}
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * (0.08 + Math.abs(sw) * 0.14);
+					if (pv) pv.bone.rotation.z = pv.rz + sw * 0.28;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.05, sp.ry + sw * 0.14, sp.rz + sw * 0.14);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.06, hd.ry, hd.rz - sw * 0.22);
+					posed = true;
+				} else if (st.id === "robot") {
+					const q = Math.floor(t * 4.5);
+					const s = Math.sin(q * 1.7);
+					for (const ab of arms) {
+						const raised = (s * ab.side) > 0;
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (raised ? 0.34 : 0.18), ab.ry + ab.side * 0.3, ab.rz - (0.94 + (raised ? 0.36 : 0)));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (raised ? 0.26 : 0.08), ab.ry + ab.side * 0.12, ab.rz - 0.16);
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + ((q % 2 === 0 ? 1 : -1) * lb.side) * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(q * 1.3) * 0.26, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(q * 2.1) * 0.38, hd.rz);
 					posed = true;
 				}
 			}
@@ -1113,6 +1161,30 @@ const spkmodSyncedSocialFx = (function () {
 			for (let i = 0; i < 3; i++) {
 				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 0 ? "#fbcfe8" : "#fde047", scale: 0.24 });
 				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "shuffle") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "⚡" : "🎵", { size: 64, color: i === 0 ? "#fde047" : "#38bdf8", scale: 0.26 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "rave") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "✨" : (i === 1 ? "💜" : "💙"), { size: 64, scale: 0.26 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "caramelldansen") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "💖" : "🎵", { size: 64, color: i === 0 ? "#f472b6" : "#fde047", scale: 0.26 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "robot") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "⚙️" : "⚡", { size: 64, color: i === 0 ? "#38bdf8" : "#fde047", scale: 0.26 });
+				sp.userData.side = i === 0 ? -1 : 1;
 				fx.add(sp);
 			}
 		} else {
@@ -3266,6 +3338,48 @@ const spkmodSyncedSocialFx = (function () {
 					st.fx.children.forEach(sp => {
 						const a = t * 4.8 + (sp.userData.phase || 0);
 						sp.position.set(Math.cos(a) * 0.62, 0.85 + Math.sin(a * 2) * 0.35, Math.sin(a) * 0.62);
+					});
+				}
+			} else if (st.id === "shuffle") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 10)) * 0.12;
+				v.rotation.y = b.ry + Math.sin(t * 5) * 0.26;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 5.6 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.62, 0.45 + Math.abs(Math.sin(t * 8 + a)) * 0.45, Math.sin(a) * 0.55);
+					});
+				}
+			} else if (st.id === "rave") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 11)) * 0.15;
+				v.rotation.y = b.ry + Math.sin(t * 5.5) * 0.2;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 4.2 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.7, 1.2 + Math.sin(t * 6 + a) * 0.3, Math.sin(a) * 0.62);
+					});
+				}
+			} else if (st.id === "caramelldansen") {
+				const sw = Math.sin(t * 9.5);
+				v.position.y = b.py + Math.abs(sw) * 0.13;
+				v.rotation.z = b.rz + sw * 0.08;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.58, 1.25 + Math.abs(Math.sin(t * 9.5 + side)) * 0.28, 0.15);
+					});
+				}
+			} else if (st.id === "robot") {
+				const q = Math.floor(t * 4.5);
+				v.position.y = b.py + (q % 2 === 0 ? 0.06 : 0);
+				v.rotation.y = b.ry + Math.sin(q * 1.5) * 0.25;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.56, 1.18 + ((q % 2 === 0 ? 1 : -1) * side) * 0.14, 0.12);
 					});
 				}
 			}
