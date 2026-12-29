@@ -3559,7 +3559,7 @@ const spkmodProfileHub = (() => {
 	const _musicDef = { key: "propInteractPlayMusic", fallback: "🎹 Play Music [F]", dist: 1.85, run: () => window.spkmodToggleMusicJamModal?.() };
 	const _drinkDef = { key: "propInteractDrink", fallback: "☕ Grab Drink [F]", dist: 1.65, run: () => { window.spkmodSetHeldToy?.("boba"); window.spkmodSendSticker?.("☕"); window.spkmodPlayUiTone?.([523, 659], 0.08, 0.05); } };
 	const _mkTreat = (emoji) => ({ key: "propInteractTreat", fallback: "🍜 Enjoy Treat [F]", dist: 1.65, run: () => { window.spkmodSendSticker?.(emoji); window.spkmodPlayUiTone?.([587, 784], 0.08, 0.05); } });
-	const _gameDef = { key: "propInteractGame", fallback: "🎮 Play Game [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([440, 554, 659, 880], 0.06, 0.05); window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎮"); } };
+	const _gameDef = { key: "propInteractGame", fallback: "🎮 Play Game [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([440, 554, 659, 880], 0.06, 0.05); window.spkmodPlaySyncedEmote?.("cheer"); window.spkmodSendSticker?.("🎮"); } };
 	const _FW_STYLES = ["saturn", "phoenix", "heart_ring", "butterfly", "galaxy", "crown", "confetti", "dragon_spiral"];
 	const PROP_INTERACT_DEFS = {
 		chair: _sitDef,
@@ -3585,8 +3585,8 @@ const spkmodProfileHub = (() => {
 				else document.getElementById("spkmod-jukebox-btn")?.click();
 			}
 		},
-		dj_booth: { key: "propInteractDj", fallback: "🎧 DJ Vibe [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎵"); window.spkmodPlayUiTone?.([261, 329, 392, 523], 0.07, 0.05); } },
-		disco_ball: { key: "propInteractDisco", fallback: "🪩 Disco Dance [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("disco"); window.spkmodPlayUiTone?.([392, 493, 587, 784], 0.07, 0.05); } },
+		dj_booth: { key: "propInteractDj", fallback: "🎧 DJ Vibe [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("wota"); window.spkmodSendSticker?.("🎵"); window.spkmodPlayUiTone?.([261, 329, 392, 523], 0.07, 0.05); } },
+		disco_ball: { key: "propInteractDisco", fallback: "🪩 Disco Dance [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("wota"); window.spkmodPlayUiTone?.([392, 493, 587, 784], 0.07, 0.05); } },
 		boba_stand: { key: "propInteractBoba", fallback: "🧋 Grab Boba [F]", dist: 1.65, run: () => window.spkmodSetHeldToy?.("boba") },
 		coffee_cart: _drinkDef,
 		vending: _drinkDef,

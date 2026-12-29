@@ -87,7 +87,7 @@ const spkmodGhostVillage = (() => {
 		{ minX: 622.4, maxX: 622.9, minZ: -814.8, maxZ: -806.2 }, // West back wall
 		{ minX: 622.5, maxX: 634.5, minZ: -814.9, maxZ: -814.5 }, // North perimeter railing
 		{ minX: 622.5, maxX: 634.5, minZ: -806.5, maxZ: -806.1 }, // South perimeter railing
-		{ minX: 624.6, maxX: 625.8, minZ: -813.8, maxZ: -807.2 }, // Potion/Boba bar counter
+		{ minX: 624.85, maxX: 626.05, minZ: -812.88, maxZ: -808.12 }, // Potion/Boba bar counter (open ends for access behind bar)
 		{ minX: 628.8, maxX: 630.2, minZ: -813.2, maxZ: -811.8 }, // North cafe table
 		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }  // South cafe table
 	];
@@ -139,7 +139,7 @@ const spkmodGhostVillage = (() => {
 	const VIBE_ORDER = ["neon", "ghost", "sunset"];
 
 
-	const DISCO_DANCES = ["disco", "rave", "shuffle", "caramelldansen", "robot", "wota", "ballet"];
+	const DISCO_DANCES = ["vanilla_dance", "wota"];
 	const INTERACTABLES = [
 		// Plot #2: Ghost Disco Dance Club
 		{
@@ -157,32 +157,32 @@ const spkmodGhostVillage = (() => {
 		{
 			id: "disco_vip_w1", areaId: "disco", x: 672.65, z: -811.6, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 672.65, z: -811.6, yaw: Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 672.65, z: -811.6, yaw: Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_w2", areaId: "disco", x: 672.65, z: -810.5, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_w3", areaId: "disco", x: 672.65, z: -809.4, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 672.65, z: -809.4, yaw: Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 672.65, z: -809.4, yaw: Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_e1", areaId: "disco", x: 683.35, z: -811.6, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 683.35, z: -811.6, yaw: -Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 683.35, z: -811.6, yaw: -Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_e2", areaId: "disco", x: 683.35, z: -810.5, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_e3", areaId: "disco", x: 683.35, z: -809.4, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 683.35, z: -809.4, yaw: -Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 683.35, z: -809.4, yaw: -Math.PI / 2, seatY: 0.22 }
 		},
 
 		// Plot #3: Riverside Ghost Pier & Bonfire
@@ -197,62 +197,62 @@ const spkmodGhostVillage = (() => {
 		{
 			id: "pier_bench_w1", areaId: "pier", x: 677.6, z: -830.15, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 677.6, z: -830.15, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 677.6, z: -830.15, yaw: Math.PI / 2, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_w2", areaId: "pier", x: 677.6, z: -828.85, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 677.6, z: -828.85, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 677.6, z: -828.85, yaw: Math.PI / 2, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_s1", areaId: "pier", x: 680.3, z: -826.6, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 680.3, z: -826.6, yaw: Math.PI, seatY: 0.44 }
+			snapPos: { x: 680.3, z: -826.6, yaw: Math.PI, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_s2", areaId: "pier", x: 681.7, z: -826.6, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 681.7, z: -826.6, yaw: Math.PI, seatY: 0.44 }
+			snapPos: { x: 681.7, z: -826.6, yaw: Math.PI, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_e1", areaId: "pier", x: 684.4, z: -830.15, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 684.4, z: -830.15, yaw: -Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 684.4, z: -830.15, yaw: -Math.PI / 2, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_e2", areaId: "pier", x: 684.4, z: -828.85, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 684.4, z: -828.85, yaw: -Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 684.4, z: -828.85, yaw: -Math.PI / 2, seatY: 0.20 }
 		},
 
 		// Plot #4: Spectral Teahouse / Ghost Café
 		{
-			id: "cafe_boba", areaId: "cafe", x: 626.25, z: -809.6, radius: 1.55,
+			id: "cafe_boba", areaId: "cafe", x: 626.5, z: -809.6, radius: 1.55,
 			promptKey: "gvPromptCafeBoba", toastKey: "gvToastCafeBoba", toy: "ectoplasm_boba", tones: [523, 659, 880]
 		},
 		{
-			id: "cafe_lantern", areaId: "cafe", x: 626.25, z: -811.8, radius: 1.55,
+			id: "cafe_lantern", areaId: "cafe", x: 626.5, z: -811.8, radius: 1.55,
 			promptKey: "gvPromptCafeLantern", toastKey: "gvToastCafeLantern", toy: "ghost_lantern", tones: [494, 659, 784]
 		},
 		{
 			id: "cafe_stool_1", areaId: "cafe", x: 628.25, z: -812.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 628.25, z: -812.5, yaw: Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 628.25, z: -812.5, yaw: Math.PI / 2, seatY: 0.16 }
 		},
 		{
 			id: "cafe_stool_2", areaId: "cafe", x: 630.75, z: -812.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 630.75, z: -812.5, yaw: -Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 630.75, z: -812.5, yaw: -Math.PI / 2, seatY: 0.16 }
 		},
 		{
 			id: "cafe_stool_3", areaId: "cafe", x: 628.25, z: -808.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 628.25, z: -808.5, yaw: Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 628.25, z: -808.5, yaw: Math.PI / 2, seatY: 0.16 }
 		},
 		{
 			id: "cafe_stool_4", areaId: "cafe", x: 630.75, z: -808.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.16 }
 		}
 	];
 
@@ -1072,16 +1072,16 @@ const spkmodGhostVillage = (() => {
 			addMesh(THREE, g, new THREE.BoxGeometry(11.8, 0.10, 0.10), beamMat, 628.5, 0.48, fz);
 		}
 
-		// Potion / Ectoplasm Boba Bar Counter
-		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 6.4), counterMat, 625.2, 0.53, -810.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 6.56), topMat, 625.2, 0.94, -810.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.05, 6.44), goldMat, 625.81, 0.88, -810.5);
+		// Potion / Ectoplasm Boba Bar Counter (shortened so both N/S ends are wide open to walk behind!)
+		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 4.6), counterMat, 625.45, 0.53, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 4.76), topMat, 625.45, 0.94, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.05, 4.64), goldMat, 626.06, 0.88, -810.5);
 
 		// --- NORTH HALF (Z:-811.8, cafe_lantern spot): Clearly drawn Ghost Paper Lantern Display Rack! ---
 		for (const pz of [-812.55, -811.05]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.045, 0.76, 6), goldMat, 625.2, 1.36, pz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.045, 0.76, 6), goldMat, 625.45, 1.36, pz);
 		}
-		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.08, 1.72), beamMat, 625.2, 1.72, -811.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.08, 1.72), beamMat, 625.45, 1.72, -811.8);
 		const drawHangingLantern = (lx, ly, lz, bodyMat) => {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), goldMat, lx, ly + 0.24, lz);
 			addMesh(THREE, g, new THREE.TorusGeometry(0.06, 0.014, 6, 12), goldMat, lx, ly + 0.18, lz);
@@ -1091,29 +1091,29 @@ const spkmodGhostVillage = (() => {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.11, 0.045, 10), beamMat, lx, ly - 0.16, lz);
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.024, 0.012, 0.12, 6), goldMat, lx, ly - 0.24, lz);
 		};
-		drawHangingLantern(625.2, 1.38, -812.18, lanternTeal);
-		drawHangingLantern(625.2, 1.38, -811.42, lanternViolet);
+		drawHangingLantern(625.45, 1.38, -812.18, lanternTeal);
+		drawHangingLantern(625.45, 1.38, -811.42, lanternViolet);
 		// Standing tabletop ghost lantern right on the counter at cafe_lantern
-		const deskBody = addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.13, 0.26, 10), lanternTeal, 625.25, 1.15, -811.8);
+		const deskBody = addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.13, 0.26, 10), lanternTeal, 625.50, 1.15, -811.8);
 		deskBody.renderOrder = 10;
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.15, 0.05, 10), beamMat, 625.25, 1.005, -811.8);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.04, 10), beamMat, 625.25, 1.29, -811.8);
-		addMesh(THREE, g, new THREE.TorusGeometry(0.09, 0.014, 6, 12), goldMat, 625.25, 1.35, -811.8);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.15, 0.05, 10), beamMat, 625.50, 1.005, -811.8);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.04, 10), beamMat, 625.50, 1.29, -811.8);
+		addMesh(THREE, g, new THREE.TorusGeometry(0.09, 0.014, 6, 12), goldMat, 625.50, 1.35, -811.8);
 
 		// --- SOUTH HALF (Z:-809.6, cafe_boba spot): Bubbling Ectoplasm Cauldron + 4 Detailed Boba Cups! ---
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.28, 0.34, 0.32, 12), beamMat, 625.15, 1.14, -808.05);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 625.15, 1.29, -808.05);
-		addMesh(THREE, g, new THREE.SphereGeometry(0.07, 7, 7), lanternTeal, 625.08, 1.37, -808.1);
-		addMesh(THREE, g, new THREE.SphereGeometry(0.05, 7, 7), lanternTeal, 625.22, 1.42, -807.98);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.28, 0.34, 0.32, 12), beamMat, 625.40, 1.14, -808.55);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 625.40, 1.29, -808.55);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.07, 7, 7), lanternTeal, 625.33, 1.37, -808.60);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.05, 7, 7), lanternTeal, 625.47, 1.42, -808.48);
 		const bobaCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6];
-		const bobaZs = [-810.4, -809.8, -809.2, -808.65];
+		const bobaZs = [-810.45, -809.95, -809.45, -808.98];
 		for (let i = 0; i < bobaZs.length; i++) {
 			const bz = bobaZs[i];
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.068, 0.055, 0.05, 10), pearlMat, 625.18, 1.005, bz);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.082, 0.066, 0.19, 10), new THREE.MeshBasicMaterial({ color: bobaCols[i] }), 625.18, 1.12, bz);
-			const lid = addMesh(THREE, g, new THREE.SphereGeometry(0.082, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), glassDomeMat, 625.18, 1.215, bz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.068, 0.055, 0.05, 10), pearlMat, 625.43, 1.005, bz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.082, 0.066, 0.19, 10), new THREE.MeshBasicMaterial({ color: bobaCols[i] }), 625.43, 1.12, bz);
+			const lid = addMesh(THREE, g, new THREE.SphereGeometry(0.082, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), glassDomeMat, 625.43, 1.215, bz);
 			lid.renderOrder = 8;
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), strawMat, 625.2, 1.3, bz + 0.015, 0, 0, -0.2);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), strawMat, 625.45, 1.3, bz + 0.015, 0, 0, -0.2);
 		}
 
 		// Double-tiered back-wall apothecary shelves + glowing bottles + spectral teapot + framed menu board
@@ -1184,7 +1184,7 @@ const spkmodGhostVillage = (() => {
 		g.add(t387);
 
 		const t389 = createEmoteArtworkPlane(THREE, "t_389", "https://i.imgur.com/pEayUXm.png", 0.38, 0.38);
-		t389.position.set(624.62, 0.44, -810.5);
+		t389.position.set(624.87, 0.44, -810.5);
 		t389.rotation.y = -Math.PI / 2;
 		g.add(t389);
 
@@ -1404,7 +1404,7 @@ const spkmodGhostVillage = (() => {
 		clearBuildingBuff(true, !!def.toy);
 
 		if (def.snapPos) {
-			activeSeat = { x: def.snapPos.x, z: def.snapPos.z, seatY: def.snapPos.seatY || 0.36, yaw: def.snapPos.yaw };
+			activeSeat = { x: def.snapPos.x, z: def.snapPos.z, seatY: def.snapPos.seatY || 0.20, yaw: def.snapPos.yaw };
 			gs.playerContainer.position.x = def.snapPos.x;
 			gs.playerContainer.position.z = def.snapPos.z;
 			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.snapPos.yaw;
@@ -1414,9 +1414,18 @@ const spkmodGhostVillage = (() => {
 		if (def.cycleDance) {
 			const danceId = DISCO_DANCES[discoDanceIdx];
 			discoDanceIdx = (discoDanceIdx + 1) % DISCO_DANCES.length;
-			try { window.spkmodPlaySyncedEmote?.(danceId); } catch (_) {}
-			const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
-			toastMsg = `${toastMsg} (${danceName})`;
+			if (danceId === "vanilla_dance") {
+				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
+				try {
+					const emId = (typeof Emotes !== "undefined" && Emotes.Dance !== undefined) ? Emotes.Dance : 16;
+					gs.sendEmoteNow?.(emId);
+				} catch (_) {}
+				toastMsg = `${toastMsg} (💃)`;
+			} else {
+				try { window.spkmodPlaySyncedEmote?.(danceId); } catch (_) {}
+				const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
+				toastMsg = `${toastMsg} (${danceName})`;
+			}
 		} else if (def.emote) {
 			if (def.emote === "sit" && window.spkmodGetActiveSyncedEmote?.() === "sit") {
 				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}

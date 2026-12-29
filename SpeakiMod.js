@@ -3522,6 +3522,18 @@ var lunViewClip = false;
 var lunFirstPersonPitch = parseFloat((window.localStorage && localStorage.getItem("spkmod-fp-pitch")) || "0.5");
 const LUN_DEFAULT_MAX_ZOOM = 90;
 const LUN_MAX_ZOOM_LIMIT = 90;
+const LUN_VANILLA_MAX_ZOOM = 12;
+function isHideSeekMinigameActive() {
+	try {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.currentMinigame?.gameKey === "hide_seek") return true;
+		if (typeof gs?.parts?.minigameHideSeek?.isHideSeekActive === "function" && gs.parts.minigameHideSeek.isHideSeekActive()) return true;
+		if (gs?.zoneId === 915) return true;
+		if (typeof document !== "undefined" && document.body?.classList?.contains("sr-minigame-hideseek")) return true;
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsHideSeekActive = isHideSeekMinigameActive;
 var lunWheelZoomEnabled = (window.localStorage && localStorage.getItem("spkmod-wheel-zoom-enabled")) !== "false";
 function parseLunMaxZoom(raw, fallback = LUN_DEFAULT_MAX_ZOOM) {
 	const n = parseFloat(raw);
@@ -12060,16 +12072,17 @@ document.body.appendChild(
 						if (typeof chatLog !== "undefined") chatLog("Camera not ready.");
 						return;
 					}
+					const steps = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? [5, 10, 12] : window.LUN_ZOOM_STEPS;
 					const curZoom = Math.round(gameState.cameraController.cameraZoomDistance || 12);
-					const matchIdx = window.LUN_ZOOM_STEPS.indexOf(curZoom);
+					const matchIdx = steps.indexOf(curZoom);
 					if (matchIdx !== -1) {
-						window.lunZoomIndex = (matchIdx + 1) % window.LUN_ZOOM_STEPS.length;
+						window.lunZoomIndex = (matchIdx + 1) % steps.length;
 					} else if (window.lunZoomIndex === -1) {
 						window.lunZoomIndex = 0;
 					} else {
-						window.lunZoomIndex = (window.lunZoomIndex + 1) % window.LUN_ZOOM_STEPS.length;
+						window.lunZoomIndex = (window.lunZoomIndex + 1) % steps.length;
 					}
-					const targetZoom = window.LUN_ZOOM_STEPS[window.lunZoomIndex];
+					const targetZoom = steps[window.lunZoomIndex];
 					gameState.cameraController.cameraZoomDistance = targetZoom;
 					if (typeof chatLog !== "undefined") {
 						chatLog(t("zoomSetMsg", targetZoom));
@@ -20593,7 +20606,7 @@ function executeGamepadAction(actionName) {
 			break;
 		case "zoomOut":
 			if (gameState.cameraController) {
-				const maxZoom = typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90;
+				const maxZoom = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? 12 : (typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90);
 				const cur = gameState.cameraController.cameraZoomDistance || 12;
 				const step = cur > 12 ? Math.max(1, cur / 12) : 1;
 				gameState.cameraController.cameraZoomDistance = Math.min(maxZoom, cur + step);
@@ -35898,6 +35911,19 @@ function hookGameStateOnce() {
 	if (gameState.cameraController && typeof gameState.cameraController.applyInput === "function" && !gameState.cameraController.__speakiZoomHooked) {
 		const origApplyInput = gameState.cameraController.applyInput.bind(gameState.cameraController);
 		gameState.cameraController.applyInput = function(input) {
+			const hideSeekActive = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+			if (hideSeekActive) {
+				let clamped = false;
+				if (Number.isFinite(this.cameraZoomDistance) && this.cameraZoomDistance > LUN_VANILLA_MAX_ZOOM) {
+					this.cameraZoomDistance = LUN_VANILLA_MAX_ZOOM;
+					clamped = true;
+				}
+				const res = origApplyInput(input);
+				if ((clamped || (input && input.zoomDeltaY)) && typeof window.updateZoomButtonText === "function") {
+					window.updateZoomButtonText();
+				}
+				return res;
+			}
 			if (!input || !input.zoomDeltaY) {
 				return origApplyInput(input);
 			}
@@ -36285,7 +36311,11 @@ function hookGameStateOnce() {
 							chatLog(t("zoomUsage2Msg"));
 							return;
 						}
-						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = Number.parseInt(cmd[1], 10) || 12));
+						let reqZoom = Number.parseInt(cmd[1], 10) || 12;
+						if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+							reqZoom = Math.min(LUN_VANILLA_MAX_ZOOM, Math.max(3, reqZoom));
+						}
+						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = reqZoom));
 						if (typeof updateZoomButtonText === "function") updateZoomButtonText();
 						break;
 					case "fppitch":
@@ -85763,37 +85793,33 @@ const spkmodSocialHub = (() => {
 		}
 	});
 
-	// --- 3-Page Radial Emote Wheel (Full-Body + Synced + Classic) ---
+	// --- 3-Page Radial Emote Wheel (Synced + Full-Body + Classic) ---
 	const tSocFmt = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
 	const WHEEL_PAGES = [
-		{
-			nameKey: "socialWheelPageFullBody",
-			name: "Full-Body",
-			items: [
-				{ label: "Wave", icon: "👋", syncedId: "wave" },
-				{ label: "Clap", icon: "👏", syncedId: "clap" },
-				{ label: "Flex", icon: "💪", syncedId: "flex" },
-				{ label: "Tantrum", icon: "💢", syncedId: "tantrum" },
-				{ label: "Swim", icon: "🏊", syncedId: "swim" },
-				{ label: "Karate", icon: "🥋", syncedId: "karate" },
-				{ label: "Conduct", icon: "🎼", syncedId: "conductor" },
-				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" },
-				{ label: "Crawl", icon: "🐛", syncedId: "crawl" }
-			]
-		},
 		{
 			nameKey: "socialWheelPageSynced",
 			name: "Synced",
 			items: [
 				{ label: "Sit", icon: "🪑", syncedId: "sit" },
 				{ label: "Wota", icon: "🎇", syncedId: "wota" },
-				{ label: "Vibe", icon: "🎸", syncedId: "vibe" },
 				{ label: "Sleep", icon: "💤", syncedId: "sleep" },
 				{ label: "Cheer", icon: "🎉", syncedId: "cheer" },
-				{ label: "Panic", icon: "😱", syncedId: "panic" },
-				{ label: "Panic 2", icon: "😰", syncedId: "panic2" },
+				{ label: "Bow", icon: "🙇", syncedId: "bow" },
 				{ label: "Levitate", icon: "🧘", syncedId: "levitate" },
-				{ label: "Bow", icon: "🙇", syncedId: "bow" }
+				{ label: "Panic", icon: "😱", syncedId: "panic" },
+				{ label: "Crawl", icon: "🐛", syncedId: "crawl" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageFullBody",
+			name: "Full-Body",
+			items: [
+				{ label: "Wave", icon: "👋", syncedId: "wave" },
+				{ label: "Clap", icon: "👏", syncedId: "clap" },
+				{ label: "Shrug", icon: "🤷", syncedId: "shrug" },
+				{ label: "Salute", icon: "🫡", syncedId: "salute" },
+				{ label: "Spin", icon: "🌀", syncedId: "spin" },
+				{ label: "Squash", icon: "🍮", syncedId: "squash" }
 			]
 		},
 		{
@@ -85808,34 +85834,6 @@ const spkmodSocialHub = (() => {
 				{ label: "Spin", icon: "🌀", key: "spinBtn" },
 				{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
 				{ label: "Ritual", icon: "✨", key: "ritualBtn" }
-			]
-		},
-		{
-			nameKey: "socialWheelPageExtra",
-			name: "Extra",
-			items: [
-				{ label: "Guitar", icon: "🎸", syncedId: "airguitar" },
-				{ label: "Salute", icon: "🫡", syncedId: "salute" },
-				{ label: "Shrug", icon: "🤷", syncedId: "shrug" },
-				{ label: "Disco", icon: "🕺", syncedId: "disco" },
-				{ label: "Boxing", icon: "🥊", syncedId: "boxing" },
-				{ label: "Smooth", icon: "🎩", syncedId: "smooth" },
-				{ label: "Rock On", icon: "🤘", syncedId: "headbang" },
-				{ label: "Twirl", icon: "🩰", syncedId: "ballet" }
-			]
-		},
-		{
-			nameKey: "socialWheelPageDances",
-			name: "Dances",
-			items: [
-				{ label: "Disco", icon: "🕺", syncedId: "disco" },
-				{ label: "Shuffle", icon: "👟", syncedId: "shuffle" },
-				{ label: "Rave", icon: "🎆", syncedId: "rave" },
-				{ label: "Caramell", icon: "🐱", syncedId: "caramelldansen" },
-				{ label: "Robot", icon: "🤖", syncedId: "robot" },
-				{ label: "Wota", icon: "🎇", syncedId: "wota" },
-				{ label: "Twirl", icon: "🩰", syncedId: "ballet" },
-				{ label: "Vibe", icon: "🎸", syncedId: "vibe" }
 			]
 		}
 	];
@@ -86504,7 +86502,7 @@ const spkmodSocialHub = (() => {
 	const BUILTIN_COMBOS = [
 		{ nameKey: "socialComboEntrance", name: "🌟 Entrance", emote: "wave", fw: "saturn", sticker: "✨" },
 		{ nameKey: "socialComboVictory", name: "🏆 Victory", emote: "cheer", fw: "grand_finale", sticker: "🔥" },
-		{ nameKey: "socialComboParty", name: "💖 Party", emote: "disco", fw: "heart_ring", sticker: "❤️" }
+		{ nameKey: "socialComboParty", name: "💖 Party", emote: "wota", fw: "heart_ring", sticker: "❤️" }
 	];
 	const loadCombos = () => {
 		try {
@@ -91964,7 +91962,7 @@ const spkmodProfileHub = (() => {
 	const _musicDef = { key: "propInteractPlayMusic", fallback: "🎹 Play Music [F]", dist: 1.85, run: () => window.spkmodToggleMusicJamModal?.() };
 	const _drinkDef = { key: "propInteractDrink", fallback: "☕ Grab Drink [F]", dist: 1.65, run: () => { window.spkmodSetHeldToy?.("boba"); window.spkmodSendSticker?.("☕"); window.spkmodPlayUiTone?.([523, 659], 0.08, 0.05); } };
 	const _mkTreat = (emoji) => ({ key: "propInteractTreat", fallback: "🍜 Enjoy Treat [F]", dist: 1.65, run: () => { window.spkmodSendSticker?.(emoji); window.spkmodPlayUiTone?.([587, 784], 0.08, 0.05); } });
-	const _gameDef = { key: "propInteractGame", fallback: "🎮 Play Game [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([440, 554, 659, 880], 0.06, 0.05); window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎮"); } };
+	const _gameDef = { key: "propInteractGame", fallback: "🎮 Play Game [F]", dist: 1.65, run: () => { window.spkmodPlayUiTone?.([440, 554, 659, 880], 0.06, 0.05); window.spkmodPlaySyncedEmote?.("cheer"); window.spkmodSendSticker?.("🎮"); } };
 	const _FW_STYLES = ["saturn", "phoenix", "heart_ring", "butterfly", "galaxy", "crown", "confetti", "dragon_spiral"];
 	const PROP_INTERACT_DEFS = {
 		chair: _sitDef,
@@ -91990,8 +91988,8 @@ const spkmodProfileHub = (() => {
 				else document.getElementById("spkmod-jukebox-btn")?.click();
 			}
 		},
-		dj_booth: { key: "propInteractDj", fallback: "🎧 DJ Vibe [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("vibe"); window.spkmodSendSticker?.("🎵"); window.spkmodPlayUiTone?.([261, 329, 392, 523], 0.07, 0.05); } },
-		disco_ball: { key: "propInteractDisco", fallback: "🪩 Disco Dance [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("disco"); window.spkmodPlayUiTone?.([392, 493, 587, 784], 0.07, 0.05); } },
+		dj_booth: { key: "propInteractDj", fallback: "🎧 DJ Vibe [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("wota"); window.spkmodSendSticker?.("🎵"); window.spkmodPlayUiTone?.([261, 329, 392, 523], 0.07, 0.05); } },
+		disco_ball: { key: "propInteractDisco", fallback: "🪩 Disco Dance [F]", dist: 1.85, run: () => { window.spkmodPlaySyncedEmote?.("wota"); window.spkmodPlayUiTone?.([392, 493, 587, 784], 0.07, 0.05); } },
 		boba_stand: { key: "propInteractBoba", fallback: "🧋 Grab Boba [F]", dist: 1.65, run: () => window.spkmodSetHeldToy?.("boba") },
 		coffee_cart: _drinkDef,
 		vending: _drinkDef,
@@ -93346,34 +93344,15 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
 		{ id: "cheer", icon: "🎉", label: "Cheer", loop: true },
 		{ id: "panic", icon: "😱", label: "Panic", loop: true },
-		{ id: "panic2", icon: "😰", label: "Panic 2", loop: true },
 		{ id: "levitate", icon: "🧘", label: "Levitate", loop: true },
-		{ id: "faint", icon: "💀", label: "Faint", loop: true },
 		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
-		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
 		{ id: "sit", icon: "🪑", label: "Sit", loop: true },
 		{ id: "squash", icon: "🍮", label: "Squash", loop: true },
 		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true },
 		{ id: "wave", icon: "👋", label: "Wave", loop: true },
 		{ id: "clap", icon: "👏", label: "Clap", loop: true },
-		{ id: "flex", icon: "💪", label: "Flex", loop: true },
-		{ id: "tantrum", icon: "💢", label: "Tantrum", loop: true },
-		{ id: "swim", icon: "🏊", label: "Swim", loop: true },
-		{ id: "karate", icon: "🥋", label: "Karate", loop: true },
-		{ id: "conductor", icon: "🎼", label: "Conduct", loop: true },
-		{ id: "jumpingjacks", icon: "🤸", label: "JumpJacks", loop: true },
-		{ id: "airguitar", icon: "🎸", label: "Air Guitar", loop: true },
 		{ id: "salute", icon: "🫡", label: "Salute", loop: true },
 		{ id: "shrug", icon: "🤷", label: "Shrug", loop: true },
-		{ id: "disco", icon: "🕺", label: "Disco", loop: true },
-		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
-		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
-		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
-		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true },
-		{ id: "shuffle", icon: "👟", label: "Shuffle", loop: true },
-		{ id: "rave", icon: "🎆", label: "Rave", loop: true },
-		{ id: "caramelldansen", icon: "🐱", label: "Caramell", loop: true },
-		{ id: "robot", icon: "🤖", label: "Robot", loop: true },
 		{ id: "crawl", icon: "🐛", label: "Crawl", loop: true }
 	];
 	window.spkmodGetSyncedEmoteLabel = (id) => {
@@ -94071,7 +94050,7 @@ const spkmodSyncedSocialFx = (function () {
 					const cw = t * 7.2;
 					for (const ab of arms) {
 						const ph = Math.sin(cw + (ab.side > 0 ? Math.PI : 0));
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (1.05 + ph * 0.42), ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.35);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + ph * 0.32), ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.38);
 						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.28 + Math.max(0, -ph) * 0.25), ab.ry, ab.rz + ab.side * 0.12);
 					}
 					for (const lb of legs) {
@@ -94080,7 +94059,7 @@ const spkmodSyncedSocialFx = (function () {
 						lb.bone.rotation.z = lb.rz + lb.side * 0.14;
 					}
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(cw) * 0.12, sp.rz + Math.sin(cw) * 0.08);
-					if (hd) hd.bone.rotation.set(hd.rx - 0.85, hd.ry + Math.sin(cw * 0.5) * 0.15, hd.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.65, hd.ry + Math.sin(cw * 0.5) * 0.15, hd.rz);
 					posed = true;
 				}
 			}
@@ -95222,33 +95201,58 @@ const spkmodSyncedSocialFx = (function () {
 			// In Bip001 hand space (+X=down, -X=up, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
 			const isLeft = !!(bones && handBone === bones.leftHand);
 			const fSign = isLeft ? -1 : 1;
-			let dirVec;
-			if (toyId === "umbrella") {
-				dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
-			} else if (toyId === "signboard") {
-				const cPos = new THREE.Vector3();
-				const hPos = new THREE.Vector3();
-				container.getWorldPosition(cPos);
-				handBone.getWorldPosition(hPos);
-				const outWorld = hPos.sub(cPos);
-				outWorld.y = 0;
-				if (outWorld.lengthSq() > 1e-4) {
-					outWorld.normalize();
-					const worldDir = outWorld.multiplyScalar(0.58).add(new THREE.Vector3(0, 0.82, 0)).normalize();
-					const invQ = new THREE.Quaternion();
-					handBone.getWorldQuaternion(invQ);
-					invQ.invert();
+			const uprightToys = new Set(["ectoplasm_boba", "boba", "tea_cup", "hotteok", "winter_cake", "sparkler"]);
+			const cPos = new THREE.Vector3();
+			const hPos = new THREE.Vector3();
+			const cQuat = new THREE.Quaternion();
+			const invQ = new THREE.Quaternion();
+			container.getWorldPosition(cPos);
+			container.getWorldQuaternion(cQuat);
+			handBone.getWorldPosition(hPos);
+			handBone.getWorldQuaternion(invQ);
+			invQ.invert();
+			const outWorld = hPos.clone().sub(cPos);
+			outWorld.y = 0;
+			if (outWorld.lengthSq() > 1e-4) outWorld.normalize();
+			else outWorld.set(isLeft ? -1 : 1, 0, 0).applyQuaternion(cQuat);
+			const fwdWorld = new THREE.Vector3(0, 0, 1).applyQuaternion(cQuat);
+			fwdWorld.y = 0;
+			if (fwdWorld.lengthSq() > 1e-4) fwdWorld.normalize();
+			else fwdWorld.set(0, 0, 1);
+
+			if (toyId === "ghost_lantern") {
+				const upWorld = new THREE.Vector3(0, 1, 0).addScaledVector(fwdWorld, 0.15).normalize();
+				const xWorld = fwdWorld.clone().multiplyScalar(0.88).addScaledVector(outWorld, 0.35);
+				xWorld.addScaledVector(upWorld, -xWorld.dot(upWorld));
+				if (xWorld.lengthSq() < 1e-4) xWorld.copy(outWorld);
+				xWorld.normalize();
+				const yAxis = upWorld.clone().applyQuaternion(invQ).normalize();
+				const xAxis = xWorld.clone().applyQuaternion(invQ).normalize();
+				const zAxis = new THREE.Vector3().crossVectors(xAxis, yAxis).normalize();
+				xAxis.crossVectors(yAxis, zAxis).normalize();
+				const basisMat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+				toy.quaternion.setFromRotationMatrix(basisMat);
+				toy.position.set(0.01, bothOccupied ? -0.06 : -0.03, fSign * (bothOccupied ? 0.06 : 0.03));
+			} else if (uprightToys.has(toyId)) {
+				const upWorld = new THREE.Vector3(0, 1, 0).addScaledVector(fwdWorld, 0.14).normalize();
+				const upLocal = upWorld.applyQuaternion(invQ).normalize();
+				toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upLocal);
+				toy.position.set(0.01, bothOccupied ? -0.07 : -0.04, fSign * (bothOccupied ? 0.07 : 0.04));
+			} else {
+				let dirVec;
+				if (toyId === "umbrella") {
+					dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
+				} else if (toyId === "signboard") {
+					const worldDir = outWorld.clone().multiplyScalar(0.58).add(new THREE.Vector3(0, 0.82, 0)).normalize();
 					dirVec = worldDir.applyQuaternion(invQ).normalize();
 				} else {
-					dirVec = new THREE.Vector3(-0.76, 0.58, fSign * 0.28).normalize();
+					dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
 				}
-			} else {
-				dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
+				toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+				const outY = bothOccupied ? -0.08 : -0.05;
+				const fwdZ = fSign * (bothOccupied ? 0.08 : 0.05);
+				toy.position.set(0.01, outY, fwdZ);
 			}
-			toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
-			const outY = bothOccupied ? -0.18 : -0.14;
-			const fwdZ = fSign * (bothOccupied ? 0.18 : 0.14);
-			toy.position.set(0.02, outY, fwdZ);
 			holder.add(toy);
 			handBone.add(holder);
 			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
@@ -96755,8 +96759,8 @@ const spkmodSyncedSocialFx = (function () {
 					});
 				}
 			} else if (st.id === "crawl") {
-				v.rotation.x = b.rx + 1.32;
-				v.position.y = b.py - 0.22 + Math.abs(Math.sin(t * 7.2)) * 0.04;
+				v.rotation.x = b.rx + 1.18;
+				v.position.y = b.py + 0.36 + Math.abs(Math.sin(t * 7.2)) * 0.04;
 				v.rotation.z = b.rz + Math.sin(t * 7.2) * 0.06;
 				if (st.fx) {
 					st.fx.position.y = stageLift;
@@ -102938,7 +102942,7 @@ const spkmodGhostVillage = (() => {
 		{ minX: 622.4, maxX: 622.9, minZ: -814.8, maxZ: -806.2 }, // West back wall
 		{ minX: 622.5, maxX: 634.5, minZ: -814.9, maxZ: -814.5 }, // North perimeter railing
 		{ minX: 622.5, maxX: 634.5, minZ: -806.5, maxZ: -806.1 }, // South perimeter railing
-		{ minX: 624.6, maxX: 625.8, minZ: -813.8, maxZ: -807.2 }, // Potion/Boba bar counter
+		{ minX: 624.85, maxX: 626.05, minZ: -812.88, maxZ: -808.12 }, // Potion/Boba bar counter (open ends for access behind bar)
 		{ minX: 628.8, maxX: 630.2, minZ: -813.2, maxZ: -811.8 }, // North cafe table
 		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }  // South cafe table
 	];
@@ -102990,7 +102994,7 @@ const spkmodGhostVillage = (() => {
 	const VIBE_ORDER = ["neon", "ghost", "sunset"];
 
 
-	const DISCO_DANCES = ["disco", "rave", "shuffle", "caramelldansen", "robot", "wota", "ballet"];
+	const DISCO_DANCES = ["vanilla_dance", "wota"];
 	const INTERACTABLES = [
 		// Plot #2: Ghost Disco Dance Club
 		{
@@ -103008,32 +103012,32 @@ const spkmodGhostVillage = (() => {
 		{
 			id: "disco_vip_w1", areaId: "disco", x: 672.65, z: -811.6, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 672.65, z: -811.6, yaw: Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 672.65, z: -811.6, yaw: Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_w2", areaId: "disco", x: 672.65, z: -810.5, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_w3", areaId: "disco", x: 672.65, z: -809.4, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 672.65, z: -809.4, yaw: Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 672.65, z: -809.4, yaw: Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_e1", areaId: "disco", x: 683.35, z: -811.6, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 683.35, z: -811.6, yaw: -Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 683.35, z: -811.6, yaw: -Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_e2", areaId: "disco", x: 683.35, z: -810.5, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.22 }
 		},
 		{
 			id: "disco_vip_e3", areaId: "disco", x: 683.35, z: -809.4, radius: 0.95,
 			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
-			snapPos: { x: 683.35, z: -809.4, yaw: -Math.PI / 2, seatY: 0.34 }
+			snapPos: { x: 683.35, z: -809.4, yaw: -Math.PI / 2, seatY: 0.22 }
 		},
 
 		// Plot #3: Riverside Ghost Pier & Bonfire
@@ -103048,62 +103052,62 @@ const spkmodGhostVillage = (() => {
 		{
 			id: "pier_bench_w1", areaId: "pier", x: 677.6, z: -830.15, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 677.6, z: -830.15, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 677.6, z: -830.15, yaw: Math.PI / 2, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_w2", areaId: "pier", x: 677.6, z: -828.85, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 677.6, z: -828.85, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 677.6, z: -828.85, yaw: Math.PI / 2, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_s1", areaId: "pier", x: 680.3, z: -826.6, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 680.3, z: -826.6, yaw: Math.PI, seatY: 0.44 }
+			snapPos: { x: 680.3, z: -826.6, yaw: Math.PI, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_s2", areaId: "pier", x: 681.7, z: -826.6, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 681.7, z: -826.6, yaw: Math.PI, seatY: 0.44 }
+			snapPos: { x: 681.7, z: -826.6, yaw: Math.PI, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_e1", areaId: "pier", x: 684.4, z: -830.15, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 684.4, z: -830.15, yaw: -Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 684.4, z: -830.15, yaw: -Math.PI / 2, seatY: 0.20 }
 		},
 		{
 			id: "pier_bench_e2", areaId: "pier", x: 684.4, z: -828.85, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 684.4, z: -828.85, yaw: -Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 684.4, z: -828.85, yaw: -Math.PI / 2, seatY: 0.20 }
 		},
 
 		// Plot #4: Spectral Teahouse / Ghost Café
 		{
-			id: "cafe_boba", areaId: "cafe", x: 626.25, z: -809.6, radius: 1.55,
+			id: "cafe_boba", areaId: "cafe", x: 626.5, z: -809.6, radius: 1.55,
 			promptKey: "gvPromptCafeBoba", toastKey: "gvToastCafeBoba", toy: "ectoplasm_boba", tones: [523, 659, 880]
 		},
 		{
-			id: "cafe_lantern", areaId: "cafe", x: 626.25, z: -811.8, radius: 1.55,
+			id: "cafe_lantern", areaId: "cafe", x: 626.5, z: -811.8, radius: 1.55,
 			promptKey: "gvPromptCafeLantern", toastKey: "gvToastCafeLantern", toy: "ghost_lantern", tones: [494, 659, 784]
 		},
 		{
 			id: "cafe_stool_1", areaId: "cafe", x: 628.25, z: -812.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 628.25, z: -812.5, yaw: Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 628.25, z: -812.5, yaw: Math.PI / 2, seatY: 0.16 }
 		},
 		{
 			id: "cafe_stool_2", areaId: "cafe", x: 630.75, z: -812.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 630.75, z: -812.5, yaw: -Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 630.75, z: -812.5, yaw: -Math.PI / 2, seatY: 0.16 }
 		},
 		{
 			id: "cafe_stool_3", areaId: "cafe", x: 628.25, z: -808.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 628.25, z: -808.5, yaw: Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 628.25, z: -808.5, yaw: Math.PI / 2, seatY: 0.16 }
 		},
 		{
 			id: "cafe_stool_4", areaId: "cafe", x: 630.75, z: -808.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
-			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.40 }
+			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.16 }
 		}
 	];
 
@@ -103923,16 +103927,16 @@ const spkmodGhostVillage = (() => {
 			addMesh(THREE, g, new THREE.BoxGeometry(11.8, 0.10, 0.10), beamMat, 628.5, 0.48, fz);
 		}
 
-		// Potion / Ectoplasm Boba Bar Counter
-		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 6.4), counterMat, 625.2, 0.53, -810.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 6.56), topMat, 625.2, 0.94, -810.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.05, 6.44), goldMat, 625.81, 0.88, -810.5);
+		// Potion / Ectoplasm Boba Bar Counter (shortened so both N/S ends are wide open to walk behind!)
+		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 4.6), counterMat, 625.45, 0.53, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 4.76), topMat, 625.45, 0.94, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.05, 4.64), goldMat, 626.06, 0.88, -810.5);
 
 		// --- NORTH HALF (Z:-811.8, cafe_lantern spot): Clearly drawn Ghost Paper Lantern Display Rack! ---
 		for (const pz of [-812.55, -811.05]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.045, 0.76, 6), goldMat, 625.2, 1.36, pz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.045, 0.76, 6), goldMat, 625.45, 1.36, pz);
 		}
-		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.08, 1.72), beamMat, 625.2, 1.72, -811.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.08, 1.72), beamMat, 625.45, 1.72, -811.8);
 		const drawHangingLantern = (lx, ly, lz, bodyMat) => {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), goldMat, lx, ly + 0.24, lz);
 			addMesh(THREE, g, new THREE.TorusGeometry(0.06, 0.014, 6, 12), goldMat, lx, ly + 0.18, lz);
@@ -103942,29 +103946,29 @@ const spkmodGhostVillage = (() => {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.11, 0.045, 10), beamMat, lx, ly - 0.16, lz);
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.024, 0.012, 0.12, 6), goldMat, lx, ly - 0.24, lz);
 		};
-		drawHangingLantern(625.2, 1.38, -812.18, lanternTeal);
-		drawHangingLantern(625.2, 1.38, -811.42, lanternViolet);
+		drawHangingLantern(625.45, 1.38, -812.18, lanternTeal);
+		drawHangingLantern(625.45, 1.38, -811.42, lanternViolet);
 		// Standing tabletop ghost lantern right on the counter at cafe_lantern
-		const deskBody = addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.13, 0.26, 10), lanternTeal, 625.25, 1.15, -811.8);
+		const deskBody = addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.13, 0.26, 10), lanternTeal, 625.50, 1.15, -811.8);
 		deskBody.renderOrder = 10;
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.15, 0.05, 10), beamMat, 625.25, 1.005, -811.8);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.04, 10), beamMat, 625.25, 1.29, -811.8);
-		addMesh(THREE, g, new THREE.TorusGeometry(0.09, 0.014, 6, 12), goldMat, 625.25, 1.35, -811.8);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.15, 0.05, 10), beamMat, 625.50, 1.005, -811.8);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.04, 10), beamMat, 625.50, 1.29, -811.8);
+		addMesh(THREE, g, new THREE.TorusGeometry(0.09, 0.014, 6, 12), goldMat, 625.50, 1.35, -811.8);
 
 		// --- SOUTH HALF (Z:-809.6, cafe_boba spot): Bubbling Ectoplasm Cauldron + 4 Detailed Boba Cups! ---
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.28, 0.34, 0.32, 12), beamMat, 625.15, 1.14, -808.05);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 625.15, 1.29, -808.05);
-		addMesh(THREE, g, new THREE.SphereGeometry(0.07, 7, 7), lanternTeal, 625.08, 1.37, -808.1);
-		addMesh(THREE, g, new THREE.SphereGeometry(0.05, 7, 7), lanternTeal, 625.22, 1.42, -807.98);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.28, 0.34, 0.32, 12), beamMat, 625.40, 1.14, -808.55);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 625.40, 1.29, -808.55);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.07, 7, 7), lanternTeal, 625.33, 1.37, -808.60);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.05, 7, 7), lanternTeal, 625.47, 1.42, -808.48);
 		const bobaCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6];
-		const bobaZs = [-810.4, -809.8, -809.2, -808.65];
+		const bobaZs = [-810.45, -809.95, -809.45, -808.98];
 		for (let i = 0; i < bobaZs.length; i++) {
 			const bz = bobaZs[i];
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.068, 0.055, 0.05, 10), pearlMat, 625.18, 1.005, bz);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.082, 0.066, 0.19, 10), new THREE.MeshBasicMaterial({ color: bobaCols[i] }), 625.18, 1.12, bz);
-			const lid = addMesh(THREE, g, new THREE.SphereGeometry(0.082, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), glassDomeMat, 625.18, 1.215, bz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.068, 0.055, 0.05, 10), pearlMat, 625.43, 1.005, bz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.082, 0.066, 0.19, 10), new THREE.MeshBasicMaterial({ color: bobaCols[i] }), 625.43, 1.12, bz);
+			const lid = addMesh(THREE, g, new THREE.SphereGeometry(0.082, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), glassDomeMat, 625.43, 1.215, bz);
 			lid.renderOrder = 8;
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), strawMat, 625.2, 1.3, bz + 0.015, 0, 0, -0.2);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), strawMat, 625.45, 1.3, bz + 0.015, 0, 0, -0.2);
 		}
 
 		// Double-tiered back-wall apothecary shelves + glowing bottles + spectral teapot + framed menu board
@@ -104035,7 +104039,7 @@ const spkmodGhostVillage = (() => {
 		g.add(t387);
 
 		const t389 = createEmoteArtworkPlane(THREE, "t_389", "https://i.imgur.com/pEayUXm.png", 0.38, 0.38);
-		t389.position.set(624.62, 0.44, -810.5);
+		t389.position.set(624.87, 0.44, -810.5);
 		t389.rotation.y = -Math.PI / 2;
 		g.add(t389);
 
@@ -104255,7 +104259,7 @@ const spkmodGhostVillage = (() => {
 		clearBuildingBuff(true, !!def.toy);
 
 		if (def.snapPos) {
-			activeSeat = { x: def.snapPos.x, z: def.snapPos.z, seatY: def.snapPos.seatY || 0.36, yaw: def.snapPos.yaw };
+			activeSeat = { x: def.snapPos.x, z: def.snapPos.z, seatY: def.snapPos.seatY || 0.20, yaw: def.snapPos.yaw };
 			gs.playerContainer.position.x = def.snapPos.x;
 			gs.playerContainer.position.z = def.snapPos.z;
 			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.snapPos.yaw;
@@ -104265,9 +104269,18 @@ const spkmodGhostVillage = (() => {
 		if (def.cycleDance) {
 			const danceId = DISCO_DANCES[discoDanceIdx];
 			discoDanceIdx = (discoDanceIdx + 1) % DISCO_DANCES.length;
-			try { window.spkmodPlaySyncedEmote?.(danceId); } catch (_) {}
-			const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
-			toastMsg = `${toastMsg} (${danceName})`;
+			if (danceId === "vanilla_dance") {
+				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
+				try {
+					const emId = (typeof Emotes !== "undefined" && Emotes.Dance !== undefined) ? Emotes.Dance : 16;
+					gs.sendEmoteNow?.(emId);
+				} catch (_) {}
+				toastMsg = `${toastMsg} (💃)`;
+			} else {
+				try { window.spkmodPlaySyncedEmote?.(danceId); } catch (_) {}
+				const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
+				toastMsg = `${toastMsg} (${danceName})`;
+			}
 		} else if (def.emote) {
 			if (def.emote === "sit" && window.spkmodGetActiveSyncedEmote?.() === "sit") {
 				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}

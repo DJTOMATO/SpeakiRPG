@@ -1115,6 +1115,18 @@ var lunViewClip = false;
 var lunFirstPersonPitch = parseFloat((window.localStorage && localStorage.getItem("spkmod-fp-pitch")) || "0.5");
 const LUN_DEFAULT_MAX_ZOOM = 90;
 const LUN_MAX_ZOOM_LIMIT = 90;
+const LUN_VANILLA_MAX_ZOOM = 12;
+function isHideSeekMinigameActive() {
+	try {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.currentMinigame?.gameKey === "hide_seek") return true;
+		if (typeof gs?.parts?.minigameHideSeek?.isHideSeekActive === "function" && gs.parts.minigameHideSeek.isHideSeekActive()) return true;
+		if (gs?.zoneId === 915) return true;
+		if (typeof document !== "undefined" && document.body?.classList?.contains("sr-minigame-hideseek")) return true;
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsHideSeekActive = isHideSeekMinigameActive;
 var lunWheelZoomEnabled = (window.localStorage && localStorage.getItem("spkmod-wheel-zoom-enabled")) !== "false";
 function parseLunMaxZoom(raw, fallback = LUN_DEFAULT_MAX_ZOOM) {
 	const n = parseFloat(raw);

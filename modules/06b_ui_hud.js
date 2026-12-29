@@ -646,16 +646,17 @@ document.body.appendChild(
 						if (typeof chatLog !== "undefined") chatLog("Camera not ready.");
 						return;
 					}
+					const steps = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? [5, 10, 12] : window.LUN_ZOOM_STEPS;
 					const curZoom = Math.round(gameState.cameraController.cameraZoomDistance || 12);
-					const matchIdx = window.LUN_ZOOM_STEPS.indexOf(curZoom);
+					const matchIdx = steps.indexOf(curZoom);
 					if (matchIdx !== -1) {
-						window.lunZoomIndex = (matchIdx + 1) % window.LUN_ZOOM_STEPS.length;
+						window.lunZoomIndex = (matchIdx + 1) % steps.length;
 					} else if (window.lunZoomIndex === -1) {
 						window.lunZoomIndex = 0;
 					} else {
-						window.lunZoomIndex = (window.lunZoomIndex + 1) % window.LUN_ZOOM_STEPS.length;
+						window.lunZoomIndex = (window.lunZoomIndex + 1) % steps.length;
 					}
-					const targetZoom = window.LUN_ZOOM_STEPS[window.lunZoomIndex];
+					const targetZoom = steps[window.lunZoomIndex];
 					gameState.cameraController.cameraZoomDistance = targetZoom;
 					if (typeof chatLog !== "undefined") {
 						chatLog(t("zoomSetMsg", targetZoom));

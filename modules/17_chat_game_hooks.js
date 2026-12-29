@@ -264,6 +264,19 @@ function hookGameStateOnce() {
 	if (gameState.cameraController && typeof gameState.cameraController.applyInput === "function" && !gameState.cameraController.__speakiZoomHooked) {
 		const origApplyInput = gameState.cameraController.applyInput.bind(gameState.cameraController);
 		gameState.cameraController.applyInput = function(input) {
+			const hideSeekActive = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+			if (hideSeekActive) {
+				let clamped = false;
+				if (Number.isFinite(this.cameraZoomDistance) && this.cameraZoomDistance > LUN_VANILLA_MAX_ZOOM) {
+					this.cameraZoomDistance = LUN_VANILLA_MAX_ZOOM;
+					clamped = true;
+				}
+				const res = origApplyInput(input);
+				if ((clamped || (input && input.zoomDeltaY)) && typeof window.updateZoomButtonText === "function") {
+					window.updateZoomButtonText();
+				}
+				return res;
+			}
 			if (!input || !input.zoomDeltaY) {
 				return origApplyInput(input);
 			}
@@ -651,7 +664,11 @@ function hookGameStateOnce() {
 							chatLog(t("zoomUsage2Msg"));
 							return;
 						}
-						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = Number.parseInt(cmd[1], 10) || 12));
+						let reqZoom = Number.parseInt(cmd[1], 10) || 12;
+						if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+							reqZoom = Math.min(LUN_VANILLA_MAX_ZOOM, Math.max(3, reqZoom));
+						}
+						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = reqZoom));
 						if (typeof updateZoomButtonText === "function") updateZoomButtonText();
 						break;
 					case "fppitch":

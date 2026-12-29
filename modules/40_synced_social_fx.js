@@ -24,34 +24,15 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
 		{ id: "cheer", icon: "🎉", label: "Cheer", loop: true },
 		{ id: "panic", icon: "😱", label: "Panic", loop: true },
-		{ id: "panic2", icon: "😰", label: "Panic 2", loop: true },
 		{ id: "levitate", icon: "🧘", label: "Levitate", loop: true },
-		{ id: "faint", icon: "💀", label: "Faint", loop: true },
 		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
-		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
 		{ id: "sit", icon: "🪑", label: "Sit", loop: true },
 		{ id: "squash", icon: "🍮", label: "Squash", loop: true },
 		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true },
 		{ id: "wave", icon: "👋", label: "Wave", loop: true },
 		{ id: "clap", icon: "👏", label: "Clap", loop: true },
-		{ id: "flex", icon: "💪", label: "Flex", loop: true },
-		{ id: "tantrum", icon: "💢", label: "Tantrum", loop: true },
-		{ id: "swim", icon: "🏊", label: "Swim", loop: true },
-		{ id: "karate", icon: "🥋", label: "Karate", loop: true },
-		{ id: "conductor", icon: "🎼", label: "Conduct", loop: true },
-		{ id: "jumpingjacks", icon: "🤸", label: "JumpJacks", loop: true },
-		{ id: "airguitar", icon: "🎸", label: "Air Guitar", loop: true },
 		{ id: "salute", icon: "🫡", label: "Salute", loop: true },
 		{ id: "shrug", icon: "🤷", label: "Shrug", loop: true },
-		{ id: "disco", icon: "🕺", label: "Disco", loop: true },
-		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
-		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
-		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
-		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true },
-		{ id: "shuffle", icon: "👟", label: "Shuffle", loop: true },
-		{ id: "rave", icon: "🎆", label: "Rave", loop: true },
-		{ id: "caramelldansen", icon: "🐱", label: "Caramell", loop: true },
-		{ id: "robot", icon: "🤖", label: "Robot", loop: true },
 		{ id: "crawl", icon: "🐛", label: "Crawl", loop: true }
 	];
 	window.spkmodGetSyncedEmoteLabel = (id) => {
@@ -749,7 +730,7 @@ const spkmodSyncedSocialFx = (function () {
 					const cw = t * 7.2;
 					for (const ab of arms) {
 						const ph = Math.sin(cw + (ab.side > 0 ? Math.PI : 0));
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (1.05 + ph * 0.42), ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.35);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + ph * 0.32), ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.38);
 						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.28 + Math.max(0, -ph) * 0.25), ab.ry, ab.rz + ab.side * 0.12);
 					}
 					for (const lb of legs) {
@@ -758,7 +739,7 @@ const spkmodSyncedSocialFx = (function () {
 						lb.bone.rotation.z = lb.rz + lb.side * 0.14;
 					}
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(cw) * 0.12, sp.rz + Math.sin(cw) * 0.08);
-					if (hd) hd.bone.rotation.set(hd.rx - 0.85, hd.ry + Math.sin(cw * 0.5) * 0.15, hd.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.65, hd.ry + Math.sin(cw * 0.5) * 0.15, hd.rz);
 					posed = true;
 				}
 			}
@@ -1900,33 +1881,58 @@ const spkmodSyncedSocialFx = (function () {
 			// In Bip001 hand space (+X=down, -X=up, -Y=outward, -Z=fwd on L_Hand / +Z=fwd on R_Hand)
 			const isLeft = !!(bones && handBone === bones.leftHand);
 			const fSign = isLeft ? -1 : 1;
-			let dirVec;
-			if (toyId === "umbrella") {
-				dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
-			} else if (toyId === "signboard") {
-				const cPos = new THREE.Vector3();
-				const hPos = new THREE.Vector3();
-				container.getWorldPosition(cPos);
-				handBone.getWorldPosition(hPos);
-				const outWorld = hPos.sub(cPos);
-				outWorld.y = 0;
-				if (outWorld.lengthSq() > 1e-4) {
-					outWorld.normalize();
-					const worldDir = outWorld.multiplyScalar(0.58).add(new THREE.Vector3(0, 0.82, 0)).normalize();
-					const invQ = new THREE.Quaternion();
-					handBone.getWorldQuaternion(invQ);
-					invQ.invert();
+			const uprightToys = new Set(["ectoplasm_boba", "boba", "tea_cup", "hotteok", "winter_cake", "sparkler"]);
+			const cPos = new THREE.Vector3();
+			const hPos = new THREE.Vector3();
+			const cQuat = new THREE.Quaternion();
+			const invQ = new THREE.Quaternion();
+			container.getWorldPosition(cPos);
+			container.getWorldQuaternion(cQuat);
+			handBone.getWorldPosition(hPos);
+			handBone.getWorldQuaternion(invQ);
+			invQ.invert();
+			const outWorld = hPos.clone().sub(cPos);
+			outWorld.y = 0;
+			if (outWorld.lengthSq() > 1e-4) outWorld.normalize();
+			else outWorld.set(isLeft ? -1 : 1, 0, 0).applyQuaternion(cQuat);
+			const fwdWorld = new THREE.Vector3(0, 0, 1).applyQuaternion(cQuat);
+			fwdWorld.y = 0;
+			if (fwdWorld.lengthSq() > 1e-4) fwdWorld.normalize();
+			else fwdWorld.set(0, 0, 1);
+
+			if (toyId === "ghost_lantern") {
+				const upWorld = new THREE.Vector3(0, 1, 0).addScaledVector(fwdWorld, 0.15).normalize();
+				const xWorld = fwdWorld.clone().multiplyScalar(0.88).addScaledVector(outWorld, 0.35);
+				xWorld.addScaledVector(upWorld, -xWorld.dot(upWorld));
+				if (xWorld.lengthSq() < 1e-4) xWorld.copy(outWorld);
+				xWorld.normalize();
+				const yAxis = upWorld.clone().applyQuaternion(invQ).normalize();
+				const xAxis = xWorld.clone().applyQuaternion(invQ).normalize();
+				const zAxis = new THREE.Vector3().crossVectors(xAxis, yAxis).normalize();
+				xAxis.crossVectors(yAxis, zAxis).normalize();
+				const basisMat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+				toy.quaternion.setFromRotationMatrix(basisMat);
+				toy.position.set(0.01, bothOccupied ? -0.06 : -0.03, fSign * (bothOccupied ? 0.06 : 0.03));
+			} else if (uprightToys.has(toyId)) {
+				const upWorld = new THREE.Vector3(0, 1, 0).addScaledVector(fwdWorld, 0.14).normalize();
+				const upLocal = upWorld.applyQuaternion(invQ).normalize();
+				toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upLocal);
+				toy.position.set(0.01, bothOccupied ? -0.07 : -0.04, fSign * (bothOccupied ? 0.07 : 0.04));
+			} else {
+				let dirVec;
+				if (toyId === "umbrella") {
+					dirVec = new THREE.Vector3(-0.96, -0.22, fSign * 0.14).normalize();
+				} else if (toyId === "signboard") {
+					const worldDir = outWorld.clone().multiplyScalar(0.58).add(new THREE.Vector3(0, 0.82, 0)).normalize();
 					dirVec = worldDir.applyQuaternion(invQ).normalize();
 				} else {
-					dirVec = new THREE.Vector3(-0.76, 0.58, fSign * 0.28).normalize();
+					dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
 				}
-			} else {
-				dirVec = new THREE.Vector3(-0.68, -0.56, fSign * 0.48).normalize();
+				toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+				const outY = bothOccupied ? -0.08 : -0.05;
+				const fwdZ = fSign * (bothOccupied ? 0.08 : 0.05);
+				toy.position.set(0.01, outY, fwdZ);
 			}
-			toy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
-			const outY = bothOccupied ? -0.18 : -0.14;
-			const fwdZ = fSign * (bothOccupied ? 0.18 : 0.14);
-			toy.position.set(0.02, outY, fwdZ);
 			holder.add(toy);
 			handBone.add(holder);
 			heldToyMeshes.set(ownerKey, { group: holder, toyId, isLocal, playerId, username, baseZ: 0, attachedToBone: true, handBone });
@@ -3433,8 +3439,8 @@ const spkmodSyncedSocialFx = (function () {
 					});
 				}
 			} else if (st.id === "crawl") {
-				v.rotation.x = b.rx + 1.32;
-				v.position.y = b.py - 0.22 + Math.abs(Math.sin(t * 7.2)) * 0.04;
+				v.rotation.x = b.rx + 1.18;
+				v.position.y = b.py + 0.36 + Math.abs(Math.sin(t * 7.2)) * 0.04;
 				v.rotation.z = b.rz + Math.sin(t * 7.2) * 0.06;
 				if (st.fx) {
 					st.fx.position.y = stageLift;

@@ -2733,37 +2733,33 @@ const spkmodSocialHub = (() => {
 		}
 	});
 
-	// --- 3-Page Radial Emote Wheel (Full-Body + Synced + Classic) ---
+	// --- 3-Page Radial Emote Wheel (Synced + Full-Body + Classic) ---
 	const tSocFmt = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
 	const WHEEL_PAGES = [
-		{
-			nameKey: "socialWheelPageFullBody",
-			name: "Full-Body",
-			items: [
-				{ label: "Wave", icon: "👋", syncedId: "wave" },
-				{ label: "Clap", icon: "👏", syncedId: "clap" },
-				{ label: "Flex", icon: "💪", syncedId: "flex" },
-				{ label: "Tantrum", icon: "💢", syncedId: "tantrum" },
-				{ label: "Swim", icon: "🏊", syncedId: "swim" },
-				{ label: "Karate", icon: "🥋", syncedId: "karate" },
-				{ label: "Conduct", icon: "🎼", syncedId: "conductor" },
-				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" },
-				{ label: "Crawl", icon: "🐛", syncedId: "crawl" }
-			]
-		},
 		{
 			nameKey: "socialWheelPageSynced",
 			name: "Synced",
 			items: [
 				{ label: "Sit", icon: "🪑", syncedId: "sit" },
 				{ label: "Wota", icon: "🎇", syncedId: "wota" },
-				{ label: "Vibe", icon: "🎸", syncedId: "vibe" },
 				{ label: "Sleep", icon: "💤", syncedId: "sleep" },
 				{ label: "Cheer", icon: "🎉", syncedId: "cheer" },
-				{ label: "Panic", icon: "😱", syncedId: "panic" },
-				{ label: "Panic 2", icon: "😰", syncedId: "panic2" },
+				{ label: "Bow", icon: "🙇", syncedId: "bow" },
 				{ label: "Levitate", icon: "🧘", syncedId: "levitate" },
-				{ label: "Bow", icon: "🙇", syncedId: "bow" }
+				{ label: "Panic", icon: "😱", syncedId: "panic" },
+				{ label: "Crawl", icon: "🐛", syncedId: "crawl" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageFullBody",
+			name: "Full-Body",
+			items: [
+				{ label: "Wave", icon: "👋", syncedId: "wave" },
+				{ label: "Clap", icon: "👏", syncedId: "clap" },
+				{ label: "Shrug", icon: "🤷", syncedId: "shrug" },
+				{ label: "Salute", icon: "🫡", syncedId: "salute" },
+				{ label: "Spin", icon: "🌀", syncedId: "spin" },
+				{ label: "Squash", icon: "🍮", syncedId: "squash" }
 			]
 		},
 		{
@@ -2778,34 +2774,6 @@ const spkmodSocialHub = (() => {
 				{ label: "Spin", icon: "🌀", key: "spinBtn" },
 				{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
 				{ label: "Ritual", icon: "✨", key: "ritualBtn" }
-			]
-		},
-		{
-			nameKey: "socialWheelPageExtra",
-			name: "Extra",
-			items: [
-				{ label: "Guitar", icon: "🎸", syncedId: "airguitar" },
-				{ label: "Salute", icon: "🫡", syncedId: "salute" },
-				{ label: "Shrug", icon: "🤷", syncedId: "shrug" },
-				{ label: "Disco", icon: "🕺", syncedId: "disco" },
-				{ label: "Boxing", icon: "🥊", syncedId: "boxing" },
-				{ label: "Smooth", icon: "🎩", syncedId: "smooth" },
-				{ label: "Rock On", icon: "🤘", syncedId: "headbang" },
-				{ label: "Twirl", icon: "🩰", syncedId: "ballet" }
-			]
-		},
-		{
-			nameKey: "socialWheelPageDances",
-			name: "Dances",
-			items: [
-				{ label: "Disco", icon: "🕺", syncedId: "disco" },
-				{ label: "Shuffle", icon: "👟", syncedId: "shuffle" },
-				{ label: "Rave", icon: "🎆", syncedId: "rave" },
-				{ label: "Caramell", icon: "🐱", syncedId: "caramelldansen" },
-				{ label: "Robot", icon: "🤖", syncedId: "robot" },
-				{ label: "Wota", icon: "🎇", syncedId: "wota" },
-				{ label: "Twirl", icon: "🩰", syncedId: "ballet" },
-				{ label: "Vibe", icon: "🎸", syncedId: "vibe" }
 			]
 		}
 	];
@@ -3474,7 +3442,7 @@ const spkmodSocialHub = (() => {
 	const BUILTIN_COMBOS = [
 		{ nameKey: "socialComboEntrance", name: "🌟 Entrance", emote: "wave", fw: "saturn", sticker: "✨" },
 		{ nameKey: "socialComboVictory", name: "🏆 Victory", emote: "cheer", fw: "grand_finale", sticker: "🔥" },
-		{ nameKey: "socialComboParty", name: "💖 Party", emote: "disco", fw: "heart_ring", sticker: "❤️" }
+		{ nameKey: "socialComboParty", name: "💖 Party", emote: "wota", fw: "heart_ring", sticker: "❤️" }
 	];
 	const loadCombos = () => {
 		try {
