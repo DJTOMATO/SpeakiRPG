@@ -1424,23 +1424,23 @@ function spkmodInjectVehiclesStyles() {
 		#spkmod-vehicles-modal.hidden { display: none !important; }
 		.spkmod-veh-header {
 			display: flex; align-items: center; justify-content: space-between;
-			padding: 12px 16px;
+			padding: 7px 12px;
 			background: linear-gradient(90deg, rgba(14,165,233,0.22), rgba(245,158,11,0.18));
 			border-bottom: 1px solid rgba(255,255,255,0.1);
 			cursor: grab; user-select: none; flex-shrink: 0;
 		}
 		.spkmod-veh-status {
-			display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-			padding: 9px 14px; background: rgba(255,255,255,0.035);
-			border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 12px; flex-shrink: 0;
+			display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+			padding: 5px 12px; background: rgba(255,255,255,0.035);
+			border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 11px; flex-shrink: 0;
 		}
 		.spkmod-veh-colors {
-			display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-			padding: 8px 14px; background: rgba(0,0,0,0.22);
+			display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+			padding: 5px 12px; background: rgba(0,0,0,0.22);
 			border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 11px; flex-shrink: 0;
 		}
 		.spkmod-veh-swatch {
-			width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+			width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
 			border: 2px solid rgba(255,255,255,0.28); transition: transform 0.12s, box-shadow 0.12s;
 			padding: 0;
 		}
@@ -1451,65 +1451,65 @@ function spkmodInjectVehiclesStyles() {
 			transform: scale(1.18);
 		}
 		.spkmod-veh-controls {
-			display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-			padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+			display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+			padding: 5px 12px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0; font-size: 11px;
 		}
 		.spkmod-veh-tabs {
-			display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px;
+			display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 5px 12px;
 			border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(0,0,0,0.16); flex-shrink: 0;
 		}
 		.spkmod-veh-tab {
-			background: rgba(255,255,255,0.06); color: #cbd5e1;
+			background: rgba(255,255,255,0.06); color: #cbd5e1; white-space: nowrap;
 			border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
-			padding: 4px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
+			padding: 3px 9px; font-size: 10.5px; font-weight: 700; cursor: pointer;
 		}
 		.spkmod-veh-tab.active {
 			background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff; border-color: #38bdf8;
 		}
 		.spkmod-veh-grid {
-			display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+			display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
 			align-content: start;
-			gap: 10px; padding: 12px 14px; overflow-y: auto; flex: 1 1 0; min-height: 0;
+			gap: 6px; padding: 8px 10px; overflow-y: auto; flex: 1 1 0; min-height: 0;
 			overscroll-behavior: contain;
 		}
 		.spkmod-veh-card {
 			position: relative; display: flex; flex-direction: column; align-items: center;
-			padding: 12px 10px 10px; border-radius: 12px;
-			background: rgba(30, 41, 59, 0.72); border: 1.5px solid rgba(255,255,255,0.11);
-			transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
-			text-align: center; gap: 5px;
+			padding: 7px 6px 6px; border-radius: 9px;
+			background: rgba(30, 41, 59, 0.76); border: 1px solid rgba(255,255,255,0.12);
+			transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+			text-align: center; gap: 3px; min-width: 0;
 		}
-		.spkmod-veh-card:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.55); }
+		.spkmod-veh-card:hover { transform: translateY(-1px); border-color: rgba(56,189,248,0.55); }
 		.spkmod-veh-card.equipped {
-			border-color: #38bdf8; box-shadow: 0 0 16px rgba(56,189,248,0.35);
-			background: linear-gradient(180deg, rgba(14,165,233,0.22), rgba(30,41,59,0.85));
+			border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.35);
+			background: linear-gradient(180deg, rgba(14,165,233,0.22), rgba(30,41,59,0.88));
 		}
-		.spkmod-veh-card.locked { opacity: 0.62; filter: grayscale(0.35); }
+		.spkmod-veh-card.locked { opacity: 0.58; filter: grayscale(0.35); }
 		.spkmod-veh-card.milestone { border-color: rgba(250, 204, 21, 0.55); }
 		.spkmod-veh-lvl {
-			position: absolute; top: 7px; left: 8px; font-size: 10px; font-weight: 800;
-			padding: 2px 6px; border-radius: 6px; background: rgba(15,23,42,0.85); color: #7dd3fc;
+			position: absolute; top: 4px; left: 5px; font-size: 9px; font-weight: 800;
+			padding: 1px 4px; border-radius: 4px; background: rgba(15,23,42,0.85); color: #7dd3fc;
 			border: 1px solid rgba(56,189,248,0.3);
 		}
 		.spkmod-veh-card.milestone .spkmod-veh-lvl {
 			background: linear-gradient(90deg, #b45309, #eab308); color: #111827; border-color: #fde047;
 		}
 		.spkmod-veh-fav {
-			position: absolute; top: 5px; right: 7px; background: none; border: none;
-			font-size: 15px; cursor: pointer; color: #94a3b8; padding: 0 2px; line-height: 1;
+			position: absolute; top: 3px; right: 4px; background: none; border: none;
+			font-size: 13px; cursor: pointer; color: #94a3b8; padding: 0 2px; line-height: 1;
 		}
 		.spkmod-veh-fav.active { color: #facc15; text-shadow: 0 0 8px rgba(250,204,21,0.6); }
-		.spkmod-veh-icon { font-size: 34px; margin-top: 12px; line-height: 1.1; }
-		.spkmod-veh-name { font-size: 12px; font-weight: 800; color: #f8fafc; line-height: 1.25; min-height: 30px; display: flex; align-items: center; }
-		.spkmod-veh-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+		.spkmod-veh-icon { font-size: 24px; margin-top: 10px; line-height: 1.05; }
+		.spkmod-veh-name { font-size: 11px; font-weight: 800; color: #f8fafc; line-height: 1.2; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.spkmod-veh-tags { display: flex; gap: 3px; flex-wrap: nowrap; justify-content: center; max-width: 100%; overflow: hidden; }
 		.spkmod-veh-tag {
-			font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
-			background: rgba(255,255,255,0.09); color: #cbd5e1;
+			font-size: 8.5px; font-weight: 700; padding: 1px 4px; border-radius: 999px; white-space: nowrap;
+			background: rgba(255,255,255,0.08); color: #cbd5e1;
 		}
-		.spkmod-veh-tag.stealth { background: rgba(217, 119, 6, 0.28); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+		.spkmod-veh-tag.stealth { background: rgba(217, 119, 6, 0.25); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
 		.spkmod-veh-btn {
-			margin-top: auto; width: 100%; padding: 6px 8px; border-radius: 8px;
-			border: none; font-size: 11px; font-weight: 800; cursor: pointer;
+			margin-top: 2px; width: 100%; padding: 4px 6px; border-radius: 6px;
+			border: none; font-size: 10px; font-weight: 800; cursor: pointer;
 			background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff;
 		}
 		.spkmod-veh-btn.equipped { background: linear-gradient(90deg, #059669, #10b981); }

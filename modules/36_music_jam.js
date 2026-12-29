@@ -3565,6 +3565,10 @@ const spkmodMusicJam = (() => {
 
 	const libActions = document.createElement("div");
 	libActions.className = "spkmod-jam-lib-actions";
+	libActions.style.cssText = "display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;margin-right:6px;";
+	for (const ev of ["mousedown", "pointerdown", "touchstart"]) {
+		libActions.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+	}
 
 	function showMidiStatus(message) {
 		if (!statusEl) return;
@@ -3915,7 +3919,8 @@ const spkmodMusicJam = (() => {
 	};
 
 	libActions.append(reverbBtn, shuffleBtn, repeatBtn, queueBtn, randomBtn, midiBtn, midiInput, stopBtn);
-	libHead.append(tabsWrap, songSearchInput, searchClearBtn, libActions);
+	head.insertBefore(libActions, closeBtn);
+	libHead.append(tabsWrap, songSearchInput, searchClearBtn);
 
 	const nowPlayingBar = document.createElement("div");
 	nowPlayingBar.className = "spkmod-jam-now-playing";

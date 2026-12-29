@@ -2937,7 +2937,13 @@
     "wbFortuneSmall3": "🍀 Small Luck! Share a snack and double your smile!",
     "wbFortuneChilly1": "❄️ Chilly Omen! Bundle up — watch out for snowballs!",
     "wbFortuneChilly2": "❄️ Chilly Omen! Hot tea is strongly recommended today!",
-    "wbFortuneChilly3": "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!"
+    "wbFortuneChilly3": "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!",
+    "profPropsUnlocked": "Unlocked: {0}/{1}",
+    "profPropsHypeTitle": "Keep leveling up to unlock more!",
+    "profPropsHypeDesc": "{0} more 3D props await up to Lv.100! Reach Lv.{1} for your next unlock.",
+    "profPropsHintPreviewOn": "💡 Click a prop to preview • Use ↺/↻ or Q/E to rotate • Click ✓ Place (or Enter) to drop • Esc to cancel",
+    "profPropsHintPreviewOff": "💡 Click any unlocked prop to drop it immediately in front of you.",
+    "socialQbRadio": "Radio / Music Player"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -5906,7 +5912,13 @@
     "wbFortuneSmall3": "🍀 小吉！おやつを分け合うと笑顔が二倍！",
     "wbFortuneChilly1": "❄️ ちょい寒運！暖かくしてね — 雪玉に注意！",
     "wbFortuneChilly2": "❄️ ちょい寒運！今日は温かいお茶がおすすめ！",
-    "wbFortuneChilly3": "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！"
+    "wbFortuneChilly3": "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！",
+    "profPropsUnlocked": "解放: {0}/{1}",
+    "profPropsHypeTitle": "レベルを上げてさらに解放しよう！",
+    "profPropsHypeDesc": "Lv.100までに{0}個の3Dプロップが待っています！次の解放: Lv.{1}",
+    "profPropsHintPreviewOn": "💡 クリックでプレビュー • ↺/↻・Q/Eで回転 • ✓配置(Enter)で設置 • Escキャンセル",
+    "profPropsHintPreviewOff": "💡 解放済みプロップをクリックすると目の前に即設置します。",
+    "socialQbRadio": "ラジオ / 音楽プレイヤー"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -8845,7 +8857,13 @@
     "wbFortuneSmall3": "🍀 소길! 간식을 나누면 기쁨이 두 배!",
     "wbFortuneChilly1": "❄️ 흉(추움)! 따뜻하게 입으세요 — 눈덩이 조심!",
     "wbFortuneChilly2": "❄️ 흉(추움)! 오늘은 따뜻한 차가 필수입니다!",
-    "wbFortuneChilly3": "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!"
+    "wbFortuneChilly3": "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!",
+    "profPropsUnlocked": "해금: {0}/{1}",
+    "profPropsHypeTitle": "레벨을 올려 더 많은 소품을 해금하세요!",
+    "profPropsHypeDesc": "Lv.100까지 {0}개의 3D 소품이 기다립니다! 다음 해금: Lv.{1}",
+    "profPropsHintPreviewOn": "💡 소품 클릭으로 미리보기 • ↺/↻ 또는 Q/E로 회전 • ✓ 배치(Enter)로 놓기 • Esc 취소",
+    "profPropsHintPreviewOff": "💡 해금된 소품을 클릭하면 바로 앞에 배치됩니다.",
+    "socialQbRadio": "라디오 / 음악 플레이어"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -11676,7 +11694,13 @@
     "wbFortuneSmall3": "🍀 小吉！分享點心讓笑容加倍！",
     "wbFortuneChilly1": "❄️ 微寒運！多穿點衣服，小心雪球！",
     "wbFortuneChilly2": "❄️ 微寒運！今天非常推薦喝杯熱茶！",
-    "wbFortuneChilly3": "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！"
+    "wbFortuneChilly3": "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！",
+    "profPropsUnlocked": "已解鎖：{0}/{1}",
+    "profPropsHypeTitle": "繼續升級以解鎖更多擺設！",
+    "profPropsHypeDesc": "到 Lv.100 還有 {0} 個 3D 擺設等著你！下次解鎖：Lv.{1}",
+    "profPropsHintPreviewOn": "💡 點擊擺設預覽 • 用 ↺/↻ 或 Q/E 旋轉 • 點 ✓ 放置(Enter) • Esc 取消",
+    "profPropsHintPreviewOff": "💡 點擊任何已解鎖的擺設即可立即放置在面前。",
+    "socialQbRadio": "廣播 / 音樂播放器"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -14568,7 +14592,13 @@
     "wbFortuneSmall3": "🍀 小吉！分享点心让笑容加倍！",
     "wbFortuneChilly1": "❄️ 微寒运！多穿点衣服，小心雪球！",
     "wbFortuneChilly2": "❄️ 微寒运！今天非常推荐喝杯热茶！",
-    "wbFortuneChilly3": "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！"
+    "wbFortuneChilly3": "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！",
+    "profPropsUnlocked": "已解锁：{0}/{1}",
+    "profPropsHypeTitle": "继续升级以解锁更多摆设！",
+    "profPropsHypeDesc": "到 Lv.100 还有 {0} 个 3D 摆设等着你！下次解锁：Lv.{1}",
+    "profPropsHintPreviewOn": "💡 点击摆设预览 • 用 ↺/↻ 或 Q/E 旋转 • 点 ✓ 放置(Enter) • Esc 取消",
+    "profPropsHintPreviewOff": "💡 点击任何已解锁的摆设即可立即放置在面前。",
+    "socialQbRadio": "广播 / 音乐播放器"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -17505,6 +17535,12 @@
     "wbFortuneSmall3": "🍀 ¡Pequeña Suerte! ¡Comparte un dulce y duplica tu sonrisa!",
     "wbFortuneChilly1": "❄️ ¡Presagio Frío! ¡Abrígate bien — cuidado con las bolas de nieve!",
     "wbFortuneChilly2": "❄️ ¡Presagio Frío! ¡Hoy se recomienda té bien caliente!",
-    "wbFortuneChilly3": "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!"
+    "wbFortuneChilly3": "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!",
+    "profPropsUnlocked": "Desbloqueados: {0}/{1}",
+    "profPropsHypeTitle": "¡Sigue subiendo de nivel para desbloquear más!",
+    "profPropsHypeDesc": "¡Te esperan {0} objetos 3D más hasta Nv.100! Próximo desbloqueo: Nv.{1}.",
+    "profPropsHintPreviewOn": "💡 Haz clic para previsualizar • ↺/↻ o Q/E para rotar • ✓ Colocar (Enter) • Esc cancelar",
+    "profPropsHintPreviewOff": "💡 Haz clic en cualquier objeto desbloqueado para colocarlo frente a ti.",
+    "socialQbRadio": "Radio / Reproductor de Música"
   }
 }

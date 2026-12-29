@@ -606,12 +606,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 	{
 		code: 119, id: "hs_handcart", level: 20, category: "fun", icon: "🛞", accent: "#b45309",
 		defaultName: "Wooden Handcart", paintable: false, pose: "sit", sfxType: "clang",
-		spec: { kind: "glb", url: "/models/hide-seek/handcart.glb", targetLength: 1.9, seatOffsetY: 0.52 }
+		spec: { kind: "glb", url: "/models/hide-seek/handcart.glb", targetLength: 1.9, seatOffsetY: 0.52, yawOffset: Math.PI / 2 }
 	},
 	{
 		code: 120, id: "hs_rocking_horse", level: 28, category: "fun", icon: "🐴", accent: "#d97706",
 		defaultName: "Festive Rocking Horse", paintable: false, pose: "sit", sfxType: "boing",
-		spec: { kind: "glb", url: "/models/hide-seek/rocking-horse.glb", targetLength: 1.6, seatOffsetY: 0.68, rockAmp: 0.08 }
+		spec: { kind: "glb", url: "/models/hide-seek/rocking-horse.glb", targetLength: 1.6, seatOffsetY: 0.68, yawOffset: Math.PI / 2, rockAmp: 0.08 }
 	},
 	{
 		code: 121, id: "hs_spinning_top", level: 36, category: "fun", icon: "🪀", accent: "#f43f5e",
@@ -626,7 +626,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 	{
 		code: 123, id: "hs_toy_train", level: 56, category: "fun", icon: "🚂", accent: "#22c55e",
 		defaultName: "Mini Toy Train", paintable: false, pose: "sit", sfxType: "bell",
-		spec: { kind: "glb", url: "/models/hide-seek/toy-train.glb", targetLength: 2.0, seatOffsetY: 0.65, chugAmp: 0.04 }
+		spec: { kind: "glb", url: "/models/hide-seek/toy-train.glb", targetLength: 2.0, seatOffsetY: 0.65, yawOffset: Math.PI / 2, chugAmp: 0.04 }
 	},
 	{
 		code: 124, id: "hs_organ_cart", level: 66, category: "fun", icon: "🎹", accent: "#a855f7",

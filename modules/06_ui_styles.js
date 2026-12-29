@@ -487,19 +487,24 @@ document.head.appendChild(buildElement(
 			overflow: hidden;
 			cursor: default;
 		}
-		.spkmod-settings-tabs { display: flex; gap: 5px; overflow-x: auto; flex-shrink: 0; padding-bottom: 5px; }
-		.spkmod-settings-tabs button { flex: 0 0 auto; padding: 7px 10px; cursor: pointer; }
+		.spkmod-settings-tabs { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; padding-bottom: 5px; }
+		.spkmod-settings-tabs button { flex: 0 0 auto; padding: 5px 10px; cursor: pointer; }
 		.spkmod-settings-tabs button[aria-selected="true"] { background: var(--spkmod-accent, #ffd54a) !important; color: #111 !important; }
 		.spkmod-settings-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-		.spkmod-settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+		.spkmod-settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size; }
 		.spkmod-settings-content > [hidden] { display: none !important; }
-		.spkmod-settings-content .spkmod-settings-col { min-height: 100%; gap: 6px; }
-		.spkmod-settings-content .spkmod-settings-col > .spkmod-panel-btn { flex: 0 0 auto !important; }
-		.spkmod-settings-group-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #facc15; opacity: 0.92; margin: 10px 0 3px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+		.spkmod-settings-content .spkmod-settings-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px 10px; min-height: auto; }
+		.spkmod-settings-content .spkmod-settings-col > :not(.spkmod-panel-cat) { grid-column: 1 / -1; }
+		.spkmod-settings-content .spkmod-settings-col > .spkmod-panel-btn { flex: 0 0 auto !important; grid-column: 1 / -1; }
+		.spkmod-settings-group-title { grid-column: 1 / -1; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #facc15; opacity: 0.92; margin: 8px 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
 		.spkmod-settings-group-title:first-child { margin-top: 2px; }
-		.spkmod-settings-content .spkmod-panel-cat { flex-shrink: 0; }
+		.spkmod-settings-content .spkmod-panel-cat { flex-shrink: 0; min-width: 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 6px 9px; }
 		.spkmod-settings-content .spkmod-panel-cat > span { white-space: normal; overflow-wrap: anywhere; }
 		.spkmod-settings-content input[type="text"], .spkmod-settings-content select { min-width: 0; max-width: 55%; }
+		@container (max-width: 520px) {
+			.spkmod-settings-content .spkmod-settings-col { grid-template-columns: 1fr; }
+		}
+		body.spkmod-is-mobile .spkmod-settings-content .spkmod-settings-col { grid-template-columns: 1fr; }
 		.spkmod-settings-grid {
 			display: grid;
 			grid-template-columns: 1fr 1fr;

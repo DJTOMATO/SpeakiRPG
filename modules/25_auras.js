@@ -68,33 +68,33 @@ function spkmodBuildAurasModal() {
 		#spkmod-auras-header {display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(15,23,42,.95);border-bottom:1px solid #ffffff20;cursor:move;user-select:none;}
 		#spkmod-auras-title {font-size:14px;font-weight:800;color:var(--spkmod-accent,#ffd54a);}
 		#spkmod-auras-header,#spkmod-auras-status,#spkmod-auras-controls {flex-shrink:0;}
-		#spkmod-auras-header {gap:12px;padding:12px 16px;}
-		#spkmod-auras-modal .spkmod-aura-btn {box-sizing:border-box;flex:0 0 auto;width:auto;min-width:0;font:inherit;font-size:11px;font-weight:700;color:#cbd5e1;background:#1e293b;border:1px solid #94a3b84d;border-radius:7px;padding:5px 10px;cursor:pointer;line-height:1.3;}
+		#spkmod-auras-header {gap:10px;padding:7px 12px;}
+		#spkmod-auras-modal .spkmod-aura-btn {box-sizing:border-box;flex:0 0 auto;width:auto;min-width:0;font:inherit;font-size:10.5px;font-weight:700;color:#cbd5e1;background:#1e293b;border:1px solid #94a3b84d;border-radius:6px;padding:3px 7px;cursor:pointer;line-height:1.25;}
 		#spkmod-auras-modal .spkmod-aura-btn:hover {filter:brightness(1.2);border-color:#94a3b8;}
 		#spkmod-auras-modal .spkmod-aura-btn:disabled {opacity:.5;cursor:not-allowed;}
 		#spkmod-auras-modal .spkmod-aura-btn:focus-visible {outline:2px solid #7dd3fc;outline-offset:2px;}
-		#spkmod-auras-modal #spkmod-auras-close {flex:0 0 28px;width:28px;height:28px;padding:0;font-size:22px;font-weight:400;line-height:24px;background:#ef444425;border-color:#ef444470;color:#fca5a5;}
-		#spkmod-auras-status > span {flex:1 1 260px;font-weight:700;color:#cbd5e1;}
-		#spkmod-auras-status,#spkmod-auras-controls {padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #ffffff15;font-size:12px;}
+		#spkmod-auras-modal #spkmod-auras-close {flex:0 0 26px;width:26px;height:26px;padding:0;font-size:19px;font-weight:400;line-height:22px;background:#ef444425;border-color:#ef444470;color:#fca5a5;}
+		#spkmod-auras-status > span {flex:1 1 220px;font-weight:700;color:#cbd5e1;}
+		#spkmod-auras-status,#spkmod-auras-controls {padding:5px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-bottom:1px solid #ffffff15;font-size:11px;}
 		#spkmod-auras-controls {flex-direction:column;align-items:stretch;background:rgba(15,23,42,.75);}
-		#spkmod-auras-description {font-size:11px;color:#cbd5e1;margin:0;}
-		#spkmod-auras-search {flex:1 1 180px;min-width:120px;padding:5px 10px;border-radius:8px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;}
-		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:10px 14px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
-		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
-		.spkmod-aura-card {min-width:0;background:linear-gradient(135deg,#1e293bf2,#182233e6);border:1px solid #94a3b83d;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px;}
-		.spkmod-aura-art {display:flex;align-items:center;gap:9px;min-width:0;}
-		.spkmod-aura-icon {width:42px;height:42px;flex:0 0 42px;border:1px solid var(--aura-color);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle,var(--aura-color),#0f172a 72%);text-shadow:0 2px 3px #000;}
-		.spkmod-aura-name {font-size:12px;font-weight:800;line-height:1.3;min-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
-		.spkmod-aura-swatches {display:flex;gap:4px;margin-top:5px;}
-		#spkmod-auras-modal .spkmod-aura-fav {width:24px;height:24px;padding:0;font-size:18px;border:0;background:transparent;color:#94a3b8;}
+		#spkmod-auras-description {font-size:10px;color:#94a3b8;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+		#spkmod-auras-search {flex:1 1 160px;min-width:110px;padding:4px 8px;border-radius:6px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;font-size:11px;}
+		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:8px 10px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px;}
+		.spkmod-aura-card {min-width:0;background:linear-gradient(135deg,#1e293bf2,#182233e6);border:1px solid #94a3b83d;border-radius:9px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;}
+		.spkmod-aura-art {display:flex;align-items:center;gap:6px;min-width:0;}
+		.spkmod-aura-icon {width:34px;height:34px;flex:0 0 34px;border:1px solid var(--aura-color);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:19px;background:radial-gradient(circle,var(--aura-color),#0f172a 72%);text-shadow:0 2px 3px #000;}
+		.spkmod-aura-name {font-size:11px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+		.spkmod-aura-swatches {display:flex;gap:3px;margin-top:3px;}
+		#spkmod-auras-modal .spkmod-aura-fav {width:20px;height:20px;padding:0;font-size:15px;border:0;background:transparent;color:#94a3b8;}
 		#spkmod-auras-modal .spkmod-aura-fav[aria-pressed="true"] {color:#facc15;text-shadow:0 0 9px #facc1570;}
-		#spkmod-auras-modal .spkmod-aura-equip {flex:1;color:#f8fafc;background:linear-gradient(100deg,#0284c7,#2563eb);border-color:transparent;}
+		#spkmod-auras-modal .spkmod-aura-equip {flex:1;color:#f8fafc;background:linear-gradient(100deg,#0284c7,#2563eb);border-color:transparent;padding:3px 6px;font-size:10.5px;}
 		#spkmod-auras-modal .equipped .spkmod-aura-equip {background:#059669;}
-		#spkmod-auras-modal .spkmod-aura-preview {flex:0 0 30px;padding:4px;}
-		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 14px #4ade8047;}
-		.spkmod-aura-card.locked {opacity:.62;}
-		#spkmod-auras-tabs {display:flex;gap:5px;flex-wrap:wrap;}
-		#spkmod-auras-tabs button {padding:4px 9px;font-size:11px;}
+		#spkmod-auras-modal .spkmod-aura-preview {flex:0 0 26px;padding:3px;}
+		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 12px #4ade8047;}
+		.spkmod-aura-card.locked {opacity:.58;}
+		#spkmod-auras-tabs {display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;}
+		#spkmod-auras-tabs button {padding:3px 8px;font-size:10.5px;white-space:nowrap;}
 		#spkmod-auras-tabs button.active {background:var(--spkmod-accent,#ffd54a);color:#0f172a;}
 		#spkmod-auras-resize {position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;color:#94a3b8;user-select:none;}
 		@media(max-width:480px) { #spkmod-auras-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;} .spkmod-aura-card {padding:8px;} .spkmod-aura-art {flex-wrap:wrap;} #spkmod-auras-controls {padding:8px;} #spkmod-auras-scroll {padding:8px;} }

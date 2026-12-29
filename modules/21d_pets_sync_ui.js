@@ -1632,49 +1632,51 @@ function spkmodEnsurePetsModal() {
 				overflow-y: auto;
 				overflow-x: hidden;
 				overscroll-behavior: contain;
-				padding: 10px;
+				padding: 8px 10px;
 			}
 			.spkmod-pets-grid {
 				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+				grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
 				grid-auto-rows: max-content;
 				align-content: start;
-				gap: 8px;
+				gap: 6px;
 				height: auto;
 			}
 			.spkmod-pet-card {
 				display: flex;
 				flex-direction: column;
 				justify-content: space-between;
-				background: rgba(30, 41, 59, 0.72);
-				border: 1.5px solid rgba(148, 163, 184, 0.25);
+				background: rgba(30, 41, 59, 0.76);
+				border: 1px solid rgba(148, 163, 184, 0.25);
 				border-radius: 9px;
-				padding: 7px 8px;
+				padding: 6px 7px;
+				gap: 3px;
+				min-width: 0;
 				box-sizing: border-box;
-				transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+				transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 				position: relative;
 			}
 			.spkmod-pet-card:hover {
-				transform: translateY(-2px);
-				box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+				transform: translateY(-1px);
+				box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
 			}
 			.spkmod-pet-card.equipped {
 				border-color: #4ade80 !important;
-				box-shadow: 0 0 16px rgba(74, 222, 128, 0.35) !important;
+				box-shadow: 0 0 12px rgba(74, 222, 128, 0.35) !important;
 				background: linear-gradient(145deg, rgba(20, 83, 45, 0.45), rgba(15, 23, 42, 0.85)) !important;
 			}
 			.spkmod-pet-card.locked {
-				opacity: 0.62;
+				opacity: 0.58;
 				filter: grayscale(0.35);
 			}
 			.spkmod-pet-fav-btn {
-				width: 24px;
-				height: 24px;
-				border-radius: 6px;
+				width: 20px;
+				height: 20px;
+				border-radius: 5px;
 				border: 1px solid rgba(148, 163, 184, 0.25);
 				background: rgba(15, 23, 42, 0.65);
 				color: #94a3b8;
-				font-size: 13px;
+				font-size: 12px;
 				line-height: 1;
 				cursor: pointer;
 				flex-shrink: 0;
@@ -1723,7 +1725,7 @@ function spkmodEnsurePetsModal() {
 	// 1. Header
 	const header = document.createElement("div");
 	header.id = "spkmod-pets-header";
-	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
+	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
 
 	const titleEl = document.createElement("div");
 	titleEl.id = "spkmod-pets-title";
@@ -1742,12 +1744,12 @@ function spkmodEnsurePetsModal() {
 	// 2. Top Status & Quick Action Bar
 	const statusBar = document.createElement("div");
 	statusBar.id = "spkmod-pets-status-bar";
-	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px;";
+	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px;";
 
 	// 3. Settings Toggles & Search Row
 	const controlsBar = document.createElement("div");
 	controlsBar.id = "spkmod-pets-controls-bar";
-	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08);";
+	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 5px; padding: 5px 10px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 10.5px;";
 
 	// 4. Scrollable Grid Container
 	const gridScroll = document.createElement("div");

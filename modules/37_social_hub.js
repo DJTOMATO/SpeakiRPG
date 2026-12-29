@@ -3967,7 +3967,7 @@ const spkmodSocialHub = (() => {
 		qbs.textContent = `
 			#spkmod-social-quickbar {
 				position: fixed;
-				bottom: 84px;
+				bottom: 98px;
 				left: 50%;
 				transform: translateX(-50%);
 				z-index: 5;
@@ -4093,7 +4093,7 @@ const spkmodSocialHub = (() => {
 		quickBar.style.transform = "translateX(-50%)";
 		quickBar.style.left = "50%";
 		quickBar.style.top = "auto";
-		quickBar.style.bottom = "84px";
+		quickBar.style.bottom = "98px";
 	};
 	applySavedQuickBarPos();
 
@@ -4333,6 +4333,7 @@ const spkmodSocialHub = (() => {
 		if (qbBallActive) window.spkmodSpawnToyBall?.();
 		else window.spkmodRemoveToyBall?.();
 	}), "socialQbBall", "Toggle Soccer Ball"), "util"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("📻", "Radio / Music Player", () => window.toggleMusicPlayer?.()), "socialQbRadio", "Radio / Music Player"), "util"));
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🏕️", "3D Props", () => window.spkmodTogglePropsModal?.()), "socialQbProps", "3D Props"), "util"));
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"), "util"));
 	applyQbLayout();

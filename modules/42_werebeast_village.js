@@ -22,11 +22,11 @@ const spkmodWerebeastVillage = (() => {
 	const WISH_STORAGE_KEY = "spkmod-wb-daily-wish";
 
 	// Exact building bounds (in Zone 204 coordinates)
-	// Onsen north rest alcove expanded westward from X:771 -> X:769.5
+	// Onsen north rest alcove shifted slightly east from X:769.5 -> X:770.3 to clear vanilla west rocks
 	const AREA_BOUNDS = {
 		onsen: [
 			{ minX: 765, maxX: 775, minZ: -60, maxZ: -52 },
-			{ minX: 769.5, maxX: 775, minZ: -69, maxZ: -60 }
+			{ minX: 770.3, maxX: 775, minZ: -69, maxZ: -60 }
 		],
 		tavern: [
 			{ minX: 765, maxX: 775, minZ: -48, maxZ: -39 }
@@ -49,42 +49,55 @@ const spkmodWerebeastVillage = (() => {
 
 	// Solid AABB colliders matching every physical wall, fence, counter, stall, table, chair, bench, sign, and prop
 	const SOLID_WALLS = [
-		// Area 1 (Onsen): outer bamboo fences only (alcove entry wide open!)
+		// Area 1 (Onsen): outer bamboo fences, alcove props, and pool rock rim (leaving ONLY west ladder Z:-57.0..-55.6 open!)
 		{ minX: 774.65, maxX: 775.15, minZ: -69.0, maxZ: -52.0 }, // East fence
-		{ minX: 769.5, maxX: 775.15, minZ: -69.1, maxZ: -68.6 },  // North alcove back fence
-		{ minX: 769.4, maxX: 769.9, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence (expanded!)
-		{ minX: 765.35, maxX: 766.2, minZ: -57.7, maxZ: -54.7 },  // Long west deck bench
+		{ minX: 770.3, maxX: 775.15, minZ: -69.1, maxZ: -68.6 },  // North alcove back fence
+		{ minX: 770.2, maxX: 770.7, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence (shifted east!)
+		{ minX: 770.85, maxX: 772.25, minZ: -68.65, maxZ: -67.65 }, // Blanket chest against north fence
+		{ minX: 772.55, maxX: 773.95, minZ: -68.65, maxZ: -67.65 }, // Winter planter against north fence
 		{ minX: 771.65, maxX: 772.85, minZ: -65.1, maxZ: -63.9 }, // Alcove tea table
 		{ minX: 771.15, maxX: 771.75, minZ: -64.8, maxZ: -64.2 }, // Alcove left stool
 		{ minX: 772.75, maxX: 773.35, minZ: -64.8, maxZ: -64.2 }, // Alcove right stool
+		// Onsen pool rock rim walls (only west ladder gap Z:-57.0..-55.6 is passable)
+		{ minX: 766.75, maxX: 774.25, minZ: -60.25, maxZ: -59.55 }, // Pool north rock rim
+		{ minX: 766.75, maxX: 774.25, minZ: -53.45, maxZ: -52.75 }, // Pool south rock rim
+		{ minX: 773.55, maxX: 774.25, minZ: -60.25, maxZ: -52.75 }, // Pool east rock rim
+		{ minX: 766.75, maxX: 767.35, minZ: -60.25, maxZ: -57.0 },  // Pool west-north rock rim
+		{ minX: 766.75, maxX: 767.35, minZ: -55.6, maxZ: -52.75 },  // Pool west-south rock rim
 
-		// Area 2 (Tavern / Izakaya): back wall, counter, hearth (moved outside), table, bench, sign, wall kitchen line, grill, barrels
+		// Area 2 (Tavern / Izakaya): back wall, perimeter fences, L-counter, 6 stools, hearth, sign, east kitchen line, grill
 		{ minX: 774.15, maxX: 774.65, minZ: -47.7, maxZ: -39.3 }, // East timber back wall
-		{ minX: 770.3, maxX: 771.25, minZ: -46.2, maxZ: -40.8 },  // Serving counter
+		{ minX: 765.5, maxX: 774.5, minZ: -48.05, maxZ: -47.65 }, // North perimeter fence
+		{ minX: 765.5, maxX: 774.5, minZ: -39.35, maxZ: -38.95 }, // South perimeter fence
+		{ minX: 770.2, maxX: 771.32, minZ: -46.69, maxZ: -40.31 }, // Serving counter main N-S leg
+		{ minX: 766.81, maxX: 770.39, minZ: -41.42, maxZ: -40.3 }, // Serving counter south E-W wing
+		{ minX: 769.15, maxX: 769.75, minZ: -46.3, maxZ: -45.7 }, // Tavern stool 1
+		{ minX: 769.15, maxX: 769.75, minZ: -45.1, maxZ: -44.5 }, // Tavern stool 2
+		{ minX: 769.15, maxX: 769.75, minZ: -43.9, maxZ: -43.3 }, // Tavern stool 3
+		{ minX: 769.15, maxX: 769.75, minZ: -42.7, maxZ: -42.1 }, // Tavern stool 4
+		{ minX: 768.1, maxX: 768.7, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 5
+		{ minX: 766.85, maxX: 767.45, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 6
 		{ minX: 771.35, maxX: 772.1, minZ: -44.2, maxZ: -42.8 },  // Charcoal yakitori grill
-		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (moved toward open west edge)
-		{ minX: 766.55, maxX: 769.25, minZ: -41.7, maxZ: -40.1 }, // Dining table
-		{ minX: 766.65, maxX: 769.15, minZ: -39.95, maxZ: -39.15 }, // Bench facing table
+		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
-		{ minX: 773.0, maxX: 774.2, minZ: -47.1, maxZ: -39.7 },   // East back-wall kitchen line (chimney, kettle-stove, stove, sink, cooler)
-		{ minX: 772.0, maxX: 773.1, minZ: -41.9, maxZ: -40.0 },   // Barrels cluster
+		{ minX: 773.05, maxX: 774.25, minZ: -47.2, maxZ: -39.5 }, // Tight east back-wall kitchen line (incl. tucked barrels)
 
-		// Area 3 (Winter Market Corner — re-aligned layout, EVERYTHING solid!)
-		{ minX: 726.3, maxX: 728.5, minZ: -45.0, maxZ: -42.0 },   // Hotteok stall (west)
-		{ minX: 727.0, maxX: 728.6, minZ: -41.6, maxZ: -40.0 },   // Parasol cafe table (upper-left)
-		{ minX: 726.35, maxX: 727.05, minZ: -41.15, maxZ: -40.45 }, // Left cafe chair
-		{ minX: 728.55, maxX: 729.25, minZ: -41.15, maxZ: -40.45 }, // Right cafe chair
-		{ minX: 730.0, maxX: 733.0, minZ: -41.4, maxZ: -39.2 },   // Cake stall (south/left)
-		{ minX: 734.2, maxX: 737.0, minZ: -47.9, maxZ: -45.7 },   // Produce/goods stand (north/right)
-		{ minX: 736.3, maxX: 737.3, minZ: -44.7, maxZ: -43.7 },   // Sparkler bucket (east edge)
-		{ minX: 735.8, maxX: 737.2, minZ: -41.9, maxZ: -40.5 },   // Gift box stack (bottom-left)
-		{ minX: 728.0, maxX: 729.2, minZ: -47.0, maxZ: -45.8 },   // Apple crate
-		{ minX: 734.0, maxX: 735.0, minZ: -40.4, maxZ: -39.4 },   // Market sign board
-		{ minX: 725.6, maxX: 726.5, minZ: -47.1, maxZ: -46.1 },   // Log/barrel NW
-		{ minX: 736.8, maxX: 737.6, minZ: -47.1, maxZ: -46.1 },   // Crate NE
+		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
+		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
+		{ minX: 728.25, maxX: 729.75, minZ: -42.35, maxZ: -40.85 }, // Parasol cafe table
+		{ minX: 727.35, maxX: 728.05, minZ: -41.95, maxZ: -41.25 }, // Left cafe chair
+		{ minX: 729.95, maxX: 730.65, minZ: -41.95, maxZ: -41.25 }, // Right cafe chair
+		{ minX: 732.0, maxX: 734.6, minZ: -41.2, maxZ: -39.2 },   // Cake stall (south-west / left edge)
+		{ minX: 732.2, maxX: 734.8, minZ: -47.8, maxZ: -45.8 },   // Produce/goods stand (east edge)
+		{ minX: 731.7, maxX: 732.7, minZ: -44.3, maxZ: -43.3 },   // Sparkler bucket (center)
+		{ minX: 736.3, maxX: 737.7, minZ: -40.6, maxZ: -39.2 },   // Gift box stack (bottom-left corner)
+		{ minX: 729.6, maxX: 730.8, minZ: -47.85, maxZ: -46.75 }, // Apple crate (east edge)
+		{ minX: 735.1, maxX: 736.1, minZ: -41.0, maxZ: -40.0 },   // Market sign board
+		{ minX: 726.85, maxX: 727.95, minZ: -47.85, maxZ: -46.85 }, // Log-snow (east edge)
+		{ minX: 736.3, maxX: 737.3, minZ: -47.3, maxZ: -46.3 },   // Crate-winter (NE edge)
 
-		// Area 4 (Totem Shrine / Wishing Bell — spread belfry pillars!)
-		{ minX: 725.8, maxX: 727.8, minZ: -54.7, maxZ: -53.3 },   // Wishing board (ema rack)
+		// Area 4 (Totem Shrine / Wishing Bell — wishing board moved clear of SW belfry pillar!)
+		{ minX: 725.3, maxX: 727.4, minZ: -53.35, maxZ: -52.15 }, // Wishing board (ema rack)
 		{ minX: 725.8, maxX: 726.8, minZ: -60.0, maxZ: -59.0 },   // Left totem pole
 		{ minX: 732.2, maxX: 733.2, minZ: -60.0, maxZ: -59.0 },   // Right totem pole
 		{ minX: 728.85, maxX: 730.15, minZ: -57.15, maxZ: -55.85 }, // Bell stone pedestal
@@ -404,22 +417,13 @@ const spkmodWerebeastVillage = (() => {
 			toy: "tea_cup", tones: [523, 659, 784]
 		},
 		{
-			id: "onsen_bench",
-			areaId: "onsen",
-			x: 766.25, y: 0, z: -56.2, radius: 1.75,
-			promptKey: "wbPromptOnsenBench",
-			toastKey: "wbToastOnsenBench",
-			toy: "", tones: [440, 554], emote: "sit",
-			benchMultiSit: { x: 766.05, minZ: -57.3, maxZ: -55.1, yaw: Math.PI / 2 }
-		},
-		{
 			id: "onsen_chair_l",
 			areaId: "onsen",
 			x: 771.45, y: 0, z: -64.5, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 771.45, z: -64.5, yaw: Math.PI / 2 }
+			snapPos: { x: 771.45, z: -64.5, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "onsen_chair_r",
@@ -428,13 +432,13 @@ const spkmodWerebeastVillage = (() => {
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 773.05, z: -64.5, yaw: -Math.PI / 2 }
+			snapPos: { x: 773.05, z: -64.5, yaw: -Math.PI / 2, seatY: 0.44 }
 		},
-		// Area 2: Tavern / Izakaya
+		// Area 2: Tavern / Izakaya (L-shaped bar with 6 sittable stools)
 		{
 			id: "tavern_counter",
 			areaId: "tavern",
-			x: 769.95, y: 0, z: -41.5, radius: 1.5,
+			x: 769.95, y: 0, z: -41.5, radius: 1.4,
 			promptKey: "wbPromptTavernCounter",
 			toastKey: "wbToastTavernCounter",
 			toy: "boba", tones: [587, 740, 880]
@@ -442,38 +446,56 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "tavern_stool_1",
 			areaId: "tavern",
-			x: 769.4, y: 0, z: -42.2, radius: 1.15,
+			x: 769.45, y: 0, z: -46.0, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.4, z: -42.2, yaw: Math.PI / 2 }
+			snapPos: { x: 769.45, z: -46.0, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_2",
 			areaId: "tavern",
-			x: 769.4, y: 0, z: -43.5, radius: 1.15,
+			x: 769.45, y: 0, z: -44.8, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.4, z: -43.5, yaw: Math.PI / 2 }
+			snapPos: { x: 769.45, z: -44.8, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_3",
 			areaId: "tavern",
-			x: 769.4, y: 0, z: -44.8, radius: 1.15,
+			x: 769.45, y: 0, z: -43.6, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.4, z: -44.8, yaw: Math.PI / 2 }
+			snapPos: { x: 769.45, z: -43.6, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
-			id: "tavern_bench",
+			id: "tavern_stool_4",
 			areaId: "tavern",
-			x: 767.9, y: 0, z: -39.55, radius: 1.5,
-			promptKey: "wbPromptOnsenBench",
-			toastKey: "wbToastOnsenBench",
+			x: 769.45, y: 0, z: -42.4, radius: 1.15,
+			promptKey: "wbPromptTavernStools",
+			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			benchMultiSitX: { z: -39.55, minX: 766.9, maxX: 768.9, yaw: Math.PI }
+			snapPos: { x: 769.45, z: -42.4, yaw: Math.PI / 2, seatY: 0.44 }
+		},
+		{
+			id: "tavern_stool_5",
+			areaId: "tavern",
+			x: 768.4, y: 0, z: -41.95, radius: 1.15,
+			promptKey: "wbPromptTavernStools",
+			toastKey: "wbToastTavernStools",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 768.4, z: -41.95, yaw: 0, seatY: 0.44 }
+		},
+		{
+			id: "tavern_stool_6",
+			areaId: "tavern",
+			x: 767.15, y: 0, z: -41.95, radius: 1.15,
+			promptKey: "wbPromptTavernStools",
+			toastKey: "wbToastTavernStools",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 767.15, z: -41.95, yaw: 0, seatY: 0.44 }
 		},
 		{
 			id: "tavern_hearth",
@@ -483,11 +505,11 @@ const spkmodWerebeastVillage = (() => {
 			toastKey: "wbToastTavernHearth",
 			toy: "", tones: [330, 440, 523]
 		},
-		// Area 3: Winter Market Corner (re-aligned, tight radii, zero overlap!)
+		// Area 3: Winter Market Corner (redesigned spacious layout!)
 		{
 			id: "market_hotteok",
 			areaId: "market",
-			x: 728.65, y: 0, z: -43.5, radius: 1.45,
+			x: 728.65, y: 0, z: -45.5, radius: 1.45,
 			promptKey: "wbPromptMarketHotteok",
 			toastKey: "wbToastMarketHotteok",
 			toy: "hotteok", tones: [523, 659]
@@ -495,25 +517,25 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "market_chair_l",
 			areaId: "market",
-			x: 726.7, y: 0, z: -40.8, radius: 1.2,
+			x: 727.7, y: 0, z: -41.6, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 726.7, z: -40.8, yaw: Math.PI / 2 }
+			snapPos: { x: 727.7, z: -41.6, yaw: Math.PI / 2, seatY: 0.36 }
 		},
 		{
 			id: "market_chair_r",
 			areaId: "market",
-			x: 728.9, y: 0, z: -40.8, radius: 1.2,
+			x: 730.3, y: 0, z: -41.6, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 728.9, z: -40.8, yaw: -Math.PI / 2 }
+			snapPos: { x: 730.3, z: -41.6, yaw: -Math.PI / 2, seatY: 0.36 }
 		},
 		{
 			id: "market_cake",
 			areaId: "market",
-			x: 731.5, y: 0, z: -41.65, radius: 1.45,
+			x: 733.3, y: 0, z: -41.65, radius: 1.45,
 			promptKey: "wbPromptMarketCake",
 			toastKey: "wbToastMarketCake",
 			toy: "winter_cake", tones: [659, 784, 988]
@@ -521,7 +543,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "market_gifts",
 			areaId: "market",
-			x: 735.5, y: 0, z: -41.2, radius: 1.45,
+			x: 736.0, y: 0, z: -40.6, radius: 1.45,
 			promptKey: "wbPromptMarketGifts",
 			toastKey: "wbToastMarketGifts",
 			toy: "glowstick", tones: [587, 784, 1046]
@@ -529,7 +551,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "market_sparkler",
 			areaId: "market",
-			x: 736.1, y: 0, z: -44.2, radius: 1.5,
+			x: 732.2, y: 0, z: -43.8, radius: 1.55,
 			promptKey: "wbPromptMarketSparkler",
 			toastKey: "wbToastMarketSparkler",
 			toy: "sparkler", tones: [784, 988, 1318]
@@ -546,7 +568,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "shrine_wishing_board",
 			areaId: "shrine",
-			x: 727.4, y: 0, z: -53.2, radius: 1.45,
+			x: 726.6, y: 0, z: -52.5, radius: 1.55,
 			promptKey: "wbPromptShrineWish",
 			toastKey: "", toy: "", dailyWish: true
 		}
@@ -561,6 +583,8 @@ const spkmodWerebeastVillage = (() => {
 
 	let isSoakingInOnsen = false;
 	const soakedVisualBaseY = new WeakMap();
+	let activeSeat = null; // { x, z, seatY, yaw }
+	const seatedVisualBaseY = new WeakMap();
 
 	let shrineBellHolder = null;
 	let shrineBellSwingAge = -1;
@@ -615,7 +639,13 @@ const spkmodWerebeastVillage = (() => {
 
 	function resolveWallCollisions(pos, playerRadius = 0.42) {
 		if (!pos) return;
+		const seatedNearby = activeSeat && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) <= 0.35;
 		for (const w of SOLID_WALLS) {
+			if (seatedNearby
+				&& activeSeat.x >= w.minX - 0.15 && activeSeat.x <= w.maxX + 0.15
+				&& activeSeat.z >= w.minZ - 0.15 && activeSeat.z <= w.maxZ + 0.15) {
+				continue;
+			}
 			const minX = w.minX - playerRadius;
 			const maxX = w.maxX + playerRadius;
 			const minZ = w.minZ - playerRadius;
@@ -630,6 +660,29 @@ const spkmodWerebeastVillage = (() => {
 				else if (m === dxRight) pos.x = maxX;
 				else if (m === dzTop) pos.z = minZ;
 				else pos.z = maxZ;
+			}
+		}
+	}
+
+	function updateSeatVisual(gs, pos) {
+		const visual = getLocalVisual(gs);
+		if (!visual) return;
+		if (activeSeat && pos) {
+			if (Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) > 0.28 || isInsideOnsenPool(pos.x, pos.z)) {
+				activeSeat = null;
+			}
+		}
+		if (activeSeat) {
+			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
+			const baseY = seatedVisualBaseY.get(visual);
+			const targetY = baseY + activeSeat.seatY;
+			visual.position.y += (targetY - visual.position.y) * 0.3;
+		} else if (seatedVisualBaseY.has(visual)) {
+			const baseY = seatedVisualBaseY.get(visual);
+			visual.position.y += (baseY - visual.position.y) * 0.3;
+			if (Math.abs(visual.position.y - baseY) < 0.01) {
+				visual.position.y = baseY;
+				seatedVisualBaseY.delete(visual);
 			}
 		}
 	}
@@ -896,6 +949,34 @@ const spkmodWerebeastVillage = (() => {
 		}
 	}
 
+	function createEmoteArtworkPlane(THREE, emoteName, fallbackUrl, width, height) {
+		let url = fallbackUrl;
+		try {
+			const catalogs = [
+				window.lunCustomEmojis,
+				window.lunTrickcalEmojis,
+				window.lunTrickcal2Emojis,
+				window.lunTrickcal3Emojis,
+				window.lunTrickcal4Emojis,
+				window.lunTrickcal5Emojis
+			];
+			for (const cat of catalogs) {
+				if (cat && typeof cat[emoteName] === "string" && cat[emoteName]) {
+					url = cat[emoteName];
+					break;
+				}
+			}
+		} catch (_) {}
+		const loader = new THREE.TextureLoader();
+		if (typeof loader.setCrossOrigin === "function") loader.setCrossOrigin("anonymous");
+		const tex = loader.load(url);
+		if (THREE.SRGBColorSpace && "colorSpace" in tex) {
+			tex.colorSpace = THREE.SRGBColorSpace;
+		}
+		const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+		return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+	}
+
 	function buildOnsenArea(THREE, root) {
 		const g = new THREE.Group();
 		g.name = "wb_area_onsen";
@@ -908,9 +989,9 @@ const spkmodWerebeastVillage = (() => {
 		const basinMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
 		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
 
-		// Wooden deck walkways (expanded north rest alcove X: 769.5..775.0)
+		// Wooden deck walkways (north rest alcove shifted east to X: 770.3..775.0)
 		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 8.0), deckMat, 770.0, 0.07, -56.0);
-		addMesh(THREE, g, new THREE.BoxGeometry(5.5, 0.14, 9.2), deckMat, 772.25, 0.07, -64.4);
+		addMesh(THREE, g, new THREE.BoxGeometry(4.7, 0.14, 9.2), deckMat, 772.65, 0.07, -64.4);
 
 		// Enclosed rustic stone basin on ALL 4 sides (so water never looks floating!)
 		addMesh(THREE, g, new THREE.BoxGeometry(7.0, 0.42, 0.36), basinMat, 770.5, 0.25, -59.95);
@@ -957,33 +1038,30 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.06, 0.64, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72 }), 773.32, 0.76, -56.2);
 		addMesh(THREE, g, new THREE.RingGeometry(0.12, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide }), 773.32, ONSEN_WATER_Y + 0.015, -56.2, -Math.PI / 2, 0, 0);
 
-		// Bamboo privacy fences along outer edges (expanded west wall at X: 769.65)
+		// Bamboo privacy fences along outer edges (north alcove west wall shifted east to X: 770.45)
 		for (let z = -68.5; z <= -52.2; z += 0.48) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.2, 6), bambooMat, 774.85, 1.1, z);
 		}
-		for (let x = 769.65; x <= 774.8; x += 0.48) {
+		for (let x = 770.45; x <= 774.8; x += 0.48) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.2, 6), bambooMat, x, 1.1, -68.85);
 		}
 		for (let z = -68.5; z <= -60.4; z += 0.48) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.0, 6), bambooMat, 769.65, 1.0, z);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.0, 6), bambooMat, 770.45, 1.0, z);
 		}
 
-		// Tribal lamps (matching Pic 4!)
+		// Tribal lamps
 		addTribalLamp(THREE, g, 765.6, -52.6, 2.2, 0xfde047);
 		addTribalLamp(THREE, g, 765.6, -59.4, 2.2, 0xfde047);
-		addTribalLamp(THREE, g, 770.3, -62.0, 2.1, 0xfef08a);
+		addTribalLamp(THREE, g, 770.95, -62.0, 2.1, 0xfef08a);
 		addTribalLamp(THREE, g, 774.2, -67.8, 2.1, 0xfef08a);
 		addStringLights(THREE, g, 765.6, 2.35, -52.6, 765.6, 2.35, -59.4, 6, 0xfde68a);
-
-		// Longer, bigger west-deck bench so multiple players can sit side-by-side!
-		attachGlb(THREE, g, "/models/hide-seek/bench-winter.glb", 765.75, 0.14, -56.2, Math.PI / 2, { x: 1.9, y: 1.25, z: 1.25 });
 
 		// Expanded alcove tea station (both stools sittable!)
 		attachGlb(THREE, g, "/models/hide-seek/cafe-table-round.glb", 772.25, 0.14, -64.5, 0, 1.05);
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 771.45, 0.14, -64.5, 0.4, 1.25);
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 773.05, 0.14, -64.5, -0.4, 1.25);
-		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.8, 0.14, -67.4, 0, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/blanket-chest.glb", 772.3, 0.14, -67.2, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/blanket-chest.glb", 771.55, 0.14, -68.15, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.25, 0.14, -68.15, 0, 0.95);
 		attachGlb(THREE, g, "/models/hide-seek/holly-bush-small.glb", 766.0, 0.14, -59.2, 0.5, 0.9);
 		attachGlb(THREE, g, "/models/hide-seek/ice-swan.glb", 771.0, ONSEN_WATER_Y - 0.04, -55.8, -0.6, 0.72);
 	}
@@ -1016,6 +1094,15 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, parent, new THREE.CylinderGeometry(0.09, 0.09, 0.22, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }), 770.82, topY + 0.12, -45.55);
 		addMesh(THREE, parent, new THREE.CylinderGeometry(0.105, 0.105, 0.03, 10), trayMat, 770.82, topY + 0.24, -45.55);
 		addMesh(THREE, parent, new THREE.BoxGeometry(0.06, 0.26, 0.22), trayMat, 770.92, topY + 0.13, -44.0, 0, -0.2, 0.15);
+
+		// Extra ramen bowl & sake cup on the south L-wing
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.18, 0.11, 0.13, 12), bowlMat, 768.4, topY + 0.065, -40.86);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 12), brothMat, 768.4, topY + 0.125, -40.86);
+		addMesh(THREE, parent, new THREE.TorusGeometry(0.08, 0.022, 6, 12), noodleMat, 768.4, topY + 0.135, -40.86, Math.PI / 2, 0, 0);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.036, 0.036, 0.015, 8), narutoMat, 768.47, topY + 0.145, -40.82);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.008, 0.008, 0.28, 5), chopMat, 768.32, topY + 0.15, -40.78, 0, 0, Math.PI / 2 - 0.18);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.035, 0.065, 0.19, 10), ceramicMat, 767.3, topY + 0.095, -40.86);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.04, 0.026, 0.055, 8), ceramicMat, 767.12, topY + 0.028, -40.82);
 	}
 
 	function buildIzakayaGrill(THREE, parent, x, y, z) {
@@ -1068,16 +1155,40 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 9.0), floorMat, 770.0, 0.07, -43.5);
 		const posts = [[765.8, -47.4], [774.2, -47.4], [765.8, -39.6], [774.2, -39.6]];
 		for (const [px, pz] of posts) {
-			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 4.8, 0.28), beamMat, px, 2.4, pz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 5.0, 0.28), beamMat, px, 2.5, pz);
 		}
-		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -45.5, 0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -41.5, -0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -45.5, 0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -41.5, -0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 4.5, 8.2), beamMat, 774.35, 2.32, -43.5);
+		// Horizontal top wall-plate beams + center ridge beam supporting the peaked gable roof
+		addMesh(THREE, g, new THREE.BoxGeometry(0.24, 0.24, 8.1), beamMat, 765.8, 4.78, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.24, 0.24, 8.1), beamMat, 774.2, 4.78, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(8.6, 0.24, 0.24), beamMat, 770.0, 4.78, -47.4);
+		addMesh(THREE, g, new THREE.BoxGeometry(8.6, 0.24, 0.24), beamMat, 770.0, 4.78, -39.6);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.24, 0.24), beamMat, 770.0, 5.62, -43.5);
+		// Proper peaked gable roof (north slopes down -Z, south slopes down +Z)
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -45.5, -0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -41.5, 0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -45.5, -0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -41.5, 0.22, 0, 0);
+		// Extended east back wall + upper gable ridge filler strip
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 4.85, 8.2), beamMat, 774.35, 2.425, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 0.65, 5.4), beamMat, 774.35, 5.05, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 0.42, 2.8), beamMat, 774.35, 5.42, -43.5);
 
-		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.70, 5.2), counterMat, 770.76, 0.49, -43.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.12, 0.08, 5.38), new THREE.MeshStandardMaterial({ color: 0xb47942, roughness: 0.7 }), 770.76, 0.85, -43.5);
+		// Outside perimeter wooden fences on North & South so entry is West front only
+		const fenceMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+		for (const fz of [-47.85, -39.15]) {
+			for (let fx = 765.6; fx <= 774.4; fx += 0.9) {
+				addMesh(THREE, g, new THREE.BoxGeometry(0.14, 1.25, 0.14), fenceMat, fx, 0.625, fz);
+			}
+			addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.11, 0.1), fenceMat, 770.0, 0.48, fz);
+			addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.11, 0.1), fenceMat, 770.0, 0.96, fz);
+		}
+
+		// L-shaped serving counter (main N-S leg + south E-W wing)
+		const counterTopMat = new THREE.MeshStandardMaterial({ color: 0xb47942, roughness: 0.7 });
+		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.70, 6.2), counterMat, 770.76, 0.49, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.12, 0.08, 6.38), counterTopMat, 770.76, 0.85, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(3.4, 0.70, 0.92), counterMat, 768.6, 0.49, -40.86);
+		addMesh(THREE, g, new THREE.BoxGeometry(3.58, 0.08, 1.12), counterTopMat, 768.6, 0.85, -40.86);
 		decorateIzakayaBar(THREE, g);
 
 		for (let z = -46.8; z <= -40.2; z += 1.65) {
@@ -1094,21 +1205,38 @@ const spkmodWerebeastVillage = (() => {
 		// Sizzling charcoal yakitori grill behind the serving counter
 		buildIzakayaGrill(THREE, g, 771.7, 0.14, -43.5);
 
-		// Kitchen appliances lined cleanly flush against the east back wall!
-		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.8, 0.14, -46.6, 0, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 773.65, 0.14, -45.1, -Math.PI / 2, 1.05);
-		attachGlb(THREE, g, "/models/hide-seek/kitchen-stove.glb", 773.6, 0.14, -43.5, -Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/kitchen-sink.glb", 773.6, 0.14, -42.0, -Math.PI / 2, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/city/wall-shelf.glb", 774.05, 1.75, -43.5, -Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/drink-cooler.glb", 773.5, 0.14, -40.2, -Math.PI / 2, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 772.35, 0.14, -40.5, 0, 1.05);
-		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 772.75, 0.14, -41.4, 0.7, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/dining-table-long.glb", 767.9, 0.14, -40.9, 0, 1.4);
-		attachGlb(THREE, g, "/models/hide-seek/bench-winter.glb", 767.9, 0.14, -39.55, Math.PI, { x: 1.5, y: 1.25, z: 1.25 });
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -42.2, 0, 1.35);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -43.5, 0, 1.35);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -44.8, 0, 1.35);
+		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
+		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.85, 0.14, -46.75, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 773.75, 0.14, -45.55, -Math.PI / 2, 1.05);
+		attachGlb(THREE, g, "/models/hide-seek/kitchen-stove.glb", 773.72, 0.14, -44.30, -Math.PI / 2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/kitchen-sink.glb", 773.72, 0.14, -43.00, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 773.55, 0.14, -41.85, 0, 0.98);
+		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 773.55, 0.14, -41.05, 0.6, 0.92);
+		attachGlb(THREE, g, "/models/hide-seek/drink-cooler.glb", 773.60, 0.14, -40.00, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/city/wall-shelf.glb", 774.05, 1.85, -43.0, -Math.PI / 2, 1.0);
+
+		// Framed :t_286: wall decoration on east kitchen back wall facing west
+		addMesh(THREE, g, new THREE.BoxGeometry(0.06, 1.32, 1.32), beamMat, 774.20, 2.55, -45.2);
+		const kitchenArt = createEmoteArtworkPlane(THREE, "t_286", "https://i.imgur.com/JTSQQ22.jpeg", 1.18, 1.18);
+		kitchenArt.position.set(774.15, 2.55, -45.2);
+		kitchenArt.rotation.y = -Math.PI / 2;
+		g.add(kitchenArt);
+
+		// 6 sittable bar stools around the L-shaped counter
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -46.0, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -44.8, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -43.6, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -42.4, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.4, 0.14, -41.95, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.15, 0.14, -41.95, 0, 1.30);
+
+		// Izakaya signpost + :t_50: front decal plaque
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 1.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 765.36, 0.68, -40.3);
+		const signArt = createEmoteArtworkPlane(THREE, "t_50", "https://i.imgur.com/FZUwRoq.png", 0.52, 0.52);
+		signArt.position.set(765.33, 0.68, -40.3);
+		signArt.rotation.y = -Math.PI / 2;
+		g.add(signArt);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -1152,22 +1280,22 @@ const spkmodWerebeastVillage = (() => {
 		addStringLights(THREE, g, 725.5, 3.35, -47.5, 737.5, 3.35, -47.5, 10, 0xfdba74);
 		addStringLights(THREE, g, 725.5, 3.35, -39.5, 737.5, 3.35, -39.5, 10, 0xfef08a);
 
-		// Re-aligned stalls per Pic 2 red arrows
-		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.4, 0.08, -43.5, Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 727.8, 0.08, -40.8, 0, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 726.7, 0.08, -40.8, Math.PI / 2, 1.15);
-		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 728.9, 0.08, -40.8, -Math.PI / 2, 1.15);
-		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 731.5, 0.08, -40.2, Math.PI, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 735.6, 0.08, -46.8, 0, 1.0);
+		// Redesigned spacious layout matching Pic 13 arrows
+		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.2, 0.08, -45.5, Math.PI / 2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 729.0, 0.08, -41.6, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 727.7, 0.08, -41.6, Math.PI / 2, 1.15);
+		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 730.3, 0.08, -41.6, -Math.PI / 2, 1.15);
+		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 733.3, 0.08, -40.2, Math.PI, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 733.5, 0.08, -46.8, 0, 1.0);
 
-		// Sparkler bucket moved cleanly to east edge, well separated from gifts & chairs!
-		buildSparklerBucket(THREE, g, 736.8, 0.08, -44.2);
+		// Sparkler bucket centered in the open plaza circle
+		buildSparklerBucket(THREE, g, 732.2, 0.08, -43.8);
 
-		attachGlb(THREE, g, "/models/hide-seek/gift-box-stack.glb", 736.5, 0.08, -41.2, -0.3, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/apple-crate.glb", 728.6, 0.08, -46.4, 0.2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/log-snow.glb", 726.0, 0.08, -46.6, 0.4, 0.9);
-		attachGlb(THREE, g, "/models/hide-seek/crate-winter.glb", 737.2, 0.08, -46.6, 0.2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 734.5, 0.08, -39.9, Math.PI / 4, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/gift-box-stack.glb", 737.0, 0.08, -39.9, -0.3, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/apple-crate.glb", 730.2, 0.08, -47.3, 0.15, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/log-snow.glb", 727.4, 0.08, -47.35, 0.25, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/crate-winter.glb", 736.8, 0.08, -46.8, 0.2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 735.6, 0.08, -40.5, Math.PI / 4, 0.95);
 	}
 
 	function buildTotemPole(THREE, parent, x, z, eyeColor = 0xfbbf24) {
@@ -1219,7 +1347,7 @@ const spkmodWerebeastVillage = (() => {
 		buildTotemPole(THREE, g, 726.3, -59.5, 0xfbbf24);
 		buildTotemPole(THREE, g, 732.7, -59.5, 0x38bdf8);
 
-		addMesh(THREE, g, new THREE.BoxGeometry(2.2, 1.6, 0.16), darkWood, 726.8, 1.25, -54.0, 0, 0.5, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.2, 1.6, 0.16), darkWood, 726.35, 1.25, -52.75, 0, 0.35, 0);
 		const emaColors = [0xfef08a, 0xfda4af, 0x7dd3fc, 0x86efac, 0xfdba74];
 		for (let i = 0; i < 10; i++) {
 			const row = Math.floor(i / 5);
@@ -1227,8 +1355,8 @@ const spkmodWerebeastVillage = (() => {
 			const lx = (col - 2) * 0.36;
 			const ly = 1.5 - row * 0.45;
 			const ema = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.04), new THREE.MeshBasicMaterial({ color: emaColors[i % emaColors.length] }));
-			ema.position.set(726.8 + Math.cos(0.5) * lx, ly, -54.0 - Math.sin(0.5) * lx + 0.1);
-			ema.rotation.y = 0.5;
+			ema.position.set(726.35 + Math.cos(0.35) * lx, ly, -52.75 - Math.sin(0.35) * lx + 0.1);
+			ema.rotation.y = 0.35;
 			g.add(ema);
 		}
 
@@ -1443,6 +1571,12 @@ const spkmodWerebeastVillage = (() => {
 			gs.playerContainer.position.z = def.benchMultiSitX.z;
 			if (gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.benchMultiSitX.yaw;
 		} else if (def.snapPos) {
+			activeSeat = {
+				x: def.snapPos.x,
+				z: def.snapPos.z,
+				seatY: def.snapPos.seatY || 0.40,
+				yaw: def.snapPos.yaw
+			};
 			gs.playerContainer.position.x = def.snapPos.x;
 			gs.playerContainer.position.z = def.snapPos.z;
 			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) {
@@ -1450,6 +1584,7 @@ const spkmodWerebeastVillage = (() => {
 			}
 		}
 		if (def.soak) {
+			activeSeat = null;
 			const spot = pickRandomOnsenSpot(gs);
 			gs.playerContainer.position.x = spot.x;
 			gs.playerContainer.position.z = spot.z;
@@ -1487,7 +1622,15 @@ const spkmodWerebeastVillage = (() => {
 		clearBuildingBuff(true);
 		window.spkmodSuppressLocalAura = false;
 		const gs = getGs();
-		if (gs) updateOnsenSoakVisual(gs, false);
+		activeSeat = null;
+		if (gs) {
+			const visual = getLocalVisual(gs);
+			if (visual && seatedVisualBaseY.has(visual)) {
+				visual.position.y = seatedVisualBaseY.get(visual);
+				seatedVisualBaseY.delete(visual);
+			}
+			updateOnsenSoakVisual(gs, false);
+		}
 		isSoakingInOnsen = false;
 		hidePrompt();
 		shrineBellHolder = null;
@@ -1642,8 +1785,11 @@ const spkmodWerebeastVillage = (() => {
 		const p = gs.playerContainer?.position;
 		if (p) {
 			resolveWallCollisions(p);
+			updateSeatVisual(gs, p);
 			window.spkmodSuppressLocalAura = isInAnyBuilding(p.x, p.z);
-			updateOnsenSoakVisual(gs, isInsideOnsenPool(p.x, p.z));
+			if (!activeSeat) {
+				updateOnsenSoakVisual(gs, isInsideOnsenPool(p.x, p.z));
+			}
 
 			if (activeBuildingBuff) {
 				if (!isPointInArea(p.x, p.z, activeBuildingBuff.areaId, GRACE_MARGIN_M)) {

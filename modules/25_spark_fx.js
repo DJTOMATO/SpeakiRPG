@@ -1640,7 +1640,7 @@ function spkmodBuildSparksModal() {
 				flex: 1 1 auto;
 				min-height: 0;
 				overflow-y: auto;
-				padding: 10px 14px 16px;
+				padding: 8px 10px 12px;
 				overscroll-behavior: contain;
 				-webkit-overflow-scrolling: touch;
 			}
@@ -1649,44 +1649,45 @@ function spkmodBuildSparksModal() {
 			.spkmod-sparks-grid-scroll::-webkit-scrollbar-thumb { background: rgba(255,213,74,0.45); border-radius: 4px; }
 			.spkmod-sparks-grid {
 				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-				gap: 10px;
+				grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+				gap: 6px;
 			}
 			.spkmod-spark-card {
 				position: relative;
 				background: rgba(30, 41, 59, 0.78);
-				border: 1.5px solid rgba(148, 163, 184, 0.24);
-				border-radius: 10px;
-				padding: 10px;
+				border: 1px solid rgba(148, 163, 184, 0.24);
+				border-radius: 9px;
+				padding: 6px 7px;
 				display: flex;
 				flex-direction: column;
-				gap: 6px;
-				transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+				gap: 4px;
+				min-width: 0;
+				transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 			}
 			.spkmod-spark-card:hover:not(.locked) {
-				transform: translateY(-2px);
+				transform: translateY(-1px);
 				border-color: var(--spkmod-accent, #ffd54a);
-				box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+				box-shadow: 0 4px 12px rgba(0,0,0,0.35);
 			}
 			.spkmod-spark-card.equipped {
 				border-color: #4ade80;
 				background: rgba(20, 83, 45, 0.35);
-				box-shadow: 0 0 14px rgba(74, 222, 128, 0.28);
+				box-shadow: 0 0 12px rgba(74, 222, 128, 0.28);
 			}
 			.spkmod-spark-card.locked {
-				opacity: 0.62;
+				opacity: 0.58;
 			}
 			.spkmod-sparks-tab-btn {
 				background: rgba(30, 41, 59, 0.85);
 				border: 1px solid rgba(148, 163, 184, 0.28);
 				color: #cbd5e1;
-				border-radius: 8px;
-				padding: 4px 9px;
-				font-size: 11px;
+				border-radius: 7px;
+				padding: 3px 8px;
+				font-size: 10.5px;
 				font-weight: 700;
 				cursor: pointer;
 				white-space: nowrap;
-				transition: all 0.14s ease;
+				transition: all 0.12s ease;
 			}
 			.spkmod-sparks-tab-btn.active {
 				background: var(--spkmod-accent, #ffd54a);
@@ -1696,11 +1697,11 @@ function spkmodBuildSparksModal() {
 			.spkmod-spark-swatch-row {
 				display: flex;
 				align-items: center;
-				gap: 4px;
+				gap: 3px;
 			}
 			.spkmod-spark-swatch {
-				width: 11px;
-				height: 11px;
+				width: 8px;
+				height: 8px;
 				border-radius: 50%;
 				border: 1px solid rgba(255,255,255,0.35);
 			}
@@ -1714,7 +1715,7 @@ function spkmodBuildSparksModal() {
 
 	const header = document.createElement("div");
 	header.id = "spkmod-sparks-header";
-	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
+	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
 
 	const titleEl = document.createElement("div");
 	titleEl.id = "spkmod-sparks-title";
@@ -1732,11 +1733,11 @@ function spkmodBuildSparksModal() {
 
 	const statusBar = document.createElement("div");
 	statusBar.id = "spkmod-sparks-status-bar";
-	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px;";
+	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px;";
 
 	const controlsBar = document.createElement("div");
 	controlsBar.id = "spkmod-sparks-controls-bar";
-	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08);";
+	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 5px; padding: 5px 10px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08);";
 
 	const gridScroll = document.createElement("div");
 	gridScroll.className = "spkmod-sparks-grid-scroll";
@@ -2050,12 +2051,12 @@ function spkmodRenderSparksGrid() {
 
 	if (showCompactLocked && hiddenLockedCount > 0 && nextLocked) {
 		const hype = document.createElement("div");
-		hype.style.cssText = "grid-column: 1 / -1; padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(168,85,247,0.16)); border: 1px dashed rgba(250,204,21,0.45); display: flex; flex-direction: column; gap: 4px;";
+		hype.style.cssText = "grid-column: 1 / -1; padding: 7px 10px; border-radius: 8px; background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(168,85,247,0.16)); border: 1px dashed rgba(250,204,21,0.45); display: flex; flex-wrap: wrap; align-items: center; gap: 6px;";
 		const hTitle = document.createElement("div");
-		hTitle.style.cssText = "font-size: 12.5px; font-weight: 800; color: #fde047;";
+		hTitle.style.cssText = "font-size: 11px; font-weight: 800; color: #fde047;";
 		hTitle.innerText = "🔥 " + spkmodGetSparkUiText("hypeTitle");
 		const hDesc = document.createElement("div");
-		hDesc.style.cssText = "font-size: 11px; color: #e2e8f0;";
+		hDesc.style.cssText = "font-size: 10.5px; color: #e2e8f0;";
 		hDesc.innerText = spkmodGetSparkUiText("hypeDesc", hiddenLockedCount + 1, Math.max(playerLevel + 1, nextLocked.level));
 		hype.appendChild(hTitle);
 		hype.appendChild(hDesc);

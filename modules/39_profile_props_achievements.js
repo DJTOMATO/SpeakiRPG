@@ -1624,13 +1624,43 @@ const spkmodProfileHub = (() => {
 		hs_city_bus: { label: "🚌 City Bus", url: "/models/hide-seek/city/city-bus.glb", scale: 0.55, level: 100 },
 		hs_city_shipping_container: { label: "🚢 Shipping Container", url: "/models/hide-seek/city/shipping-container.glb", scale: 0.55, level: 100 }
 	};
+	const BASE_PROP_LEVELS = {
+		campfire: 1, chair: 2, picnic: 3, sign: 4, lantern: 5, bench: 7, tent: 8,
+		flower_bed: 10, mailbox: 11, picnic_blanket: 13, parasol: 14, snowman: 16,
+		bookshelf: 18, plush_pile: 19, cat_tree: 21, swing: 22, cake: 24, balloon: 25,
+		street_lamp: 27, kotatsu: 29, hammock: 30, moon_chair: 32, plush_sofa: 33,
+		campfire_pot: 35, coffee_cart: 37, ramen_stand: 39, boba_stand: 41, sushi_bar: 43,
+		ice_cream_cart: 45, drink_cooler: 47, giant_donut: 49, vending: 51, gacha_machine: 53,
+		sakura: 55, bamboo_grove: 57, cherry_arch: 59, xmas_tree: 61, gift_pile: 63,
+		shrine_bell: 65, torii: 67, fountain: 69, hot_spring: 71, telescope: 73,
+		photo_booth: 75, neon_sign: 76, neon_heart: 78, neon_arch: 79, crystal: 81,
+		arcade: 82, gaming_desk: 84, jukebox: 85, dj_booth: 86, disco_ball: 87,
+		bubble_machine: 88, fireworks_crate: 89, skate_ramp: 90, trampoline_pad: 91,
+		piano: 92, piano_grand: 93, harp_stand: 94, stage: 94, jacuzzi_tub: 95,
+		wizard_table: 96, toy_rocket: 96, star_projector: 97, treasure_chest: 97,
+		ferris_mini: 98, mini_castle: 98
+	};
+	function getPropUnlockLevel(id) {
+		if (HIDE_SEEK_GLB_PROPS[id]) return HIDE_SEEK_GLB_PROPS[id].level;
+		return BASE_PROP_LEVELS[id] || 1;
+	}
 	const HIDE_SEEK_PROP_IDS = Object.keys(HIDE_SEEK_GLB_PROPS);
 	const _hsPropGlbCache = new Map();
 
+	let propsUnlockAllTest = false;
 	function getMyPropLevel() {
+		if (propsUnlockAllTest || window.spkmodVehicleSettings?.unlockAllTest) return 100;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		return Math.max(1, parseInt(gs?.myStat?.level, 10) || 1);
 	}
+	window.spkmodProps = Object.assign(window.spkmodProps || {}, {
+		unlockAll(enable) {
+			propsUnlockAllTest = enable !== undefined ? !!enable : !propsUnlockAllTest;
+			if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) {
+				renderPropsModal();
+			}
+		}
+	});
 
 	async function _loadHsPropScene(url) {
 		if (_hsPropGlbCache.has(url)) return _hsPropGlbCache.get(url);
@@ -3709,7 +3739,7 @@ const spkmodProfileHub = (() => {
 		if (propPreviewPill) return propPreviewPill;
 		propPreviewPill = document.createElement("div");
 		propPreviewPill.id = "spkmod-prop-preview-pill";
-		propPreviewPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propPreviewPill.style.cssText = "position:fixed;bottom:148px;left:50%;transform:translateX(-50%);z-index:2147483645;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.96);border:1.5px solid #38bdf8;color:#e0f2fe;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.75);white-space:nowrap;";
 		const mkBtn = (txt, bg, fn) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.textContent = txt;
@@ -3805,7 +3835,7 @@ const spkmodProfileHub = (() => {
 		propInteractPill = document.createElement("button");
 		propInteractPill.id = "spkmod-prop-interact-pill";
 		propInteractPill.type = "button";
-		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:2147483630;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
 		propInteractPill.onclick = (e) => {
 			e.stopPropagation();
 			if (typeof activePropInteractAction === "function") activePropInteractAction();
@@ -4036,9 +4066,9 @@ const spkmodProfileHub = (() => {
 
 	function spawnProp(kind, signText = "", yawOverride = null, posOverride = null) {
 		if (window.spkmodPropsSystemEnabled === false) return;
-		const hsDef = HIDE_SEEK_GLB_PROPS[kind];
-		if (hsDef && hsDef.level > getMyPropLevel()) {
-			showPropWarnToast(`🔒 Unlock at Lv.${hsDef.level}`);
+		const reqLvl = getPropUnlockLevel(kind);
+		if (reqLvl > getMyPropLevel()) {
+			showPropWarnToast(`🔒 Unlock at Lv.${reqLvl}`);
 			return;
 		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -4452,7 +4482,7 @@ const spkmodProfileHub = (() => {
 	const propsModal = document.createElement("div");
 	propsModal.id = "spkmod-props-modal";
 	propsModal.className = "hidden";
-	propsModal.style.cssText = "position:fixed;top:20%;left:50%;width:360px;height:420px;min-width:290px;min-height:260px;max-width:92vw;max-height:85vh;resize:both;overflow:hidden;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	propsModal.style.cssText = "position:fixed;top:16%;left:50%;width:min(540px,calc(100vw - 24px));height:460px;min-width:320px;min-height:280px;max-width:94vw;max-height:86vh;resize:both;overflow:hidden;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:7px;user-select:none;";
 	propsModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
 	const pHead = document.createElement("div");
 	pHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
@@ -4487,8 +4517,67 @@ const spkmodProfileHub = (() => {
 		pBody.innerHTML = "";
 		const countRow = document.createElement("div");
 		countRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:#fde68a;";
+		const PROP_I18N_FB = {
+			en: {
+				profPropsUnlocked: "Unlocked: {0}/{1}",
+				profPropsHypeTitle: "Keep leveling up to unlock more!",
+				profPropsHypeDesc: "{0} more 3D props await up to Lv.100! Reach Lv.{1} for your next unlock.",
+				profPropsHintPreviewOn: "💡 Click a prop to preview • Use ↺/↻ or Q/E to rotate • Click ✓ Place (or Enter) to drop • Esc to cancel",
+				profPropsHintPreviewOff: "💡 Click any unlocked prop to drop it immediately in front of you."
+			},
+			ko: {
+				profPropsUnlocked: "해금: {0}/{1}",
+				profPropsHypeTitle: "레벨을 올려 더 많은 소품을 해금하세요!",
+				profPropsHypeDesc: "Lv.100까지 {0}개의 3D 소품이 기다립니다! 다음 해금: Lv.{1}",
+				profPropsHintPreviewOn: "💡 소품 클릭으로 미리보기 • ↺/↻ 또는 Q/E로 회전 • ✓ 배치(Enter)로 놓기 • Esc 취소",
+				profPropsHintPreviewOff: "💡 해금된 소품을 클릭하면 바로 앞에 배치됩니다."
+			},
+			ja: {
+				profPropsUnlocked: "解放: {0}/{1}",
+				profPropsHypeTitle: "レベルを上げてさらに解放しよう！",
+				profPropsHypeDesc: "Lv.100までに{0}個の3Dプロップが待っています！次の解放: Lv.{1}",
+				profPropsHintPreviewOn: "💡 クリックでプレビュー • ↺/↻・Q/Eで回転 • ✓配置(Enter)で設置 • Escキャンセル",
+				profPropsHintPreviewOff: "💡 解放済みプロップをクリックすると目の前に即設置します。"
+			},
+			"zh-TW": {
+				profPropsUnlocked: "已解鎖：{0}/{1}",
+				profPropsHypeTitle: "繼續升級以解鎖更多擺設！",
+				profPropsHypeDesc: "到 Lv.100 還有 {0} 個 3D 擺設等著你！下次解鎖：Lv.{1}",
+				profPropsHintPreviewOn: "💡 點擊擺設預覽 • 用 ↺/↻ 或 Q/E 旋轉 • 點 ✓ 放置(Enter) • Esc 取消",
+				profPropsHintPreviewOff: "💡 點擊任何已解鎖的擺設即可立即放置在面前。"
+			},
+			"zh-CN": {
+				profPropsUnlocked: "已解锁：{0}/{1}",
+				profPropsHypeTitle: "继续升级以解锁更多摆设！",
+				profPropsHypeDesc: "到 Lv.100 还有 {0} 个 3D 摆设等着你！下次解锁：Lv.{1}",
+				profPropsHintPreviewOn: "💡 点击摆设预览 • 用 ↺/↻ 或 Q/E 旋转 • 点 ✓ 放置(Enter) • Esc 取消",
+				profPropsHintPreviewOff: "💡 点击任何已解锁的摆设即可立即放置在面前。"
+			},
+			"es-419": {
+				profPropsUnlocked: "Desbloqueados: {0}/{1}",
+				profPropsHypeTitle: "¡Sigue subiendo de nivel para desbloquear más!",
+				profPropsHypeDesc: "¡Te esperan {0} objetos 3D más hasta Nv.100! Próximo desbloqueo: Nv.{1}.",
+				profPropsHintPreviewOn: "💡 Haz clic para previsualizar • ↺/↻ o Q/E para rotar • ✓ Colocar (Enter) • Esc cancelar",
+				profPropsHintPreviewOff: "💡 Haz clic en cualquier objeto desbloqueado para colocarlo frente a ti."
+			}
+		};
+		const tPropFmt = (key, fallback, ...args) => {
+			const lang = (typeof spkmodLang !== "undefined" && spkmodLang) || (typeof currentLanguage !== "undefined" && currentLanguage) || "en";
+			const fb = (PROP_I18N_FB[lang] && PROP_I18N_FB[lang][key]) || (PROP_I18N_FB.en && PROP_I18N_FB.en[key]) || fallback;
+			let str = fb;
+			try {
+				if (typeof tCustom === "function") {
+					const r = tCustom(key, fb);
+					if (r && r !== key) str = r;
+				}
+			} catch (_) {}
+			args.forEach((a, i) => { str = str.replace(new RegExp(`\\{${i}\\}`, "g"), String(a)); });
+			return str;
+		};
 		const cntSpan = document.createElement("span");
 		cntSpan.textContent = `🏕️ ${activeProps.length} / ${MAX_PROPS}`;
+		const unlockedCntSpan = document.createElement("span");
+		unlockedCntSpan.style.cssText = "color:#7dd3fc;font-size:10.5px;font-weight:800;";
 		const syncLbl = document.createElement("label");
 		syncLbl.style.cssText = "display:flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;";
 		const syncChk = document.createElement("input");
@@ -4503,6 +4592,8 @@ const spkmodProfileHub = (() => {
 		syncLbl.append(syncChk, syncTxt);
 		const previewToggleBtn = document.createElement("button");
 		previewToggleBtn.type = "button";
+		const placeHintEl = document.createElement("div");
+		placeHintEl.style.cssText = "font-size:10px;color:#93c5fd;background:rgba(12,74,110,0.32);border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:4px 7px;line-height:1.3;";
 		const syncPreviewBtn = () => {
 			previewToggleBtn.textContent = propPreviewMode
 				? (typeof tCustom === "function" ? tCustom("propPreviewToggleOn", "👻 Preview: ON") : "👻 Preview: ON")
@@ -4510,6 +4601,9 @@ const spkmodProfileHub = (() => {
 			previewToggleBtn.style.cssText = propPreviewMode
 				? "background:#0c4a6e;border:1px solid #38bdf8;color:#e0f2fe;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;"
 				: "background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;";
+			placeHintEl.textContent = propPreviewMode
+				? tPropFmt("profPropsHintPreviewOn", "💡 Click a prop to preview • Use ↺/↻ or Q/E to rotate • Click ✓ Place (or Enter) to drop • Esc to cancel")
+				: tPropFmt("profPropsHintPreviewOff", "💡 Click any unlocked prop to drop it immediately in front of you.");
 		};
 		syncPreviewBtn();
 		previewToggleBtn.onclick = () => {
@@ -4518,7 +4612,7 @@ const spkmodProfileHub = (() => {
 			if (!propPreviewMode) cancelPropPreview();
 			syncPreviewBtn();
 		};
-		countRow.append(cntSpan, previewToggleBtn, syncLbl);
+		countRow.append(cntSpan, unlockedCntSpan, previewToggleBtn, syncLbl);
 		const signInput = document.createElement("input");
 		signInput.type = "text"; signInput.maxLength = 16; signInput.value = lastSignText;
 		signInput.placeholder = tPr("profSignPlaceholder");
@@ -4546,7 +4640,7 @@ const spkmodProfileHub = (() => {
 		filterRow.append(searchInput, favFilterBtn);
 
 		const grid = document.createElement("div");
-		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));align-content:start;gap:6px;padding-right:2px;";
+		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:5px;padding-right:2px;";
 		const PROP_FALLBACK_LABELS = {
 			disco_ball: "🪩 Disco Ball",
 			bubble_machine: "🫧 Bubble Machine",
@@ -4567,44 +4661,41 @@ const spkmodProfileHub = (() => {
 		const renderGrid = () => {
 			grid.innerHTML = "";
 			const myLvl = getMyPropLevel();
+			const unlockedTotal = PROP_IDS.filter(id => getPropUnlockLevel(id) <= myLvl).length;
+			const lockedList = PROP_IDS.filter(id => getPropUnlockLevel(id) > myLvl);
+			unlockedCntSpan.textContent = "🔓 " + tPropFmt("profPropsUnlocked", "Unlocked: {0}/{1}", unlockedTotal, PROP_IDS.length);
+
 			const q = propSearchQuery.trim().toLowerCase();
+			// Only show unlocked props in the grid!
 			const filtered = PROP_IDS.filter(id => {
+				if (getPropUnlockLevel(id) > myLvl) return false;
 				if (propFavOnly && !favProps.has(id)) return false;
 				if (!q) return true;
 				const label = String(propLabel(id) || "").toLowerCase();
 				return label.includes(q) || id.replace(/_/g, " ").includes(q);
 			});
-			filtered.sort((a, b) => (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0));
+			filtered.sort((a, b) => {
+				const favDiff = (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0);
+				if (favDiff !== 0) return favDiff;
+				return getPropUnlockLevel(a) - getPropUnlockLevel(b);
+			});
 			if (filtered.length === 0) {
 				const empty = document.createElement("div");
 				empty.style.cssText = "grid-column:1/-1;color:#94a3b8;font-size:11px;text-align:center;padding:18px 8px;";
 				empty.textContent = tPr("profPropsNoMatch");
 				grid.appendChild(empty);
-				return;
-			}
-			for (const id of filtered) {
-				const isFav = favProps.has(id);
-				const hsDef = HIDE_SEEK_GLB_PROPS[id];
-				const reqLvl = hsDef ? hsDef.level : 0;
-				const locked = reqLvl > myLvl;
-				const b = document.createElement("button");
-				b.id = "spkmod-prop-" + id;
-				b.type = "button";
-				b.style.cssText = locked
-					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:not-allowed;text-align:left;opacity:0.65;"
-					: isFav
-						? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
-						: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
-				const lbl = document.createElement("span");
-				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-				lbl.textContent = propLabel(id);
-				if (locked) {
-					const lockBadge = document.createElement("span");
-					lockBadge.textContent = `🔒${reqLvl}`;
-					lockBadge.style.cssText = "font-size:10px;color:#fbbf24;flex-shrink:0;";
-					b.append(lbl, lockBadge);
-					b.onclick = () => showPropWarnToast(`🔒 Unlock at Lv.${reqLvl}`);
-				} else {
+			} else {
+				for (const id of filtered) {
+					const isFav = favProps.has(id);
+					const b = document.createElement("button");
+					b.id = "spkmod-prop-" + id;
+					b.type = "button";
+					b.style.cssText = isFav
+						? "display:flex;align-items:center;justify-content:space-between;gap:3px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:7px;padding:5px 6px;font-size:10.5px;font-weight:700;cursor:pointer;text-align:left;min-width:0;"
+						: "display:flex;align-items:center;justify-content:space-between;gap:3px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:7px;padding:5px 6px;font-size:10.5px;font-weight:700;cursor:pointer;text-align:left;min-width:0;";
+					const lbl = document.createElement("span");
+					lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+					lbl.textContent = propLabel(id);
 					const star = document.createElement("span");
 					star.textContent = isFav ? "★" : "☆";
 					star.title = "Favorite";
@@ -4622,8 +4713,23 @@ const spkmodProfileHub = (() => {
 						if (propPreviewMode) startPropPreview(id, lastSignText);
 						else spawnProp(id, lastSignText);
 					};
+					grid.appendChild(b);
 				}
-				grid.appendChild(b);
+			}
+
+			// Encouragement banner for locked props (instead of cluttering the grid)
+			if (!propFavOnly && lockedList.length > 0) {
+				const nextLvl = Math.min(...lockedList.map(getPropUnlockLevel));
+				const hype = document.createElement("div");
+				hype.style.cssText = "grid-column:1/-1;margin-top:4px;padding:8px 10px;border-radius:9px;background:linear-gradient(135deg,rgba(245,158,11,0.16),rgba(16,185,129,0.14));border:1px dashed rgba(250,204,21,0.5);display:flex;flex-direction:column;gap:2px;text-align:center;";
+				const ht = document.createElement("div");
+				ht.style.cssText = "font-size:11px;font-weight:800;color:#fde047;";
+				ht.textContent = "🔥 " + tPropFmt("profPropsHypeTitle", "Keep leveling up to unlock more!");
+				const hd = document.createElement("div");
+				hd.style.cssText = "font-size:10px;color:#e2e8f0;";
+				hd.textContent = tPropFmt("profPropsHypeDesc", "{0} more 3D props await up to Lv.100! Reach Lv.{1} for your next unlock.", lockedList.length, nextLvl);
+				hype.append(ht, hd);
+				grid.appendChild(hype);
 			}
 		};
 		searchInput.oninput = () => { propSearchQuery = searchInput.value; renderGrid(); };
@@ -4729,7 +4835,7 @@ const spkmodProfileHub = (() => {
 			syncPresetSel();
 		};
 		presetRow.append(presetSel, savePresetBtn, loadPresetBtn, delPresetBtn);
-		pBody.append(countRow, signInput, filterRow, grid, presetRow, actions);
+		pBody.append(countRow, signInput, filterRow, placeHintEl, grid, presetRow, actions);
 	}
 
 	function togglePropsModal(force) {

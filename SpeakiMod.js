@@ -10564,19 +10564,24 @@ document.head.appendChild(buildElement(
 			overflow: hidden;
 			cursor: default;
 		}
-		.spkmod-settings-tabs { display: flex; gap: 5px; overflow-x: auto; flex-shrink: 0; padding-bottom: 5px; }
-		.spkmod-settings-tabs button { flex: 0 0 auto; padding: 7px 10px; cursor: pointer; }
+		.spkmod-settings-tabs { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; padding-bottom: 5px; }
+		.spkmod-settings-tabs button { flex: 0 0 auto; padding: 5px 10px; cursor: pointer; }
 		.spkmod-settings-tabs button[aria-selected="true"] { background: var(--spkmod-accent, #ffd54a) !important; color: #111 !important; }
 		.spkmod-settings-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-		.spkmod-settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+		.spkmod-settings-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size; }
 		.spkmod-settings-content > [hidden] { display: none !important; }
-		.spkmod-settings-content .spkmod-settings-col { min-height: 100%; gap: 6px; }
-		.spkmod-settings-content .spkmod-settings-col > .spkmod-panel-btn { flex: 0 0 auto !important; }
-		.spkmod-settings-group-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #facc15; opacity: 0.92; margin: 10px 0 3px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+		.spkmod-settings-content .spkmod-settings-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px 10px; min-height: auto; }
+		.spkmod-settings-content .spkmod-settings-col > :not(.spkmod-panel-cat) { grid-column: 1 / -1; }
+		.spkmod-settings-content .spkmod-settings-col > .spkmod-panel-btn { flex: 0 0 auto !important; grid-column: 1 / -1; }
+		.spkmod-settings-group-title { grid-column: 1 / -1; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #facc15; opacity: 0.92; margin: 8px 0 2px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
 		.spkmod-settings-group-title:first-child { margin-top: 2px; }
-		.spkmod-settings-content .spkmod-panel-cat { flex-shrink: 0; }
+		.spkmod-settings-content .spkmod-panel-cat { flex-shrink: 0; min-width: 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 6px 9px; }
 		.spkmod-settings-content .spkmod-panel-cat > span { white-space: normal; overflow-wrap: anywhere; }
 		.spkmod-settings-content input[type="text"], .spkmod-settings-content select { min-width: 0; max-width: 55%; }
+		@container (max-width: 520px) {
+			.spkmod-settings-content .spkmod-settings-col { grid-template-columns: 1fr; }
+		}
+		body.spkmod-is-mobile .spkmod-settings-content .spkmod-settings-col { grid-template-columns: 1fr; }
 		.spkmod-settings-grid {
 			display: grid;
 			grid-template-columns: 1fr 1fr;
@@ -36039,7 +36044,8 @@ function hookGameStateOnce() {
 							if (window.spkmodCartSkins && typeof window.spkmodCartSkins.unlockAll === "function") window.spkmodCartSkins.unlockAll(true, true);
 							if (window.spkmodVehicles && typeof window.spkmodVehicles.unlockAll === "function") window.spkmodVehicles.unlockAll(true, true);
 							if (window.spkmodSparks && typeof window.spkmodSparks.unlockAll === "function") window.spkmodSparks.unlockAll(true, true);
-							chatLog("🔓 [Test Mode] All Pets, Skins, Cart Skins, Vehicles & Spark FX unlocked locally (testing only — will NOT broadcast to other players). Use !lockall to restore.");
+							if (window.spkmodProps && typeof window.spkmodProps.unlockAll === "function") window.spkmodProps.unlockAll(true, true);
+							chatLog("🔓 [Test Mode] All Pets, Skins, Cart Skins, Vehicles, Spark FX & 3D Props unlocked locally (testing only — will NOT broadcast to other players). Use !lockall to restore.");
 						}
 						break;
 					}
@@ -36049,7 +36055,8 @@ function hookGameStateOnce() {
 						if (window.spkmodCartSkins && typeof window.spkmodCartSkins.unlockAll === "function") window.spkmodCartSkins.unlockAll(false, true);
 						if (window.spkmodVehicles && typeof window.spkmodVehicles.unlockAll === "function") window.spkmodVehicles.unlockAll(false, true);
 						if (window.spkmodSparks && typeof window.spkmodSparks.unlockAll === "function") window.spkmodSparks.unlockAll(false, true);
-						chatLog("🔒 [Test Mode] Normal level requirements & multiplayer broadcasting restored for all Pets, Skins, Cart Skins, Vehicles & Spark FX.");
+						if (window.spkmodProps && typeof window.spkmodProps.unlockAll === "function") window.spkmodProps.unlockAll(false, true);
+						chatLog("🔒 [Test Mode] Normal level requirements & multiplayer broadcasting restored for all Pets, Skins, Cart Skins, Vehicles, Spark FX & 3D Props.");
 						break;
 					}
 					case "skins":
@@ -51196,49 +51203,51 @@ function spkmodEnsurePetsModal() {
 				overflow-y: auto;
 				overflow-x: hidden;
 				overscroll-behavior: contain;
-				padding: 10px;
+				padding: 8px 10px;
 			}
 			.spkmod-pets-grid {
 				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+				grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
 				grid-auto-rows: max-content;
 				align-content: start;
-				gap: 8px;
+				gap: 6px;
 				height: auto;
 			}
 			.spkmod-pet-card {
 				display: flex;
 				flex-direction: column;
 				justify-content: space-between;
-				background: rgba(30, 41, 59, 0.72);
-				border: 1.5px solid rgba(148, 163, 184, 0.25);
+				background: rgba(30, 41, 59, 0.76);
+				border: 1px solid rgba(148, 163, 184, 0.25);
 				border-radius: 9px;
-				padding: 7px 8px;
+				padding: 6px 7px;
+				gap: 3px;
+				min-width: 0;
 				box-sizing: border-box;
-				transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+				transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 				position: relative;
 			}
 			.spkmod-pet-card:hover {
-				transform: translateY(-2px);
-				box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+				transform: translateY(-1px);
+				box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
 			}
 			.spkmod-pet-card.equipped {
 				border-color: #4ade80 !important;
-				box-shadow: 0 0 16px rgba(74, 222, 128, 0.35) !important;
+				box-shadow: 0 0 12px rgba(74, 222, 128, 0.35) !important;
 				background: linear-gradient(145deg, rgba(20, 83, 45, 0.45), rgba(15, 23, 42, 0.85)) !important;
 			}
 			.spkmod-pet-card.locked {
-				opacity: 0.62;
+				opacity: 0.58;
 				filter: grayscale(0.35);
 			}
 			.spkmod-pet-fav-btn {
-				width: 24px;
-				height: 24px;
-				border-radius: 6px;
+				width: 20px;
+				height: 20px;
+				border-radius: 5px;
 				border: 1px solid rgba(148, 163, 184, 0.25);
 				background: rgba(15, 23, 42, 0.65);
 				color: #94a3b8;
-				font-size: 13px;
+				font-size: 12px;
 				line-height: 1;
 				cursor: pointer;
 				flex-shrink: 0;
@@ -51287,7 +51296,7 @@ function spkmodEnsurePetsModal() {
 	// 1. Header
 	const header = document.createElement("div");
 	header.id = "spkmod-pets-header";
-	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
+	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
 
 	const titleEl = document.createElement("div");
 	titleEl.id = "spkmod-pets-title";
@@ -51306,12 +51315,12 @@ function spkmodEnsurePetsModal() {
 	// 2. Top Status & Quick Action Bar
 	const statusBar = document.createElement("div");
 	statusBar.id = "spkmod-pets-status-bar";
-	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px;";
+	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px;";
 
 	// 3. Settings Toggles & Search Row
 	const controlsBar = document.createElement("div");
 	controlsBar.id = "spkmod-pets-controls-bar";
-	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08);";
+	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 5px; padding: 5px 10px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 10.5px;";
 
 	// 4. Scrollable Grid Container
 	const gridScroll = document.createElement("div");
@@ -65509,33 +65518,33 @@ function spkmodBuildAurasModal() {
 		#spkmod-auras-header {display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(15,23,42,.95);border-bottom:1px solid #ffffff20;cursor:move;user-select:none;}
 		#spkmod-auras-title {font-size:14px;font-weight:800;color:var(--spkmod-accent,#ffd54a);}
 		#spkmod-auras-header,#spkmod-auras-status,#spkmod-auras-controls {flex-shrink:0;}
-		#spkmod-auras-header {gap:12px;padding:12px 16px;}
-		#spkmod-auras-modal .spkmod-aura-btn {box-sizing:border-box;flex:0 0 auto;width:auto;min-width:0;font:inherit;font-size:11px;font-weight:700;color:#cbd5e1;background:#1e293b;border:1px solid #94a3b84d;border-radius:7px;padding:5px 10px;cursor:pointer;line-height:1.3;}
+		#spkmod-auras-header {gap:10px;padding:7px 12px;}
+		#spkmod-auras-modal .spkmod-aura-btn {box-sizing:border-box;flex:0 0 auto;width:auto;min-width:0;font:inherit;font-size:10.5px;font-weight:700;color:#cbd5e1;background:#1e293b;border:1px solid #94a3b84d;border-radius:6px;padding:3px 7px;cursor:pointer;line-height:1.25;}
 		#spkmod-auras-modal .spkmod-aura-btn:hover {filter:brightness(1.2);border-color:#94a3b8;}
 		#spkmod-auras-modal .spkmod-aura-btn:disabled {opacity:.5;cursor:not-allowed;}
 		#spkmod-auras-modal .spkmod-aura-btn:focus-visible {outline:2px solid #7dd3fc;outline-offset:2px;}
-		#spkmod-auras-modal #spkmod-auras-close {flex:0 0 28px;width:28px;height:28px;padding:0;font-size:22px;font-weight:400;line-height:24px;background:#ef444425;border-color:#ef444470;color:#fca5a5;}
-		#spkmod-auras-status > span {flex:1 1 260px;font-weight:700;color:#cbd5e1;}
-		#spkmod-auras-status,#spkmod-auras-controls {padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #ffffff15;font-size:12px;}
+		#spkmod-auras-modal #spkmod-auras-close {flex:0 0 26px;width:26px;height:26px;padding:0;font-size:19px;font-weight:400;line-height:22px;background:#ef444425;border-color:#ef444470;color:#fca5a5;}
+		#spkmod-auras-status > span {flex:1 1 220px;font-weight:700;color:#cbd5e1;}
+		#spkmod-auras-status,#spkmod-auras-controls {padding:5px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-bottom:1px solid #ffffff15;font-size:11px;}
 		#spkmod-auras-controls {flex-direction:column;align-items:stretch;background:rgba(15,23,42,.75);}
-		#spkmod-auras-description {font-size:11px;color:#cbd5e1;margin:0;}
-		#spkmod-auras-search {flex:1 1 180px;min-width:120px;padding:5px 10px;border-radius:8px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;}
-		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:10px 14px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
-		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
-		.spkmod-aura-card {min-width:0;background:linear-gradient(135deg,#1e293bf2,#182233e6);border:1px solid #94a3b83d;border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px;}
-		.spkmod-aura-art {display:flex;align-items:center;gap:9px;min-width:0;}
-		.spkmod-aura-icon {width:42px;height:42px;flex:0 0 42px;border:1px solid var(--aura-color);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle,var(--aura-color),#0f172a 72%);text-shadow:0 2px 3px #000;}
-		.spkmod-aura-name {font-size:12px;font-weight:800;line-height:1.3;min-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
-		.spkmod-aura-swatches {display:flex;gap:4px;margin-top:5px;}
-		#spkmod-auras-modal .spkmod-aura-fav {width:24px;height:24px;padding:0;font-size:18px;border:0;background:transparent;color:#94a3b8;}
+		#spkmod-auras-description {font-size:10px;color:#94a3b8;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+		#spkmod-auras-search {flex:1 1 160px;min-width:110px;padding:4px 8px;border-radius:6px;border:1px solid #94a3b859;background:rgba(30,41,59,.85);color:#f8fafc;font-size:11px;}
+		#spkmod-auras-scroll {flex:1;min-height:0;overflow-y:auto;padding:8px 10px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+		#spkmod-auras-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px;}
+		.spkmod-aura-card {min-width:0;background:linear-gradient(135deg,#1e293bf2,#182233e6);border:1px solid #94a3b83d;border-radius:9px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;}
+		.spkmod-aura-art {display:flex;align-items:center;gap:6px;min-width:0;}
+		.spkmod-aura-icon {width:34px;height:34px;flex:0 0 34px;border:1px solid var(--aura-color);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:19px;background:radial-gradient(circle,var(--aura-color),#0f172a 72%);text-shadow:0 2px 3px #000;}
+		.spkmod-aura-name {font-size:11px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+		.spkmod-aura-swatches {display:flex;gap:3px;margin-top:3px;}
+		#spkmod-auras-modal .spkmod-aura-fav {width:20px;height:20px;padding:0;font-size:15px;border:0;background:transparent;color:#94a3b8;}
 		#spkmod-auras-modal .spkmod-aura-fav[aria-pressed="true"] {color:#facc15;text-shadow:0 0 9px #facc1570;}
-		#spkmod-auras-modal .spkmod-aura-equip {flex:1;color:#f8fafc;background:linear-gradient(100deg,#0284c7,#2563eb);border-color:transparent;}
+		#spkmod-auras-modal .spkmod-aura-equip {flex:1;color:#f8fafc;background:linear-gradient(100deg,#0284c7,#2563eb);border-color:transparent;padding:3px 6px;font-size:10.5px;}
 		#spkmod-auras-modal .equipped .spkmod-aura-equip {background:#059669;}
-		#spkmod-auras-modal .spkmod-aura-preview {flex:0 0 30px;padding:4px;}
-		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 14px #4ade8047;}
-		.spkmod-aura-card.locked {opacity:.62;}
-		#spkmod-auras-tabs {display:flex;gap:5px;flex-wrap:wrap;}
-		#spkmod-auras-tabs button {padding:4px 9px;font-size:11px;}
+		#spkmod-auras-modal .spkmod-aura-preview {flex:0 0 26px;padding:3px;}
+		.spkmod-aura-card.equipped {border-color:#4ade80;background:rgba(20,83,45,.35);box-shadow:0 0 12px #4ade8047;}
+		.spkmod-aura-card.locked {opacity:.58;}
+		#spkmod-auras-tabs {display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;}
+		#spkmod-auras-tabs button {padding:3px 8px;font-size:10.5px;white-space:nowrap;}
 		#spkmod-auras-tabs button.active {background:var(--spkmod-accent,#ffd54a);color:#0f172a;}
 		#spkmod-auras-resize {position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;color:#94a3b8;user-select:none;}
 		@media(max-width:480px) { #spkmod-auras-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;} .spkmod-aura-card {padding:8px;} .spkmod-aura-art {flex-wrap:wrap;} #spkmod-auras-controls {padding:8px;} #spkmod-auras-scroll {padding:8px;} }
@@ -67305,7 +67314,7 @@ function spkmodBuildSparksModal() {
 				flex: 1 1 auto;
 				min-height: 0;
 				overflow-y: auto;
-				padding: 10px 14px 16px;
+				padding: 8px 10px 12px;
 				overscroll-behavior: contain;
 				-webkit-overflow-scrolling: touch;
 			}
@@ -67314,44 +67323,45 @@ function spkmodBuildSparksModal() {
 			.spkmod-sparks-grid-scroll::-webkit-scrollbar-thumb { background: rgba(255,213,74,0.45); border-radius: 4px; }
 			.spkmod-sparks-grid {
 				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-				gap: 10px;
+				grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+				gap: 6px;
 			}
 			.spkmod-spark-card {
 				position: relative;
 				background: rgba(30, 41, 59, 0.78);
-				border: 1.5px solid rgba(148, 163, 184, 0.24);
-				border-radius: 10px;
-				padding: 10px;
+				border: 1px solid rgba(148, 163, 184, 0.24);
+				border-radius: 9px;
+				padding: 6px 7px;
 				display: flex;
 				flex-direction: column;
-				gap: 6px;
-				transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+				gap: 4px;
+				min-width: 0;
+				transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 			}
 			.spkmod-spark-card:hover:not(.locked) {
-				transform: translateY(-2px);
+				transform: translateY(-1px);
 				border-color: var(--spkmod-accent, #ffd54a);
-				box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+				box-shadow: 0 4px 12px rgba(0,0,0,0.35);
 			}
 			.spkmod-spark-card.equipped {
 				border-color: #4ade80;
 				background: rgba(20, 83, 45, 0.35);
-				box-shadow: 0 0 14px rgba(74, 222, 128, 0.28);
+				box-shadow: 0 0 12px rgba(74, 222, 128, 0.28);
 			}
 			.spkmod-spark-card.locked {
-				opacity: 0.62;
+				opacity: 0.58;
 			}
 			.spkmod-sparks-tab-btn {
 				background: rgba(30, 41, 59, 0.85);
 				border: 1px solid rgba(148, 163, 184, 0.28);
 				color: #cbd5e1;
-				border-radius: 8px;
-				padding: 4px 9px;
-				font-size: 11px;
+				border-radius: 7px;
+				padding: 3px 8px;
+				font-size: 10.5px;
 				font-weight: 700;
 				cursor: pointer;
 				white-space: nowrap;
-				transition: all 0.14s ease;
+				transition: all 0.12s ease;
 			}
 			.spkmod-sparks-tab-btn.active {
 				background: var(--spkmod-accent, #ffd54a);
@@ -67361,11 +67371,11 @@ function spkmodBuildSparksModal() {
 			.spkmod-spark-swatch-row {
 				display: flex;
 				align-items: center;
-				gap: 4px;
+				gap: 3px;
 			}
 			.spkmod-spark-swatch {
-				width: 11px;
-				height: 11px;
+				width: 8px;
+				height: 8px;
 				border-radius: 50%;
 				border: 1px solid rgba(255,255,255,0.35);
 			}
@@ -67379,7 +67389,7 @@ function spkmodBuildSparksModal() {
 
 	const header = document.createElement("div");
 	header.id = "spkmod-sparks-header";
-	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
+	header.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.12); cursor: move; user-select: none;";
 
 	const titleEl = document.createElement("div");
 	titleEl.id = "spkmod-sparks-title";
@@ -67397,11 +67407,11 @@ function spkmodBuildSparksModal() {
 
 	const statusBar = document.createElement("div");
 	statusBar.id = "spkmod-sparks-status-bar";
-	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px;";
+	statusBar.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; background: rgba(30, 41, 59, 0.65); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px;";
 
 	const controlsBar = document.createElement("div");
 	controlsBar.id = "spkmod-sparks-controls-bar";
-	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08);";
+	controlsBar.style.cssText = "display: flex; flex-direction: column; gap: 5px; padding: 5px 10px; background: rgba(15, 23, 42, 0.75); border-bottom: 1px solid rgba(255, 255, 255, 0.08);";
 
 	const gridScroll = document.createElement("div");
 	gridScroll.className = "spkmod-sparks-grid-scroll";
@@ -67715,12 +67725,12 @@ function spkmodRenderSparksGrid() {
 
 	if (showCompactLocked && hiddenLockedCount > 0 && nextLocked) {
 		const hype = document.createElement("div");
-		hype.style.cssText = "grid-column: 1 / -1; padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(168,85,247,0.16)); border: 1px dashed rgba(250,204,21,0.45); display: flex; flex-direction: column; gap: 4px;";
+		hype.style.cssText = "grid-column: 1 / -1; padding: 7px 10px; border-radius: 8px; background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(168,85,247,0.16)); border: 1px dashed rgba(250,204,21,0.45); display: flex; flex-wrap: wrap; align-items: center; gap: 6px;";
 		const hTitle = document.createElement("div");
-		hTitle.style.cssText = "font-size: 12.5px; font-weight: 800; color: #fde047;";
+		hTitle.style.cssText = "font-size: 11px; font-weight: 800; color: #fde047;";
 		hTitle.innerText = "🔥 " + spkmodGetSparkUiText("hypeTitle");
 		const hDesc = document.createElement("div");
-		hDesc.style.cssText = "font-size: 11px; color: #e2e8f0;";
+		hDesc.style.cssText = "font-size: 10.5px; color: #e2e8f0;";
 		hDesc.innerText = spkmodGetSparkUiText("hypeDesc", hiddenLockedCount + 1, Math.max(playerLevel + 1, nextLocked.level));
 		hype.appendChild(hTitle);
 		hype.appendChild(hDesc);
@@ -68473,12 +68483,12 @@ const SPKMOD_VEHICLE_CATALOG = [
 	{
 		code: 119, id: "hs_handcart", level: 20, category: "fun", icon: "🛞", accent: "#b45309",
 		defaultName: "Wooden Handcart", paintable: false, pose: "sit", sfxType: "clang",
-		spec: { kind: "glb", url: "/models/hide-seek/handcart.glb", targetLength: 1.9, seatOffsetY: 0.52 }
+		spec: { kind: "glb", url: "/models/hide-seek/handcart.glb", targetLength: 1.9, seatOffsetY: 0.52, yawOffset: Math.PI / 2 }
 	},
 	{
 		code: 120, id: "hs_rocking_horse", level: 28, category: "fun", icon: "🐴", accent: "#d97706",
 		defaultName: "Festive Rocking Horse", paintable: false, pose: "sit", sfxType: "boing",
-		spec: { kind: "glb", url: "/models/hide-seek/rocking-horse.glb", targetLength: 1.6, seatOffsetY: 0.68, rockAmp: 0.08 }
+		spec: { kind: "glb", url: "/models/hide-seek/rocking-horse.glb", targetLength: 1.6, seatOffsetY: 0.68, yawOffset: Math.PI / 2, rockAmp: 0.08 }
 	},
 	{
 		code: 121, id: "hs_spinning_top", level: 36, category: "fun", icon: "🪀", accent: "#f43f5e",
@@ -68493,7 +68503,7 @@ const SPKMOD_VEHICLE_CATALOG = [
 	{
 		code: 123, id: "hs_toy_train", level: 56, category: "fun", icon: "🚂", accent: "#22c55e",
 		defaultName: "Mini Toy Train", paintable: false, pose: "sit", sfxType: "bell",
-		spec: { kind: "glb", url: "/models/hide-seek/toy-train.glb", targetLength: 2.0, seatOffsetY: 0.65, chugAmp: 0.04 }
+		spec: { kind: "glb", url: "/models/hide-seek/toy-train.glb", targetLength: 2.0, seatOffsetY: 0.65, yawOffset: Math.PI / 2, chugAmp: 0.04 }
 	},
 	{
 		code: 124, id: "hs_organ_cart", level: 66, category: "fun", icon: "🎹", accent: "#a855f7",
@@ -73504,23 +73514,23 @@ function spkmodInjectVehiclesStyles() {
 		#spkmod-vehicles-modal.hidden { display: none !important; }
 		.spkmod-veh-header {
 			display: flex; align-items: center; justify-content: space-between;
-			padding: 12px 16px;
+			padding: 7px 12px;
 			background: linear-gradient(90deg, rgba(14,165,233,0.22), rgba(245,158,11,0.18));
 			border-bottom: 1px solid rgba(255,255,255,0.1);
 			cursor: grab; user-select: none; flex-shrink: 0;
 		}
 		.spkmod-veh-status {
-			display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-			padding: 9px 14px; background: rgba(255,255,255,0.035);
-			border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 12px; flex-shrink: 0;
+			display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+			padding: 5px 12px; background: rgba(255,255,255,0.035);
+			border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 11px; flex-shrink: 0;
 		}
 		.spkmod-veh-colors {
-			display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-			padding: 8px 14px; background: rgba(0,0,0,0.22);
+			display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+			padding: 5px 12px; background: rgba(0,0,0,0.22);
 			border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 11px; flex-shrink: 0;
 		}
 		.spkmod-veh-swatch {
-			width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+			width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
 			border: 2px solid rgba(255,255,255,0.28); transition: transform 0.12s, box-shadow 0.12s;
 			padding: 0;
 		}
@@ -73531,65 +73541,65 @@ function spkmodInjectVehiclesStyles() {
 			transform: scale(1.18);
 		}
 		.spkmod-veh-controls {
-			display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-			padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+			display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+			padding: 5px 12px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0; font-size: 11px;
 		}
 		.spkmod-veh-tabs {
-			display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px;
+			display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 5px 12px;
 			border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(0,0,0,0.16); flex-shrink: 0;
 		}
 		.spkmod-veh-tab {
-			background: rgba(255,255,255,0.06); color: #cbd5e1;
+			background: rgba(255,255,255,0.06); color: #cbd5e1; white-space: nowrap;
 			border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
-			padding: 4px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
+			padding: 3px 9px; font-size: 10.5px; font-weight: 700; cursor: pointer;
 		}
 		.spkmod-veh-tab.active {
 			background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff; border-color: #38bdf8;
 		}
 		.spkmod-veh-grid {
-			display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+			display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
 			align-content: start;
-			gap: 10px; padding: 12px 14px; overflow-y: auto; flex: 1 1 0; min-height: 0;
+			gap: 6px; padding: 8px 10px; overflow-y: auto; flex: 1 1 0; min-height: 0;
 			overscroll-behavior: contain;
 		}
 		.spkmod-veh-card {
 			position: relative; display: flex; flex-direction: column; align-items: center;
-			padding: 12px 10px 10px; border-radius: 12px;
-			background: rgba(30, 41, 59, 0.72); border: 1.5px solid rgba(255,255,255,0.11);
-			transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
-			text-align: center; gap: 5px;
+			padding: 7px 6px 6px; border-radius: 9px;
+			background: rgba(30, 41, 59, 0.76); border: 1px solid rgba(255,255,255,0.12);
+			transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+			text-align: center; gap: 3px; min-width: 0;
 		}
-		.spkmod-veh-card:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.55); }
+		.spkmod-veh-card:hover { transform: translateY(-1px); border-color: rgba(56,189,248,0.55); }
 		.spkmod-veh-card.equipped {
-			border-color: #38bdf8; box-shadow: 0 0 16px rgba(56,189,248,0.35);
-			background: linear-gradient(180deg, rgba(14,165,233,0.22), rgba(30,41,59,0.85));
+			border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.35);
+			background: linear-gradient(180deg, rgba(14,165,233,0.22), rgba(30,41,59,0.88));
 		}
-		.spkmod-veh-card.locked { opacity: 0.62; filter: grayscale(0.35); }
+		.spkmod-veh-card.locked { opacity: 0.58; filter: grayscale(0.35); }
 		.spkmod-veh-card.milestone { border-color: rgba(250, 204, 21, 0.55); }
 		.spkmod-veh-lvl {
-			position: absolute; top: 7px; left: 8px; font-size: 10px; font-weight: 800;
-			padding: 2px 6px; border-radius: 6px; background: rgba(15,23,42,0.85); color: #7dd3fc;
+			position: absolute; top: 4px; left: 5px; font-size: 9px; font-weight: 800;
+			padding: 1px 4px; border-radius: 4px; background: rgba(15,23,42,0.85); color: #7dd3fc;
 			border: 1px solid rgba(56,189,248,0.3);
 		}
 		.spkmod-veh-card.milestone .spkmod-veh-lvl {
 			background: linear-gradient(90deg, #b45309, #eab308); color: #111827; border-color: #fde047;
 		}
 		.spkmod-veh-fav {
-			position: absolute; top: 5px; right: 7px; background: none; border: none;
-			font-size: 15px; cursor: pointer; color: #94a3b8; padding: 0 2px; line-height: 1;
+			position: absolute; top: 3px; right: 4px; background: none; border: none;
+			font-size: 13px; cursor: pointer; color: #94a3b8; padding: 0 2px; line-height: 1;
 		}
 		.spkmod-veh-fav.active { color: #facc15; text-shadow: 0 0 8px rgba(250,204,21,0.6); }
-		.spkmod-veh-icon { font-size: 34px; margin-top: 12px; line-height: 1.1; }
-		.spkmod-veh-name { font-size: 12px; font-weight: 800; color: #f8fafc; line-height: 1.25; min-height: 30px; display: flex; align-items: center; }
-		.spkmod-veh-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+		.spkmod-veh-icon { font-size: 24px; margin-top: 10px; line-height: 1.05; }
+		.spkmod-veh-name { font-size: 11px; font-weight: 800; color: #f8fafc; line-height: 1.2; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.spkmod-veh-tags { display: flex; gap: 3px; flex-wrap: nowrap; justify-content: center; max-width: 100%; overflow: hidden; }
 		.spkmod-veh-tag {
-			font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
-			background: rgba(255,255,255,0.09); color: #cbd5e1;
+			font-size: 8.5px; font-weight: 700; padding: 1px 4px; border-radius: 999px; white-space: nowrap;
+			background: rgba(255,255,255,0.08); color: #cbd5e1;
 		}
-		.spkmod-veh-tag.stealth { background: rgba(217, 119, 6, 0.28); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+		.spkmod-veh-tag.stealth { background: rgba(217, 119, 6, 0.25); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
 		.spkmod-veh-btn {
-			margin-top: auto; width: 100%; padding: 6px 8px; border-radius: 8px;
-			border: none; font-size: 11px; font-weight: 800; cursor: pointer;
+			margin-top: 2px; width: 100%; padding: 4px 6px; border-radius: 6px;
+			border: none; font-size: 10px; font-weight: 800; cursor: pointer;
 			background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff;
 		}
 		.spkmod-veh-btn.equipped { background: linear-gradient(90deg, #059669, #10b981); }
@@ -81797,6 +81807,10 @@ const spkmodMusicJam = (() => {
 
 	const libActions = document.createElement("div");
 	libActions.className = "spkmod-jam-lib-actions";
+	libActions.style.cssText = "display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;margin-right:6px;";
+	for (const ev of ["mousedown", "pointerdown", "touchstart"]) {
+		libActions.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+	}
 
 	function showMidiStatus(message) {
 		if (!statusEl) return;
@@ -82147,7 +82161,8 @@ const spkmodMusicJam = (() => {
 	};
 
 	libActions.append(reverbBtn, shuffleBtn, repeatBtn, queueBtn, randomBtn, midiBtn, midiInput, stopBtn);
-	libHead.append(tabsWrap, songSearchInput, searchClearBtn, libActions);
+	head.insertBefore(libActions, closeBtn);
+	libHead.append(tabsWrap, songSearchInput, searchClearBtn);
 
 	const nowPlayingBar = document.createElement("div");
 	nowPlayingBar.className = "spkmod-jam-now-playing";
@@ -86720,7 +86735,7 @@ const spkmodSocialHub = (() => {
 		qbs.textContent = `
 			#spkmod-social-quickbar {
 				position: fixed;
-				bottom: 84px;
+				bottom: 98px;
 				left: 50%;
 				transform: translateX(-50%);
 				z-index: 5;
@@ -86846,7 +86861,7 @@ const spkmodSocialHub = (() => {
 		quickBar.style.transform = "translateX(-50%)";
 		quickBar.style.left = "50%";
 		quickBar.style.top = "auto";
-		quickBar.style.bottom = "84px";
+		quickBar.style.bottom = "98px";
 	};
 	applySavedQuickBarPos();
 
@@ -87086,6 +87101,7 @@ const spkmodSocialHub = (() => {
 		if (qbBallActive) window.spkmodSpawnToyBall?.();
 		else window.spkmodRemoveToyBall?.();
 	}), "socialQbBall", "Toggle Soccer Ball"), "util"));
+	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("📻", "Radio / Music Player", () => window.toggleMusicPlayer?.()), "socialQbRadio", "Radio / Music Player"), "util"));
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🏕️", "3D Props", () => window.spkmodTogglePropsModal?.()), "socialQbProps", "3D Props"), "util"));
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"), "util"));
 	applyQbLayout();
@@ -89735,13 +89751,43 @@ const spkmodProfileHub = (() => {
 		hs_city_bus: { label: "🚌 City Bus", url: "/models/hide-seek/city/city-bus.glb", scale: 0.55, level: 100 },
 		hs_city_shipping_container: { label: "🚢 Shipping Container", url: "/models/hide-seek/city/shipping-container.glb", scale: 0.55, level: 100 }
 	};
+	const BASE_PROP_LEVELS = {
+		campfire: 1, chair: 2, picnic: 3, sign: 4, lantern: 5, bench: 7, tent: 8,
+		flower_bed: 10, mailbox: 11, picnic_blanket: 13, parasol: 14, snowman: 16,
+		bookshelf: 18, plush_pile: 19, cat_tree: 21, swing: 22, cake: 24, balloon: 25,
+		street_lamp: 27, kotatsu: 29, hammock: 30, moon_chair: 32, plush_sofa: 33,
+		campfire_pot: 35, coffee_cart: 37, ramen_stand: 39, boba_stand: 41, sushi_bar: 43,
+		ice_cream_cart: 45, drink_cooler: 47, giant_donut: 49, vending: 51, gacha_machine: 53,
+		sakura: 55, bamboo_grove: 57, cherry_arch: 59, xmas_tree: 61, gift_pile: 63,
+		shrine_bell: 65, torii: 67, fountain: 69, hot_spring: 71, telescope: 73,
+		photo_booth: 75, neon_sign: 76, neon_heart: 78, neon_arch: 79, crystal: 81,
+		arcade: 82, gaming_desk: 84, jukebox: 85, dj_booth: 86, disco_ball: 87,
+		bubble_machine: 88, fireworks_crate: 89, skate_ramp: 90, trampoline_pad: 91,
+		piano: 92, piano_grand: 93, harp_stand: 94, stage: 94, jacuzzi_tub: 95,
+		wizard_table: 96, toy_rocket: 96, star_projector: 97, treasure_chest: 97,
+		ferris_mini: 98, mini_castle: 98
+	};
+	function getPropUnlockLevel(id) {
+		if (HIDE_SEEK_GLB_PROPS[id]) return HIDE_SEEK_GLB_PROPS[id].level;
+		return BASE_PROP_LEVELS[id] || 1;
+	}
 	const HIDE_SEEK_PROP_IDS = Object.keys(HIDE_SEEK_GLB_PROPS);
 	const _hsPropGlbCache = new Map();
 
+	let propsUnlockAllTest = false;
 	function getMyPropLevel() {
+		if (propsUnlockAllTest || window.spkmodVehicleSettings?.unlockAllTest) return 100;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		return Math.max(1, parseInt(gs?.myStat?.level, 10) || 1);
 	}
+	window.spkmodProps = Object.assign(window.spkmodProps || {}, {
+		unlockAll(enable) {
+			propsUnlockAllTest = enable !== undefined ? !!enable : !propsUnlockAllTest;
+			if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) {
+				renderPropsModal();
+			}
+		}
+	});
 
 	async function _loadHsPropScene(url) {
 		if (_hsPropGlbCache.has(url)) return _hsPropGlbCache.get(url);
@@ -91820,7 +91866,7 @@ const spkmodProfileHub = (() => {
 		if (propPreviewPill) return propPreviewPill;
 		propPreviewPill = document.createElement("div");
 		propPreviewPill.id = "spkmod-prop-preview-pill";
-		propPreviewPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propPreviewPill.style.cssText = "position:fixed;bottom:148px;left:50%;transform:translateX(-50%);z-index:2147483645;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.96);border:1.5px solid #38bdf8;color:#e0f2fe;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.75);white-space:nowrap;";
 		const mkBtn = (txt, bg, fn) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.textContent = txt;
@@ -91916,7 +91962,7 @@ const spkmodProfileHub = (() => {
 		propInteractPill = document.createElement("button");
 		propInteractPill.id = "spkmod-prop-interact-pill";
 		propInteractPill.type = "button";
-		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:2147483630;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
 		propInteractPill.onclick = (e) => {
 			e.stopPropagation();
 			if (typeof activePropInteractAction === "function") activePropInteractAction();
@@ -92147,9 +92193,9 @@ const spkmodProfileHub = (() => {
 
 	function spawnProp(kind, signText = "", yawOverride = null, posOverride = null) {
 		if (window.spkmodPropsSystemEnabled === false) return;
-		const hsDef = HIDE_SEEK_GLB_PROPS[kind];
-		if (hsDef && hsDef.level > getMyPropLevel()) {
-			showPropWarnToast(`🔒 Unlock at Lv.${hsDef.level}`);
+		const reqLvl = getPropUnlockLevel(kind);
+		if (reqLvl > getMyPropLevel()) {
+			showPropWarnToast(`🔒 Unlock at Lv.${reqLvl}`);
 			return;
 		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -92563,7 +92609,7 @@ const spkmodProfileHub = (() => {
 	const propsModal = document.createElement("div");
 	propsModal.id = "spkmod-props-modal";
 	propsModal.className = "hidden";
-	propsModal.style.cssText = "position:fixed;top:20%;left:50%;width:360px;height:420px;min-width:290px;min-height:260px;max-width:92vw;max-height:85vh;resize:both;overflow:hidden;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:8px;user-select:none;";
+	propsModal.style.cssText = "position:fixed;top:16%;left:50%;width:min(540px,calc(100vw - 24px));height:460px;min-width:320px;min-height:280px;max-width:94vw;max-height:86vh;resize:both;overflow:hidden;z-index:2147483600;color:#f8fafc;background:rgba(20,28,28,0.96);border:2px solid #34d399;border-radius:12px;padding:10px 12px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:7px;user-select:none;";
 	propsModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
 	const pHead = document.createElement("div");
 	pHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;cursor:move;";
@@ -92598,8 +92644,67 @@ const spkmodProfileHub = (() => {
 		pBody.innerHTML = "";
 		const countRow = document.createElement("div");
 		countRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:#fde68a;";
+		const PROP_I18N_FB = {
+			en: {
+				profPropsUnlocked: "Unlocked: {0}/{1}",
+				profPropsHypeTitle: "Keep leveling up to unlock more!",
+				profPropsHypeDesc: "{0} more 3D props await up to Lv.100! Reach Lv.{1} for your next unlock.",
+				profPropsHintPreviewOn: "💡 Click a prop to preview • Use ↺/↻ or Q/E to rotate • Click ✓ Place (or Enter) to drop • Esc to cancel",
+				profPropsHintPreviewOff: "💡 Click any unlocked prop to drop it immediately in front of you."
+			},
+			ko: {
+				profPropsUnlocked: "해금: {0}/{1}",
+				profPropsHypeTitle: "레벨을 올려 더 많은 소품을 해금하세요!",
+				profPropsHypeDesc: "Lv.100까지 {0}개의 3D 소품이 기다립니다! 다음 해금: Lv.{1}",
+				profPropsHintPreviewOn: "💡 소품 클릭으로 미리보기 • ↺/↻ 또는 Q/E로 회전 • ✓ 배치(Enter)로 놓기 • Esc 취소",
+				profPropsHintPreviewOff: "💡 해금된 소품을 클릭하면 바로 앞에 배치됩니다."
+			},
+			ja: {
+				profPropsUnlocked: "解放: {0}/{1}",
+				profPropsHypeTitle: "レベルを上げてさらに解放しよう！",
+				profPropsHypeDesc: "Lv.100までに{0}個の3Dプロップが待っています！次の解放: Lv.{1}",
+				profPropsHintPreviewOn: "💡 クリックでプレビュー • ↺/↻・Q/Eで回転 • ✓配置(Enter)で設置 • Escキャンセル",
+				profPropsHintPreviewOff: "💡 解放済みプロップをクリックすると目の前に即設置します。"
+			},
+			"zh-TW": {
+				profPropsUnlocked: "已解鎖：{0}/{1}",
+				profPropsHypeTitle: "繼續升級以解鎖更多擺設！",
+				profPropsHypeDesc: "到 Lv.100 還有 {0} 個 3D 擺設等著你！下次解鎖：Lv.{1}",
+				profPropsHintPreviewOn: "💡 點擊擺設預覽 • 用 ↺/↻ 或 Q/E 旋轉 • 點 ✓ 放置(Enter) • Esc 取消",
+				profPropsHintPreviewOff: "💡 點擊任何已解鎖的擺設即可立即放置在面前。"
+			},
+			"zh-CN": {
+				profPropsUnlocked: "已解锁：{0}/{1}",
+				profPropsHypeTitle: "继续升级以解锁更多摆设！",
+				profPropsHypeDesc: "到 Lv.100 还有 {0} 个 3D 摆设等着你！下次解锁：Lv.{1}",
+				profPropsHintPreviewOn: "💡 点击摆设预览 • 用 ↺/↻ 或 Q/E 旋转 • 点 ✓ 放置(Enter) • Esc 取消",
+				profPropsHintPreviewOff: "💡 点击任何已解锁的摆设即可立即放置在面前。"
+			},
+			"es-419": {
+				profPropsUnlocked: "Desbloqueados: {0}/{1}",
+				profPropsHypeTitle: "¡Sigue subiendo de nivel para desbloquear más!",
+				profPropsHypeDesc: "¡Te esperan {0} objetos 3D más hasta Nv.100! Próximo desbloqueo: Nv.{1}.",
+				profPropsHintPreviewOn: "💡 Haz clic para previsualizar • ↺/↻ o Q/E para rotar • ✓ Colocar (Enter) • Esc cancelar",
+				profPropsHintPreviewOff: "💡 Haz clic en cualquier objeto desbloqueado para colocarlo frente a ti."
+			}
+		};
+		const tPropFmt = (key, fallback, ...args) => {
+			const lang = (typeof spkmodLang !== "undefined" && spkmodLang) || (typeof currentLanguage !== "undefined" && currentLanguage) || "en";
+			const fb = (PROP_I18N_FB[lang] && PROP_I18N_FB[lang][key]) || (PROP_I18N_FB.en && PROP_I18N_FB.en[key]) || fallback;
+			let str = fb;
+			try {
+				if (typeof tCustom === "function") {
+					const r = tCustom(key, fb);
+					if (r && r !== key) str = r;
+				}
+			} catch (_) {}
+			args.forEach((a, i) => { str = str.replace(new RegExp(`\\{${i}\\}`, "g"), String(a)); });
+			return str;
+		};
 		const cntSpan = document.createElement("span");
 		cntSpan.textContent = `🏕️ ${activeProps.length} / ${MAX_PROPS}`;
+		const unlockedCntSpan = document.createElement("span");
+		unlockedCntSpan.style.cssText = "color:#7dd3fc;font-size:10.5px;font-weight:800;";
 		const syncLbl = document.createElement("label");
 		syncLbl.style.cssText = "display:flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;";
 		const syncChk = document.createElement("input");
@@ -92614,6 +92719,8 @@ const spkmodProfileHub = (() => {
 		syncLbl.append(syncChk, syncTxt);
 		const previewToggleBtn = document.createElement("button");
 		previewToggleBtn.type = "button";
+		const placeHintEl = document.createElement("div");
+		placeHintEl.style.cssText = "font-size:10px;color:#93c5fd;background:rgba(12,74,110,0.32);border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:4px 7px;line-height:1.3;";
 		const syncPreviewBtn = () => {
 			previewToggleBtn.textContent = propPreviewMode
 				? (typeof tCustom === "function" ? tCustom("propPreviewToggleOn", "👻 Preview: ON") : "👻 Preview: ON")
@@ -92621,6 +92728,9 @@ const spkmodProfileHub = (() => {
 			previewToggleBtn.style.cssText = propPreviewMode
 				? "background:#0c4a6e;border:1px solid #38bdf8;color:#e0f2fe;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;cursor:pointer;"
 				: "background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;";
+			placeHintEl.textContent = propPreviewMode
+				? tPropFmt("profPropsHintPreviewOn", "💡 Click a prop to preview • Use ↺/↻ or Q/E to rotate • Click ✓ Place (or Enter) to drop • Esc to cancel")
+				: tPropFmt("profPropsHintPreviewOff", "💡 Click any unlocked prop to drop it immediately in front of you.");
 		};
 		syncPreviewBtn();
 		previewToggleBtn.onclick = () => {
@@ -92629,7 +92739,7 @@ const spkmodProfileHub = (() => {
 			if (!propPreviewMode) cancelPropPreview();
 			syncPreviewBtn();
 		};
-		countRow.append(cntSpan, previewToggleBtn, syncLbl);
+		countRow.append(cntSpan, unlockedCntSpan, previewToggleBtn, syncLbl);
 		const signInput = document.createElement("input");
 		signInput.type = "text"; signInput.maxLength = 16; signInput.value = lastSignText;
 		signInput.placeholder = tPr("profSignPlaceholder");
@@ -92657,7 +92767,7 @@ const spkmodProfileHub = (() => {
 		filterRow.append(searchInput, favFilterBtn);
 
 		const grid = document.createElement("div");
-		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));align-content:start;gap:6px;padding-right:2px;";
+		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:5px;padding-right:2px;";
 		const PROP_FALLBACK_LABELS = {
 			disco_ball: "🪩 Disco Ball",
 			bubble_machine: "🫧 Bubble Machine",
@@ -92678,44 +92788,41 @@ const spkmodProfileHub = (() => {
 		const renderGrid = () => {
 			grid.innerHTML = "";
 			const myLvl = getMyPropLevel();
+			const unlockedTotal = PROP_IDS.filter(id => getPropUnlockLevel(id) <= myLvl).length;
+			const lockedList = PROP_IDS.filter(id => getPropUnlockLevel(id) > myLvl);
+			unlockedCntSpan.textContent = "🔓 " + tPropFmt("profPropsUnlocked", "Unlocked: {0}/{1}", unlockedTotal, PROP_IDS.length);
+
 			const q = propSearchQuery.trim().toLowerCase();
+			// Only show unlocked props in the grid!
 			const filtered = PROP_IDS.filter(id => {
+				if (getPropUnlockLevel(id) > myLvl) return false;
 				if (propFavOnly && !favProps.has(id)) return false;
 				if (!q) return true;
 				const label = String(propLabel(id) || "").toLowerCase();
 				return label.includes(q) || id.replace(/_/g, " ").includes(q);
 			});
-			filtered.sort((a, b) => (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0));
+			filtered.sort((a, b) => {
+				const favDiff = (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0);
+				if (favDiff !== 0) return favDiff;
+				return getPropUnlockLevel(a) - getPropUnlockLevel(b);
+			});
 			if (filtered.length === 0) {
 				const empty = document.createElement("div");
 				empty.style.cssText = "grid-column:1/-1;color:#94a3b8;font-size:11px;text-align:center;padding:18px 8px;";
 				empty.textContent = tPr("profPropsNoMatch");
 				grid.appendChild(empty);
-				return;
-			}
-			for (const id of filtered) {
-				const isFav = favProps.has(id);
-				const hsDef = HIDE_SEEK_GLB_PROPS[id];
-				const reqLvl = hsDef ? hsDef.level : 0;
-				const locked = reqLvl > myLvl;
-				const b = document.createElement("button");
-				b.id = "spkmod-prop-" + id;
-				b.type = "button";
-				b.style.cssText = locked
-					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:not-allowed;text-align:left;opacity:0.65;"
-					: isFav
-						? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
-						: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
-				const lbl = document.createElement("span");
-				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-				lbl.textContent = propLabel(id);
-				if (locked) {
-					const lockBadge = document.createElement("span");
-					lockBadge.textContent = `🔒${reqLvl}`;
-					lockBadge.style.cssText = "font-size:10px;color:#fbbf24;flex-shrink:0;";
-					b.append(lbl, lockBadge);
-					b.onclick = () => showPropWarnToast(`🔒 Unlock at Lv.${reqLvl}`);
-				} else {
+			} else {
+				for (const id of filtered) {
+					const isFav = favProps.has(id);
+					const b = document.createElement("button");
+					b.id = "spkmod-prop-" + id;
+					b.type = "button";
+					b.style.cssText = isFav
+						? "display:flex;align-items:center;justify-content:space-between;gap:3px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:7px;padding:5px 6px;font-size:10.5px;font-weight:700;cursor:pointer;text-align:left;min-width:0;"
+						: "display:flex;align-items:center;justify-content:space-between;gap:3px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:7px;padding:5px 6px;font-size:10.5px;font-weight:700;cursor:pointer;text-align:left;min-width:0;";
+					const lbl = document.createElement("span");
+					lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+					lbl.textContent = propLabel(id);
 					const star = document.createElement("span");
 					star.textContent = isFav ? "★" : "☆";
 					star.title = "Favorite";
@@ -92733,8 +92840,23 @@ const spkmodProfileHub = (() => {
 						if (propPreviewMode) startPropPreview(id, lastSignText);
 						else spawnProp(id, lastSignText);
 					};
+					grid.appendChild(b);
 				}
-				grid.appendChild(b);
+			}
+
+			// Encouragement banner for locked props (instead of cluttering the grid)
+			if (!propFavOnly && lockedList.length > 0) {
+				const nextLvl = Math.min(...lockedList.map(getPropUnlockLevel));
+				const hype = document.createElement("div");
+				hype.style.cssText = "grid-column:1/-1;margin-top:4px;padding:8px 10px;border-radius:9px;background:linear-gradient(135deg,rgba(245,158,11,0.16),rgba(16,185,129,0.14));border:1px dashed rgba(250,204,21,0.5);display:flex;flex-direction:column;gap:2px;text-align:center;";
+				const ht = document.createElement("div");
+				ht.style.cssText = "font-size:11px;font-weight:800;color:#fde047;";
+				ht.textContent = "🔥 " + tPropFmt("profPropsHypeTitle", "Keep leveling up to unlock more!");
+				const hd = document.createElement("div");
+				hd.style.cssText = "font-size:10px;color:#e2e8f0;";
+				hd.textContent = tPropFmt("profPropsHypeDesc", "{0} more 3D props await up to Lv.100! Reach Lv.{1} for your next unlock.", lockedList.length, nextLvl);
+				hype.append(ht, hd);
+				grid.appendChild(hype);
 			}
 		};
 		searchInput.oninput = () => { propSearchQuery = searchInput.value; renderGrid(); };
@@ -92840,7 +92962,7 @@ const spkmodProfileHub = (() => {
 			syncPresetSel();
 		};
 		presetRow.append(presetSel, savePresetBtn, loadPresetBtn, delPresetBtn);
-		pBody.append(countRow, signInput, filterRow, grid, presetRow, actions);
+		pBody.append(countRow, signInput, filterRow, placeHintEl, grid, presetRow, actions);
 	}
 
 	function togglePropsModal(force) {
@@ -93326,8 +93448,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "clap") {
 					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.2 + c * 0.32), ab.rz - 0.22);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.3 + c * 0.28), ab.rz - 0.12);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.28 + c * 0.26), ab.rz - 0.16);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * (0.18 + c * 0.22), ab.rz - 0.1);
 						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.2), ab.rz);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.2) * 0.14, hd.ry, hd.rz + Math.sin(t * 3.6) * 0.08);
@@ -93530,11 +93652,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftPunch;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + 0.72 * ext), ab.rz - 0.22);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.18, ab.rz - 0.08);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + 0.55 * ext), ab.ry - ab.side * (0.12 + 0.18 * ext), ab.rz - (0.15 + 0.25 * ext));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15 * ext, ab.ry, ab.rz);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.95, ab.rz - 0.32);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.52, ab.rz - 0.35);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry - ab.side * 0.28, ab.rz - 0.28);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35, ab.ry - ab.side * 0.15, ab.rz - 0.25);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
@@ -93559,8 +93681,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "headbang") {
 					const hb = Math.sin(t * 11.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.92, ab.rz - (0.38 + Math.abs(hb) * 0.28));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + hb * 0.22), ab.rz - 0.25);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.85 + Math.abs(hb) * 0.35), ab.ry - ab.side * 0.15, ab.rz - (0.45 + Math.abs(hb) * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.35 + hb * 0.25), ab.ry - ab.side * 0.1, ab.rz - 0.2);
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
@@ -95812,7 +95934,7 @@ const spkmodSyncedSocialFx = (function () {
 				v.position.y = b.py - 0.15;
 				if (st.fx) st.fx.children.forEach(sp => {
 					const a = t * 4.2 + (sp.userData.phase || 0);
-					sp.position.set(Math.cos(a) * 0.42, 0.95, Math.sin(a) * 0.42);
+					sp.position.set(Math.cos(a) * 0.36, 0.62, -0.95 + Math.sin(a) * 0.36);
 				});
 			} else if (st.id === "bow") {
 				const p = elapsed / st.dur;
@@ -99789,11 +99911,11 @@ const spkmodWerebeastVillage = (() => {
 	const WISH_STORAGE_KEY = "spkmod-wb-daily-wish";
 
 	// Exact building bounds (in Zone 204 coordinates)
-	// Onsen north rest alcove expanded westward from X:771 -> X:769.5
+	// Onsen north rest alcove shifted slightly east from X:769.5 -> X:770.3 to clear vanilla west rocks
 	const AREA_BOUNDS = {
 		onsen: [
 			{ minX: 765, maxX: 775, minZ: -60, maxZ: -52 },
-			{ minX: 769.5, maxX: 775, minZ: -69, maxZ: -60 }
+			{ minX: 770.3, maxX: 775, minZ: -69, maxZ: -60 }
 		],
 		tavern: [
 			{ minX: 765, maxX: 775, minZ: -48, maxZ: -39 }
@@ -99816,42 +99938,55 @@ const spkmodWerebeastVillage = (() => {
 
 	// Solid AABB colliders matching every physical wall, fence, counter, stall, table, chair, bench, sign, and prop
 	const SOLID_WALLS = [
-		// Area 1 (Onsen): outer bamboo fences only (alcove entry wide open!)
+		// Area 1 (Onsen): outer bamboo fences, alcove props, and pool rock rim (leaving ONLY west ladder Z:-57.0..-55.6 open!)
 		{ minX: 774.65, maxX: 775.15, minZ: -69.0, maxZ: -52.0 }, // East fence
-		{ minX: 769.5, maxX: 775.15, minZ: -69.1, maxZ: -68.6 },  // North alcove back fence
-		{ minX: 769.4, maxX: 769.9, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence (expanded!)
-		{ minX: 765.35, maxX: 766.2, minZ: -57.7, maxZ: -54.7 },  // Long west deck bench
+		{ minX: 770.3, maxX: 775.15, minZ: -69.1, maxZ: -68.6 },  // North alcove back fence
+		{ minX: 770.2, maxX: 770.7, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence (shifted east!)
+		{ minX: 770.85, maxX: 772.25, minZ: -68.65, maxZ: -67.65 }, // Blanket chest against north fence
+		{ minX: 772.55, maxX: 773.95, minZ: -68.65, maxZ: -67.65 }, // Winter planter against north fence
 		{ minX: 771.65, maxX: 772.85, minZ: -65.1, maxZ: -63.9 }, // Alcove tea table
 		{ minX: 771.15, maxX: 771.75, minZ: -64.8, maxZ: -64.2 }, // Alcove left stool
 		{ minX: 772.75, maxX: 773.35, minZ: -64.8, maxZ: -64.2 }, // Alcove right stool
+		// Onsen pool rock rim walls (only west ladder gap Z:-57.0..-55.6 is passable)
+		{ minX: 766.75, maxX: 774.25, minZ: -60.25, maxZ: -59.55 }, // Pool north rock rim
+		{ minX: 766.75, maxX: 774.25, minZ: -53.45, maxZ: -52.75 }, // Pool south rock rim
+		{ minX: 773.55, maxX: 774.25, minZ: -60.25, maxZ: -52.75 }, // Pool east rock rim
+		{ minX: 766.75, maxX: 767.35, minZ: -60.25, maxZ: -57.0 },  // Pool west-north rock rim
+		{ minX: 766.75, maxX: 767.35, minZ: -55.6, maxZ: -52.75 },  // Pool west-south rock rim
 
-		// Area 2 (Tavern / Izakaya): back wall, counter, hearth (moved outside), table, bench, sign, wall kitchen line, grill, barrels
+		// Area 2 (Tavern / Izakaya): back wall, perimeter fences, L-counter, 6 stools, hearth, sign, east kitchen line, grill
 		{ minX: 774.15, maxX: 774.65, minZ: -47.7, maxZ: -39.3 }, // East timber back wall
-		{ minX: 770.3, maxX: 771.25, minZ: -46.2, maxZ: -40.8 },  // Serving counter
+		{ minX: 765.5, maxX: 774.5, minZ: -48.05, maxZ: -47.65 }, // North perimeter fence
+		{ minX: 765.5, maxX: 774.5, minZ: -39.35, maxZ: -38.95 }, // South perimeter fence
+		{ minX: 770.2, maxX: 771.32, minZ: -46.69, maxZ: -40.31 }, // Serving counter main N-S leg
+		{ minX: 766.81, maxX: 770.39, minZ: -41.42, maxZ: -40.3 }, // Serving counter south E-W wing
+		{ minX: 769.15, maxX: 769.75, minZ: -46.3, maxZ: -45.7 }, // Tavern stool 1
+		{ minX: 769.15, maxX: 769.75, minZ: -45.1, maxZ: -44.5 }, // Tavern stool 2
+		{ minX: 769.15, maxX: 769.75, minZ: -43.9, maxZ: -43.3 }, // Tavern stool 3
+		{ minX: 769.15, maxX: 769.75, minZ: -42.7, maxZ: -42.1 }, // Tavern stool 4
+		{ minX: 768.1, maxX: 768.7, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 5
+		{ minX: 766.85, maxX: 767.45, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 6
 		{ minX: 771.35, maxX: 772.1, minZ: -44.2, maxZ: -42.8 },  // Charcoal yakitori grill
-		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (moved toward open west edge)
-		{ minX: 766.55, maxX: 769.25, minZ: -41.7, maxZ: -40.1 }, // Dining table
-		{ minX: 766.65, maxX: 769.15, minZ: -39.95, maxZ: -39.15 }, // Bench facing table
+		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
-		{ minX: 773.0, maxX: 774.2, minZ: -47.1, maxZ: -39.7 },   // East back-wall kitchen line (chimney, kettle-stove, stove, sink, cooler)
-		{ minX: 772.0, maxX: 773.1, minZ: -41.9, maxZ: -40.0 },   // Barrels cluster
+		{ minX: 773.05, maxX: 774.25, minZ: -47.2, maxZ: -39.5 }, // Tight east back-wall kitchen line (incl. tucked barrels)
 
-		// Area 3 (Winter Market Corner — re-aligned layout, EVERYTHING solid!)
-		{ minX: 726.3, maxX: 728.5, minZ: -45.0, maxZ: -42.0 },   // Hotteok stall (west)
-		{ minX: 727.0, maxX: 728.6, minZ: -41.6, maxZ: -40.0 },   // Parasol cafe table (upper-left)
-		{ minX: 726.35, maxX: 727.05, minZ: -41.15, maxZ: -40.45 }, // Left cafe chair
-		{ minX: 728.55, maxX: 729.25, minZ: -41.15, maxZ: -40.45 }, // Right cafe chair
-		{ minX: 730.0, maxX: 733.0, minZ: -41.4, maxZ: -39.2 },   // Cake stall (south/left)
-		{ minX: 734.2, maxX: 737.0, minZ: -47.9, maxZ: -45.7 },   // Produce/goods stand (north/right)
-		{ minX: 736.3, maxX: 737.3, minZ: -44.7, maxZ: -43.7 },   // Sparkler bucket (east edge)
-		{ minX: 735.8, maxX: 737.2, minZ: -41.9, maxZ: -40.5 },   // Gift box stack (bottom-left)
-		{ minX: 728.0, maxX: 729.2, minZ: -47.0, maxZ: -45.8 },   // Apple crate
-		{ minX: 734.0, maxX: 735.0, minZ: -40.4, maxZ: -39.4 },   // Market sign board
-		{ minX: 725.6, maxX: 726.5, minZ: -47.1, maxZ: -46.1 },   // Log/barrel NW
-		{ minX: 736.8, maxX: 737.6, minZ: -47.1, maxZ: -46.1 },   // Crate NE
+		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
+		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
+		{ minX: 728.25, maxX: 729.75, minZ: -42.35, maxZ: -40.85 }, // Parasol cafe table
+		{ minX: 727.35, maxX: 728.05, minZ: -41.95, maxZ: -41.25 }, // Left cafe chair
+		{ minX: 729.95, maxX: 730.65, minZ: -41.95, maxZ: -41.25 }, // Right cafe chair
+		{ minX: 732.0, maxX: 734.6, minZ: -41.2, maxZ: -39.2 },   // Cake stall (south-west / left edge)
+		{ minX: 732.2, maxX: 734.8, minZ: -47.8, maxZ: -45.8 },   // Produce/goods stand (east edge)
+		{ minX: 731.7, maxX: 732.7, minZ: -44.3, maxZ: -43.3 },   // Sparkler bucket (center)
+		{ minX: 736.3, maxX: 737.7, minZ: -40.6, maxZ: -39.2 },   // Gift box stack (bottom-left corner)
+		{ minX: 729.6, maxX: 730.8, minZ: -47.85, maxZ: -46.75 }, // Apple crate (east edge)
+		{ minX: 735.1, maxX: 736.1, minZ: -41.0, maxZ: -40.0 },   // Market sign board
+		{ minX: 726.85, maxX: 727.95, minZ: -47.85, maxZ: -46.85 }, // Log-snow (east edge)
+		{ minX: 736.3, maxX: 737.3, minZ: -47.3, maxZ: -46.3 },   // Crate-winter (NE edge)
 
-		// Area 4 (Totem Shrine / Wishing Bell — spread belfry pillars!)
-		{ minX: 725.8, maxX: 727.8, minZ: -54.7, maxZ: -53.3 },   // Wishing board (ema rack)
+		// Area 4 (Totem Shrine / Wishing Bell — wishing board moved clear of SW belfry pillar!)
+		{ minX: 725.3, maxX: 727.4, minZ: -53.35, maxZ: -52.15 }, // Wishing board (ema rack)
 		{ minX: 725.8, maxX: 726.8, minZ: -60.0, maxZ: -59.0 },   // Left totem pole
 		{ minX: 732.2, maxX: 733.2, minZ: -60.0, maxZ: -59.0 },   // Right totem pole
 		{ minX: 728.85, maxX: 730.15, minZ: -57.15, maxZ: -55.85 }, // Bell stone pedestal
@@ -100171,22 +100306,13 @@ const spkmodWerebeastVillage = (() => {
 			toy: "tea_cup", tones: [523, 659, 784]
 		},
 		{
-			id: "onsen_bench",
-			areaId: "onsen",
-			x: 766.25, y: 0, z: -56.2, radius: 1.75,
-			promptKey: "wbPromptOnsenBench",
-			toastKey: "wbToastOnsenBench",
-			toy: "", tones: [440, 554], emote: "sit",
-			benchMultiSit: { x: 766.05, minZ: -57.3, maxZ: -55.1, yaw: Math.PI / 2 }
-		},
-		{
 			id: "onsen_chair_l",
 			areaId: "onsen",
 			x: 771.45, y: 0, z: -64.5, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 771.45, z: -64.5, yaw: Math.PI / 2 }
+			snapPos: { x: 771.45, z: -64.5, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "onsen_chair_r",
@@ -100195,13 +100321,13 @@ const spkmodWerebeastVillage = (() => {
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 773.05, z: -64.5, yaw: -Math.PI / 2 }
+			snapPos: { x: 773.05, z: -64.5, yaw: -Math.PI / 2, seatY: 0.44 }
 		},
-		// Area 2: Tavern / Izakaya
+		// Area 2: Tavern / Izakaya (L-shaped bar with 6 sittable stools)
 		{
 			id: "tavern_counter",
 			areaId: "tavern",
-			x: 769.95, y: 0, z: -41.5, radius: 1.5,
+			x: 769.95, y: 0, z: -41.5, radius: 1.4,
 			promptKey: "wbPromptTavernCounter",
 			toastKey: "wbToastTavernCounter",
 			toy: "boba", tones: [587, 740, 880]
@@ -100209,38 +100335,56 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "tavern_stool_1",
 			areaId: "tavern",
-			x: 769.4, y: 0, z: -42.2, radius: 1.15,
+			x: 769.45, y: 0, z: -46.0, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.4, z: -42.2, yaw: Math.PI / 2 }
+			snapPos: { x: 769.45, z: -46.0, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_2",
 			areaId: "tavern",
-			x: 769.4, y: 0, z: -43.5, radius: 1.15,
+			x: 769.45, y: 0, z: -44.8, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.4, z: -43.5, yaw: Math.PI / 2 }
+			snapPos: { x: 769.45, z: -44.8, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_3",
 			areaId: "tavern",
-			x: 769.4, y: 0, z: -44.8, radius: 1.15,
+			x: 769.45, y: 0, z: -43.6, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.4, z: -44.8, yaw: Math.PI / 2 }
+			snapPos: { x: 769.45, z: -43.6, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
-			id: "tavern_bench",
+			id: "tavern_stool_4",
 			areaId: "tavern",
-			x: 767.9, y: 0, z: -39.55, radius: 1.5,
-			promptKey: "wbPromptOnsenBench",
-			toastKey: "wbToastOnsenBench",
+			x: 769.45, y: 0, z: -42.4, radius: 1.15,
+			promptKey: "wbPromptTavernStools",
+			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			benchMultiSitX: { z: -39.55, minX: 766.9, maxX: 768.9, yaw: Math.PI }
+			snapPos: { x: 769.45, z: -42.4, yaw: Math.PI / 2, seatY: 0.44 }
+		},
+		{
+			id: "tavern_stool_5",
+			areaId: "tavern",
+			x: 768.4, y: 0, z: -41.95, radius: 1.15,
+			promptKey: "wbPromptTavernStools",
+			toastKey: "wbToastTavernStools",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 768.4, z: -41.95, yaw: 0, seatY: 0.44 }
+		},
+		{
+			id: "tavern_stool_6",
+			areaId: "tavern",
+			x: 767.15, y: 0, z: -41.95, radius: 1.15,
+			promptKey: "wbPromptTavernStools",
+			toastKey: "wbToastTavernStools",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 767.15, z: -41.95, yaw: 0, seatY: 0.44 }
 		},
 		{
 			id: "tavern_hearth",
@@ -100250,11 +100394,11 @@ const spkmodWerebeastVillage = (() => {
 			toastKey: "wbToastTavernHearth",
 			toy: "", tones: [330, 440, 523]
 		},
-		// Area 3: Winter Market Corner (re-aligned, tight radii, zero overlap!)
+		// Area 3: Winter Market Corner (redesigned spacious layout!)
 		{
 			id: "market_hotteok",
 			areaId: "market",
-			x: 728.65, y: 0, z: -43.5, radius: 1.45,
+			x: 728.65, y: 0, z: -45.5, radius: 1.45,
 			promptKey: "wbPromptMarketHotteok",
 			toastKey: "wbToastMarketHotteok",
 			toy: "hotteok", tones: [523, 659]
@@ -100262,25 +100406,25 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "market_chair_l",
 			areaId: "market",
-			x: 726.7, y: 0, z: -40.8, radius: 1.2,
+			x: 727.7, y: 0, z: -41.6, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 726.7, z: -40.8, yaw: Math.PI / 2 }
+			snapPos: { x: 727.7, z: -41.6, yaw: Math.PI / 2, seatY: 0.36 }
 		},
 		{
 			id: "market_chair_r",
 			areaId: "market",
-			x: 728.9, y: 0, z: -40.8, radius: 1.2,
+			x: 730.3, y: 0, z: -41.6, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 728.9, z: -40.8, yaw: -Math.PI / 2 }
+			snapPos: { x: 730.3, z: -41.6, yaw: -Math.PI / 2, seatY: 0.36 }
 		},
 		{
 			id: "market_cake",
 			areaId: "market",
-			x: 731.5, y: 0, z: -41.65, radius: 1.45,
+			x: 733.3, y: 0, z: -41.65, radius: 1.45,
 			promptKey: "wbPromptMarketCake",
 			toastKey: "wbToastMarketCake",
 			toy: "winter_cake", tones: [659, 784, 988]
@@ -100288,7 +100432,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "market_gifts",
 			areaId: "market",
-			x: 735.5, y: 0, z: -41.2, radius: 1.45,
+			x: 736.0, y: 0, z: -40.6, radius: 1.45,
 			promptKey: "wbPromptMarketGifts",
 			toastKey: "wbToastMarketGifts",
 			toy: "glowstick", tones: [587, 784, 1046]
@@ -100296,7 +100440,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "market_sparkler",
 			areaId: "market",
-			x: 736.1, y: 0, z: -44.2, radius: 1.5,
+			x: 732.2, y: 0, z: -43.8, radius: 1.55,
 			promptKey: "wbPromptMarketSparkler",
 			toastKey: "wbToastMarketSparkler",
 			toy: "sparkler", tones: [784, 988, 1318]
@@ -100313,7 +100457,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "shrine_wishing_board",
 			areaId: "shrine",
-			x: 727.4, y: 0, z: -53.2, radius: 1.45,
+			x: 726.6, y: 0, z: -52.5, radius: 1.55,
 			promptKey: "wbPromptShrineWish",
 			toastKey: "", toy: "", dailyWish: true
 		}
@@ -100328,6 +100472,8 @@ const spkmodWerebeastVillage = (() => {
 
 	let isSoakingInOnsen = false;
 	const soakedVisualBaseY = new WeakMap();
+	let activeSeat = null; // { x, z, seatY, yaw }
+	const seatedVisualBaseY = new WeakMap();
 
 	let shrineBellHolder = null;
 	let shrineBellSwingAge = -1;
@@ -100382,7 +100528,13 @@ const spkmodWerebeastVillage = (() => {
 
 	function resolveWallCollisions(pos, playerRadius = 0.42) {
 		if (!pos) return;
+		const seatedNearby = activeSeat && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) <= 0.35;
 		for (const w of SOLID_WALLS) {
+			if (seatedNearby
+				&& activeSeat.x >= w.minX - 0.15 && activeSeat.x <= w.maxX + 0.15
+				&& activeSeat.z >= w.minZ - 0.15 && activeSeat.z <= w.maxZ + 0.15) {
+				continue;
+			}
 			const minX = w.minX - playerRadius;
 			const maxX = w.maxX + playerRadius;
 			const minZ = w.minZ - playerRadius;
@@ -100397,6 +100549,29 @@ const spkmodWerebeastVillage = (() => {
 				else if (m === dxRight) pos.x = maxX;
 				else if (m === dzTop) pos.z = minZ;
 				else pos.z = maxZ;
+			}
+		}
+	}
+
+	function updateSeatVisual(gs, pos) {
+		const visual = getLocalVisual(gs);
+		if (!visual) return;
+		if (activeSeat && pos) {
+			if (Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) > 0.28 || isInsideOnsenPool(pos.x, pos.z)) {
+				activeSeat = null;
+			}
+		}
+		if (activeSeat) {
+			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
+			const baseY = seatedVisualBaseY.get(visual);
+			const targetY = baseY + activeSeat.seatY;
+			visual.position.y += (targetY - visual.position.y) * 0.3;
+		} else if (seatedVisualBaseY.has(visual)) {
+			const baseY = seatedVisualBaseY.get(visual);
+			visual.position.y += (baseY - visual.position.y) * 0.3;
+			if (Math.abs(visual.position.y - baseY) < 0.01) {
+				visual.position.y = baseY;
+				seatedVisualBaseY.delete(visual);
 			}
 		}
 	}
@@ -100663,6 +100838,34 @@ const spkmodWerebeastVillage = (() => {
 		}
 	}
 
+	function createEmoteArtworkPlane(THREE, emoteName, fallbackUrl, width, height) {
+		let url = fallbackUrl;
+		try {
+			const catalogs = [
+				window.lunCustomEmojis,
+				window.lunTrickcalEmojis,
+				window.lunTrickcal2Emojis,
+				window.lunTrickcal3Emojis,
+				window.lunTrickcal4Emojis,
+				window.lunTrickcal5Emojis
+			];
+			for (const cat of catalogs) {
+				if (cat && typeof cat[emoteName] === "string" && cat[emoteName]) {
+					url = cat[emoteName];
+					break;
+				}
+			}
+		} catch (_) {}
+		const loader = new THREE.TextureLoader();
+		if (typeof loader.setCrossOrigin === "function") loader.setCrossOrigin("anonymous");
+		const tex = loader.load(url);
+		if (THREE.SRGBColorSpace && "colorSpace" in tex) {
+			tex.colorSpace = THREE.SRGBColorSpace;
+		}
+		const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+		return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+	}
+
 	function buildOnsenArea(THREE, root) {
 		const g = new THREE.Group();
 		g.name = "wb_area_onsen";
@@ -100675,9 +100878,9 @@ const spkmodWerebeastVillage = (() => {
 		const basinMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
 		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
 
-		// Wooden deck walkways (expanded north rest alcove X: 769.5..775.0)
+		// Wooden deck walkways (north rest alcove shifted east to X: 770.3..775.0)
 		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 8.0), deckMat, 770.0, 0.07, -56.0);
-		addMesh(THREE, g, new THREE.BoxGeometry(5.5, 0.14, 9.2), deckMat, 772.25, 0.07, -64.4);
+		addMesh(THREE, g, new THREE.BoxGeometry(4.7, 0.14, 9.2), deckMat, 772.65, 0.07, -64.4);
 
 		// Enclosed rustic stone basin on ALL 4 sides (so water never looks floating!)
 		addMesh(THREE, g, new THREE.BoxGeometry(7.0, 0.42, 0.36), basinMat, 770.5, 0.25, -59.95);
@@ -100724,33 +100927,30 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.06, 0.64, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72 }), 773.32, 0.76, -56.2);
 		addMesh(THREE, g, new THREE.RingGeometry(0.12, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide }), 773.32, ONSEN_WATER_Y + 0.015, -56.2, -Math.PI / 2, 0, 0);
 
-		// Bamboo privacy fences along outer edges (expanded west wall at X: 769.65)
+		// Bamboo privacy fences along outer edges (north alcove west wall shifted east to X: 770.45)
 		for (let z = -68.5; z <= -52.2; z += 0.48) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.2, 6), bambooMat, 774.85, 1.1, z);
 		}
-		for (let x = 769.65; x <= 774.8; x += 0.48) {
+		for (let x = 770.45; x <= 774.8; x += 0.48) {
 			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.2, 6), bambooMat, x, 1.1, -68.85);
 		}
 		for (let z = -68.5; z <= -60.4; z += 0.48) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.0, 6), bambooMat, 769.65, 1.0, z);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.0, 6), bambooMat, 770.45, 1.0, z);
 		}
 
-		// Tribal lamps (matching Pic 4!)
+		// Tribal lamps
 		addTribalLamp(THREE, g, 765.6, -52.6, 2.2, 0xfde047);
 		addTribalLamp(THREE, g, 765.6, -59.4, 2.2, 0xfde047);
-		addTribalLamp(THREE, g, 770.3, -62.0, 2.1, 0xfef08a);
+		addTribalLamp(THREE, g, 770.95, -62.0, 2.1, 0xfef08a);
 		addTribalLamp(THREE, g, 774.2, -67.8, 2.1, 0xfef08a);
 		addStringLights(THREE, g, 765.6, 2.35, -52.6, 765.6, 2.35, -59.4, 6, 0xfde68a);
-
-		// Longer, bigger west-deck bench so multiple players can sit side-by-side!
-		attachGlb(THREE, g, "/models/hide-seek/bench-winter.glb", 765.75, 0.14, -56.2, Math.PI / 2, { x: 1.9, y: 1.25, z: 1.25 });
 
 		// Expanded alcove tea station (both stools sittable!)
 		attachGlb(THREE, g, "/models/hide-seek/cafe-table-round.glb", 772.25, 0.14, -64.5, 0, 1.05);
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 771.45, 0.14, -64.5, 0.4, 1.25);
 		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 773.05, 0.14, -64.5, -0.4, 1.25);
-		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.8, 0.14, -67.4, 0, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/blanket-chest.glb", 772.3, 0.14, -67.2, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/blanket-chest.glb", 771.55, 0.14, -68.15, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.25, 0.14, -68.15, 0, 0.95);
 		attachGlb(THREE, g, "/models/hide-seek/holly-bush-small.glb", 766.0, 0.14, -59.2, 0.5, 0.9);
 		attachGlb(THREE, g, "/models/hide-seek/ice-swan.glb", 771.0, ONSEN_WATER_Y - 0.04, -55.8, -0.6, 0.72);
 	}
@@ -100783,6 +100983,15 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, parent, new THREE.CylinderGeometry(0.09, 0.09, 0.22, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }), 770.82, topY + 0.12, -45.55);
 		addMesh(THREE, parent, new THREE.CylinderGeometry(0.105, 0.105, 0.03, 10), trayMat, 770.82, topY + 0.24, -45.55);
 		addMesh(THREE, parent, new THREE.BoxGeometry(0.06, 0.26, 0.22), trayMat, 770.92, topY + 0.13, -44.0, 0, -0.2, 0.15);
+
+		// Extra ramen bowl & sake cup on the south L-wing
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.18, 0.11, 0.13, 12), bowlMat, 768.4, topY + 0.065, -40.86);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 12), brothMat, 768.4, topY + 0.125, -40.86);
+		addMesh(THREE, parent, new THREE.TorusGeometry(0.08, 0.022, 6, 12), noodleMat, 768.4, topY + 0.135, -40.86, Math.PI / 2, 0, 0);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.036, 0.036, 0.015, 8), narutoMat, 768.47, topY + 0.145, -40.82);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.008, 0.008, 0.28, 5), chopMat, 768.32, topY + 0.15, -40.78, 0, 0, Math.PI / 2 - 0.18);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.035, 0.065, 0.19, 10), ceramicMat, 767.3, topY + 0.095, -40.86);
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.04, 0.026, 0.055, 8), ceramicMat, 767.12, topY + 0.028, -40.82);
 	}
 
 	function buildIzakayaGrill(THREE, parent, x, y, z) {
@@ -100835,16 +101044,40 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 9.0), floorMat, 770.0, 0.07, -43.5);
 		const posts = [[765.8, -47.4], [774.2, -47.4], [765.8, -39.6], [774.2, -39.6]];
 		for (const [px, pz] of posts) {
-			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 4.8, 0.28), beamMat, px, 2.4, pz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 5.0, 0.28), beamMat, px, 2.5, pz);
 		}
-		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -45.5, 0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -41.5, -0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -45.5, 0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -41.5, -0.22, 0, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 4.5, 8.2), beamMat, 774.35, 2.32, -43.5);
+		// Horizontal top wall-plate beams + center ridge beam supporting the peaked gable roof
+		addMesh(THREE, g, new THREE.BoxGeometry(0.24, 0.24, 8.1), beamMat, 765.8, 4.78, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.24, 0.24, 8.1), beamMat, 774.2, 4.78, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(8.6, 0.24, 0.24), beamMat, 770.0, 4.78, -47.4);
+		addMesh(THREE, g, new THREE.BoxGeometry(8.6, 0.24, 0.24), beamMat, 770.0, 4.78, -39.6);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.24, 0.24), beamMat, 770.0, 5.62, -43.5);
+		// Proper peaked gable roof (north slopes down -Z, south slopes down +Z)
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -45.5, -0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 5.25, -41.5, 0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -45.5, -0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 5.42, -41.5, 0.22, 0, 0);
+		// Extended east back wall + upper gable ridge filler strip
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 4.85, 8.2), beamMat, 774.35, 2.425, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 0.65, 5.4), beamMat, 774.35, 5.05, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 0.42, 2.8), beamMat, 774.35, 5.42, -43.5);
 
-		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.70, 5.2), counterMat, 770.76, 0.49, -43.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.12, 0.08, 5.38), new THREE.MeshStandardMaterial({ color: 0xb47942, roughness: 0.7 }), 770.76, 0.85, -43.5);
+		// Outside perimeter wooden fences on North & South so entry is West front only
+		const fenceMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+		for (const fz of [-47.85, -39.15]) {
+			for (let fx = 765.6; fx <= 774.4; fx += 0.9) {
+				addMesh(THREE, g, new THREE.BoxGeometry(0.14, 1.25, 0.14), fenceMat, fx, 0.625, fz);
+			}
+			addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.11, 0.1), fenceMat, 770.0, 0.48, fz);
+			addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.11, 0.1), fenceMat, 770.0, 0.96, fz);
+		}
+
+		// L-shaped serving counter (main N-S leg + south E-W wing)
+		const counterTopMat = new THREE.MeshStandardMaterial({ color: 0xb47942, roughness: 0.7 });
+		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.70, 6.2), counterMat, 770.76, 0.49, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.12, 0.08, 6.38), counterTopMat, 770.76, 0.85, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(3.4, 0.70, 0.92), counterMat, 768.6, 0.49, -40.86);
+		addMesh(THREE, g, new THREE.BoxGeometry(3.58, 0.08, 1.12), counterTopMat, 768.6, 0.85, -40.86);
 		decorateIzakayaBar(THREE, g);
 
 		for (let z = -46.8; z <= -40.2; z += 1.65) {
@@ -100861,21 +101094,38 @@ const spkmodWerebeastVillage = (() => {
 		// Sizzling charcoal yakitori grill behind the serving counter
 		buildIzakayaGrill(THREE, g, 771.7, 0.14, -43.5);
 
-		// Kitchen appliances lined cleanly flush against the east back wall!
-		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.8, 0.14, -46.6, 0, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 773.65, 0.14, -45.1, -Math.PI / 2, 1.05);
-		attachGlb(THREE, g, "/models/hide-seek/kitchen-stove.glb", 773.6, 0.14, -43.5, -Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/kitchen-sink.glb", 773.6, 0.14, -42.0, -Math.PI / 2, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/city/wall-shelf.glb", 774.05, 1.75, -43.5, -Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/drink-cooler.glb", 773.5, 0.14, -40.2, -Math.PI / 2, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 772.35, 0.14, -40.5, 0, 1.05);
-		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 772.75, 0.14, -41.4, 0.7, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/dining-table-long.glb", 767.9, 0.14, -40.9, 0, 1.4);
-		attachGlb(THREE, g, "/models/hide-seek/bench-winter.glb", 767.9, 0.14, -39.55, Math.PI, { x: 1.5, y: 1.25, z: 1.25 });
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -42.2, 0, 1.35);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -43.5, 0, 1.35);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -44.8, 0, 1.35);
+		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
+		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.85, 0.14, -46.75, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 773.75, 0.14, -45.55, -Math.PI / 2, 1.05);
+		attachGlb(THREE, g, "/models/hide-seek/kitchen-stove.glb", 773.72, 0.14, -44.30, -Math.PI / 2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/kitchen-sink.glb", 773.72, 0.14, -43.00, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 773.55, 0.14, -41.85, 0, 0.98);
+		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 773.55, 0.14, -41.05, 0.6, 0.92);
+		attachGlb(THREE, g, "/models/hide-seek/drink-cooler.glb", 773.60, 0.14, -40.00, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/city/wall-shelf.glb", 774.05, 1.85, -43.0, -Math.PI / 2, 1.0);
+
+		// Framed :t_286: wall decoration on east kitchen back wall facing west
+		addMesh(THREE, g, new THREE.BoxGeometry(0.06, 1.32, 1.32), beamMat, 774.20, 2.55, -45.2);
+		const kitchenArt = createEmoteArtworkPlane(THREE, "t_286", "https://i.imgur.com/JTSQQ22.jpeg", 1.18, 1.18);
+		kitchenArt.position.set(774.15, 2.55, -45.2);
+		kitchenArt.rotation.y = -Math.PI / 2;
+		g.add(kitchenArt);
+
+		// 6 sittable bar stools around the L-shaped counter
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -46.0, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -44.8, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -43.6, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -42.4, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.4, 0.14, -41.95, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.15, 0.14, -41.95, 0, 1.30);
+
+		// Izakaya signpost + :t_50: front decal plaque
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 1.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 765.36, 0.68, -40.3);
+		const signArt = createEmoteArtworkPlane(THREE, "t_50", "https://i.imgur.com/FZUwRoq.png", 0.52, 0.52);
+		signArt.position.set(765.33, 0.68, -40.3);
+		signArt.rotation.y = -Math.PI / 2;
+		g.add(signArt);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -100919,22 +101169,22 @@ const spkmodWerebeastVillage = (() => {
 		addStringLights(THREE, g, 725.5, 3.35, -47.5, 737.5, 3.35, -47.5, 10, 0xfdba74);
 		addStringLights(THREE, g, 725.5, 3.35, -39.5, 737.5, 3.35, -39.5, 10, 0xfef08a);
 
-		// Re-aligned stalls per Pic 2 red arrows
-		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.4, 0.08, -43.5, Math.PI / 2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 727.8, 0.08, -40.8, 0, 0.95);
-		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 726.7, 0.08, -40.8, Math.PI / 2, 1.15);
-		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 728.9, 0.08, -40.8, -Math.PI / 2, 1.15);
-		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 731.5, 0.08, -40.2, Math.PI, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 735.6, 0.08, -46.8, 0, 1.0);
+		// Redesigned spacious layout matching Pic 13 arrows
+		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.2, 0.08, -45.5, Math.PI / 2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 729.0, 0.08, -41.6, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 727.7, 0.08, -41.6, Math.PI / 2, 1.15);
+		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 730.3, 0.08, -41.6, -Math.PI / 2, 1.15);
+		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 733.3, 0.08, -40.2, Math.PI, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 733.5, 0.08, -46.8, 0, 1.0);
 
-		// Sparkler bucket moved cleanly to east edge, well separated from gifts & chairs!
-		buildSparklerBucket(THREE, g, 736.8, 0.08, -44.2);
+		// Sparkler bucket centered in the open plaza circle
+		buildSparklerBucket(THREE, g, 732.2, 0.08, -43.8);
 
-		attachGlb(THREE, g, "/models/hide-seek/gift-box-stack.glb", 736.5, 0.08, -41.2, -0.3, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/apple-crate.glb", 728.6, 0.08, -46.4, 0.2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/log-snow.glb", 726.0, 0.08, -46.6, 0.4, 0.9);
-		attachGlb(THREE, g, "/models/hide-seek/crate-winter.glb", 737.2, 0.08, -46.6, 0.2, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 734.5, 0.08, -39.9, Math.PI / 4, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/gift-box-stack.glb", 737.0, 0.08, -39.9, -0.3, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/apple-crate.glb", 730.2, 0.08, -47.3, 0.15, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/log-snow.glb", 727.4, 0.08, -47.35, 0.25, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/crate-winter.glb", 736.8, 0.08, -46.8, 0.2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 735.6, 0.08, -40.5, Math.PI / 4, 0.95);
 	}
 
 	function buildTotemPole(THREE, parent, x, z, eyeColor = 0xfbbf24) {
@@ -100986,7 +101236,7 @@ const spkmodWerebeastVillage = (() => {
 		buildTotemPole(THREE, g, 726.3, -59.5, 0xfbbf24);
 		buildTotemPole(THREE, g, 732.7, -59.5, 0x38bdf8);
 
-		addMesh(THREE, g, new THREE.BoxGeometry(2.2, 1.6, 0.16), darkWood, 726.8, 1.25, -54.0, 0, 0.5, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.2, 1.6, 0.16), darkWood, 726.35, 1.25, -52.75, 0, 0.35, 0);
 		const emaColors = [0xfef08a, 0xfda4af, 0x7dd3fc, 0x86efac, 0xfdba74];
 		for (let i = 0; i < 10; i++) {
 			const row = Math.floor(i / 5);
@@ -100994,8 +101244,8 @@ const spkmodWerebeastVillage = (() => {
 			const lx = (col - 2) * 0.36;
 			const ly = 1.5 - row * 0.45;
 			const ema = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.04), new THREE.MeshBasicMaterial({ color: emaColors[i % emaColors.length] }));
-			ema.position.set(726.8 + Math.cos(0.5) * lx, ly, -54.0 - Math.sin(0.5) * lx + 0.1);
-			ema.rotation.y = 0.5;
+			ema.position.set(726.35 + Math.cos(0.35) * lx, ly, -52.75 - Math.sin(0.35) * lx + 0.1);
+			ema.rotation.y = 0.35;
 			g.add(ema);
 		}
 
@@ -101210,6 +101460,12 @@ const spkmodWerebeastVillage = (() => {
 			gs.playerContainer.position.z = def.benchMultiSitX.z;
 			if (gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.benchMultiSitX.yaw;
 		} else if (def.snapPos) {
+			activeSeat = {
+				x: def.snapPos.x,
+				z: def.snapPos.z,
+				seatY: def.snapPos.seatY || 0.40,
+				yaw: def.snapPos.yaw
+			};
 			gs.playerContainer.position.x = def.snapPos.x;
 			gs.playerContainer.position.z = def.snapPos.z;
 			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) {
@@ -101217,6 +101473,7 @@ const spkmodWerebeastVillage = (() => {
 			}
 		}
 		if (def.soak) {
+			activeSeat = null;
 			const spot = pickRandomOnsenSpot(gs);
 			gs.playerContainer.position.x = spot.x;
 			gs.playerContainer.position.z = spot.z;
@@ -101254,7 +101511,15 @@ const spkmodWerebeastVillage = (() => {
 		clearBuildingBuff(true);
 		window.spkmodSuppressLocalAura = false;
 		const gs = getGs();
-		if (gs) updateOnsenSoakVisual(gs, false);
+		activeSeat = null;
+		if (gs) {
+			const visual = getLocalVisual(gs);
+			if (visual && seatedVisualBaseY.has(visual)) {
+				visual.position.y = seatedVisualBaseY.get(visual);
+				seatedVisualBaseY.delete(visual);
+			}
+			updateOnsenSoakVisual(gs, false);
+		}
 		isSoakingInOnsen = false;
 		hidePrompt();
 		shrineBellHolder = null;
@@ -101409,8 +101674,11 @@ const spkmodWerebeastVillage = (() => {
 		const p = gs.playerContainer?.position;
 		if (p) {
 			resolveWallCollisions(p);
+			updateSeatVisual(gs, p);
 			window.spkmodSuppressLocalAura = isInAnyBuilding(p.x, p.z);
-			updateOnsenSoakVisual(gs, isInsideOnsenPool(p.x, p.z));
+			if (!activeSeat) {
+				updateOnsenSoakVisual(gs, isInsideOnsenPool(p.x, p.z));
+			}
 
 			if (activeBuildingBuff) {
 				if (!isPointInArea(p.x, p.z, activeBuildingBuff.areaId, GRACE_MARGIN_M)) {

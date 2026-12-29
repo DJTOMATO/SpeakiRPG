@@ -410,7 +410,8 @@ function hookGameStateOnce() {
 							if (window.spkmodCartSkins && typeof window.spkmodCartSkins.unlockAll === "function") window.spkmodCartSkins.unlockAll(true, true);
 							if (window.spkmodVehicles && typeof window.spkmodVehicles.unlockAll === "function") window.spkmodVehicles.unlockAll(true, true);
 							if (window.spkmodSparks && typeof window.spkmodSparks.unlockAll === "function") window.spkmodSparks.unlockAll(true, true);
-							chatLog("🔓 [Test Mode] All Pets, Skins, Cart Skins, Vehicles & Spark FX unlocked locally (testing only — will NOT broadcast to other players). Use !lockall to restore.");
+							if (window.spkmodProps && typeof window.spkmodProps.unlockAll === "function") window.spkmodProps.unlockAll(true, true);
+							chatLog("🔓 [Test Mode] All Pets, Skins, Cart Skins, Vehicles, Spark FX & 3D Props unlocked locally (testing only — will NOT broadcast to other players). Use !lockall to restore.");
 						}
 						break;
 					}
@@ -420,7 +421,8 @@ function hookGameStateOnce() {
 						if (window.spkmodCartSkins && typeof window.spkmodCartSkins.unlockAll === "function") window.spkmodCartSkins.unlockAll(false, true);
 						if (window.spkmodVehicles && typeof window.spkmodVehicles.unlockAll === "function") window.spkmodVehicles.unlockAll(false, true);
 						if (window.spkmodSparks && typeof window.spkmodSparks.unlockAll === "function") window.spkmodSparks.unlockAll(false, true);
-						chatLog("🔒 [Test Mode] Normal level requirements & multiplayer broadcasting restored for all Pets, Skins, Cart Skins, Vehicles & Spark FX.");
+						if (window.spkmodProps && typeof window.spkmodProps.unlockAll === "function") window.spkmodProps.unlockAll(false, true);
+						chatLog("🔒 [Test Mode] Normal level requirements & multiplayer broadcasting restored for all Pets, Skins, Cart Skins, Vehicles, Spark FX & 3D Props.");
 						break;
 					}
 					case "skins":
