@@ -1472,11 +1472,12 @@ const spkmodMusicJam = (() => {
 			activeSongTab = "trickcal";
 			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
 			if (typeof renderSongGrid === "function") renderSongGrid();
-		} else if (stageTabVisible && !stageTabVisiblePrev && isConcertLeader && typeof songSearchInput !== "undefined" && !songSearchInput.value.trim()) {
+		} else if (stageTabVisible && (!stageTabVisiblePrev || (typeof tabStage !== "undefined" && !tabStage.dataset.shownOnce)) && isConcertLeader && typeof songSearchInput !== "undefined" && !songSearchInput.value.trim()) {
 			activeSongTab = "stage";
 			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
 			if (typeof renderSongGrid === "function") renderSongGrid();
 		}
+		if (typeof tabStage !== "undefined") tabStage.dataset.shownOnce = stageTabVisible ? "1" : "";
 		stageTabVisiblePrev = stageTabVisible;
 		if (typeof updateJoinPromptBanner === "function") updateJoinPromptBanner();
 	}
@@ -4380,7 +4381,7 @@ const spkmodMusicJam = (() => {
 		if (!willShow) {
 			if ((state.songIntervals.size > 0 || state.localSongBroadcasting) && !(state.joinedLeaderKey && isLocalOnConcertStage())) stopLocalSongs(true);
 		} else {
-			updateStageSpecialsVisibility();
+			syncStageUi();
 			if (typeof bringToFront === "function") bringToFront(modal);
 			if (!modal.dataset.userDragged) {
 				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";

@@ -79270,11 +79270,12 @@ const spkmodMusicJam = (() => {
 			activeSongTab = "trickcal";
 			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
 			if (typeof renderSongGrid === "function") renderSongGrid();
-		} else if (stageTabVisible && !stageTabVisiblePrev && isConcertLeader && typeof songSearchInput !== "undefined" && !songSearchInput.value.trim()) {
+		} else if (stageTabVisible && (!stageTabVisiblePrev || (typeof tabStage !== "undefined" && !tabStage.dataset.shownOnce)) && isConcertLeader && typeof songSearchInput !== "undefined" && !songSearchInput.value.trim()) {
 			activeSongTab = "stage";
 			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
 			if (typeof renderSongGrid === "function") renderSongGrid();
 		}
+		if (typeof tabStage !== "undefined") tabStage.dataset.shownOnce = stageTabVisible ? "1" : "";
 		stageTabVisiblePrev = stageTabVisible;
 		if (typeof updateJoinPromptBanner === "function") updateJoinPromptBanner();
 	}
@@ -82178,7 +82179,7 @@ const spkmodMusicJam = (() => {
 		if (!willShow) {
 			if ((state.songIntervals.size > 0 || state.localSongBroadcasting) && !(state.joinedLeaderKey && isLocalOnConcertStage())) stopLocalSongs(true);
 		} else {
-			updateStageSpecialsVisibility();
+			syncStageUi();
 			if (typeof bringToFront === "function") bringToFront(modal);
 			if (!modal.dataset.userDragged) {
 				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";
@@ -86261,7 +86262,7 @@ const spkmodSocialHub = (() => {
 				bottom: 84px;
 				left: 50%;
 				transform: translateX(-50%);
-				z-index: 2147483580;
+				z-index: 5;
 				display: flex;
 				align-items: center;
 				gap: 3px;
@@ -86316,9 +86317,13 @@ const spkmodSocialHub = (() => {
 				gap: 3px;
 			}
 			#spkmod-social-quickbar.is-collapsed .spk-qb-body { display: none; }
+			body.sr-hud-hidden #spkmod-social-quickbar,
+			body.sr-hud-hidden .spk-qb-popover {
+				display: none !important;
+			}
 			.spk-qb-popover {
 				position: fixed;
-				z-index: 2147483584;
+				z-index: 6;
 				display: none;
 				flex-wrap: wrap;
 				gap: 4px;
@@ -86446,6 +86451,45 @@ const spkmodSocialHub = (() => {
 		if (qbPopover.contains(e.target) || quickBar.contains(e.target)) return;
 		closeQbPopover();
 	});
+
+	const syncQuickBarLayer = () => {
+		const dock = document.querySelector(".sr-dock");
+		let baseZ = 5;
+		if (dock) {
+			const dockZ = parseInt(getComputedStyle(dock).zIndex, 10);
+			if (Number.isFinite(dockZ) && dockZ >= 3) {
+				baseZ = Math.max(2, Math.min(dockZ - 1, 25));
+			}
+		}
+		const app = document.getElementById("app") || document.body;
+		const dialogs = app ? app.querySelectorAll('.sr-dialog, .sr-modal, .sr-panel--open, [role="dialog"], [class*="npc" i][class*="dialog" i], [class*="dialogue" i]') : [];
+		let hideForDialog = false;
+		for (const el of dialogs) {
+			if (el.offsetParent === null) continue;
+			const rect = el.getBoundingClientRect();
+			if (rect.width <= 0 || rect.height <= 0) continue;
+			const dlgZ = parseInt(getComputedStyle(el).zIndex, 10);
+			if (!Number.isFinite(dlgZ) || dlgZ <= 2) {
+				hideForDialog = true;
+				break;
+			}
+			baseZ = Math.min(baseZ, dlgZ - 1);
+		}
+		if (hideForDialog) {
+			quickBar.style.visibility = "hidden";
+			quickBar.style.pointerEvents = "none";
+			closeQbPopover();
+		} else {
+			quickBar.style.visibility = "";
+			quickBar.style.pointerEvents = "";
+			quickBar.style.zIndex = String(baseZ);
+			qbPopover.style.zIndex = String(baseZ + 1);
+		}
+	};
+	setTimeout(syncQuickBarLayer, 600);
+	setInterval(() => {
+		if (!document.hidden && window.spkmodSocialQuickBarEnabled) syncQuickBarLayer();
+	}, 400);
 
 	const mkQbBtn = (icon, tip, onClick) => {
 		const b = document.createElement("button");
@@ -90602,7 +90646,7 @@ const spkmodProfileHub = (() => {
 		propInteractPill = document.createElement("button");
 		propInteractPill.id = "spkmod-prop-interact-pill";
 		propInteractPill.type = "button";
-		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
 		propInteractPill.onclick = (e) => {
 			e.stopPropagation();
 			if (typeof activePropInteractAction === "function") activePropInteractAction();
@@ -95599,7 +95643,7 @@ const spkmodConcertStage = (() => {
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-		return x >= DECK_MIN_X - 0.1 && x <= DECK_MAX_X + 0.1 && z >= DECK_MIN_Z + 0.05 && z <= 273.1;
+		return x >= DECK_MIN_X - 0.25 && x <= DECK_MAX_X + 0.25 && z >= DECK_MIN_Z - 0.2 && z <= 273.1;
 	}
 
 	function getConcertStageLift(pos, isLocal = false) {
@@ -96181,20 +96225,20 @@ const spkmodConcertStage = (() => {
 			}
 		}
 
-		// Entrance festival arch banner spanning front truss pillars (double-sided, unmirrored, exact 8:1 aspect)
-		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 1024, 128, "900 58px sans-serif", "#38bdf8", "#fde047", "#f472b6");
-		const archFrame = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.38, 0.14), darkMat);
-		archFrame.position.set(0, 4.05, -19.2);
+		// Entrance festival arch banner spanning front truss pillars (double-sided, unmirrored, taller frame clear of entrance lamp)
+		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 1024, 192, "900 76px sans-serif", "#38bdf8", "#fde047", "#f472b6");
+		const archFrame = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.98, 0.16), darkMat);
+		archFrame.position.set(0, 4.75, -19.2);
 		const archMat = new THREE.MeshBasicMaterial({ map: archTex });
-		const archFront = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
-		archFront.position.set(0, 4.05, -19.28);
+		const archFront = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 1.9), archMat);
+		archFront.position.set(0, 4.75, -19.29);
 		archFront.rotation.y = Math.PI;
-		const archBack = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
-		archBack.position.set(0, 4.05, -19.12);
+		const archBack = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 1.9), archMat);
+		archBack.position.set(0, 4.75, -19.11);
 		archBack.rotation.y = 0;
 		g.add(archFrame, archFront, archBack);
 		for (const ax of [-5.3, 5.3]) {
-			makeTrussTower(ax, -19.2, 4.3);
+			makeTrussTower(ax, -19.2, 5.6);
 		}
 
 		// --- 8. Lively Festival & Audience Area (expanded, tree-safe on -X side) ---
@@ -96352,7 +96396,7 @@ const spkmodConcertStage = (() => {
 			const guideStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 15.0), trimPinkMat);
 			guideStrip.rotation.x = -Math.PI / 2; guideStrip.position.set(side * 7.8, 0.035, -10.8);
 			g.add(guideStrip);
-			for (const sz of [-4.2, -9.2, -14.2, -18.8]) {
+			for (const sz of [-4.2, -9.2, -14.2]) {
 				const stPost = new THREE.Mesh(stanchionPostGeo, trimGoldMat);
 				stPost.position.set(side * 1.15, 0.425, sz);
 				const stCap = new THREE.Mesh(stanchionTopGeo, trimGoldMat);
@@ -96387,24 +96431,14 @@ const spkmodConcertStage = (() => {
 			g.add(booth);
 		}
 
-		// 3. Rear Welcome Entrance Archway & Side Effect Towers
-		const archPillarGeo = new THREE.BoxGeometry(0.32, 3.8, 0.32);
+		// 3. Side Effect Towers (entrance archway removed so MONATIUM FEST banner & vanilla streetlamp stay clear)
 		for (const side of [-1, 1]) {
-			const aPil = new THREE.Mesh(archPillarGeo, darkMat);
-			aPil.position.set(side * 2.1, 1.9, -19.2);
-			const aGlow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.6, 0.1), trimPinkMat);
-			aGlow.position.set(side * 2.1, 1.9, -19.02);
 			const fxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.35, 10), darkMat);
 			fxTower.position.set(side * 6.2, 0.675, -3.6);
 			const fxCap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), trimGoldMat);
 			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 6.2, 1.36, -3.6);
-			g.add(aPil, aGlow, fxTower, fxCap);
+			g.add(fxTower, fxCap);
 		}
-		const archBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.42, 0.36), darkMat);
-		archBeam.position.set(0, 3.85, -19.2);
-		const archNeon = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 0.4), trimGoldMat);
-		archNeon.position.set(0, 3.62, -19.2);
-		g.add(archBeam, archNeon);
 
 		// 4. Bass-Pulsing Side Woofer Cones
 		const wooferGeo = new THREE.CircleGeometry(0.38, 16);
@@ -96419,7 +96453,7 @@ const spkmodConcertStage = (() => {
 
 		// 5. Hanging Side Neon Concert Banners
 		const sideBanTexts = [
-			{ side: -1, text: "★ LIVE ★", c1: "#f472b6", c2: "#fde047", c3: "#38bdf8" },
+			{ side: -1, text: "★ STAGE ★", c1: "#f472b6", c2: "#fde047", c3: "#38bdf8" },
 			{ side: 1, text: "♪ ENCORE ♪", c1: "#38bdf8", c2: "#fde047", c3: "#a78bfa" }
 		];
 		const sideBanFrameGeo = new THREE.BoxGeometry(1.18, 2.38, 0.09);
@@ -96856,6 +96890,7 @@ const spkmodConcertStage = (() => {
 
 		const prevOnStageDeck = wasOnStageDeck;
 		const otherPartyOnStage = inParty && !wasOnStageDeck && isStageOccupiedByOtherParty();
+		let leaderChanged = false;
 		// Show VIP rope barriers when local player is not in a party or another party is on stage
 		for (const vr of vipRopes) vr.visible = (!inParty || otherPartyOnStage);
 		if (!inParty || otherPartyOnStage) {
@@ -96890,9 +96925,11 @@ const spkmodConcertStage = (() => {
 				wasOnStageDeck = (myPos.x >= DECK_MIN_X - 0.15 && myPos.x <= DECK_MAX_X + 0.15 && myPos.z >= DECK_MIN_Z - 0.1 && myPos.z <= 272.75);
 			}
 			if (wasOnStageDeck) {
-				if (now - lastLeaderCheckAt >= 250) {
+				if (!prevOnStageDeck || now - lastLeaderCheckAt >= 250) {
+					const prevLeader = cachedIsLeader;
 					lastLeaderCheckAt = now;
 					cachedIsLeader = isLocalPartyLeader();
+					if (cachedIsLeader !== prevLeader) leaderChanged = true;
 				}
 				syncStageLeaderLock(cachedIsLeader);
 				if (active || !stageIdleSince) {
@@ -96907,7 +96944,7 @@ const spkmodConcertStage = (() => {
 				syncStageLeaderLock(false);
 			}
 		}
-		if (wasOnStageDeck !== prevOnStageDeck) {
+		if (wasOnStageDeck !== prevOnStageDeck || leaderChanged) {
 			window.spkmodMusicJam?.syncStageUi?.();
 		}
 		if (wasOnStageDeck) ensureStageFxBar();
@@ -97401,7 +97438,7 @@ const spkmodConcertStage = (() => {
 		frontRowCamBtn.type = "button";
 		frontRowCamBtn.textContent = tCs("concertFrontRowCam", "🎥 Front-Row Cam");
 		frontRowCamBtn.title = "Toggle cinematic front-row Concert Stage camera";
-		frontRowCamBtn.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483582;padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #f472b6;color:#fce7f3;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);";
+		frontRowCamBtn.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:5;padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #f472b6;color:#fce7f3;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);";
 		frontRowCamBtn.onclick = (e) => {
 			e.stopPropagation();
 			setFrontRowCam(!frontRowCamActive);
@@ -97597,7 +97634,7 @@ const spkmodConcertStage = (() => {
 		if (stageFxBar) return;
 		stageFxBar = document.createElement("div");
 		stageFxBar.id = "spkmod-stage-fx-bar";
-		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
+		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
 		const mkFxBtn = (fx, label) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.fx = fx; b.textContent = label;
@@ -97618,7 +97655,7 @@ const spkmodConcertStage = (() => {
 		if (audienceCheerPill) return;
 		audienceCheerPill = document.createElement("div");
 		audienceCheerPill.id = "spkmod-audience-cheer-pill";
-		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9190;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
+		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
 		const mkAud = (id, text, tip, fn) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.aud = id; b.textContent = text; b.title = tip;

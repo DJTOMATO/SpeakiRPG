@@ -392,7 +392,7 @@ const spkmodConcertStage = (() => {
 		const x = Number(pos.x);
 		const z = Number(pos.z);
 		if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-		return x >= DECK_MIN_X - 0.1 && x <= DECK_MAX_X + 0.1 && z >= DECK_MIN_Z + 0.05 && z <= 273.1;
+		return x >= DECK_MIN_X - 0.25 && x <= DECK_MAX_X + 0.25 && z >= DECK_MIN_Z - 0.2 && z <= 273.1;
 	}
 
 	function getConcertStageLift(pos, isLocal = false) {
@@ -974,20 +974,20 @@ const spkmodConcertStage = (() => {
 			}
 		}
 
-		// Entrance festival arch banner spanning front truss pillars (double-sided, unmirrored, exact 8:1 aspect)
-		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 1024, 128, "900 58px sans-serif", "#38bdf8", "#fde047", "#f472b6");
-		const archFrame = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.38, 0.14), darkMat);
-		archFrame.position.set(0, 4.05, -19.2);
+		// Entrance festival arch banner spanning front truss pillars (double-sided, unmirrored, taller frame clear of entrance lamp)
+		const archTex = makeTextBannerTexture(THREE, "🎵 MONATIUM FEST 🎵", 1024, 192, "900 76px sans-serif", "#38bdf8", "#fde047", "#f472b6");
+		const archFrame = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.98, 0.16), darkMat);
+		archFrame.position.set(0, 4.75, -19.2);
 		const archMat = new THREE.MeshBasicMaterial({ map: archTex });
-		const archFront = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
-		archFront.position.set(0, 4.05, -19.28);
+		const archFront = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 1.9), archMat);
+		archFront.position.set(0, 4.75, -19.29);
 		archFront.rotation.y = Math.PI;
-		const archBack = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1.3), archMat);
-		archBack.position.set(0, 4.05, -19.12);
+		const archBack = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 1.9), archMat);
+		archBack.position.set(0, 4.75, -19.11);
 		archBack.rotation.y = 0;
 		g.add(archFrame, archFront, archBack);
 		for (const ax of [-5.3, 5.3]) {
-			makeTrussTower(ax, -19.2, 4.3);
+			makeTrussTower(ax, -19.2, 5.6);
 		}
 
 		// --- 8. Lively Festival & Audience Area (expanded, tree-safe on -X side) ---
@@ -1145,7 +1145,7 @@ const spkmodConcertStage = (() => {
 			const guideStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 15.0), trimPinkMat);
 			guideStrip.rotation.x = -Math.PI / 2; guideStrip.position.set(side * 7.8, 0.035, -10.8);
 			g.add(guideStrip);
-			for (const sz of [-4.2, -9.2, -14.2, -18.8]) {
+			for (const sz of [-4.2, -9.2, -14.2]) {
 				const stPost = new THREE.Mesh(stanchionPostGeo, trimGoldMat);
 				stPost.position.set(side * 1.15, 0.425, sz);
 				const stCap = new THREE.Mesh(stanchionTopGeo, trimGoldMat);
@@ -1180,24 +1180,14 @@ const spkmodConcertStage = (() => {
 			g.add(booth);
 		}
 
-		// 3. Rear Welcome Entrance Archway & Side Effect Towers
-		const archPillarGeo = new THREE.BoxGeometry(0.32, 3.8, 0.32);
+		// 3. Side Effect Towers (entrance archway removed so MONATIUM FEST banner & vanilla streetlamp stay clear)
 		for (const side of [-1, 1]) {
-			const aPil = new THREE.Mesh(archPillarGeo, darkMat);
-			aPil.position.set(side * 2.1, 1.9, -19.2);
-			const aGlow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.6, 0.1), trimPinkMat);
-			aGlow.position.set(side * 2.1, 1.9, -19.02);
 			const fxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.35, 10), darkMat);
 			fxTower.position.set(side * 6.2, 0.675, -3.6);
 			const fxCap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), trimGoldMat);
 			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 6.2, 1.36, -3.6);
-			g.add(aPil, aGlow, fxTower, fxCap);
+			g.add(fxTower, fxCap);
 		}
-		const archBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.42, 0.36), darkMat);
-		archBeam.position.set(0, 3.85, -19.2);
-		const archNeon = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 0.4), trimGoldMat);
-		archNeon.position.set(0, 3.62, -19.2);
-		g.add(archBeam, archNeon);
 
 		// 4. Bass-Pulsing Side Woofer Cones
 		const wooferGeo = new THREE.CircleGeometry(0.38, 16);
@@ -1212,7 +1202,7 @@ const spkmodConcertStage = (() => {
 
 		// 5. Hanging Side Neon Concert Banners
 		const sideBanTexts = [
-			{ side: -1, text: "★ LIVE ★", c1: "#f472b6", c2: "#fde047", c3: "#38bdf8" },
+			{ side: -1, text: "★ STAGE ★", c1: "#f472b6", c2: "#fde047", c3: "#38bdf8" },
 			{ side: 1, text: "♪ ENCORE ♪", c1: "#38bdf8", c2: "#fde047", c3: "#a78bfa" }
 		];
 		const sideBanFrameGeo = new THREE.BoxGeometry(1.18, 2.38, 0.09);
@@ -1649,6 +1639,7 @@ const spkmodConcertStage = (() => {
 
 		const prevOnStageDeck = wasOnStageDeck;
 		const otherPartyOnStage = inParty && !wasOnStageDeck && isStageOccupiedByOtherParty();
+		let leaderChanged = false;
 		// Show VIP rope barriers when local player is not in a party or another party is on stage
 		for (const vr of vipRopes) vr.visible = (!inParty || otherPartyOnStage);
 		if (!inParty || otherPartyOnStage) {
@@ -1683,9 +1674,11 @@ const spkmodConcertStage = (() => {
 				wasOnStageDeck = (myPos.x >= DECK_MIN_X - 0.15 && myPos.x <= DECK_MAX_X + 0.15 && myPos.z >= DECK_MIN_Z - 0.1 && myPos.z <= 272.75);
 			}
 			if (wasOnStageDeck) {
-				if (now - lastLeaderCheckAt >= 250) {
+				if (!prevOnStageDeck || now - lastLeaderCheckAt >= 250) {
+					const prevLeader = cachedIsLeader;
 					lastLeaderCheckAt = now;
 					cachedIsLeader = isLocalPartyLeader();
+					if (cachedIsLeader !== prevLeader) leaderChanged = true;
 				}
 				syncStageLeaderLock(cachedIsLeader);
 				if (active || !stageIdleSince) {
@@ -1700,7 +1693,7 @@ const spkmodConcertStage = (() => {
 				syncStageLeaderLock(false);
 			}
 		}
-		if (wasOnStageDeck !== prevOnStageDeck) {
+		if (wasOnStageDeck !== prevOnStageDeck || leaderChanged) {
 			window.spkmodMusicJam?.syncStageUi?.();
 		}
 		if (wasOnStageDeck) ensureStageFxBar();
@@ -2194,7 +2187,7 @@ const spkmodConcertStage = (() => {
 		frontRowCamBtn.type = "button";
 		frontRowCamBtn.textContent = tCs("concertFrontRowCam", "🎥 Front-Row Cam");
 		frontRowCamBtn.title = "Toggle cinematic front-row Concert Stage camera";
-		frontRowCamBtn.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483582;padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #f472b6;color:#fce7f3;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);";
+		frontRowCamBtn.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:5;padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #f472b6;color:#fce7f3;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);";
 		frontRowCamBtn.onclick = (e) => {
 			e.stopPropagation();
 			setFrontRowCam(!frontRowCamActive);
@@ -2390,7 +2383,7 @@ const spkmodConcertStage = (() => {
 		if (stageFxBar) return;
 		stageFxBar = document.createElement("div");
 		stageFxBar.id = "spkmod-stage-fx-bar";
-		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
+		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
 		const mkFxBtn = (fx, label) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.fx = fx; b.textContent = label;
@@ -2411,7 +2404,7 @@ const spkmodConcertStage = (() => {
 		if (audienceCheerPill) return;
 		audienceCheerPill = document.createElement("div");
 		audienceCheerPill.id = "spkmod-audience-cheer-pill";
-		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9190;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
+		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
 		const mkAud = (id, text, tip, fn) => {
 			const b = document.createElement("button");
 			b.type = "button"; b.dataset.aud = id; b.textContent = text; b.title = tip;

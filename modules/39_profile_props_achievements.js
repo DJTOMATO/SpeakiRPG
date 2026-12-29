@@ -3257,7 +3257,7 @@ const spkmodProfileHub = (() => {
 		propInteractPill = document.createElement("button");
 		propInteractPill.id = "spkmod-prop-interact-pill";
 		propInteractPill.type = "button";
-		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
 		propInteractPill.onclick = (e) => {
 			e.stopPropagation();
 			if (typeof activePropInteractAction === "function") activePropInteractAction();

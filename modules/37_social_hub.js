@@ -3971,7 +3971,7 @@ const spkmodSocialHub = (() => {
 				bottom: 84px;
 				left: 50%;
 				transform: translateX(-50%);
-				z-index: 2147483580;
+				z-index: 5;
 				display: flex;
 				align-items: center;
 				gap: 3px;
@@ -4026,9 +4026,13 @@ const spkmodSocialHub = (() => {
 				gap: 3px;
 			}
 			#spkmod-social-quickbar.is-collapsed .spk-qb-body { display: none; }
+			body.sr-hud-hidden #spkmod-social-quickbar,
+			body.sr-hud-hidden .spk-qb-popover {
+				display: none !important;
+			}
 			.spk-qb-popover {
 				position: fixed;
-				z-index: 2147483584;
+				z-index: 6;
 				display: none;
 				flex-wrap: wrap;
 				gap: 4px;
@@ -4156,6 +4160,45 @@ const spkmodSocialHub = (() => {
 		if (qbPopover.contains(e.target) || quickBar.contains(e.target)) return;
 		closeQbPopover();
 	});
+
+	const syncQuickBarLayer = () => {
+		const dock = document.querySelector(".sr-dock");
+		let baseZ = 5;
+		if (dock) {
+			const dockZ = parseInt(getComputedStyle(dock).zIndex, 10);
+			if (Number.isFinite(dockZ) && dockZ >= 3) {
+				baseZ = Math.max(2, Math.min(dockZ - 1, 25));
+			}
+		}
+		const app = document.getElementById("app") || document.body;
+		const dialogs = app ? app.querySelectorAll('.sr-dialog, .sr-modal, .sr-panel--open, [role="dialog"], [class*="npc" i][class*="dialog" i], [class*="dialogue" i]') : [];
+		let hideForDialog = false;
+		for (const el of dialogs) {
+			if (el.offsetParent === null) continue;
+			const rect = el.getBoundingClientRect();
+			if (rect.width <= 0 || rect.height <= 0) continue;
+			const dlgZ = parseInt(getComputedStyle(el).zIndex, 10);
+			if (!Number.isFinite(dlgZ) || dlgZ <= 2) {
+				hideForDialog = true;
+				break;
+			}
+			baseZ = Math.min(baseZ, dlgZ - 1);
+		}
+		if (hideForDialog) {
+			quickBar.style.visibility = "hidden";
+			quickBar.style.pointerEvents = "none";
+			closeQbPopover();
+		} else {
+			quickBar.style.visibility = "";
+			quickBar.style.pointerEvents = "";
+			quickBar.style.zIndex = String(baseZ);
+			qbPopover.style.zIndex = String(baseZ + 1);
+		}
+	};
+	setTimeout(syncQuickBarLayer, 600);
+	setInterval(() => {
+		if (!document.hidden && window.spkmodSocialQuickBarEnabled) syncQuickBarLayer();
+	}, 400);
 
 	const mkQbBtn = (icon, tip, onClick) => {
 		const b = document.createElement("button");
