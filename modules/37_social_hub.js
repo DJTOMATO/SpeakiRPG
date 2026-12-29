@@ -14,6 +14,8 @@
  * - Provided "AS IS", without warranty of any kind, express or implied.
  */
 const spkmodSocialHub = (() => {
+	const lsGet = (k, d = "") => { try { const v = localStorage.getItem(k); return v !== null ? v : d; } catch (_) { return d; } };
+	const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
 	const SOCIAL_I18N = {
 		en: {
 			socialBtnTooltip: "Social Hub & Emote Wheel (Alt+E)",
@@ -4266,7 +4268,7 @@ const spkmodSocialHub = (() => {
 	qbCollapseBtn.type = "button";
 	qbCollapseBtn.className = "spk-qb-btn";
 	qbCollapseBtn.style.cssText = "width:20px;font-size:12px;";
-	const syncQbCollapse = () => {
+	function syncQbCollapse() {
 		const collapsed = quickBar.classList.contains("is-collapsed");
 		qbCollapseBtn.textContent = collapsed ? "›" : "‹";
 		qbCollapseBtn.title = collapsed

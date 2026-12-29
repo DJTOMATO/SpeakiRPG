@@ -976,7 +976,7 @@ document.body.appendChild(
 						innerText: tCustom("settingsImportBtn", "📥 Import"),
 						onclick: () => fileIn.click()
 					});
-					return buildElement("div", { style: "display:flex;gap:4px;margin-top:4px;" }, [
+					return buildElement("div", { style: "display:flex;gap:4px;margin-top:4px;flex:0 0 auto;" }, [
 						lunPanelElements.uiResetPosBtn, lunPanelElements.settingsExportBtn, lunPanelElements.settingsImportBtn, fileIn
 					]);
 				})(),
@@ -1575,9 +1575,9 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "socialQuickBarToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "socialQuickBarToggleLabel", "crowdFpsBoostLabel", "uiLockLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
-		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
+		[5, ["telemetryToggleLabel", "discordRpcLabel", "uiResetPosBtn"]]
 	];
 	const col1MoveToGameplay = new Set(["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel"]);
 	for (const row of [...columns[0].children]) {
@@ -1810,13 +1810,13 @@ spkmodI18nRenderers.push(() => {
 		if (kbModal && kbModal.style.display !== "none") renderKeybindsBody();
 	});
 	setTimeout(() => {
-		const host = document.querySelector("#spkmod-settings-modal [data-spkmod-tab='3']") || document.querySelector("#spkmod-settings-modal .spkmod-panel-cat")?.parentElement;
+		const host = document.getElementById("spkmod-settings-page-5");
 		if (!host || document.getElementById("spkmod-keybinds-open-btn")) return;
 		kbOpenBtn = document.createElement("button");
 		kbOpenBtn.id = "spkmod-keybinds-open-btn";
 		kbOpenBtn.type = "button";
 		kbOpenBtn.className = "spkmod-panel-btn";
-		kbOpenBtn.style.cssText = "width:100%;margin-top:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;";
+		kbOpenBtn.style.cssText = "width:100%;height:auto;min-height:0;flex:0 0 auto;margin-top:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;line-height:1.3;";
 		kbOpenBtn.textContent = tCustom("keybindsBtn", "⌨️ View Mod Hotkeys & Conflicts");
 		kbOpenBtn.onclick = () => openKeybindsViewer();
 		host.appendChild(kbOpenBtn);
