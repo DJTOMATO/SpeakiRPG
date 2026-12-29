@@ -42,6 +42,44 @@ const spkmodWerebeastVillage = (() => {
 		]
 	};
 
+	// Per-area scenic camera views (same onBeforeRender preset pattern as Concert Hall)
+	const AREA_CAMERAS = {
+		onsen: {
+			labelKey: "wbCamAreaOnsen",
+			presets: [
+				{ id: "onsen_pool", labelKey: "wbCamOnsenPool", pos: [763.6, 3.3, -52.2], lookAt: [770.8, 0.8, -56.5] },
+				{ id: "onsen_alcove", labelKey: "wbCamOnsenAlcove", pos: [772.25, 2.55, -60.6], lookAt: [772.25, 0.85, -65.2] }
+			]
+		},
+		tavern: {
+			labelKey: "wbCamAreaTavern",
+			presets: [
+				{ id: "tavern_bar", labelKey: "wbCamTavernBar", pos: [765.9, 2.55, -43.5], lookAt: [771.6, 1.15, -43.5] },
+				{ id: "tavern_chef", labelKey: "wbCamTavernChef", pos: [773.1, 2.4, -46.4], lookAt: [768.6, 1.0, -42.1] }
+			]
+		},
+		market: {
+			labelKey: "wbCamAreaMarket",
+			presets: [
+				{ id: "market_wide", labelKey: "wbCamMarketWide", pos: [738.6, 3.8, -38.4], lookAt: [730.8, 0.9, -44.0] },
+				{ id: "market_street", labelKey: "wbCamMarketStreet", pos: [735.6, 1.95, -43.6], lookAt: [728.8, 1.0, -43.6] }
+			]
+		},
+		shrine: {
+			labelKey: "wbCamAreaShrine",
+			presets: [
+				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.35, -50.4], lookAt: [729.5, 1.65, -56.8] },
+				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [735.4, 3.4, -51.4], lookAt: [729.0, 1.5, -56.5] }
+			]
+		},
+		plaza: {
+			labelKey: "wbCamAreaPlaza",
+			presets: [
+				{ id: "plaza_wide", labelKey: "wbCamPlazaWide", pos: [748.5, 6.2, -39.2], lookAt: [748.5, 1.0, -50.5] }
+			]
+		}
+	};
+
 	// Expanded hot spring pool inner water bounds (lowered water + gentle soak drop so full face stays visible)
 	const ONSEN_POOL_RECT = { minX: 767.2, maxX: 773.8, minZ: -59.8, maxZ: -53.2 };
 	const ONSEN_WATER_Y = 0.44;
@@ -56,14 +94,14 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 770.85, maxX: 772.25, minZ: -68.65, maxZ: -67.65 }, // Blanket chest against north fence
 		{ minX: 772.55, maxX: 773.95, minZ: -68.65, maxZ: -67.65 }, // Winter planter against north fence
 		{ minX: 771.65, maxX: 772.85, minZ: -65.1, maxZ: -63.9 }, // Alcove tea table
-		{ minX: 771.15, maxX: 771.75, minZ: -64.8, maxZ: -64.2 }, // Alcove left stool
-		{ minX: 772.75, maxX: 773.35, minZ: -64.8, maxZ: -64.2 }, // Alcove right stool
-		// Onsen pool rock rim walls (only west ladder gap Z:-57.0..-55.6 is passable)
-		{ minX: 766.75, maxX: 774.25, minZ: -60.25, maxZ: -59.55 }, // Pool north rock rim
+		// Onsen pool rock rim walls (west ladder Z:-57.0..-55.6 AND north ladder X:771.1..772.7 are passable)
+		{ minX: 766.75, maxX: 771.1, minZ: -60.25, maxZ: -59.55 },  // Pool north-west rock rim
+		{ minX: 772.7, maxX: 774.25, minZ: -60.25, maxZ: -59.55 },  // Pool north-east rock rim
 		{ minX: 766.75, maxX: 774.25, minZ: -53.45, maxZ: -52.75 }, // Pool south rock rim
 		{ minX: 773.55, maxX: 774.25, minZ: -60.25, maxZ: -52.75 }, // Pool east rock rim
 		{ minX: 766.75, maxX: 767.35, minZ: -60.25, maxZ: -57.0 },  // Pool west-north rock rim
 		{ minX: 766.75, maxX: 767.35, minZ: -55.6, maxZ: -52.75 },  // Pool west-south rock rim
+		{ minX: 772.35, maxX: 773.45, minZ: -54.65, maxZ: -53.55 }, // Onsen SE corner Urorong prop
 
 		// Area 2 (Tavern / Izakaya): back wall, perimeter fences, L-counter, 6 stools, hearth, sign, east kitchen line, grill
 		{ minX: 774.15, maxX: 774.65, minZ: -47.7, maxZ: -39.3 }, // East timber back wall
@@ -71,12 +109,6 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 765.5, maxX: 774.5, minZ: -39.35, maxZ: -38.95 }, // South perimeter fence
 		{ minX: 770.2, maxX: 771.32, minZ: -46.69, maxZ: -40.31 }, // Serving counter main N-S leg
 		{ minX: 766.81, maxX: 770.39, minZ: -41.42, maxZ: -40.3 }, // Serving counter south E-W wing
-		{ minX: 769.15, maxX: 769.75, minZ: -46.3, maxZ: -45.7 }, // Tavern stool 1
-		{ minX: 769.15, maxX: 769.75, minZ: -45.1, maxZ: -44.5 }, // Tavern stool 2
-		{ minX: 769.15, maxX: 769.75, minZ: -43.9, maxZ: -43.3 }, // Tavern stool 3
-		{ minX: 769.15, maxX: 769.75, minZ: -42.7, maxZ: -42.1 }, // Tavern stool 4
-		{ minX: 768.1, maxX: 768.7, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 5
-		{ minX: 766.85, maxX: 767.45, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 6
 		{ minX: 771.35, maxX: 772.1, minZ: -44.2, maxZ: -42.8 },  // Charcoal yakitori grill
 		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
@@ -85,8 +117,6 @@ const spkmodWerebeastVillage = (() => {
 		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
 		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
 		{ minX: 728.25, maxX: 729.75, minZ: -42.35, maxZ: -40.85 }, // Parasol cafe table
-		{ minX: 727.35, maxX: 728.05, minZ: -41.95, maxZ: -41.25 }, // Left cafe chair
-		{ minX: 729.95, maxX: 730.65, minZ: -41.95, maxZ: -41.25 }, // Right cafe chair
 		{ minX: 732.0, maxX: 734.6, minZ: -41.2, maxZ: -39.2 },   // Cake stall (south-west / left edge)
 		{ minX: 732.2, maxX: 734.8, minZ: -47.8, maxZ: -45.8 },   // Produce/goods stand (east edge)
 		{ minX: 731.7, maxX: 732.7, minZ: -44.3, maxZ: -43.3 },   // Sparkler bucket (center)
@@ -149,7 +179,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 Small Luck! Share a snack and double your smile!",
 			wbFortuneChilly1: "❄️ Chilly Omen! Bundle up — watch out for snowballs!",
 			wbFortuneChilly2: "❄️ Chilly Omen! Hot tea is strongly recommended today!",
-			wbFortuneChilly3: "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!"
+			wbFortuneChilly3: "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!",
+			wbCamAreaOnsen: "Onsen Cam",
+			wbCamAreaTavern: "Izakaya Cam",
+			wbCamAreaMarket: "Market Cam",
+			wbCamAreaShrine: "Shrine Cam",
+			wbCamAreaPlaza: "Plaza Cam",
+			wbCamOnsenPool: "Poolside View",
+			wbCamOnsenAlcove: "Tea Alcove View",
+			wbCamTavernBar: "Entrance Bar View",
+			wbCamTavernChef: "Chef Corner View",
+			wbCamMarketWide: "Bazaar Overview",
+			wbCamMarketStreet: "Street Level View",
+			wbCamShrineBell: "Belfry Front View",
+			wbCamShrineScenic: "Shrine Scenic View",
+			wbCamPlazaWide: "Plaza Panorama",
+			wbCamExit: "✖ Exit Cam",
+			wbCamSwitchHint: "Switch Camera Angle"
 		},
 		ko: {
 			wbPromptOnsenPool: "♨️ 온천에 몸 담그기 [F]",
@@ -191,7 +237,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 소길! 간식을 나누면 기쁨이 두 배!",
 			wbFortuneChilly1: "❄️ 흉(추움)! 따뜻하게 입으세요 — 눈덩이 조심!",
 			wbFortuneChilly2: "❄️ 흉(추움)! 오늘은 따뜻한 차가 필수입니다!",
-			wbFortuneChilly3: "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!"
+			wbFortuneChilly3: "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!",
+			wbCamAreaOnsen: "온천 카메라",
+			wbCamAreaTavern: "이자카야 카메라",
+			wbCamAreaMarket: "시장 카메라",
+			wbCamAreaShrine: "신사 카메라",
+			wbCamAreaPlaza: "광장 카메라",
+			wbCamOnsenPool: "노천탕 전경",
+			wbCamOnsenAlcove: "찻자리 뷰",
+			wbCamTavernBar: "입구 바 뷰",
+			wbCamTavernChef: "주방 코너 뷰",
+			wbCamMarketWide: "시장 전체 뷰",
+			wbCamMarketStreet: "거리 시점 뷰",
+			wbCamShrineBell: "종각 정면 뷰",
+			wbCamShrineScenic: "신사 대각선 뷰",
+			wbCamPlazaWide: "광장 파노라마",
+			wbCamExit: "✖ 카메라 종료",
+			wbCamSwitchHint: "카메라 각도 전환"
 		},
 		ja: {
 			wbPromptOnsenPool: "♨️ 温泉に浸かる [F]",
@@ -233,7 +295,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 小吉！おやつを分け合うと笑顔が二倍！",
 			wbFortuneChilly1: "❄️ ちょい寒運！暖かくしてね — 雪玉に注意！",
 			wbFortuneChilly2: "❄️ ちょい寒運！今日は温かいお茶がおすすめ！",
-			wbFortuneChilly3: "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！"
+			wbFortuneChilly3: "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！",
+			wbCamAreaOnsen: "温泉カメラ",
+			wbCamAreaTavern: "居酒屋カメラ",
+			wbCamAreaMarket: "市場カメラ",
+			wbCamAreaShrine: "神社カメラ",
+			wbCamAreaPlaza: "広場カメラ",
+			wbCamOnsenPool: "露天風呂ビュー",
+			wbCamOnsenAlcove: "お茶処ビュー",
+			wbCamTavernBar: "入口バービュー",
+			wbCamTavernChef: "厨房コーナービュー",
+			wbCamMarketWide: "市場パノラマ",
+			wbCamMarketStreet: "通り目線ビュー",
+			wbCamShrineBell: "鐘楼正面ビュー",
+			wbCamShrineScenic: "神社斜めビュー",
+			wbCamPlazaWide: "広場パノラマ",
+			wbCamExit: "✖ カメラ終了",
+			wbCamSwitchHint: "カメラアングル切替"
 		},
 		"zh-TW": {
 			wbPromptOnsenPool: "♨️ 泡溫泉 [F]",
@@ -275,7 +353,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 小吉！分享點心讓笑容加倍！",
 			wbFortuneChilly1: "❄️ 微寒運！多穿點衣服，小心雪球！",
 			wbFortuneChilly2: "❄️ 微寒運！今天非常推薦喝杯熱茶！",
-			wbFortuneChilly3: "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！"
+			wbFortuneChilly3: "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！",
+			wbCamAreaOnsen: "溫泉視角",
+			wbCamAreaTavern: "居酒屋視角",
+			wbCamAreaMarket: "市集視角",
+			wbCamAreaShrine: "神社視角",
+			wbCamAreaPlaza: "廣場視角",
+			wbCamOnsenPool: "池畔全景",
+			wbCamOnsenAlcove: "茶座視角",
+			wbCamTavernBar: "入口吧台視角",
+			wbCamTavernChef: "廚房轉角視角",
+			wbCamMarketWide: "市集俯瞰",
+			wbCamMarketStreet: "街道視角",
+			wbCamShrineBell: "鐘樓正面",
+			wbCamShrineScenic: "神社斜角",
+			wbCamPlazaWide: "廣場全景",
+			wbCamExit: "✖ 退出視角",
+			wbCamSwitchHint: "切換攝影機角度"
 		},
 		"zh-CN": {
 			wbPromptOnsenPool: "♨️ 泡温泉 [F]",
@@ -317,7 +411,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 小吉！分享点心让笑容加倍！",
 			wbFortuneChilly1: "❄️ 微寒运！多穿点衣服，小心雪球！",
 			wbFortuneChilly2: "❄️ 微寒运！今天非常推荐喝杯热茶！",
-			wbFortuneChilly3: "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！"
+			wbFortuneChilly3: "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！",
+			wbCamAreaOnsen: "温泉视角",
+			wbCamAreaTavern: "居酒屋视角",
+			wbCamAreaMarket: "集市视角",
+			wbCamAreaShrine: "神社视角",
+			wbCamAreaPlaza: "广场视角",
+			wbCamOnsenPool: "池畔全景",
+			wbCamOnsenAlcove: "茶座视角",
+			wbCamTavernBar: "入口吧台视角",
+			wbCamTavernChef: "厨房转角视角",
+			wbCamMarketWide: "集市俯瞰",
+			wbCamMarketStreet: "街道视角",
+			wbCamShrineBell: "钟楼正面",
+			wbCamShrineScenic: "神社斜角",
+			wbCamPlazaWide: "广场全景",
+			wbCamExit: "✖ 退出视角",
+			wbCamSwitchHint: "切换摄像机角度"
 		},
 		"es-419": {
 			wbPromptOnsenPool: "♨️ Entrar al onsen [F]",
@@ -359,7 +469,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 ¡Pequeña Suerte! ¡Comparte un dulce y duplica tu sonrisa!",
 			wbFortuneChilly1: "❄️ ¡Presagio Frío! ¡Abrígate bien — cuidado con las bolas de nieve!",
 			wbFortuneChilly2: "❄️ ¡Presagio Frío! ¡Hoy se recomienda té bien caliente!",
-			wbFortuneChilly3: "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!"
+			wbFortuneChilly3: "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!",
+			wbCamAreaOnsen: "Cám. Onsen",
+			wbCamAreaTavern: "Cám. Izakaya",
+			wbCamAreaMarket: "Cám. Mercado",
+			wbCamAreaShrine: "Cám. Santuario",
+			wbCamAreaPlaza: "Cám. Plaza",
+			wbCamOnsenPool: "Vista del Onsen",
+			wbCamOnsenAlcove: "Vista de la Mesa de Té",
+			wbCamTavernBar: "Vista desde la Entrada",
+			wbCamTavernChef: "Vista del Chef",
+			wbCamMarketWide: "Panorámica del Mercado",
+			wbCamMarketStreet: "Vista de la Calle",
+			wbCamShrineBell: "Vista Frontal de la Campana",
+			wbCamShrineScenic: "Vista Diagonal del Santuario",
+			wbCamPlazaWide: "Panorámica de la Plaza",
+			wbCamExit: "✖ Salir de Cámara",
+			wbCamSwitchHint: "Cambiar ángulo de cámara"
 		}
 	};
 
@@ -446,56 +572,56 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "tavern_stool_1",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -46.0, radius: 1.15,
+			x: 769.45, y: 0, z: -46.1, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -46.0, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -46.1, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_2",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -44.8, radius: 1.15,
+			x: 769.45, y: 0, z: -44.95, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -44.8, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -44.95, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_3",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -43.6, radius: 1.15,
+			x: 769.45, y: 0, z: -43.8, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -43.6, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -43.8, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_4",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -42.4, radius: 1.15,
+			x: 769.45, y: 0, z: -42.65, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -42.4, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -42.65, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_5",
 			areaId: "tavern",
-			x: 768.4, y: 0, z: -41.95, radius: 1.15,
+			x: 768.25, y: 0, z: -41.95, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 768.4, z: -41.95, yaw: 0, seatY: 0.44 }
+			snapPos: { x: 768.25, z: -41.95, yaw: 0, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_6",
 			areaId: "tavern",
-			x: 767.15, y: 0, z: -41.95, radius: 1.15,
+			x: 767.05, y: 0, z: -41.95, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 767.15, z: -41.95, yaw: 0, seatY: 0.44 }
+			snapPos: { x: 767.05, z: -41.95, yaw: 0, seatY: 0.44 }
 		},
 		{
 			id: "tavern_hearth",
@@ -599,6 +725,17 @@ const spkmodWerebeastVillage = (() => {
 	let lastAmbientSpawn = 0;
 	let lastLangSeen = "";
 
+	// Per-area scenic camera state
+	let camActiveArea = null;
+	let camPresetIdx = 0;
+	let camHookedScene = null;
+	let camCurrPos = null;
+	let camCurrLook = null;
+	let camBarEl = null;
+	let camMainBtn = null;
+	let camExitBtn = null;
+	let lastCamUiSig = "";
+
 	const _glbCache = new Map();
 
 	function getGs() {
@@ -630,6 +767,150 @@ const spkmodWerebeastVillage = (() => {
 			|| isPointInArea(x, z, "tavern", 0.3)
 			|| isPointInArea(x, z, "market", 0.3)
 			|| isPointInArea(x, z, "shrine", 0.3);
+	}
+
+	function getPlayerAreaId(x, z, margin = 0.6) {
+		for (const areaId of ["onsen", "tavern", "market", "shrine", "plaza"]) {
+			if (isPointInArea(x, z, areaId, margin)) return areaId;
+		}
+		return null;
+	}
+
+	function ensureVillageCamHook() {
+		const gs = getGs();
+		const sc = gs?.scene;
+		if (!sc || camHookedScene === sc) return;
+		camHookedScene = sc;
+		const prev = sc.onBeforeRender;
+		sc.onBeforeRender = function (...args) {
+			if (typeof prev === "function") prev.apply(this, args);
+			if (!camActiveArea || !gs.camera || window.spkmodFreecamActive) return;
+			const cfg = AREA_CAMERAS[camActiveArea];
+			const preset = cfg?.presets?.[camPresetIdx];
+			if (!preset) return;
+			try {
+				const THREE = getThree();
+				if (THREE && typeof THREE.Vector3 === "function") {
+					if (!camCurrPos) camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+					if (!camCurrLook) camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+					camCurrPos.x += (preset.pos[0] - camCurrPos.x) * 0.16;
+					camCurrPos.y += (preset.pos[1] - camCurrPos.y) * 0.16;
+					camCurrPos.z += (preset.pos[2] - camCurrPos.z) * 0.16;
+					camCurrLook.x += (preset.lookAt[0] - camCurrLook.x) * 0.16;
+					camCurrLook.y += (preset.lookAt[1] - camCurrLook.y) * 0.16;
+					camCurrLook.z += (preset.lookAt[2] - camCurrLook.z) * 0.16;
+					gs.camera.position.copy(camCurrPos);
+					gs.camera.lookAt(camCurrLook);
+				} else {
+					gs.camera.position.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+					gs.camera.lookAt(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+				}
+				gs.camera.updateMatrixWorld(true);
+			} catch (_) {}
+		};
+	}
+
+	function setVillageCam(areaId, presetIdx = 0) {
+		if (!areaId || !AREA_CAMERAS[areaId]) {
+			camActiveArea = null;
+			camPresetIdx = 0;
+			camCurrPos = null;
+			camCurrLook = null;
+			lastCamUiSig = "";
+			return null;
+		}
+		const presets = AREA_CAMERAS[areaId].presets;
+		const safeIdx = ((Number(presetIdx) || 0) % presets.length + presets.length) % presets.length;
+		const wasOff = !camActiveArea;
+		camActiveArea = areaId;
+		camPresetIdx = safeIdx;
+		const preset = presets[safeIdx];
+		const THREE = getThree();
+		if (wasOff && THREE && typeof THREE.Vector3 === "function") {
+			camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+			camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+		}
+		ensureVillageCamHook();
+		lastCamUiSig = "";
+		return { areaId: camActiveArea, presetIdx: camPresetIdx };
+	}
+
+	function ensureCamBarEl() {
+		if (camBarEl && camBarEl.isConnected) return camBarEl;
+		if (!document.body) return null;
+		camBarEl = document.createElement("div");
+		camBarEl.id = "spkmod-wb-cam-bar";
+		camBarEl.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483635;align-items:center;gap:6px;";
+
+		camMainBtn = document.createElement("button");
+		camMainBtn.type = "button";
+		camMainBtn.style.cssText = "padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #fbbf24;color:#fef3c7;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camMainBtn.onclick = (e) => {
+			e.stopPropagation();
+			const gs = getGs();
+			const p = gs?.playerContainer?.position;
+			if (!p) return;
+			if (!camActiveArea) {
+				const area = getPlayerAreaId(p.x, p.z, 0.8);
+				if (area) setVillageCam(area, 0);
+				return;
+			}
+			const cfg = AREA_CAMERAS[camActiveArea];
+			if (!cfg || cfg.presets.length <= 1) {
+				setVillageCam(null);
+			} else {
+				setVillageCam(camActiveArea, (camPresetIdx + 1) % cfg.presets.length);
+			}
+		};
+
+		camExitBtn = document.createElement("button");
+		camExitBtn.type = "button";
+		camExitBtn.style.cssText = "display:none;padding:5px 10px;border-radius:999px;background:rgba(127,29,29,0.94);border:1.5px solid #f87171;color:#fee2e2;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camExitBtn.onclick = (e) => {
+			e.stopPropagation();
+			setVillageCam(null);
+		};
+
+		camBarEl.appendChild(camMainBtn);
+		camBarEl.appendChild(camExitBtn);
+		document.body.appendChild(camBarEl);
+		return camBarEl;
+	}
+
+	function updateCamUi(p, curLang) {
+		if (camActiveArea && p && !isPointInArea(p.x, p.z, camActiveArea, GRACE_MARGIN_M + 2.5)) {
+			setVillageCam(null);
+		}
+		if (!p || document.body?.classList?.contains("spkmod-ui-hidden")) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const curArea = camActiveArea || getPlayerAreaId(p.x, p.z, 0.8);
+		if (!curArea || !AREA_CAMERAS[curArea]) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const bar = ensureCamBarEl();
+		if (!bar) return;
+		bar.style.display = "inline-flex";
+		const sig = `${curArea}|${camActiveArea || ""}|${camPresetIdx}|${curLang}`;
+		if (sig === lastCamUiSig) return;
+		lastCamUiSig = sig;
+		const cfg = AREA_CAMERAS[curArea];
+		if (camActiveArea) {
+			const preset = cfg.presets[camPresetIdx];
+			const countTxt = cfg.presets.length > 1 ? ` (${camPresetIdx + 1}/${cfg.presets.length})` : "";
+			camMainBtn.textContent = `🎥 ${tWb(preset.labelKey)}${countTxt}`;
+			camMainBtn.title = tWb("wbCamSwitchHint");
+			camMainBtn.style.background = "rgba(146,64,14,0.95)";
+			camExitBtn.textContent = tWb("wbCamExit");
+			camExitBtn.style.display = "inline-flex";
+		} else {
+			camMainBtn.textContent = `🎥 ${tWb(cfg.labelKey)}`;
+			camMainBtn.title = tWb(cfg.labelKey);
+			camMainBtn.style.background = "rgba(18,22,34,0.92)";
+			camExitBtn.style.display = "none";
+		}
 	}
 
 	function isInsideOnsenPool(x, z) {
@@ -1072,6 +1353,23 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.25, 0.14, -68.15, 0, 0.95);
 		attachGlb(THREE, g, "/models/hide-seek/holly-bush-small.glb", 766.0, 0.14, -59.2, 0.5, 0.9);
 		attachGlb(THREE, g, "/models/hide-seek/ice-swan.glb", 771.0, ONSEN_WATER_Y - 0.04, -55.8, -0.6, 0.72);
+
+		// Solid Urorong decoration in the SE corner of the onsen pool
+		if (typeof spkmodBuildProceduralVehicle === "function") {
+			const urorongBuilt = spkmodBuildProceduralVehicle(THREE, "urorong", 0xb90e26);
+			if (urorongBuilt && urorongBuilt.root) {
+				urorongBuilt.root.position.set(772.9, ONSEN_WATER_Y - 0.22, -54.1);
+				urorongBuilt.root.rotation.y = -2.35;
+				urorongBuilt.root.scale.setScalar(0.95);
+				g.add(urorongBuilt.root);
+			}
+		}
+
+		// Big :t_342: easter egg on the gray wall near X:768, Y:0, Z:-69
+		const t342Art = createEmoteArtworkPlane(THREE, "t_342", "https://i.imgur.com/mWn98Wr.png", 1.75, 1.75);
+		t342Art.position.set(768.2, 1.45, -67.35);
+		t342Art.rotation.y = Math.PI;
+		g.add(t342Art);
 	}
 
 	function decorateIzakayaBar(THREE, parent) {
@@ -1213,6 +1511,12 @@ const spkmodWerebeastVillage = (() => {
 		// Sizzling charcoal yakitori grill behind the serving counter
 		buildIzakayaGrill(THREE, g, 771.7, 0.14, -43.5);
 
+		// Small hidden :t_95: easter egg on the east side of the bar counter behind/under the grill
+		const t95Art = createEmoteArtworkPlane(THREE, "t_95", "https://i.imgur.com/WHCFShC.jpeg", 0.34, 0.34);
+		t95Art.position.set(771.24, 0.44, -43.5);
+		t95Art.rotation.y = Math.PI / 2;
+		g.add(t95Art);
+
 		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
 		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.85, 0.14, -46.75, 0, 0.95);
 		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 773.75, 0.14, -45.55, -Math.PI / 2, 1.05);
@@ -1230,13 +1534,13 @@ const spkmodWerebeastVillage = (() => {
 		kitchenArt.rotation.y = -Math.PI / 2;
 		g.add(kitchenArt);
 
-		// 6 sittable bar stools around the L-shaped counter
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -46.0, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -44.8, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -43.6, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -42.4, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.4, 0.14, -41.95, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.15, 0.14, -41.95, 0, 1.30);
+		// 6 sittable bar stools around the L-shaped counter (extra corner spacing)
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -46.1, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -44.95, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -43.8, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -42.65, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.25, 0.14, -41.95, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.05, 0.14, -41.95, 0, 1.30);
 
 		// Izakaya signpost + :t_50: front decal plaque (tilted flush to match A-frame slope!)
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 1.05);
@@ -1249,6 +1553,16 @@ const spkmodWerebeastVillage = (() => {
 		signArt.rotation.y = -Math.PI / 2;
 		signPlaqueGrp.add(signArt);
 		g.add(signPlaqueGrp);
+
+		const signPlaqueBackGrp = new THREE.Group();
+		signPlaqueBackGrp.position.set(765.82, 0.68, -40.3);
+		signPlaqueBackGrp.rotation.z = 0.24;
+		addMesh(THREE, signPlaqueBackGrp, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 0, 0, 0);
+		const signArtBack = createEmoteArtworkPlane(THREE, "t_50", "https://i.imgur.com/FZUwRoq.png", 0.52, 0.52);
+		signArtBack.position.set(0.022, 0, 0);
+		signArtBack.rotation.y = Math.PI / 2;
+		signPlaqueBackGrp.add(signArtBack);
+		g.add(signPlaqueBackGrp);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -1373,12 +1687,18 @@ const spkmodWerebeastVillage = (() => {
 		}
 
 		// Tribal lamps & repositioned flowerpot / wreath stand per Pic 3 & 5!
-		addTribalLamp(THREE, g, 725.4, -52.5, 2.2, 0xfde68a);
+		addTribalLamp(THREE, g, 728.1, -52.5, 2.2, 0xfde68a);
 		addTribalLamp(THREE, g, 733.3, -52.6, 2.2, 0xfde68a);
 		addTribalLamp(THREE, g, 733.3, -59.8, 2.2, 0xfde68a);
 		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 726.0, 0.08, -54.8, 0, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 732.0, 0.08, -52.8, 0, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/wreath-stand.glb", 733.1, 0.08, -56.0, 0, 0.95);
+
+		// :spk_153: easter egg on the gray wall at ZoneID: 204 | Pos: X:731, Y:0, Z:-71
+		const spk153Art = createEmoteArtworkPlane(THREE, "spk_153", "https://i.imgur.com/rsZNyRj.jpeg", 1.85, 1.85);
+		spk153Art.position.set(731.0, 1.55, -70.05);
+		spk153Art.rotation.y = Math.PI;
+		g.add(spk153Art);
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -1434,7 +1754,7 @@ const spkmodWerebeastVillage = (() => {
 		}
 	}
 
-	function clearBuildingBuff(silent = false) {
+	function clearBuildingBuff(silent = false, keepHeldToy = false) {
 		if (!activeBuildingBuff) return;
 		const prev = activeBuildingBuff;
 		activeBuildingBuff = null;
@@ -1447,7 +1767,7 @@ const spkmodWerebeastVillage = (() => {
 				});
 			} catch (_) {}
 		}
-		if (prev.heldToy) {
+		if (prev.heldToy && !keepHeldToy) {
 			try { window.spkmodSetHeldToy?.(""); } catch (_) {}
 		}
 		if (!silent) {
@@ -1524,12 +1844,14 @@ const spkmodWerebeastVillage = (() => {
 		}
 		const minX = 767.9, maxX = 773.1, minZ = -59.1, maxZ = -53.9;
 		const swanX = 771.0, swanZ = -55.8;
+		const urorongX = 772.9, urorongZ = -54.1;
 		let best = { x: 769.2, z: -56.5 };
 		let bestMinD = -1;
 		for (let i = 0; i < 24; i++) {
 			const cx = minX + Math.random() * (maxX - minX);
 			const cz = minZ + Math.random() * (maxZ - minZ);
 			if (Math.hypot(cx - swanX, cz - swanZ) < 1.0) continue;
+			if (Math.hypot(cx - urorongX, cz - urorongZ) < 1.1) continue;
 			let minD = Infinity;
 			for (const o of occupied) {
 				const d = Math.hypot(cx - o.x, cz - o.z);
@@ -1570,7 +1892,7 @@ const spkmodWerebeastVillage = (() => {
 			return;
 		}
 
-		clearBuildingBuff(true);
+		clearBuildingBuff(true, !!def.toy);
 
 		if (def.benchMultiSit) {
 			const pz = gs.playerContainer.position.z;
@@ -1632,6 +1954,8 @@ const spkmodWerebeastVillage = (() => {
 
 	function disposeVillage() {
 		clearBuildingBuff(true);
+		setVillageCam(null);
+		if (camBarEl) camBarEl.style.display = "none";
 		window.spkmodSuppressLocalAura = false;
 		const gs = getGs();
 		activeSeat = null;
@@ -1822,6 +2146,7 @@ const spkmodWerebeastVillage = (() => {
 			}
 
 			const curLang = getActiveLang();
+			updateCamUi(p, curLang);
 			let best = null;
 			let bestD = Infinity;
 			for (const def of INTERACTABLES) {
@@ -1847,6 +2172,10 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	window.addEventListener("keydown", (e) => {
+		if (e.code === "Escape" && camActiveArea && isInWerebeastVillage()) {
+			setVillageCam(null);
+			return;
+		}
 		if (e.code !== "KeyF" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
 		const tag = document.activeElement?.tagName;
 		if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
@@ -1861,6 +2190,8 @@ const spkmodWerebeastVillage = (() => {
 		isInWerebeastVillage,
 		clearBuildingBuff,
 		disposeVillage,
+		setVillageCam,
+		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
 })();

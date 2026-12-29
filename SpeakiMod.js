@@ -49585,7 +49585,7 @@ function spkmodUpdateSinglePetInstance(inst, dt, nowMs, preResolvedContainer) {
 
 
 // ============================================================================
-// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>:)
+// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>_h<N>:)
 //    & LEGACY (:pet_...: / :car_...:) COMPATIBILITY + CHAT-SAFE QUEUED BROADCAST
 // ============================================================================
 const SPKMOD_PET_CHAT_MIN_GAP_MS = 2500;           // Leave room between hidden sync packets and player chat
@@ -49655,6 +49655,12 @@ function spkmodGetAuraBroadcastSnapshot() {
 		: { enabled: false, shareInChat: false, tier: 0, hadBroadcastAura: false };
 }
 
+function spkmodGetHeldToyBroadcastSnapshot() {
+	return typeof window.spkmodGetActiveHeldToyBroadcastState === "function"
+		? window.spkmodGetActiveHeldToyBroadcastState()
+		: { enabled: false, shareInChat: false, heldToyId: null, hadBroadcastHeldToy: false };
+}
+
 function spkmodIsAnyPetOrSkinChatSharingEnabled() {
 	const petCanShare = spkmodIsPetChatSharingEnabled() && !window.spkmodPetSettings.unlockAllTest;
 	const skinSnap = spkmodGetSkinBroadcastSnapshot();
@@ -49662,12 +49668,14 @@ function spkmodIsAnyPetOrSkinChatSharingEnabled() {
 	const carSnap = spkmodGetCarBroadcastSnapshot();
 	const sparkSnap = spkmodGetSparkBroadcastSnapshot();
 	const auraSnap = spkmodGetAuraBroadcastSnapshot();
+	const heldToySnap = spkmodGetHeldToyBroadcastSnapshot();
 	return petCanShare
 		|| !!(skinSnap.enabled && skinSnap.shareInChat)
 		|| !!(cartSnap.enabled && cartSnap.shareInChat)
 		|| !!(carSnap.enabled && carSnap.shareInChat)
 		|| !!(sparkSnap.enabled && sparkSnap.shareInChat)
-		|| !!(auraSnap.enabled && auraSnap.shareInChat);
+		|| !!(auraSnap.enabled && auraSnap.shareInChat)
+		|| !!(heldToySnap.enabled && heldToySnap.shareInChat);
 }
 
 function spkmodResolveCodeFromWindow(fnName, val) {
@@ -49720,9 +49728,12 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 
 	const maxAuraTier = (typeof SPKMOD_AURA_TIERS !== "undefined" && Array.isArray(SPKMOD_AURA_TIERS)) ? SPKMOD_AURA_TIERS.length : 109;
 	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= maxAuraTier ? state.auraTier : 0;
-	const hasActiveAny = (auraTier > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
-	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura);
-	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura);
+	const heldToyCode = state.heldToyCanShare
+		? spkmodResolveCodeFromWindow("spkmodHeldToyIdToCode", state.heldToyId)
+		: 0;
+	const hasActiveAny = (auraTier > 0) || (heldToyCode > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
+	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura || prev.heldToy);
+	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura || inc.heldToy);
 
 	if (!hasActiveAny) {
 		if (hadAny || forceClearAny) {
@@ -49734,6 +49745,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 				hasCar: false,
 				hasSpark: false,
 				hasAura: false,
+				hasHeldToy: false,
 				isClearAll: true
 			};
 		}
@@ -49745,6 +49757,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 			hasCar: false,
 			hasSpark: false,
 			hasAura: false,
+			hasHeldToy: false,
 			isClearAll: false
 		};
 	}
@@ -49770,6 +49783,9 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 	if (auraTier > 0) tokens.push(`a${auraTier}`);
 	else if (prev.aura || inc.aura) tokens.push("a0");
 
+	if (heldToyCode > 0) tokens.push(`h${heldToyCode}`);
+	else if (prev.heldToy || inc.heldToy) tokens.push("h0");
+
 	return {
 		code: `:m_${tokens.join("_")}:`,
 		hasPet: petCode > 0,
@@ -49778,6 +49794,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 		hasCar: carMode > 0,
 		hasSpark: sparkCode > 0,
 		hasAura: auraTier > 0,
+		hasHeldToy: heldToyCode > 0,
 		isClearAll: false
 	};
 }
@@ -49788,10 +49805,12 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 	const carSnap = extra.carSnap || null;
 	const sparkSnap = extra.sparkSnap || null;
 	const auraSnap = extra.auraSnap || null;
+	const heldToySnap = extra.heldToySnap || null;
 	const canShareCart = !!(cartSnap && cartSnap.enabled && cartSnap.shareInChat);
 	const canShareCar = !!(carSnap && carSnap.enabled && carSnap.shareInChat);
 	const canShareSpark = !!(sparkSnap && sparkSnap.enabled && sparkSnap.shareInChat);
 	const canShareAura = !!(auraSnap && auraSnap.enabled && auraSnap.shareInChat);
+	const canShareHeldToy = !!(heldToySnap && heldToySnap.enabled && heldToySnap.shareInChat);
 	const normPet = (!petId || petId === "none" || petId === "off") ? null : String(petId).trim().toLowerCase();
 	const hadSkin = !!(skinSnap && skinSnap.hadBroadcastSkinOrWidth);
 
@@ -49810,6 +49829,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 		sparkId: canShareSpark ? (sparkSnap.sparkId || null) : null,
 		auraCanShare: canShareAura,
 		auraTier: canShareAura ? auraSnap.tier : 0,
+		heldToyCanShare: canShareHeldToy,
+		heldToyId: canShareHeldToy ? (heldToySnap.heldToyId || null) : null,
 		hadBroadcast: {
 			pet: !!extra.hadBroadcastPet,
 			skin: hadSkin,
@@ -49817,7 +49838,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 			cart: !!(cartSnap && cartSnap.hadBroadcastCart),
 			car: !!(carSnap && carSnap.hadBroadcastCar),
 			spark: !!(sparkSnap && sparkSnap.hadBroadcastSpark),
-			aura: !!(auraSnap && auraSnap.hadBroadcastAura)
+			aura: !!(auraSnap && auraSnap.hadBroadcastAura),
+			heldToy: !!(heldToySnap && heldToySnap.hadBroadcastHeldToy)
 		},
 		include: {
 			pet: !!(extra.include?.pet || normPet === null),
@@ -49826,7 +49848,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 			cart: !!extra.include?.cart,
 			car: !!extra.include?.car,
 			spark: !!extra.include?.spark,
-			aura: !!extra.include?.aura
+			aura: !!extra.include?.aura,
+			heldToy: !!extra.include?.heldToy
 		}
 	});
 }
@@ -49857,7 +49880,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 				hasSpark: true,
 				sparkId: "none",
 				hasAura: true,
-				auraTier: 0
+				auraTier: 0,
+				hasHeldToy: true,
+				heldToyId: "none"
 			};
 		}
 		const res = {
@@ -49876,7 +49901,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 			carColorIdx: 0,
 			hasSpark: false,
 			hasAura: false,
-			sparkId: null
+			hasHeldToy: false,
+			sparkId: null,
+			heldToyId: null
 		};
 		let recognized = 0;
 		const parts = body.split("_").filter(Boolean);
@@ -49966,6 +49993,19 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 					res.hasAura = true;
 					res.auraTier = tier;
 				} else res.hasUnknownToken = true;
+			} else if ((tok = part.match(/^h(\d+)$/))) {
+				recognized++;
+				const num = Number(tok[1]);
+				res.hasHeldToy = true;
+				if (num === 0) {
+					res.heldToyId = "none";
+				} else {
+					const resolved = (typeof window !== "undefined" && typeof window.spkmodHeldToyCodeToId === "function")
+						? window.spkmodHeldToyCodeToId(num)
+						: null;
+					if (!resolved) res.hasUnknownToken = true;
+					res.heldToyId = resolved || "none";
+				}
 			} else if (/^[a-z]\d+(?:[a-z]\d+)*$/.test(part)) {
 				// Forward-compatible unknown compact field from a newer mod version
 				recognized++;
@@ -49990,7 +50030,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 		carColorIdx: 0,
 		hasSpark: false,
 		hasAura: false,
-		sparkId: null
+		hasHeldToy: false,
+		sparkId: null,
+		heldToyId: null
 	};
 	if (body.includes("__") || body.includes("--")) {
 		const parts = body.split(/__|--/);
@@ -50232,11 +50274,13 @@ function spkmodFlushQueuedPetBroadcast() {
 	const carSnap = spkmodGetCarBroadcastSnapshot();
 	const sparkSnap = spkmodGetSparkBroadcastSnapshot();
 	const auraSnap = spkmodGetAuraBroadcastSnapshot();
+	const heldToySnap = spkmodGetHeldToyBroadcastSnapshot();
 	const skinCanShare = !!(skinSnap.enabled && skinSnap.shareInChat);
 	const cartCanShare = !!(cartSnap.enabled && cartSnap.shareInChat);
 	const carCanShare = !!(carSnap.enabled && carSnap.shareInChat);
 	const sparkCanShare = !!(sparkSnap.enabled && sparkSnap.shareInChat);
 	const auraCanShare = !!(auraSnap.enabled && auraSnap.shareInChat);
+	const heldToyCanShare = !!(heldToySnap.enabled && heldToySnap.shareInChat);
 
 	// Re-resolve passive broadcasts against the latest equipped cosmetics so we never send stale state
 	const rawPetId = petCanShare
@@ -50253,7 +50297,7 @@ function spkmodFlushQueuedPetBroadcast() {
 	const hasAnyCart = cartCanShare && !!cartSnap.cartId;
 	const hasAnyCar = carCanShare && (Number(carSnap.modeIdx) > 0);
 	const hasAnySpark = sparkCanShare && !!sparkSnap.sparkId;
-	const hasAnyActive = !!(effectivePetId || hasAnySkinOrWidth || hasAnyCart || hasAnyCar || hasAnySpark || (auraCanShare && auraSnap.tier > 0));
+	const hasAnyActive = !!(effectivePetId || hasAnySkinOrWidth || hasAnyCart || hasAnyCar || hasAnySpark || (auraCanShare && auraSnap.tier > 0) || (heldToyCanShare && !!heldToySnap.heldToyId));
 	if (entry.priority === "passive" && !hasAnyActive) return;
 
 	const normalizedId = (effectivePetId && effectivePetId !== "none" && effectivePetId !== "off") ? effectivePetId : null;
@@ -50264,7 +50308,8 @@ function spkmodFlushQueuedPetBroadcast() {
 		cart: !!entry.includeCartState,
 		car: !!entry.includeCarState,
 		spark: !!entry.includeSparkState,
-		aura: !!entry.includeAuraState
+		aura: !!entry.includeAuraState,
+		heldToy: !!entry.includeHeldToyState
 	}, entry.include || {});
 
 	const built = spkmodBuildUnifiedSyncCode({
@@ -50282,6 +50327,8 @@ function spkmodFlushQueuedPetBroadcast() {
 		sparkId: sparkCanShare ? (sparkSnap.sparkId || null) : null,
 		auraCanShare,
 		auraTier: auraCanShare ? auraSnap.tier : 0,
+		heldToyCanShare,
+		heldToyId: heldToyCanShare ? (heldToySnap.heldToyId || null) : null,
 		hadBroadcast: {
 			pet: _spkmodPetHadBroadcast,
 			skin: !!skinSnap.hadBroadcastSkinOrWidth,
@@ -50289,7 +50336,8 @@ function spkmodFlushQueuedPetBroadcast() {
 			cart: !!cartSnap.hadBroadcastCart,
 			car: !!carSnap.hadBroadcastCar,
 			spark: !!sparkSnap.hadBroadcastSpark,
-			aura: !!auraSnap.hadBroadcastAura
+			aura: !!auraSnap.hadBroadcastAura,
+			heldToy: !!heldToySnap.hadBroadcastHeldToy
 		},
 		include: includeFlags
 	});
@@ -50322,6 +50370,7 @@ function spkmodFlushQueuedPetBroadcast() {
 	}
 
 	window.spkmodMarkAuraBroadcastSent?.(built.hasAura);
+	window.spkmodMarkHeldToyBroadcastSent?.(built.hasHeldToy);
 
 	try {
 		gameState.trySendChat(built.code);
@@ -50446,6 +50495,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 	const includeCarState = !!opts.includeCarState;
 	const includeSparkState = !!opts.includeSparkState;
 	const includeAuraState = !!opts.includeAuraState;
+	const includeHeldToyState = !!opts.includeHeldToyState;
 	const normalizedId = (!petId || petId === "none" || petId === "off") ? "none" : String(petId);
 
 	// Never let a passive background resync clobber a pending explicit equip/unequip
@@ -50470,7 +50520,8 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		cart: !!(prev.include?.cart || prev.includeCartState || includeCartState || opts.include?.cart),
 		car: !!(prev.include?.car || prev.includeCarState || includeCarState || opts.include?.car),
 		spark: !!(prev.include?.spark || prev.includeSparkState || includeSparkState || opts.include?.spark),
-		aura: !!(prev.include?.aura || prev.includeAuraState || includeAuraState || opts.include?.aura)
+		aura: !!(prev.include?.aura || prev.includeAuraState || includeAuraState || opts.include?.aura),
+		heldToy: !!(prev.include?.heldToy || prev.includeHeldToyState || includeHeldToyState || opts.include?.heldToy)
 	};
 
 	_spkmodQueuedPetBroadcast = {
@@ -50485,6 +50536,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		includeCarState: mergedInclude.car,
 		includeSparkState: mergedInclude.spark,
 		includeAuraState: mergedInclude.aura,
+		includeHeldToyState: mergedInclude.heldToy,
 		include: mergedInclude,
 		reason: samePassiveBatch && prev.reason === "zone" ? "zone" : reason
 	};
@@ -50688,7 +50740,8 @@ const SPKMOD_INCOMING_COSMETIC_FIELDS = [
 	["hasCart", ["cartId"], "carts", () => spkmodIsCartSkinsSystemEnabled()],
 	["hasCar", ["carMode", "carColorIdx"], "vehicles", () => spkmodIsVehiclesSystemEnabled()],
 	["hasSpark", ["sparkId"], "sparks", () => spkmodIsSparksSystemEnabled()],
-	["hasAura", ["auraTier"], "auras", () => spkmodAuraSettings.enabled]
+	["hasAura", ["auraTier"], "auras", () => spkmodAuraSettings.enabled],
+	["hasHeldToy", ["heldToyId"], "socialfx", () => window.spkmodSocialFxEnabled !== false]
 ];
 
 function spkmodScheduleIncomingCosmetics() {
@@ -50811,6 +50864,7 @@ function spkmodApplyIncomingCosmeticState(playerId, playerName, parsed) {
 		window.spkmodHandleIncomingSparkState(playerId, playerName, parsed.sparkId);
 	}
 	if (parsed.hasAura) window.spkmodHandleIncomingAuraState?.(playerId, playerName, parsed.auraTier);
+	if (parsed.hasHeldToy) window.spkmodHandleIncomingHeldToyState?.(playerId, playerName, parsed.heldToyId);
 }
 window.spkmodHandleIncomingModSync = window.spkmodHandleIncomingPetTrigger;
 
@@ -93118,6 +93172,16 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "tea_cup", icon: "🍵", label: "Hot Tea Cup" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
+	const HELD_TOY_ID_TO_CODE = new Map();
+	const HELD_TOY_CODE_TO_ID = new Map();
+	HELD_TOYS.forEach((t) => {
+		if (!t.id) return;
+		const code = HELD_TOY_ID_TO_CODE.size + 1;
+		HELD_TOY_ID_TO_CODE.set(t.id, code);
+		HELD_TOY_CODE_TO_ID.set(code, t.id);
+	});
+	window.spkmodHeldToyIdToCode = (id) => HELD_TOY_ID_TO_CODE.get(String(id || "").trim().toLowerCase()) || 0;
+	window.spkmodHeldToyCodeToId = (code) => HELD_TOY_CODE_TO_ID.get(Number(code)) || null;
 	const PAIRED_LABELS = {
 		highfive: "🙌 High-Five",
 		hug: "🤗 Hug",
@@ -93155,6 +93219,7 @@ const spkmodSyncedSocialFx = (function () {
 				body: JSON.stringify({
 					username: ctx.username,
 					playerId: ctx.playerId,
+					sessionId: (typeof spkmodMusicJam !== "undefined" && spkmodMusicJam?.state?.sessionId) ? spkmodMusicJam.state.sessionId : undefined,
 					level: ctx.level,
 					channel: ctx.channel,
 					zone: ctx.zone,
@@ -93281,7 +93346,21 @@ const spkmodSyncedSocialFx = (function () {
 	const activeJamInstruments = new Map(); // key -> { group, inst, expiresAt, baseY, crank, bellPivot }
 	let toyBall = null; // { mesh, x, y, z, vx, vy, vz, lastKickBroadcast }
 	let heldToyId = lsGet("spkmod-held-toy", "");
+	let hadBroadcastHeldToy = false;
+	let heldToyLastZoneId = null;
+	const heldToySeenRemoteIds = new Set();
+	const remoteHeldToyStates = new Map(); // ownerKey -> { playerId, username, toyId }
 	const heldToyMeshes = new Map(); // ownerKey -> { group, toyId }
+
+	function queueHeldToyChatSync(reason = "heldToy", passive = false) {
+		window.spkmodQueueUnifiedModSyncBroadcast?.({
+			includeHeldToyState: true,
+			reason,
+			priority: passive ? "passive" : "explicit",
+			delayMs: passive ? 1800 : 650,
+			forceResend: true
+		});
+	}
 	const sparklerSparks = []; // { mesh, vx, vy, vz, age, maxLife, scene }
 	let sparklerSparkGeo = null;
 	let sparklerSparkMats = null;
@@ -93385,9 +93464,9 @@ const spkmodSyncedSocialFx = (function () {
 					const pump = Math.sin(t * 14);
 					for (const ab of st.armBases) {
 						if (ab.role === "upper") {
-							ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.05 + pump * 0.55), ab.rz - (0.45 + pump * 0.35));
+							ab.bone.rotation.set(ab.rx - 0.55, ab.ry - ab.side * 0.22, ab.rz - (0.75 + pump * 0.45));
 						} else if (ab.role === "forearm") {
-							ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.45 + pump * 0.35), ab.rz - (0.35 + pump * 0.25));
+							ab.bone.rotation.set(ab.rx - 0.18, ab.ry - ab.side * (0.22 + pump * 0.2), ab.rz - (0.35 + pump * 0.25));
 						} else {
 							ab.bone.rotation.set(ab.rx + ab.side * pump * 0.25, ab.ry - ab.side * pump * 0.2, ab.rz - pump * 0.25);
 						}
@@ -93396,9 +93475,9 @@ const spkmodSyncedSocialFx = (function () {
 					const sweep = Math.sin(t * 6.5);
 					for (const ab of st.armBases) {
 						if (ab.role === "upper") {
-							ab.bone.rotation.set(ab.rx + sweep * 0.35, ab.ry - ab.side * (0.95 + sweep * ab.side * 0.65), ab.rz - (0.65 - sweep * ab.side * 0.55));
+							ab.bone.rotation.set(ab.rx - 0.45 + sweep * 0.25, ab.ry - ab.side * 0.15, ab.rz - (0.85 - sweep * ab.side * 0.45));
 						} else if (ab.role === "forearm") {
-							ab.bone.rotation.set(ab.rx + sweep * 0.25, ab.ry - ab.side * 0.35, ab.rz - (0.45 - sweep * ab.side * 0.35));
+							ab.bone.rotation.set(ab.rx - 0.15 + sweep * 0.2, ab.ry - ab.side * 0.18, ab.rz - (0.42 - sweep * ab.side * 0.3));
 						} else {
 							ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sweep * 0.35);
 						}
@@ -93407,9 +93486,9 @@ const spkmodSyncedSocialFx = (function () {
 					const rot = t * 14;
 					for (const ab of st.armBases) {
 						if (ab.role === "upper") {
-							ab.bone.rotation.set(ab.rx + ab.side * Math.sin(rot) * 0.35, ab.ry - ab.side * (1.25 + Math.cos(rot) * 0.35), ab.rz - (1.25 + Math.sin(rot) * 0.35));
+							ab.bone.rotation.set(ab.rx - 0.35 + ab.side * Math.sin(rot) * 0.28, ab.ry - ab.side * 0.18, ab.rz - (1.25 + Math.sin(rot) * 0.3));
 						} else if (ab.role === "forearm") {
-							ab.bone.rotation.set(ab.rx + ab.side * rot, ab.ry - ab.side * (0.35 + Math.sin(rot) * 0.35), ab.rz - (0.45 + Math.cos(rot) * 0.35));
+							ab.bone.rotation.set(ab.rx + ab.side * rot, ab.ry - ab.side * 0.18, ab.rz - (0.45 + Math.cos(rot) * 0.35));
 						} else {
 							ab.bone.rotation.set(ab.rx + ab.side * Math.sin(rot) * 0.45, ab.ry, ab.rz - 0.25);
 						}
@@ -93433,12 +93512,12 @@ const spkmodSyncedSocialFx = (function () {
 					const w = Math.sin(t * 9.5);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - (0.65 + w * 0.16));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.45 + w * 0.35), ab.rz - (0.35 + w * 0.25));
-							else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * w * 0.25, ab.rz - w * 0.32);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.12, ab.rz - (1.25 + w * 0.22));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.45 + w * 0.35));
+							else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * w * 0.22, ab.rz - w * 0.32);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz + 0.12);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz - 0.1);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.22);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.12);
 						}
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.08, hd.ry + 0.15, hd.rz - 0.18 + Math.sin(t * 4.5) * 0.08);
@@ -93448,7 +93527,7 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "clap") {
 					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.28 + c * 0.26), ab.rz - 0.16);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.28 + c * 0.26), ab.rz - 0.32);
 						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * (0.18 + c * 0.22), ab.rz - 0.1);
 						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.2), ab.rz);
 					}
@@ -93460,8 +93539,8 @@ const spkmodSyncedSocialFx = (function () {
 					const pulse = Math.sin(t * 4.2);
 					const show = Math.sin(t * 1.8);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.72, ab.rz - (0.35 + pulse * 0.1));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.55 + Math.abs(pulse) * 0.15), ab.rz - 0.62);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.18, ab.ry + ab.side * 0.18, ab.rz - (0.98 + pulse * 0.12));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * 0.25, ab.rz - (0.85 + Math.abs(pulse) * 0.18));
 						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.2, ab.rz - 0.25);
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.22 - Math.abs(pulse) * 0.08, sp.ry + show * 0.35, sp.rz);
@@ -93473,8 +93552,8 @@ const spkmodSyncedSocialFx = (function () {
 					const f = t * 18;
 					for (const ab of arms) {
 						const p = Math.sin(f + (ab.side > 0 ? Math.PI : 0));
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.05 + p * 0.42), ab.rz - (0.35 + Math.abs(p) * 0.32));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.35 + p * 0.35), ab.rz - (0.2 + p * 0.25));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.55 + p * 0.35), ab.ry - ab.side * 0.12, ab.rz - (0.78 + Math.abs(p) * 0.38));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry - ab.side * 0.15, ab.rz - (0.28 + p * 0.25));
 					}
 					for (const lb of legs) {
 						const stomp = Math.sin(f * 0.9 + (lb.side > 0 ? Math.PI : 0));
@@ -93488,8 +93567,8 @@ const spkmodSyncedSocialFx = (function () {
 					const sw = t * 5.6;
 					for (const ab of arms) {
 						const ph = sw + (ab.side > 0 ? Math.PI : 0);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + Math.cos(ph) * 0.55), ab.rz - (0.22 + Math.max(0, Math.sin(ph)) * 0.42));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.35 + Math.max(0, -Math.sin(ph)) * 0.3), ab.rz - 0.18);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + Math.cos(ph) * 0.55), ab.ry + ab.side * 0.1, ab.rz - (0.62 + Math.max(0, Math.sin(ph)) * 0.55));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry - ab.side * 0.12, ab.rz - 0.22);
 					}
 					for (const lb of legs) {
 						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
@@ -93504,11 +93583,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftActive;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.65 + 0.9 * snap), ab.rz - 0.22);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz - 0.08);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + 0.55 * snap), ab.ry + ab.side * 0.08, ab.rz - (0.55 + 0.35 * snap));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz - 0.12);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.45, ab.rz - 0.15);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.55, ab.rz - 0.42);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry - ab.side * 0.15, ab.rz - 0.52);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.2, ab.rz - 0.42);
 						}
 					}
 					for (const lb of legs) {
@@ -93522,11 +93601,11 @@ const spkmodSyncedSocialFx = (function () {
 					const c = t * 3.8;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.15 + Math.sin(c) * 0.32), ab.rz - (0.42 + Math.cos(c) * 0.28));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.4 + Math.cos(c * 2) * 0.28), ab.rz - (0.28 + Math.sin(c) * 0.2));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + Math.sin(c) * 0.28), ab.ry + ab.side * 0.12, ab.rz - (0.85 + Math.cos(c) * 0.32));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry - ab.side * 0.12, ab.rz - (0.32 + Math.sin(c) * 0.22));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + Math.cos(c * 0.7) * 0.28), ab.rz - (0.3 + Math.sin(c * 0.7) * 0.2));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - (0.2 + Math.sin(c * 0.7) * 0.18));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.52 + Math.cos(c * 0.7) * 0.22), ab.ry + ab.side * 0.15, ab.rz - (0.72 + Math.sin(c * 0.7) * 0.26));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry - ab.side * 0.12, ab.rz - (0.24 + Math.sin(c * 0.7) * 0.18));
 						}
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(c) * 0.14, sp.ry + Math.sin(c * 0.5) * 0.25, sp.rz + Math.cos(c * 0.5) * 0.14);
@@ -93536,8 +93615,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "jumpingjacks") {
 					const j = Math.abs(Math.sin(t * 5.2));
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.55 + j * 0.5), ab.rz - (0.08 + j * 0.74));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.18 + j * 0.2), ab.rz - j * 0.22);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + ab.side * 0.12, ab.rz - (0.28 + j * 1.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - j * 0.25);
 					}
 					for (const lb of legs) {
 						lb.bone.rotation.z = lb.rz + lb.side * (0.05 + j * 0.58);
@@ -93548,8 +93627,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "cheer") {
 					const p = Math.sin(t * 9.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + p * 0.28), ab.rz - (0.52 + p * 0.28));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.35 + p * 0.2), ab.rz - (0.32 + p * 0.18));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.15, ab.rz - (1.12 + p * 0.28));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.35 + p * 0.2));
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 9.5 + (lb.side > 0 ? Math.PI : 0)) * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + p * 0.08, sp.ry, sp.rz + Math.sin(t * 4.75) * 0.1);
@@ -93558,8 +93637,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "panic") {
 					const p = Math.sin(t * 16);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + p * ab.side * 0.42), ab.rz - (0.48 + Math.abs(p) * 0.32));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - (0.28 + p * 0.28));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.35, ab.ry + ab.side * 0.14, ab.rz - (1.05 + p * ab.side * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.28 + p * 0.28));
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 18 + (lb.side > 0 ? Math.PI : 0)) * 0.32;
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(t * 14) * 0.35, hd.rz);
@@ -93569,8 +93648,8 @@ const spkmodSyncedSocialFx = (function () {
 					const groove = Math.sin(t * 9.5);
 					const sway = Math.sin(t * 4.75);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + groove * 0.25), ab.rz - (0.24 + sway * ab.side * 0.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + groove * 0.25), ab.rz - 0.18);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.42 + groove * 0.2), ab.ry + ab.side * 0.1, ab.rz - (0.62 + sway * ab.side * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry - ab.side * 0.15, ab.rz - 0.24);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + groove * 0.22, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
 					if (sp) sp.bone.rotation.set(sp.rx + groove * 0.14, sp.ry + sway * 0.18, sp.rz + sway * 0.1);
@@ -93582,8 +93661,8 @@ const spkmodSyncedSocialFx = (function () {
 					if (sp) sp.bone.rotation.set(sp.rx + env * 0.68, sp.ry, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx + env * 0.35, hd.ry, hd.rz);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (env * 0.65), ab.rz - env * 0.12);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (env * 0.25), ab.rz);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.15, ab.ry + ab.side * (env * 0.12), ab.rz - env * 0.35);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (env * 0.1), ab.rz - env * 0.12);
 					}
 					posed = true;
 				} else if (st.id === "airguitar") {
@@ -93591,11 +93670,13 @@ const spkmodSyncedSocialFx = (function () {
 					const sway = Math.sin(t * 3.5);
 					for (const ab of arms) {
 						if (ab.side === -1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - 0.26);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.38, ab.rz - 0.18);
+							// Fret hand extended high and wide to the left (clear rockstar guitar neck pose)
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry + ab.side * 0.22, ab.rz - 0.92);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.22, ab.ry, ab.rz - 0.28);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + strum * 0.22), ab.rz - (0.28 + strum * 0.22));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.45 + strum * 0.32), ab.rz - (0.2 + strum * 0.25));
+							// Strum hand high and outward across the chest (kid-friendly!)
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry - ab.side * 0.08, ab.rz - (0.72 + strum * 0.38));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry, ab.rz - (0.28 + strum * 0.35));
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.22;
@@ -93606,11 +93687,11 @@ const spkmodSyncedSocialFx = (function () {
 					const br = Math.sin(t * 2.2) * 0.04;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.08, ab.rz - 0.62);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.38, ab.rz - 0.58);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + ab.side * 0.08, ab.rz - 1.12);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.32, ab.rz - 0.55);
 							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.18);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz + 0.08);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.22);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
@@ -93620,8 +93701,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "shrug") {
 					const sh = Math.sin(t * 2.6) * 0.5 + 0.5;
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.72, ab.rz - (0.28 + sh * 0.26));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.55, ab.rz - (0.35 + sh * 0.18));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.22, ab.rz - (0.72 + sh * 0.32));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.18, ab.rz - (0.38 + sh * 0.2));
 						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz - 0.22);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry, hd.rz + 0.26 * (sh - 0.3));
@@ -93633,11 +93714,11 @@ const spkmodSyncedSocialFx = (function () {
 					const up = p >= 0 ? 1 : -1;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.9 + up * 0.35), ab.rz - (0.48 + up * 0.32));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.28, ab.rz - (0.2 + up * 0.16));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.38, ab.ry + ab.side * 0.16, ab.rz - (0.92 + up * 0.48));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz - (0.24 + up * 0.18));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.55, ab.rz - 0.12);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.42, ab.rz - 0.25);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry + ab.side * 0.12, ab.rz - 0.55);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.22, ab.rz - 0.35);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
@@ -93652,11 +93733,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftPunch;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + 0.55 * ext), ab.ry - ab.side * (0.12 + 0.18 * ext), ab.rz - (0.15 + 0.25 * ext));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + 0.55 * ext), ab.ry + ab.side * 0.06, ab.rz - (0.38 + 0.25 * ext));
 							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15 * ext, ab.ry, ab.rz);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry - ab.side * 0.28, ab.rz - 0.28);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35, ab.ry - ab.side * 0.15, ab.rz - 0.25);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry - ab.side * 0.08, ab.rz - 0.48);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35, ab.ry - ab.side * 0.1, ab.rz - 0.25);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
@@ -93667,11 +93748,11 @@ const spkmodSyncedSocialFx = (function () {
 					const sw = Math.sin(t * 4.2);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.05, ab.rz - 0.52);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.42, ab.rz - 0.35);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.48, ab.ry + ab.side * 0.08, ab.rz - 1.05);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * 0.28, ab.rz - 0.42);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.55 + sw * 0.28), ab.rz - 0.16);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - 0.18);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + sw * 0.25), ab.ry + ab.side * 0.12, ab.rz - (0.52 + sw * 0.15));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz - 0.2);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 4.2 + (lb.side > 0 ? Math.PI : 0)) * 0.22;
@@ -93681,8 +93762,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "headbang") {
 					const hb = Math.sin(t * 11.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.85 + Math.abs(hb) * 0.35), ab.ry - ab.side * 0.15, ab.rz - (0.45 + Math.abs(hb) * 0.25));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.35 + hb * 0.25), ab.ry - ab.side * 0.1, ab.rz - 0.2);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.78 + Math.abs(hb) * 0.32), ab.ry + ab.side * 0.1, ab.rz - (0.72 + Math.abs(hb) * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.3 + hb * 0.22), ab.ry, ab.rz - 0.24);
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
@@ -93690,8 +93771,8 @@ const spkmodSyncedSocialFx = (function () {
 					posed = true;
 				} else if (st.id === "ballet") {
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.65, ab.rz - 0.72);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.28, ab.rz - 0.38);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.18, ab.rz - 1.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry - ab.side * 0.18, ab.rz - 0.38);
 					}
 					for (const lb of legs) {
 						if (lb.side === 1) lb.bone.rotation.z = lb.rz + 0.48;
@@ -93963,24 +94044,6 @@ const spkmodSyncedSocialFx = (function () {
 				sp.userData.phase = i * Math.PI;
 				fx.add(sp);
 			}
-		} else if (id === "sit") {
-			const cushion = new THREE.Mesh(
-				new THREE.CylinderGeometry(0.46, 0.50, 0.13, 18),
-				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
-			);
-			cushion.position.y = 0.065;
-			const topPad = new THREE.Mesh(
-				new THREE.CylinderGeometry(0.38, 0.42, 0.04, 18),
-				new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
-			);
-			topPad.position.y = 0.13;
-			const trim = new THREE.Mesh(
-				new THREE.TorusGeometry(0.46, 0.02, 8, 24),
-				new THREE.MeshBasicMaterial({ color: 0xfde047 })
-			);
-			trim.rotation.x = Math.PI / 2;
-			trim.position.y = 0.08;
-			fx.add(cushion, topPad, trim);
 		} else if (id === "wota") {
 			const makeLightstick = (colorHex, side) => {
 				const pivot = new THREE.Group();
@@ -94691,16 +94754,16 @@ const spkmodSyncedSocialFx = (function () {
 
 	function applyHeldToy(ownerKey, isLocal, playerId, username, toyId) {
 		const prev = heldToyMeshes.get(ownerKey);
-		if (prev) {
-			disposeObj3D(prev.group);
-			heldToyMeshes.delete(ownerKey);
+		if (window.spkmodSocialFxEnabled === false || !toyId || !HELD_TOY_SET.has(toyId)) {
+			if (prev) {
+				disposeObj3D(prev.group);
+				heldToyMeshes.delete(ownerKey);
+			}
+			return;
 		}
-		if (window.spkmodSocialFxEnabled === false || !toyId || !HELD_TOY_SET.has(toyId)) return;
 		const THREE = getThree();
 		const container = getPlayerContainer(isLocal, playerId, username);
 		if (!container || !THREE) return;
-		const toy = buildHeldToyMesh(THREE, toyId);
-		if (!toy) return;
 
 		let handBone = null;
 		let bothOccupied = false;
@@ -94718,6 +94781,16 @@ const spkmodSyncedSocialFx = (function () {
 				}
 			}
 		}
+
+		if (prev && prev.toyId === toyId && prev.group?.parent && (prev.attachedToBone || !handBone)) {
+			return;
+		}
+		if (prev) {
+			disposeObj3D(prev.group);
+			heldToyMeshes.delete(ownerKey);
+		}
+		const toy = buildHeldToyMesh(THREE, toyId);
+		if (!toy) return;
 
 		if (handBone) {
 			container.updateMatrixWorld(true);
@@ -94771,8 +94844,8 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			container.add(toy);
 			heldToyMeshes.set(ownerKey, { group: toy, toyId, isLocal, playerId, username, baseZ: toy.rotation.z, attachedToBone: false, handBone: null });
-			ensureAnimLoop();
 		}
+		ensureAnimLoop();
 	}
 
 	window.spkmodSetHeldToy = function (toyId) {
@@ -94781,8 +94854,34 @@ const spkmodSyncedSocialFx = (function () {
 		lsSet("spkmod-held-toy", id);
 		applyHeldToy("local", true, "", "", id);
 		broadcastSocial("heldToy", id);
+		queueHeldToyChatSync("heldToy", false);
 	};
 	window.spkmodGetHeldToy = () => heldToyId;
+	window.spkmodGetActiveHeldToyBroadcastState = () => ({
+		enabled: window.spkmodSocialFxEnabled !== false,
+		shareInChat: true,
+		heldToyId: heldToyId || null,
+		hadBroadcastHeldToy
+	});
+	window.spkmodMarkHeldToyBroadcastSent = (active) => {
+		hadBroadcastHeldToy = !!active;
+	};
+	window.spkmodHandleIncomingHeldToyState = (playerId, playerName, rawToyId) => {
+		const id = (!rawToyId || rawToyId === "none" || rawToyId === "off") ? "" : String(rawToyId).trim().toLowerCase();
+		const found = findRemotePlayer(playerId, playerName);
+		const k = String(found?.key || playerId || playerName || "").trim();
+		if (!k) return;
+		if (id && HELD_TOY_SET.has(id)) {
+			remoteHeldToyStates.set(k, {
+				playerId: playerId != null ? String(playerId) : "",
+				username: String(playerName || ""),
+				toyId: id
+			});
+		} else {
+			remoteHeldToyStates.delete(k);
+		}
+		applyHeldToy(k, false, playerId, playerName, id);
+	};
 
 	// =========================================================================
 	// 4. Synced Pet Tricks
@@ -96909,6 +97008,7 @@ const spkmodSyncedSocialFx = (function () {
 	window.addEventListener("spkmod-jam-hello", (e) => {
 		const d = e.detail;
 		// Clear remote held toys & emotes on room change
+		remoteHeldToyStates.clear();
 		for (const [k] of [...heldToyMeshes.entries()]) {
 			if (k !== "local") { disposeObj3D(heldToyMeshes.get(k).group); heldToyMeshes.delete(k); }
 		}
@@ -96920,8 +97020,7 @@ const spkmodSyncedSocialFx = (function () {
 			for (const ht of d.heldToys) {
 				if (!ht || !ht.toy) continue;
 				if (ht.playerId && ht.playerId === ctx.playerId) continue;
-				const k = String(ht.playerId || ht.username || "").trim();
-				if (k) applyHeldToy(k, false, ht.playerId, ht.username, ht.toy);
+				window.spkmodHandleIncomingHeldToyState(ht.playerId, ht.username, ht.toy);
 			}
 		}
 		if (d && Array.isArray(d.emotes)) {
@@ -96936,6 +97035,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (heldToyId) {
 			applyHeldToy("local", true, "", "", heldToyId);
 			setTimeout(() => broadcastSocial("heldToy", heldToyId), 600);
+			queueHeldToyChatSync("heldToy_zone", true);
 		}
 	});
 
@@ -96955,7 +97055,7 @@ const spkmodSyncedSocialFx = (function () {
 			const c = getPlayerContainer(false, d.playerId, d.username);
 			if (c) spawnStickerOn(c, s.value);
 		} else if (s.kind === "heldToy") {
-			applyHeldToy(k, false, d.playerId, d.username, s.value);
+			window.spkmodHandleIncomingHeldToyState(d.playerId, d.username, s.value);
 		} else if (s.kind === "petTrick") {
 			runPetTrick(false, d.playerId, d.username, s.value);
 		} else if (s.kind === "paired") {
@@ -97088,20 +97188,69 @@ const spkmodSyncedSocialFx = (function () {
 		ensureAnimLoop();
 	});
 
-	// Periodically re-attach saved local held toy after load / skin rebuild / bone readiness
+	// Periodically re-attach saved local & remote held toys after load / skin rebuild / bone readiness
 	setInterval(() => {
-		if (document.hidden || !heldToyId || window.spkmodSocialFxEnabled === false) return;
+		if (document.hidden || window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
-		if (!gs?.playerContainer) return;
-		const cur = heldToyMeshes.get("local");
-		const hasHand = typeof spkmodSkinFindSkeletonBones === "function" && (() => {
-			const b = spkmodSkinFindSkeletonBones(gs.playerContainer);
-			return !!(b && (b.leftHand || b.rightHand));
-		})();
-		if (!cur || !cur.group?.parent || (!cur.attachedToBone && hasHand)) {
-			applyHeldToy("local", true, "", "", heldToyId);
+		if (!gs) return;
+
+		// Track zone changes to clear stale remote held-toy states & announce ours
+		const curZone = gs.zoneId ?? null;
+		if (heldToyLastZoneId !== curZone) {
+			heldToyLastZoneId = curZone;
+			remoteHeldToyStates.clear();
+			heldToySeenRemoteIds.clear();
+			for (const [k] of [...heldToyMeshes.entries()]) {
+				if (k !== "local") {
+					disposeObj3D(heldToyMeshes.get(k).group);
+					heldToyMeshes.delete(k);
+				}
+			}
+			if (heldToyId) queueHeldToyChatSync("heldToy_zone", true);
 		}
-	}, 4000);
+
+		// Local player re-attach check
+		if (heldToyId && gs.playerContainer) {
+			const cur = heldToyMeshes.get("local");
+			const hasHand = typeof spkmodSkinFindSkeletonBones === "function" && (() => {
+				const b = spkmodSkinFindSkeletonBones(gs.playerContainer);
+				return !!(b && (b.leftHand || b.rightHand));
+			})();
+			if (!cur || !cur.group?.parent || (!cur.attachedToBone && hasHand)) {
+				applyHeldToy("local", true, "", "", heldToyId);
+			}
+		}
+
+		// Remote players: detect joins for passive resync + retry attaching remote held toys once skeleton is ready
+		const rpMap = gs.remotePlayers?.remotePlayers;
+		if (rpMap) {
+			const curIds = new Set();
+			let sawNewRemote = false;
+			for (const [rKey, rp] of rpMap) {
+				const rid = String(rp?.info?.id ?? rp?.info?.playerId ?? rKey);
+				curIds.add(rid);
+				if (!heldToySeenRemoteIds.has(rid)) sawNewRemote = true;
+			}
+			if (sawNewRemote && heldToyId) {
+				queueHeldToyChatSync("remote_join", true);
+			}
+			heldToySeenRemoteIds.clear();
+			for (const rid of curIds) heldToySeenRemoteIds.add(rid);
+
+			for (const [rk, st] of remoteHeldToyStates.entries()) {
+				const rc = getPlayerContainer(false, st.playerId, st.username);
+				if (!rc) continue;
+				const cur = heldToyMeshes.get(rk);
+				const hasRemoteHand = typeof spkmodSkinFindSkeletonBones === "function" && (() => {
+					const b = spkmodSkinFindSkeletonBones(rc);
+					return !!(b && (b.leftHand || b.rightHand));
+				})();
+				if (!cur || !cur.group?.parent || cur.toyId !== st.toyId || (!cur.attachedToBone && hasRemoteHand)) {
+					applyHeldToy(rk, false, st.playerId, st.username, st.toyId);
+				}
+			}
+		}
+	}, 2500);
 
 	window.spkmodSetSocialFxEnabled = (enabled) => {
 		const on = !!enabled;
@@ -99934,6 +100083,44 @@ const spkmodWerebeastVillage = (() => {
 		]
 	};
 
+	// Per-area scenic camera views (same onBeforeRender preset pattern as Concert Hall)
+	const AREA_CAMERAS = {
+		onsen: {
+			labelKey: "wbCamAreaOnsen",
+			presets: [
+				{ id: "onsen_pool", labelKey: "wbCamOnsenPool", pos: [763.6, 3.3, -52.2], lookAt: [770.8, 0.8, -56.5] },
+				{ id: "onsen_alcove", labelKey: "wbCamOnsenAlcove", pos: [772.25, 2.55, -60.6], lookAt: [772.25, 0.85, -65.2] }
+			]
+		},
+		tavern: {
+			labelKey: "wbCamAreaTavern",
+			presets: [
+				{ id: "tavern_bar", labelKey: "wbCamTavernBar", pos: [765.9, 2.55, -43.5], lookAt: [771.6, 1.15, -43.5] },
+				{ id: "tavern_chef", labelKey: "wbCamTavernChef", pos: [773.1, 2.4, -46.4], lookAt: [768.6, 1.0, -42.1] }
+			]
+		},
+		market: {
+			labelKey: "wbCamAreaMarket",
+			presets: [
+				{ id: "market_wide", labelKey: "wbCamMarketWide", pos: [738.6, 3.8, -38.4], lookAt: [730.8, 0.9, -44.0] },
+				{ id: "market_street", labelKey: "wbCamMarketStreet", pos: [735.6, 1.95, -43.6], lookAt: [728.8, 1.0, -43.6] }
+			]
+		},
+		shrine: {
+			labelKey: "wbCamAreaShrine",
+			presets: [
+				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.35, -50.4], lookAt: [729.5, 1.65, -56.8] },
+				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [735.4, 3.4, -51.4], lookAt: [729.0, 1.5, -56.5] }
+			]
+		},
+		plaza: {
+			labelKey: "wbCamAreaPlaza",
+			presets: [
+				{ id: "plaza_wide", labelKey: "wbCamPlazaWide", pos: [748.5, 6.2, -39.2], lookAt: [748.5, 1.0, -50.5] }
+			]
+		}
+	};
+
 	// Expanded hot spring pool inner water bounds (lowered water + gentle soak drop so full face stays visible)
 	const ONSEN_POOL_RECT = { minX: 767.2, maxX: 773.8, minZ: -59.8, maxZ: -53.2 };
 	const ONSEN_WATER_Y = 0.44;
@@ -99948,14 +100135,14 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 770.85, maxX: 772.25, minZ: -68.65, maxZ: -67.65 }, // Blanket chest against north fence
 		{ minX: 772.55, maxX: 773.95, minZ: -68.65, maxZ: -67.65 }, // Winter planter against north fence
 		{ minX: 771.65, maxX: 772.85, minZ: -65.1, maxZ: -63.9 }, // Alcove tea table
-		{ minX: 771.15, maxX: 771.75, minZ: -64.8, maxZ: -64.2 }, // Alcove left stool
-		{ minX: 772.75, maxX: 773.35, minZ: -64.8, maxZ: -64.2 }, // Alcove right stool
-		// Onsen pool rock rim walls (only west ladder gap Z:-57.0..-55.6 is passable)
-		{ minX: 766.75, maxX: 774.25, minZ: -60.25, maxZ: -59.55 }, // Pool north rock rim
+		// Onsen pool rock rim walls (west ladder Z:-57.0..-55.6 AND north ladder X:771.1..772.7 are passable)
+		{ minX: 766.75, maxX: 771.1, minZ: -60.25, maxZ: -59.55 },  // Pool north-west rock rim
+		{ minX: 772.7, maxX: 774.25, minZ: -60.25, maxZ: -59.55 },  // Pool north-east rock rim
 		{ minX: 766.75, maxX: 774.25, minZ: -53.45, maxZ: -52.75 }, // Pool south rock rim
 		{ minX: 773.55, maxX: 774.25, minZ: -60.25, maxZ: -52.75 }, // Pool east rock rim
 		{ minX: 766.75, maxX: 767.35, minZ: -60.25, maxZ: -57.0 },  // Pool west-north rock rim
 		{ minX: 766.75, maxX: 767.35, minZ: -55.6, maxZ: -52.75 },  // Pool west-south rock rim
+		{ minX: 772.35, maxX: 773.45, minZ: -54.65, maxZ: -53.55 }, // Onsen SE corner Urorong prop
 
 		// Area 2 (Tavern / Izakaya): back wall, perimeter fences, L-counter, 6 stools, hearth, sign, east kitchen line, grill
 		{ minX: 774.15, maxX: 774.65, minZ: -47.7, maxZ: -39.3 }, // East timber back wall
@@ -99963,12 +100150,6 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 765.5, maxX: 774.5, minZ: -39.35, maxZ: -38.95 }, // South perimeter fence
 		{ minX: 770.2, maxX: 771.32, minZ: -46.69, maxZ: -40.31 }, // Serving counter main N-S leg
 		{ minX: 766.81, maxX: 770.39, minZ: -41.42, maxZ: -40.3 }, // Serving counter south E-W wing
-		{ minX: 769.15, maxX: 769.75, minZ: -46.3, maxZ: -45.7 }, // Tavern stool 1
-		{ minX: 769.15, maxX: 769.75, minZ: -45.1, maxZ: -44.5 }, // Tavern stool 2
-		{ minX: 769.15, maxX: 769.75, minZ: -43.9, maxZ: -43.3 }, // Tavern stool 3
-		{ minX: 769.15, maxX: 769.75, minZ: -42.7, maxZ: -42.1 }, // Tavern stool 4
-		{ minX: 768.1, maxX: 768.7, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 5
-		{ minX: 766.85, maxX: 767.45, minZ: -42.25, maxZ: -41.65 }, // Tavern stool 6
 		{ minX: 771.35, maxX: 772.1, minZ: -44.2, maxZ: -42.8 },  // Charcoal yakitori grill
 		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
@@ -99977,8 +100158,6 @@ const spkmodWerebeastVillage = (() => {
 		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
 		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
 		{ minX: 728.25, maxX: 729.75, minZ: -42.35, maxZ: -40.85 }, // Parasol cafe table
-		{ minX: 727.35, maxX: 728.05, minZ: -41.95, maxZ: -41.25 }, // Left cafe chair
-		{ minX: 729.95, maxX: 730.65, minZ: -41.95, maxZ: -41.25 }, // Right cafe chair
 		{ minX: 732.0, maxX: 734.6, minZ: -41.2, maxZ: -39.2 },   // Cake stall (south-west / left edge)
 		{ minX: 732.2, maxX: 734.8, minZ: -47.8, maxZ: -45.8 },   // Produce/goods stand (east edge)
 		{ minX: 731.7, maxX: 732.7, minZ: -44.3, maxZ: -43.3 },   // Sparkler bucket (center)
@@ -100041,7 +100220,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 Small Luck! Share a snack and double your smile!",
 			wbFortuneChilly1: "❄️ Chilly Omen! Bundle up — watch out for snowballs!",
 			wbFortuneChilly2: "❄️ Chilly Omen! Hot tea is strongly recommended today!",
-			wbFortuneChilly3: "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!"
+			wbFortuneChilly3: "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!",
+			wbCamAreaOnsen: "Onsen Cam",
+			wbCamAreaTavern: "Izakaya Cam",
+			wbCamAreaMarket: "Market Cam",
+			wbCamAreaShrine: "Shrine Cam",
+			wbCamAreaPlaza: "Plaza Cam",
+			wbCamOnsenPool: "Poolside View",
+			wbCamOnsenAlcove: "Tea Alcove View",
+			wbCamTavernBar: "Entrance Bar View",
+			wbCamTavernChef: "Chef Corner View",
+			wbCamMarketWide: "Bazaar Overview",
+			wbCamMarketStreet: "Street Level View",
+			wbCamShrineBell: "Belfry Front View",
+			wbCamShrineScenic: "Shrine Scenic View",
+			wbCamPlazaWide: "Plaza Panorama",
+			wbCamExit: "✖ Exit Cam",
+			wbCamSwitchHint: "Switch Camera Angle"
 		},
 		ko: {
 			wbPromptOnsenPool: "♨️ 온천에 몸 담그기 [F]",
@@ -100083,7 +100278,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 소길! 간식을 나누면 기쁨이 두 배!",
 			wbFortuneChilly1: "❄️ 흉(추움)! 따뜻하게 입으세요 — 눈덩이 조심!",
 			wbFortuneChilly2: "❄️ 흉(추움)! 오늘은 따뜻한 차가 필수입니다!",
-			wbFortuneChilly3: "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!"
+			wbFortuneChilly3: "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!",
+			wbCamAreaOnsen: "온천 카메라",
+			wbCamAreaTavern: "이자카야 카메라",
+			wbCamAreaMarket: "시장 카메라",
+			wbCamAreaShrine: "신사 카메라",
+			wbCamAreaPlaza: "광장 카메라",
+			wbCamOnsenPool: "노천탕 전경",
+			wbCamOnsenAlcove: "찻자리 뷰",
+			wbCamTavernBar: "입구 바 뷰",
+			wbCamTavernChef: "주방 코너 뷰",
+			wbCamMarketWide: "시장 전체 뷰",
+			wbCamMarketStreet: "거리 시점 뷰",
+			wbCamShrineBell: "종각 정면 뷰",
+			wbCamShrineScenic: "신사 대각선 뷰",
+			wbCamPlazaWide: "광장 파노라마",
+			wbCamExit: "✖ 카메라 종료",
+			wbCamSwitchHint: "카메라 각도 전환"
 		},
 		ja: {
 			wbPromptOnsenPool: "♨️ 温泉に浸かる [F]",
@@ -100125,7 +100336,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 小吉！おやつを分け合うと笑顔が二倍！",
 			wbFortuneChilly1: "❄️ ちょい寒運！暖かくしてね — 雪玉に注意！",
 			wbFortuneChilly2: "❄️ ちょい寒運！今日は温かいお茶がおすすめ！",
-			wbFortuneChilly3: "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！"
+			wbFortuneChilly3: "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！",
+			wbCamAreaOnsen: "温泉カメラ",
+			wbCamAreaTavern: "居酒屋カメラ",
+			wbCamAreaMarket: "市場カメラ",
+			wbCamAreaShrine: "神社カメラ",
+			wbCamAreaPlaza: "広場カメラ",
+			wbCamOnsenPool: "露天風呂ビュー",
+			wbCamOnsenAlcove: "お茶処ビュー",
+			wbCamTavernBar: "入口バービュー",
+			wbCamTavernChef: "厨房コーナービュー",
+			wbCamMarketWide: "市場パノラマ",
+			wbCamMarketStreet: "通り目線ビュー",
+			wbCamShrineBell: "鐘楼正面ビュー",
+			wbCamShrineScenic: "神社斜めビュー",
+			wbCamPlazaWide: "広場パノラマ",
+			wbCamExit: "✖ カメラ終了",
+			wbCamSwitchHint: "カメラアングル切替"
 		},
 		"zh-TW": {
 			wbPromptOnsenPool: "♨️ 泡溫泉 [F]",
@@ -100167,7 +100394,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 小吉！分享點心讓笑容加倍！",
 			wbFortuneChilly1: "❄️ 微寒運！多穿點衣服，小心雪球！",
 			wbFortuneChilly2: "❄️ 微寒運！今天非常推薦喝杯熱茶！",
-			wbFortuneChilly3: "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！"
+			wbFortuneChilly3: "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！",
+			wbCamAreaOnsen: "溫泉視角",
+			wbCamAreaTavern: "居酒屋視角",
+			wbCamAreaMarket: "市集視角",
+			wbCamAreaShrine: "神社視角",
+			wbCamAreaPlaza: "廣場視角",
+			wbCamOnsenPool: "池畔全景",
+			wbCamOnsenAlcove: "茶座視角",
+			wbCamTavernBar: "入口吧台視角",
+			wbCamTavernChef: "廚房轉角視角",
+			wbCamMarketWide: "市集俯瞰",
+			wbCamMarketStreet: "街道視角",
+			wbCamShrineBell: "鐘樓正面",
+			wbCamShrineScenic: "神社斜角",
+			wbCamPlazaWide: "廣場全景",
+			wbCamExit: "✖ 退出視角",
+			wbCamSwitchHint: "切換攝影機角度"
 		},
 		"zh-CN": {
 			wbPromptOnsenPool: "♨️ 泡温泉 [F]",
@@ -100209,7 +100452,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 小吉！分享点心让笑容加倍！",
 			wbFortuneChilly1: "❄️ 微寒运！多穿点衣服，小心雪球！",
 			wbFortuneChilly2: "❄️ 微寒运！今天非常推荐喝杯热茶！",
-			wbFortuneChilly3: "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！"
+			wbFortuneChilly3: "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！",
+			wbCamAreaOnsen: "温泉视角",
+			wbCamAreaTavern: "居酒屋视角",
+			wbCamAreaMarket: "集市视角",
+			wbCamAreaShrine: "神社视角",
+			wbCamAreaPlaza: "广场视角",
+			wbCamOnsenPool: "池畔全景",
+			wbCamOnsenAlcove: "茶座视角",
+			wbCamTavernBar: "入口吧台视角",
+			wbCamTavernChef: "厨房转角视角",
+			wbCamMarketWide: "集市俯瞰",
+			wbCamMarketStreet: "街道视角",
+			wbCamShrineBell: "钟楼正面",
+			wbCamShrineScenic: "神社斜角",
+			wbCamPlazaWide: "广场全景",
+			wbCamExit: "✖ 退出视角",
+			wbCamSwitchHint: "切换摄像机角度"
 		},
 		"es-419": {
 			wbPromptOnsenPool: "♨️ Entrar al onsen [F]",
@@ -100251,7 +100510,23 @@ const spkmodWerebeastVillage = (() => {
 			wbFortuneSmall3: "🍀 ¡Pequeña Suerte! ¡Comparte un dulce y duplica tu sonrisa!",
 			wbFortuneChilly1: "❄️ ¡Presagio Frío! ¡Abrígate bien — cuidado con las bolas de nieve!",
 			wbFortuneChilly2: "❄️ ¡Presagio Frío! ¡Hoy se recomienda té bien caliente!",
-			wbFortuneChilly3: "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!"
+			wbFortuneChilly3: "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!",
+			wbCamAreaOnsen: "Cám. Onsen",
+			wbCamAreaTavern: "Cám. Izakaya",
+			wbCamAreaMarket: "Cám. Mercado",
+			wbCamAreaShrine: "Cám. Santuario",
+			wbCamAreaPlaza: "Cám. Plaza",
+			wbCamOnsenPool: "Vista del Onsen",
+			wbCamOnsenAlcove: "Vista de la Mesa de Té",
+			wbCamTavernBar: "Vista desde la Entrada",
+			wbCamTavernChef: "Vista del Chef",
+			wbCamMarketWide: "Panorámica del Mercado",
+			wbCamMarketStreet: "Vista de la Calle",
+			wbCamShrineBell: "Vista Frontal de la Campana",
+			wbCamShrineScenic: "Vista Diagonal del Santuario",
+			wbCamPlazaWide: "Panorámica de la Plaza",
+			wbCamExit: "✖ Salir de Cámara",
+			wbCamSwitchHint: "Cambiar ángulo de cámara"
 		}
 	};
 
@@ -100338,56 +100613,56 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "tavern_stool_1",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -46.0, radius: 1.15,
+			x: 769.45, y: 0, z: -46.1, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -46.0, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -46.1, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_2",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -44.8, radius: 1.15,
+			x: 769.45, y: 0, z: -44.95, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -44.8, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -44.95, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_3",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -43.6, radius: 1.15,
+			x: 769.45, y: 0, z: -43.8, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -43.6, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -43.8, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_4",
 			areaId: "tavern",
-			x: 769.45, y: 0, z: -42.4, radius: 1.15,
+			x: 769.45, y: 0, z: -42.65, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 769.45, z: -42.4, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 769.45, z: -42.65, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_5",
 			areaId: "tavern",
-			x: 768.4, y: 0, z: -41.95, radius: 1.15,
+			x: 768.25, y: 0, z: -41.95, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 768.4, z: -41.95, yaw: 0, seatY: 0.44 }
+			snapPos: { x: 768.25, z: -41.95, yaw: 0, seatY: 0.44 }
 		},
 		{
 			id: "tavern_stool_6",
 			areaId: "tavern",
-			x: 767.15, y: 0, z: -41.95, radius: 1.15,
+			x: 767.05, y: 0, z: -41.95, radius: 1.15,
 			promptKey: "wbPromptTavernStools",
 			toastKey: "wbToastTavernStools",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 767.15, z: -41.95, yaw: 0, seatY: 0.44 }
+			snapPos: { x: 767.05, z: -41.95, yaw: 0, seatY: 0.44 }
 		},
 		{
 			id: "tavern_hearth",
@@ -100491,6 +100766,17 @@ const spkmodWerebeastVillage = (() => {
 	let lastAmbientSpawn = 0;
 	let lastLangSeen = "";
 
+	// Per-area scenic camera state
+	let camActiveArea = null;
+	let camPresetIdx = 0;
+	let camHookedScene = null;
+	let camCurrPos = null;
+	let camCurrLook = null;
+	let camBarEl = null;
+	let camMainBtn = null;
+	let camExitBtn = null;
+	let lastCamUiSig = "";
+
 	const _glbCache = new Map();
 
 	function getGs() {
@@ -100522,6 +100808,150 @@ const spkmodWerebeastVillage = (() => {
 			|| isPointInArea(x, z, "tavern", 0.3)
 			|| isPointInArea(x, z, "market", 0.3)
 			|| isPointInArea(x, z, "shrine", 0.3);
+	}
+
+	function getPlayerAreaId(x, z, margin = 0.6) {
+		for (const areaId of ["onsen", "tavern", "market", "shrine", "plaza"]) {
+			if (isPointInArea(x, z, areaId, margin)) return areaId;
+		}
+		return null;
+	}
+
+	function ensureVillageCamHook() {
+		const gs = getGs();
+		const sc = gs?.scene;
+		if (!sc || camHookedScene === sc) return;
+		camHookedScene = sc;
+		const prev = sc.onBeforeRender;
+		sc.onBeforeRender = function (...args) {
+			if (typeof prev === "function") prev.apply(this, args);
+			if (!camActiveArea || !gs.camera || window.spkmodFreecamActive) return;
+			const cfg = AREA_CAMERAS[camActiveArea];
+			const preset = cfg?.presets?.[camPresetIdx];
+			if (!preset) return;
+			try {
+				const THREE = getThree();
+				if (THREE && typeof THREE.Vector3 === "function") {
+					if (!camCurrPos) camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+					if (!camCurrLook) camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+					camCurrPos.x += (preset.pos[0] - camCurrPos.x) * 0.16;
+					camCurrPos.y += (preset.pos[1] - camCurrPos.y) * 0.16;
+					camCurrPos.z += (preset.pos[2] - camCurrPos.z) * 0.16;
+					camCurrLook.x += (preset.lookAt[0] - camCurrLook.x) * 0.16;
+					camCurrLook.y += (preset.lookAt[1] - camCurrLook.y) * 0.16;
+					camCurrLook.z += (preset.lookAt[2] - camCurrLook.z) * 0.16;
+					gs.camera.position.copy(camCurrPos);
+					gs.camera.lookAt(camCurrLook);
+				} else {
+					gs.camera.position.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+					gs.camera.lookAt(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+				}
+				gs.camera.updateMatrixWorld(true);
+			} catch (_) {}
+		};
+	}
+
+	function setVillageCam(areaId, presetIdx = 0) {
+		if (!areaId || !AREA_CAMERAS[areaId]) {
+			camActiveArea = null;
+			camPresetIdx = 0;
+			camCurrPos = null;
+			camCurrLook = null;
+			lastCamUiSig = "";
+			return null;
+		}
+		const presets = AREA_CAMERAS[areaId].presets;
+		const safeIdx = ((Number(presetIdx) || 0) % presets.length + presets.length) % presets.length;
+		const wasOff = !camActiveArea;
+		camActiveArea = areaId;
+		camPresetIdx = safeIdx;
+		const preset = presets[safeIdx];
+		const THREE = getThree();
+		if (wasOff && THREE && typeof THREE.Vector3 === "function") {
+			camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+			camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+		}
+		ensureVillageCamHook();
+		lastCamUiSig = "";
+		return { areaId: camActiveArea, presetIdx: camPresetIdx };
+	}
+
+	function ensureCamBarEl() {
+		if (camBarEl && camBarEl.isConnected) return camBarEl;
+		if (!document.body) return null;
+		camBarEl = document.createElement("div");
+		camBarEl.id = "spkmod-wb-cam-bar";
+		camBarEl.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483635;align-items:center;gap:6px;";
+
+		camMainBtn = document.createElement("button");
+		camMainBtn.type = "button";
+		camMainBtn.style.cssText = "padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #fbbf24;color:#fef3c7;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camMainBtn.onclick = (e) => {
+			e.stopPropagation();
+			const gs = getGs();
+			const p = gs?.playerContainer?.position;
+			if (!p) return;
+			if (!camActiveArea) {
+				const area = getPlayerAreaId(p.x, p.z, 0.8);
+				if (area) setVillageCam(area, 0);
+				return;
+			}
+			const cfg = AREA_CAMERAS[camActiveArea];
+			if (!cfg || cfg.presets.length <= 1) {
+				setVillageCam(null);
+			} else {
+				setVillageCam(camActiveArea, (camPresetIdx + 1) % cfg.presets.length);
+			}
+		};
+
+		camExitBtn = document.createElement("button");
+		camExitBtn.type = "button";
+		camExitBtn.style.cssText = "display:none;padding:5px 10px;border-radius:999px;background:rgba(127,29,29,0.94);border:1.5px solid #f87171;color:#fee2e2;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camExitBtn.onclick = (e) => {
+			e.stopPropagation();
+			setVillageCam(null);
+		};
+
+		camBarEl.appendChild(camMainBtn);
+		camBarEl.appendChild(camExitBtn);
+		document.body.appendChild(camBarEl);
+		return camBarEl;
+	}
+
+	function updateCamUi(p, curLang) {
+		if (camActiveArea && p && !isPointInArea(p.x, p.z, camActiveArea, GRACE_MARGIN_M + 2.5)) {
+			setVillageCam(null);
+		}
+		if (!p || document.body?.classList?.contains("spkmod-ui-hidden")) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const curArea = camActiveArea || getPlayerAreaId(p.x, p.z, 0.8);
+		if (!curArea || !AREA_CAMERAS[curArea]) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const bar = ensureCamBarEl();
+		if (!bar) return;
+		bar.style.display = "inline-flex";
+		const sig = `${curArea}|${camActiveArea || ""}|${camPresetIdx}|${curLang}`;
+		if (sig === lastCamUiSig) return;
+		lastCamUiSig = sig;
+		const cfg = AREA_CAMERAS[curArea];
+		if (camActiveArea) {
+			const preset = cfg.presets[camPresetIdx];
+			const countTxt = cfg.presets.length > 1 ? ` (${camPresetIdx + 1}/${cfg.presets.length})` : "";
+			camMainBtn.textContent = `🎥 ${tWb(preset.labelKey)}${countTxt}`;
+			camMainBtn.title = tWb("wbCamSwitchHint");
+			camMainBtn.style.background = "rgba(146,64,14,0.95)";
+			camExitBtn.textContent = tWb("wbCamExit");
+			camExitBtn.style.display = "inline-flex";
+		} else {
+			camMainBtn.textContent = `🎥 ${tWb(cfg.labelKey)}`;
+			camMainBtn.title = tWb(cfg.labelKey);
+			camMainBtn.style.background = "rgba(18,22,34,0.92)";
+			camExitBtn.style.display = "none";
+		}
 	}
 
 	function isInsideOnsenPool(x, z) {
@@ -100964,6 +101394,23 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.25, 0.14, -68.15, 0, 0.95);
 		attachGlb(THREE, g, "/models/hide-seek/holly-bush-small.glb", 766.0, 0.14, -59.2, 0.5, 0.9);
 		attachGlb(THREE, g, "/models/hide-seek/ice-swan.glb", 771.0, ONSEN_WATER_Y - 0.04, -55.8, -0.6, 0.72);
+
+		// Solid Urorong decoration in the SE corner of the onsen pool
+		if (typeof spkmodBuildProceduralVehicle === "function") {
+			const urorongBuilt = spkmodBuildProceduralVehicle(THREE, "urorong", 0xb90e26);
+			if (urorongBuilt && urorongBuilt.root) {
+				urorongBuilt.root.position.set(772.9, ONSEN_WATER_Y - 0.22, -54.1);
+				urorongBuilt.root.rotation.y = -2.35;
+				urorongBuilt.root.scale.setScalar(0.95);
+				g.add(urorongBuilt.root);
+			}
+		}
+
+		// Big :t_342: easter egg on the gray wall near X:768, Y:0, Z:-69
+		const t342Art = createEmoteArtworkPlane(THREE, "t_342", "https://i.imgur.com/mWn98Wr.png", 1.75, 1.75);
+		t342Art.position.set(768.2, 1.45, -67.35);
+		t342Art.rotation.y = Math.PI;
+		g.add(t342Art);
 	}
 
 	function decorateIzakayaBar(THREE, parent) {
@@ -101105,6 +101552,12 @@ const spkmodWerebeastVillage = (() => {
 		// Sizzling charcoal yakitori grill behind the serving counter
 		buildIzakayaGrill(THREE, g, 771.7, 0.14, -43.5);
 
+		// Small hidden :t_95: easter egg on the east side of the bar counter behind/under the grill
+		const t95Art = createEmoteArtworkPlane(THREE, "t_95", "https://i.imgur.com/WHCFShC.jpeg", 0.34, 0.34);
+		t95Art.position.set(771.24, 0.44, -43.5);
+		t95Art.rotation.y = Math.PI / 2;
+		g.add(t95Art);
+
 		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
 		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.85, 0.14, -46.75, 0, 0.95);
 		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 773.75, 0.14, -45.55, -Math.PI / 2, 1.05);
@@ -101122,13 +101575,13 @@ const spkmodWerebeastVillage = (() => {
 		kitchenArt.rotation.y = -Math.PI / 2;
 		g.add(kitchenArt);
 
-		// 6 sittable bar stools around the L-shaped counter
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -46.0, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -44.8, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -43.6, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -42.4, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.4, 0.14, -41.95, 0, 1.30);
-		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.15, 0.14, -41.95, 0, 1.30);
+		// 6 sittable bar stools around the L-shaped counter (extra corner spacing)
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -46.1, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -44.95, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -43.8, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.45, 0.14, -42.65, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 768.25, 0.14, -41.95, 0, 1.30);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 767.05, 0.14, -41.95, 0, 1.30);
 
 		// Izakaya signpost + :t_50: front decal plaque (tilted flush to match A-frame slope!)
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 1.05);
@@ -101141,6 +101594,16 @@ const spkmodWerebeastVillage = (() => {
 		signArt.rotation.y = -Math.PI / 2;
 		signPlaqueGrp.add(signArt);
 		g.add(signPlaqueGrp);
+
+		const signPlaqueBackGrp = new THREE.Group();
+		signPlaqueBackGrp.position.set(765.82, 0.68, -40.3);
+		signPlaqueBackGrp.rotation.z = 0.24;
+		addMesh(THREE, signPlaqueBackGrp, new THREE.BoxGeometry(0.03, 0.58, 0.58), beamMat, 0, 0, 0);
+		const signArtBack = createEmoteArtworkPlane(THREE, "t_50", "https://i.imgur.com/FZUwRoq.png", 0.52, 0.52);
+		signArtBack.position.set(0.022, 0, 0);
+		signArtBack.rotation.y = Math.PI / 2;
+		signPlaqueBackGrp.add(signArtBack);
+		g.add(signPlaqueBackGrp);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -101265,12 +101728,18 @@ const spkmodWerebeastVillage = (() => {
 		}
 
 		// Tribal lamps & repositioned flowerpot / wreath stand per Pic 3 & 5!
-		addTribalLamp(THREE, g, 725.4, -52.5, 2.2, 0xfde68a);
+		addTribalLamp(THREE, g, 728.1, -52.5, 2.2, 0xfde68a);
 		addTribalLamp(THREE, g, 733.3, -52.6, 2.2, 0xfde68a);
 		addTribalLamp(THREE, g, 733.3, -59.8, 2.2, 0xfde68a);
 		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 726.0, 0.08, -54.8, 0, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 732.0, 0.08, -52.8, 0, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/wreath-stand.glb", 733.1, 0.08, -56.0, 0, 0.95);
+
+		// :spk_153: easter egg on the gray wall at ZoneID: 204 | Pos: X:731, Y:0, Z:-71
+		const spk153Art = createEmoteArtworkPlane(THREE, "spk_153", "https://i.imgur.com/rsZNyRj.jpeg", 1.85, 1.85);
+		spk153Art.position.set(731.0, 1.55, -70.05);
+		spk153Art.rotation.y = Math.PI;
+		g.add(spk153Art);
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -101326,7 +101795,7 @@ const spkmodWerebeastVillage = (() => {
 		}
 	}
 
-	function clearBuildingBuff(silent = false) {
+	function clearBuildingBuff(silent = false, keepHeldToy = false) {
 		if (!activeBuildingBuff) return;
 		const prev = activeBuildingBuff;
 		activeBuildingBuff = null;
@@ -101339,7 +101808,7 @@ const spkmodWerebeastVillage = (() => {
 				});
 			} catch (_) {}
 		}
-		if (prev.heldToy) {
+		if (prev.heldToy && !keepHeldToy) {
 			try { window.spkmodSetHeldToy?.(""); } catch (_) {}
 		}
 		if (!silent) {
@@ -101416,12 +101885,14 @@ const spkmodWerebeastVillage = (() => {
 		}
 		const minX = 767.9, maxX = 773.1, minZ = -59.1, maxZ = -53.9;
 		const swanX = 771.0, swanZ = -55.8;
+		const urorongX = 772.9, urorongZ = -54.1;
 		let best = { x: 769.2, z: -56.5 };
 		let bestMinD = -1;
 		for (let i = 0; i < 24; i++) {
 			const cx = minX + Math.random() * (maxX - minX);
 			const cz = minZ + Math.random() * (maxZ - minZ);
 			if (Math.hypot(cx - swanX, cz - swanZ) < 1.0) continue;
+			if (Math.hypot(cx - urorongX, cz - urorongZ) < 1.1) continue;
 			let minD = Infinity;
 			for (const o of occupied) {
 				const d = Math.hypot(cx - o.x, cz - o.z);
@@ -101462,7 +101933,7 @@ const spkmodWerebeastVillage = (() => {
 			return;
 		}
 
-		clearBuildingBuff(true);
+		clearBuildingBuff(true, !!def.toy);
 
 		if (def.benchMultiSit) {
 			const pz = gs.playerContainer.position.z;
@@ -101524,6 +101995,8 @@ const spkmodWerebeastVillage = (() => {
 
 	function disposeVillage() {
 		clearBuildingBuff(true);
+		setVillageCam(null);
+		if (camBarEl) camBarEl.style.display = "none";
 		window.spkmodSuppressLocalAura = false;
 		const gs = getGs();
 		activeSeat = null;
@@ -101714,6 +102187,7 @@ const spkmodWerebeastVillage = (() => {
 			}
 
 			const curLang = getActiveLang();
+			updateCamUi(p, curLang);
 			let best = null;
 			let bestD = Infinity;
 			for (const def of INTERACTABLES) {
@@ -101739,6 +102213,10 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	window.addEventListener("keydown", (e) => {
+		if (e.code === "Escape" && camActiveArea && isInWerebeastVillage()) {
+			setVillageCam(null);
+			return;
+		}
 		if (e.code !== "KeyF" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
 		const tag = document.activeElement?.tagName;
 		if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
@@ -101753,6 +102231,8 @@ const spkmodWerebeastVillage = (() => {
 		isInWerebeastVillage,
 		clearBuildingBuff,
 		disposeVillage,
+		setVillageCam,
+		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
 })();

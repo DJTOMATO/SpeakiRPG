@@ -14,7 +14,7 @@
  * - Provided "AS IS", without warranty of any kind, express or implied.
  */
 // ============================================================================
-// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>:)
+// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>_h<N>:)
 //    & LEGACY (:pet_...: / :car_...:) COMPATIBILITY + CHAT-SAFE QUEUED BROADCAST
 // ============================================================================
 const SPKMOD_PET_CHAT_MIN_GAP_MS = 2500;           // Leave room between hidden sync packets and player chat
@@ -84,6 +84,12 @@ function spkmodGetAuraBroadcastSnapshot() {
 		: { enabled: false, shareInChat: false, tier: 0, hadBroadcastAura: false };
 }
 
+function spkmodGetHeldToyBroadcastSnapshot() {
+	return typeof window.spkmodGetActiveHeldToyBroadcastState === "function"
+		? window.spkmodGetActiveHeldToyBroadcastState()
+		: { enabled: false, shareInChat: false, heldToyId: null, hadBroadcastHeldToy: false };
+}
+
 function spkmodIsAnyPetOrSkinChatSharingEnabled() {
 	const petCanShare = spkmodIsPetChatSharingEnabled() && !window.spkmodPetSettings.unlockAllTest;
 	const skinSnap = spkmodGetSkinBroadcastSnapshot();
@@ -91,12 +97,14 @@ function spkmodIsAnyPetOrSkinChatSharingEnabled() {
 	const carSnap = spkmodGetCarBroadcastSnapshot();
 	const sparkSnap = spkmodGetSparkBroadcastSnapshot();
 	const auraSnap = spkmodGetAuraBroadcastSnapshot();
+	const heldToySnap = spkmodGetHeldToyBroadcastSnapshot();
 	return petCanShare
 		|| !!(skinSnap.enabled && skinSnap.shareInChat)
 		|| !!(cartSnap.enabled && cartSnap.shareInChat)
 		|| !!(carSnap.enabled && carSnap.shareInChat)
 		|| !!(sparkSnap.enabled && sparkSnap.shareInChat)
-		|| !!(auraSnap.enabled && auraSnap.shareInChat);
+		|| !!(auraSnap.enabled && auraSnap.shareInChat)
+		|| !!(heldToySnap.enabled && heldToySnap.shareInChat);
 }
 
 function spkmodResolveCodeFromWindow(fnName, val) {
@@ -149,9 +157,12 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 
 	const maxAuraTier = (typeof SPKMOD_AURA_TIERS !== "undefined" && Array.isArray(SPKMOD_AURA_TIERS)) ? SPKMOD_AURA_TIERS.length : 109;
 	const auraTier = state.auraCanShare && Number.isInteger(state.auraTier) && state.auraTier >= 1 && state.auraTier <= maxAuraTier ? state.auraTier : 0;
-	const hasActiveAny = (auraTier > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
-	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura);
-	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura);
+	const heldToyCode = state.heldToyCanShare
+		? spkmodResolveCodeFromWindow("spkmodHeldToyIdToCode", state.heldToyId)
+		: 0;
+	const hasActiveAny = (auraTier > 0) || (heldToyCode > 0) || (petCode > 0) || (skinCode > 0) || (widthCode > 0) || (cartCode > 0) || (carMode > 0) || (sparkCode > 0);
+	const hadAny = !!(prev.pet || prev.skin || prev.width || prev.cart || prev.car || prev.spark || prev.aura || prev.heldToy);
+	const forceClearAny = !!(inc.pet || inc.skin || inc.width || inc.cart || inc.car || inc.spark || inc.aura || inc.heldToy);
 
 	if (!hasActiveAny) {
 		if (hadAny || forceClearAny) {
@@ -163,6 +174,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 				hasCar: false,
 				hasSpark: false,
 				hasAura: false,
+				hasHeldToy: false,
 				isClearAll: true
 			};
 		}
@@ -174,6 +186,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 			hasCar: false,
 			hasSpark: false,
 			hasAura: false,
+			hasHeldToy: false,
 			isClearAll: false
 		};
 	}
@@ -199,6 +212,9 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 	if (auraTier > 0) tokens.push(`a${auraTier}`);
 	else if (prev.aura || inc.aura) tokens.push("a0");
 
+	if (heldToyCode > 0) tokens.push(`h${heldToyCode}`);
+	else if (prev.heldToy || inc.heldToy) tokens.push("h0");
+
 	return {
 		code: `:m_${tokens.join("_")}:`,
 		hasPet: petCode > 0,
@@ -207,6 +223,7 @@ function spkmodBuildUnifiedSyncCode(state = {}) {
 		hasCar: carMode > 0,
 		hasSpark: sparkCode > 0,
 		hasAura: auraTier > 0,
+		hasHeldToy: heldToyCode > 0,
 		isClearAll: false
 	};
 }
@@ -217,10 +234,12 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 	const carSnap = extra.carSnap || null;
 	const sparkSnap = extra.sparkSnap || null;
 	const auraSnap = extra.auraSnap || null;
+	const heldToySnap = extra.heldToySnap || null;
 	const canShareCart = !!(cartSnap && cartSnap.enabled && cartSnap.shareInChat);
 	const canShareCar = !!(carSnap && carSnap.enabled && carSnap.shareInChat);
 	const canShareSpark = !!(sparkSnap && sparkSnap.enabled && sparkSnap.shareInChat);
 	const canShareAura = !!(auraSnap && auraSnap.enabled && auraSnap.shareInChat);
+	const canShareHeldToy = !!(heldToySnap && heldToySnap.enabled && heldToySnap.shareInChat);
 	const normPet = (!petId || petId === "none" || petId === "off") ? null : String(petId).trim().toLowerCase();
 	const hadSkin = !!(skinSnap && skinSnap.hadBroadcastSkinOrWidth);
 
@@ -239,6 +258,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 		sparkId: canShareSpark ? (sparkSnap.sparkId || null) : null,
 		auraCanShare: canShareAura,
 		auraTier: canShareAura ? auraSnap.tier : 0,
+		heldToyCanShare: canShareHeldToy,
+		heldToyId: canShareHeldToy ? (heldToySnap.heldToyId || null) : null,
 		hadBroadcast: {
 			pet: !!extra.hadBroadcastPet,
 			skin: hadSkin,
@@ -246,7 +267,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 			cart: !!(cartSnap && cartSnap.hadBroadcastCart),
 			car: !!(carSnap && carSnap.hadBroadcastCar),
 			spark: !!(sparkSnap && sparkSnap.hadBroadcastSpark),
-			aura: !!(auraSnap && auraSnap.hadBroadcastAura)
+			aura: !!(auraSnap && auraSnap.hadBroadcastAura),
+			heldToy: !!(heldToySnap && heldToySnap.hadBroadcastHeldToy)
 		},
 		include: {
 			pet: !!(extra.include?.pet || normPet === null),
@@ -255,7 +277,8 @@ function spkmodBuildCombinedPetSyncCode(petId, skinSnap, includeSkinState = fals
 			cart: !!extra.include?.cart,
 			car: !!extra.include?.car,
 			spark: !!extra.include?.spark,
-			aura: !!extra.include?.aura
+			aura: !!extra.include?.aura,
+			heldToy: !!extra.include?.heldToy
 		}
 	});
 }
@@ -286,7 +309,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 				hasSpark: true,
 				sparkId: "none",
 				hasAura: true,
-				auraTier: 0
+				auraTier: 0,
+				hasHeldToy: true,
+				heldToyId: "none"
 			};
 		}
 		const res = {
@@ -305,7 +330,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 			carColorIdx: 0,
 			hasSpark: false,
 			hasAura: false,
-			sparkId: null
+			hasHeldToy: false,
+			sparkId: null,
+			heldToyId: null
 		};
 		let recognized = 0;
 		const parts = body.split("_").filter(Boolean);
@@ -395,6 +422,19 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 					res.hasAura = true;
 					res.auraTier = tier;
 				} else res.hasUnknownToken = true;
+			} else if ((tok = part.match(/^h(\d+)$/))) {
+				recognized++;
+				const num = Number(tok[1]);
+				res.hasHeldToy = true;
+				if (num === 0) {
+					res.heldToyId = "none";
+				} else {
+					const resolved = (typeof window !== "undefined" && typeof window.spkmodHeldToyCodeToId === "function")
+						? window.spkmodHeldToyCodeToId(num)
+						: null;
+					if (!resolved) res.hasUnknownToken = true;
+					res.heldToyId = resolved || "none";
+				}
 			} else if (/^[a-z]\d+(?:[a-z]\d+)*$/.test(part)) {
 				// Forward-compatible unknown compact field from a newer mod version
 				recognized++;
@@ -419,7 +459,9 @@ function spkmodParseUnifiedSyncMessage(rawMsg) {
 		carColorIdx: 0,
 		hasSpark: false,
 		hasAura: false,
-		sparkId: null
+		hasHeldToy: false,
+		sparkId: null,
+		heldToyId: null
 	};
 	if (body.includes("__") || body.includes("--")) {
 		const parts = body.split(/__|--/);
@@ -661,11 +703,13 @@ function spkmodFlushQueuedPetBroadcast() {
 	const carSnap = spkmodGetCarBroadcastSnapshot();
 	const sparkSnap = spkmodGetSparkBroadcastSnapshot();
 	const auraSnap = spkmodGetAuraBroadcastSnapshot();
+	const heldToySnap = spkmodGetHeldToyBroadcastSnapshot();
 	const skinCanShare = !!(skinSnap.enabled && skinSnap.shareInChat);
 	const cartCanShare = !!(cartSnap.enabled && cartSnap.shareInChat);
 	const carCanShare = !!(carSnap.enabled && carSnap.shareInChat);
 	const sparkCanShare = !!(sparkSnap.enabled && sparkSnap.shareInChat);
 	const auraCanShare = !!(auraSnap.enabled && auraSnap.shareInChat);
+	const heldToyCanShare = !!(heldToySnap.enabled && heldToySnap.shareInChat);
 
 	// Re-resolve passive broadcasts against the latest equipped cosmetics so we never send stale state
 	const rawPetId = petCanShare
@@ -682,7 +726,7 @@ function spkmodFlushQueuedPetBroadcast() {
 	const hasAnyCart = cartCanShare && !!cartSnap.cartId;
 	const hasAnyCar = carCanShare && (Number(carSnap.modeIdx) > 0);
 	const hasAnySpark = sparkCanShare && !!sparkSnap.sparkId;
-	const hasAnyActive = !!(effectivePetId || hasAnySkinOrWidth || hasAnyCart || hasAnyCar || hasAnySpark || (auraCanShare && auraSnap.tier > 0));
+	const hasAnyActive = !!(effectivePetId || hasAnySkinOrWidth || hasAnyCart || hasAnyCar || hasAnySpark || (auraCanShare && auraSnap.tier > 0) || (heldToyCanShare && !!heldToySnap.heldToyId));
 	if (entry.priority === "passive" && !hasAnyActive) return;
 
 	const normalizedId = (effectivePetId && effectivePetId !== "none" && effectivePetId !== "off") ? effectivePetId : null;
@@ -693,7 +737,8 @@ function spkmodFlushQueuedPetBroadcast() {
 		cart: !!entry.includeCartState,
 		car: !!entry.includeCarState,
 		spark: !!entry.includeSparkState,
-		aura: !!entry.includeAuraState
+		aura: !!entry.includeAuraState,
+		heldToy: !!entry.includeHeldToyState
 	}, entry.include || {});
 
 	const built = spkmodBuildUnifiedSyncCode({
@@ -711,6 +756,8 @@ function spkmodFlushQueuedPetBroadcast() {
 		sparkId: sparkCanShare ? (sparkSnap.sparkId || null) : null,
 		auraCanShare,
 		auraTier: auraCanShare ? auraSnap.tier : 0,
+		heldToyCanShare,
+		heldToyId: heldToyCanShare ? (heldToySnap.heldToyId || null) : null,
 		hadBroadcast: {
 			pet: _spkmodPetHadBroadcast,
 			skin: !!skinSnap.hadBroadcastSkinOrWidth,
@@ -718,7 +765,8 @@ function spkmodFlushQueuedPetBroadcast() {
 			cart: !!cartSnap.hadBroadcastCart,
 			car: !!carSnap.hadBroadcastCar,
 			spark: !!sparkSnap.hadBroadcastSpark,
-			aura: !!auraSnap.hadBroadcastAura
+			aura: !!auraSnap.hadBroadcastAura,
+			heldToy: !!heldToySnap.hadBroadcastHeldToy
 		},
 		include: includeFlags
 	});
@@ -751,6 +799,7 @@ function spkmodFlushQueuedPetBroadcast() {
 	}
 
 	window.spkmodMarkAuraBroadcastSent?.(built.hasAura);
+	window.spkmodMarkHeldToyBroadcastSent?.(built.hasHeldToy);
 
 	try {
 		gameState.trySendChat(built.code);
@@ -875,6 +924,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 	const includeCarState = !!opts.includeCarState;
 	const includeSparkState = !!opts.includeSparkState;
 	const includeAuraState = !!opts.includeAuraState;
+	const includeHeldToyState = !!opts.includeHeldToyState;
 	const normalizedId = (!petId || petId === "none" || petId === "off") ? "none" : String(petId);
 
 	// Never let a passive background resync clobber a pending explicit equip/unequip
@@ -899,7 +949,8 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		cart: !!(prev.include?.cart || prev.includeCartState || includeCartState || opts.include?.cart),
 		car: !!(prev.include?.car || prev.includeCarState || includeCarState || opts.include?.car),
 		spark: !!(prev.include?.spark || prev.includeSparkState || includeSparkState || opts.include?.spark),
-		aura: !!(prev.include?.aura || prev.includeAuraState || includeAuraState || opts.include?.aura)
+		aura: !!(prev.include?.aura || prev.includeAuraState || includeAuraState || opts.include?.aura),
+		heldToy: !!(prev.include?.heldToy || prev.includeHeldToyState || includeHeldToyState || opts.include?.heldToy)
 	};
 
 	_spkmodQueuedPetBroadcast = {
@@ -914,6 +965,7 @@ function spkmodSendPetChatTrigger(petId, optionsOrForce = false) {
 		includeCarState: mergedInclude.car,
 		includeSparkState: mergedInclude.spark,
 		includeAuraState: mergedInclude.aura,
+		includeHeldToyState: mergedInclude.heldToy,
 		include: mergedInclude,
 		reason: samePassiveBatch && prev.reason === "zone" ? "zone" : reason
 	};
@@ -1117,7 +1169,8 @@ const SPKMOD_INCOMING_COSMETIC_FIELDS = [
 	["hasCart", ["cartId"], "carts", () => spkmodIsCartSkinsSystemEnabled()],
 	["hasCar", ["carMode", "carColorIdx"], "vehicles", () => spkmodIsVehiclesSystemEnabled()],
 	["hasSpark", ["sparkId"], "sparks", () => spkmodIsSparksSystemEnabled()],
-	["hasAura", ["auraTier"], "auras", () => spkmodAuraSettings.enabled]
+	["hasAura", ["auraTier"], "auras", () => spkmodAuraSettings.enabled],
+	["hasHeldToy", ["heldToyId"], "socialfx", () => window.spkmodSocialFxEnabled !== false]
 ];
 
 function spkmodScheduleIncomingCosmetics() {
@@ -1240,6 +1293,7 @@ function spkmodApplyIncomingCosmeticState(playerId, playerName, parsed) {
 		window.spkmodHandleIncomingSparkState(playerId, playerName, parsed.sparkId);
 	}
 	if (parsed.hasAura) window.spkmodHandleIncomingAuraState?.(playerId, playerName, parsed.auraTier);
+	if (parsed.hasHeldToy) window.spkmodHandleIncomingHeldToyState?.(playerId, playerName, parsed.heldToyId);
 }
 window.spkmodHandleIncomingModSync = window.spkmodHandleIncomingPetTrigger;
 
