@@ -29,16 +29,19 @@ const spkmodWerebeastVillage = (() => {
 			{ minX: 770.3, maxX: 775, minZ: -69, maxZ: -60 }
 		],
 		tavern: [
-			{ minX: 765, maxX: 775, minZ: -48, maxZ: -39 }
+			{ minX: 761, maxX: 775, minZ: -48, maxZ: -39 }
 		],
 		market: [
 			{ minX: 725, maxX: 738, minZ: -48, maxZ: -39 }
 		],
 		shrine: [
-			{ minX: 725, maxX: 734, minZ: -61, maxZ: -52 }
+			{ minX: 725, maxX: 741, minZ: -61, maxZ: -52 }
+		],
+		alley: [
+			{ minX: 726, maxX: 732, minZ: -73, maxZ: -61 }
 		],
 		plaza: [
-			{ minX: 745, maxX: 752, minZ: -52, maxZ: -45 }
+			{ minX: 743, maxX: 754, minZ: -54, maxZ: -45 }
 		]
 	};
 
@@ -54,7 +57,7 @@ const spkmodWerebeastVillage = (() => {
 		tavern: {
 			labelKey: "wbCamAreaTavern",
 			presets: [
-				{ id: "tavern_bar", labelKey: "wbCamTavernBar", pos: [765.9, 2.55, -43.5], lookAt: [771.6, 1.15, -43.5] },
+				{ id: "tavern_bar", labelKey: "wbCamTavernBar", pos: [761.8, 2.65, -43.5], lookAt: [771.2, 1.15, -43.5] },
 				{ id: "tavern_chef", labelKey: "wbCamTavernChef", pos: [773.1, 2.4, -46.4], lookAt: [768.6, 1.0, -42.1] }
 			]
 		},
@@ -69,7 +72,14 @@ const spkmodWerebeastVillage = (() => {
 			labelKey: "wbCamAreaShrine",
 			presets: [
 				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.35, -50.4], lookAt: [729.5, 1.65, -56.8] },
-				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [735.4, 3.4, -51.4], lookAt: [729.0, 1.5, -56.5] }
+				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [742.2, 3.6, -50.8], lookAt: [732.0, 1.5, -56.5] }
+			]
+		},
+		alley: {
+			labelKey: "wbCamAreaAlley",
+			presets: [
+				{ id: "alley_tunnel", labelKey: "wbCamAlleyTunnel", pos: [729.5, 1.95, -61.8], lookAt: [729.5, 1.45, -70.2] },
+				{ id: "alley_portrait", labelKey: "wbCamAlleyPortrait", pos: [727.6, 1.55, -67.6], lookAt: [730.8, 1.4, -70.0] }
 			]
 		},
 		plaza: {
@@ -113,12 +123,12 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
 		{ minX: 773.05, maxX: 774.25, minZ: -47.2, maxZ: -39.5 }, // Tight east back-wall kitchen line (incl. tucked barrels)
+		{ minX: 762.4, maxX: 763.6, minZ: -44.2, maxZ: -42.8 },   // Izakaya outdoor porch table
 
 		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
 		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
 		{ minX: 728.25, maxX: 729.75, minZ: -42.35, maxZ: -40.85 }, // Parasol cafe table
 		{ minX: 732.0, maxX: 734.6, minZ: -41.2, maxZ: -39.2 },   // Cake stall (south-west / left edge)
-		{ minX: 732.2, maxX: 734.8, minZ: -47.8, maxZ: -45.8 },   // Produce/goods stand (east edge)
 		{ minX: 731.7, maxX: 732.7, minZ: -44.3, maxZ: -43.3 },   // Sparkler bucket (center)
 		{ minX: 736.3, maxX: 737.7, minZ: -40.6, maxZ: -39.2 },   // Gift box stack (bottom-left corner)
 		{ minX: 729.6, maxX: 730.8, minZ: -47.85, maxZ: -46.75 }, // Apple crate (east edge)
@@ -135,359 +145,20 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 731.4, maxX: 732.0, minZ: -59.0, maxZ: -58.4 },   // Spread belfry post NE
 		{ minX: 727.0, maxX: 727.6, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SW
 		{ minX: 731.4, maxX: 732.0, minZ: -54.6, maxZ: -54.0 }    // Spread belfry post SE
+		{ minX: 738.1, maxX: 738.9, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
+		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 },  // East torii pillar S
+
+		// Area 6 (Secret Lantern Alley — outer arch pillar edges only, central walkway X:727.9..731.1 stays wide open!)
+		{ minX: 727.3, maxX: 727.9, minZ: -62.75, maxZ: -62.25 },
+		{ minX: 731.1, maxX: 731.7, minZ: -62.75, maxZ: -62.25 },
+		{ minX: 727.3, maxX: 727.9, minZ: -65.25, maxZ: -64.75 },
+		{ minX: 731.1, maxX: 731.7, minZ: -65.25, maxZ: -64.75 },
+		{ minX: 727.3, maxX: 727.9, minZ: -67.75, maxZ: -67.25 },
+		{ minX: 731.1, maxX: 731.7, minZ: -67.75, maxZ: -67.25 },
+		{ minX: 727.3, maxX: 727.9, minZ: -70.25, maxZ: -69.75 },
+		{ minX: 731.1, maxX: 731.7, minZ: -70.25, maxZ: -69.75 }
 	];
 
-	// Embedded multi-language fallbacks (syncs cleanly with translations.json)
-	const WB_I18N = {
-		en: {
-			wbPromptOnsenPool: "♨️ Soak in Onsen [F]",
-			wbPromptOnsenTea: "🍵 Grab Hot Onsen Tea [F]",
-			wbPromptOnsenBench: "🪑 Sit on Bench [F]",
-			wbPromptSitChair: "🪑 Sit on Chair [F]",
-			wbPromptTavernCounter: "🍜 Order Warm Feast [F]",
-			wbPromptTavernStools: "🪑 Sit at Izakaya [F]",
-			wbPromptTavernHearth: "🔥 Warm Up by Hearth [F]",
-			wbPromptMarketHotteok: "🥞 Grab Hotteok [F]",
-			wbPromptMarketCake: "🍰 Grab Winter Cake [F]",
-			wbPromptMarketGifts: "🎁 Grab Festive Toy [F]",
-			wbPromptMarketSparkler: "🎇 Grab Hand Sparkler [F]",
-			wbPromptShrineBell: "🔔 Ring Wishing Bell [F]",
-			wbPromptShrineWish: "🙏 Make a Wish [F]",
-			wbToastOnsenPool: "Warm hot-spring steam wraps around you!",
-			wbToastOnsenTea: "Fresh hot onsen tea! Enjoy while soaking.",
-			wbToastOnsenBench: "Relaxing on the cozy wooden bench!",
-			wbToastSitChair: "Taking a cozy seat!",
-			wbToastTavernCounter: "Steaming izakaya feast served! Stay cozy.",
-			wbToastTavernStools: "Taking a seat at the Werebeast Izakaya!",
-			wbToastTavernHearth: "Glowing hearth embers chase away the chill!",
-			wbToastMarketHotteok: "Warm sweet hotteok straight off the griddle!",
-			wbToastMarketCake: "Frosted winter cake — sweet & sparkly!",
-			wbToastMarketGifts: "Picked up a glowing festive market toy!",
-			wbToastMarketSparkler: "Lit a crackling hand sparkler!",
-			wbToastShrineBell: "DONG~! Blessings echo across the village!",
-			wbToastBellCooldown: "The bell is still echoing... wait {s}s.",
-			wbToastWishAlready: "You already made a wish today! Come back tomorrow.",
-			wbToastLeaveArea: "Left the area — temporary item faded.",
-			wbFortuneGreat1: "🌟 Great Blessing! Legendary luck awaits you today!",
-			wbFortuneGreat2: "🌟 Great Blessing! Golden stars align for your next raid!",
-			wbFortuneGreat3: "🌟 Great Blessing! Huge smiles and sweet drops ahead!",
-			wbFortuneGood1: "✨ Good Fortune! Warm tea and good friends await!",
-			wbFortuneGood2: "✨ Good Fortune! The village spirits smile on you!",
-			wbFortuneGood3: "✨ Good Fortune! A pleasant surprise is coming soon!",
-			wbFortuneSmall1: "🍀 Small Luck! Little joys brighten your day!",
-			wbFortuneSmall2: "🍀 Small Luck! A cozy walk brings peace of mind!",
-			wbFortuneSmall3: "🍀 Small Luck! Share a snack and double your smile!",
-			wbFortuneChilly1: "❄️ Chilly Omen! Bundle up — watch out for snowballs!",
-			wbFortuneChilly2: "❄️ Chilly Omen! Hot tea is strongly recommended today!",
-			wbFortuneChilly3: "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!",
-			wbCamAreaOnsen: "Onsen Cam",
-			wbCamAreaTavern: "Izakaya Cam",
-			wbCamAreaMarket: "Market Cam",
-			wbCamAreaShrine: "Shrine Cam",
-			wbCamAreaPlaza: "Plaza Cam",
-			wbCamOnsenPool: "Poolside View",
-			wbCamOnsenAlcove: "Tea Alcove View",
-			wbCamTavernBar: "Entrance Bar View",
-			wbCamTavernChef: "Chef Corner View",
-			wbCamMarketWide: "Bazaar Overview",
-			wbCamMarketStreet: "Street Level View",
-			wbCamShrineBell: "Belfry Front View",
-			wbCamShrineScenic: "Shrine Scenic View",
-			wbCamPlazaWide: "Plaza Panorama",
-			wbCamExit: "✖ Exit Cam",
-			wbCamSwitchHint: "Switch Camera Angle"
-		},
-		ko: {
-			wbPromptOnsenPool: "♨️ 온천에 몸 담그기 [F]",
-			wbPromptOnsenTea: "🍵 따뜻한 온천차 받기 [F]",
-			wbPromptOnsenBench: "🪑 벤치에 앉기 [F]",
-			wbPromptSitChair: "🪑 의자에 앉기 [F]",
-			wbPromptTavernCounter: "🍜 따뜻한 요리 주문 [F]",
-			wbPromptTavernStools: "🪑 이자카야에 앉기 [F]",
-			wbPromptTavernHearth: "🔥 화롯불에 몸 녹이기 [F]",
-			wbPromptMarketHotteok: "🥞 호떡 받기 [F]",
-			wbPromptMarketCake: "🍰 겨울 케이크 받기 [F]",
-			wbPromptMarketGifts: "🎁 축제 장난감 받기 [F]",
-			wbPromptMarketSparkler: "🎇 손 불꽃놀이 들기 [F]",
-			wbPromptShrineBell: "🔔 소원 종 울리기 [F]",
-			wbPromptShrineWish: "🙏 소원 빌기 [F]",
-			wbToastOnsenPool: "따뜻한 온천 김이 몸을 감쌉니다!",
-			wbToastOnsenTea: "따끈한 온천차를 들었습니다!",
-			wbToastOnsenBench: "포근한 나무 벤치에서 쉬어갑니다!",
-			wbToastSitChair: "편하게 자리에 앉았습니다!",
-			wbToastTavernCounter: "김이 모락모락 나는 이자카야 한 상!",
-			wbToastTavernStools: "수인 이자카야 바에 앉았습니다!",
-			wbToastTavernHearth: "따뜻한 화롯불이 추위를 녹여줍니다!",
-			wbToastMarketHotteok: "갓 구운 달콤한 호떡을 들었습니다!",
-			wbToastMarketCake: "달콤한 겨울 딸기 케이크!",
-			wbToastMarketGifts: "반짝이는 축제 장난감을 받았습니다!",
-			wbToastMarketSparkler: "타닥타닥 타오르는 손 불꽃놀이!",
-			wbToastShrineBell: "댕~! 마을에 축복의 종소리가 울립니다!",
-			wbToastBellCooldown: "종소리가 아직 울리고 있어요... {s}초 후 다시 시도하세요.",
-			wbToastWishAlready: "오늘은 이미 소원을 빌었어요! 내일 다시 와주세요.",
-			wbToastLeaveArea: "구역을 벗어나 임시 아이템이 사라졌습니다.",
-			wbFortuneGreat1: "🌟 대길! 오늘은 전설적인 행운이 찾아옵니다!",
-			wbFortuneGreat2: "🌟 대길! 다음 레이드 드롭에 황금빛 행운이!",
-			wbFortuneGreat3: "🌟 대길! 웃음과 달콤한 보상이 가득한 하루!",
-			wbFortuneGood1: "✨ 길! 따뜻한 차와 좋은 친구가 함께합니다!",
-			wbFortuneGood2: "✨ 길! 수인 마을 정령들이 미소 짓고 있어요!",
-			wbFortuneGood3: "✨ 길! 곧 기분 좋은 깜짝 선물이 올 거예요!",
-			wbFortuneSmall1: "🍀 소길! 소소한 행복이 하루를 밝혀줍니다!",
-			wbFortuneSmall2: "🍀 소길! 포근한 산책이 마음의 평화를 줍니다!",
-			wbFortuneSmall3: "🍀 소길! 간식을 나누면 기쁨이 두 배!",
-			wbFortuneChilly1: "❄️ 흉(추움)! 따뜻하게 입으세요 — 눈덩이 조심!",
-			wbFortuneChilly2: "❄️ 흉(추움)! 오늘은 따뜻한 차가 필수입니다!",
-			wbFortuneChilly3: "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!",
-			wbCamAreaOnsen: "온천 카메라",
-			wbCamAreaTavern: "이자카야 카메라",
-			wbCamAreaMarket: "시장 카메라",
-			wbCamAreaShrine: "신사 카메라",
-			wbCamAreaPlaza: "광장 카메라",
-			wbCamOnsenPool: "노천탕 전경",
-			wbCamOnsenAlcove: "찻자리 뷰",
-			wbCamTavernBar: "입구 바 뷰",
-			wbCamTavernChef: "주방 코너 뷰",
-			wbCamMarketWide: "시장 전체 뷰",
-			wbCamMarketStreet: "거리 시점 뷰",
-			wbCamShrineBell: "종각 정면 뷰",
-			wbCamShrineScenic: "신사 대각선 뷰",
-			wbCamPlazaWide: "광장 파노라마",
-			wbCamExit: "✖ 카메라 종료",
-			wbCamSwitchHint: "카메라 각도 전환"
-		},
-		ja: {
-			wbPromptOnsenPool: "♨️ 温泉に浸かる [F]",
-			wbPromptOnsenTea: "🍵 温かい温泉茶をもらう [F]",
-			wbPromptOnsenBench: "🪑 ベンチに座る [F]",
-			wbPromptSitChair: "🪑 椅子に座る [F]",
-			wbPromptTavernCounter: "🍜 温かい料理を注文 [F]",
-			wbPromptTavernStools: "🪑 居酒屋の席に座る [F]",
-			wbPromptTavernHearth: "🔥 囲炉裏で温まる [F]",
-			wbPromptMarketHotteok: "🥞 ホットクをもらう [F]",
-			wbPromptMarketCake: "🍰 冬ケーキをもらう [F]",
-			wbPromptMarketGifts: "🎁 お祭りトイをもらう [F]",
-			wbPromptMarketSparkler: "🎇 線香花火を持つ [F]",
-			wbPromptShrineBell: "🔔 願いの鐘を鳴らす [F]",
-			wbPromptShrineWish: "🙏 願い事をする [F]",
-			wbToastOnsenPool: "温かい湯気が体を包み込みます！",
-			wbToastOnsenTea: "淹れたての温泉茶を手に入れました！",
-			wbToastOnsenBench: "木のベンチでひと休み！",
-			wbToastSitChair: "ゆっくり腰掛けました！",
-			wbToastTavernCounter: "湯気たっぷりの居酒屋料理をどうぞ！",
-			wbToastTavernStools: "獣人居酒屋のカウンターに座りました！",
-			wbToastTavernHearth: "囲炉裏の暖かさで寒さも吹き飛びます！",
-			wbToastMarketHotteok: "焼きたてアツアツのホットク！",
-			wbToastMarketCake: "甘くてかわいい冬のショートケーキ！",
-			wbToastMarketGifts: "光るお祭りトイをもらいました！",
-			wbToastMarketSparkler: "パチパチ弾ける線香花火に火がつきました！",
-			wbToastShrineBell: "ゴーン〜！村中に祝福の鐘が響きます！",
-			wbToastBellCooldown: "鐘の余韻が残っています…あと{s}秒待ってね。",
-			wbToastWishAlready: "今日の願い事はもう済みました！また明日来てね。",
-			wbToastLeaveArea: "エリアを離れたため、一時アイテムが消えました。",
-			wbFortuneGreat1: "🌟 大吉！今日は伝説級の幸運が訪れます！",
-			wbFortuneGreat2: "🌟 大吉！次のレイドドロップに輝かしい幸運が！",
-			wbFortuneGreat3: "🌟 大吉！笑顔と素敵なご褒美がいっぱいの一日！",
-			wbFortuneGood1: "✨ 吉！温かいお茶と良い仲間に恵まれます！",
-			wbFortuneGood2: "✨ 吉！獣人村の精霊が微笑んでいます！",
-			wbFortuneGood3: "✨ 吉！もうすぐ嬉しいサプライズが来るかも！",
-			wbFortuneSmall1: "🍀 小吉！小さな幸せが今日を明るくします！",
-			wbFortuneSmall2: "🍀 小吉！のんびり散歩すると心が整います！",
-			wbFortuneSmall3: "🍀 小吉！おやつを分け合うと笑顔が二倍！",
-			wbFortuneChilly1: "❄️ ちょい寒運！暖かくしてね — 雪玉に注意！",
-			wbFortuneChilly2: "❄️ ちょい寒運！今日は温かいお茶がおすすめ！",
-			wbFortuneChilly3: "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！",
-			wbCamAreaOnsen: "温泉カメラ",
-			wbCamAreaTavern: "居酒屋カメラ",
-			wbCamAreaMarket: "市場カメラ",
-			wbCamAreaShrine: "神社カメラ",
-			wbCamAreaPlaza: "広場カメラ",
-			wbCamOnsenPool: "露天風呂ビュー",
-			wbCamOnsenAlcove: "お茶処ビュー",
-			wbCamTavernBar: "入口バービュー",
-			wbCamTavernChef: "厨房コーナービュー",
-			wbCamMarketWide: "市場パノラマ",
-			wbCamMarketStreet: "通り目線ビュー",
-			wbCamShrineBell: "鐘楼正面ビュー",
-			wbCamShrineScenic: "神社斜めビュー",
-			wbCamPlazaWide: "広場パノラマ",
-			wbCamExit: "✖ カメラ終了",
-			wbCamSwitchHint: "カメラアングル切替"
-		},
-		"zh-TW": {
-			wbPromptOnsenPool: "♨️ 泡溫泉 [F]",
-			wbPromptOnsenTea: "🍵 拿熱溫泉茶 [F]",
-			wbPromptOnsenBench: "🪑 坐長椅 [F]",
-			wbPromptSitChair: "🪑 坐椅子 [F]",
-			wbPromptTavernCounter: "🍜 點暖心料理 [F]",
-			wbPromptTavernStools: "🪑 坐居酒屋吧台 [F]",
-			wbPromptTavernHearth: "🔥 在爐火旁取暖 [F]",
-			wbPromptMarketHotteok: "🥞 拿糖餅 [F]",
-			wbPromptMarketCake: "🍰 拿冬季蛋糕 [F]",
-			wbPromptMarketGifts: "🎁 拿節慶玩具 [F]",
-			wbPromptMarketSparkler: "🎇 拿仙女棒 [F]",
-			wbPromptShrineBell: "🔔 敲許願鐘 [F]",
-			wbPromptShrineWish: "🙏 許願 [F]",
-			wbToastOnsenPool: "溫暖的溫泉蒸氣包圍著你！",
-			wbToastOnsenTea: "拿到熱騰騰的溫泉茶了！",
-			wbToastOnsenBench: "在木長椅上放鬆休息！",
-			wbToastSitChair: "找個位子放鬆坐下吧！",
-			wbToastTavernCounter: "熱騰騰的居酒屋大餐上桌了！",
-			wbToastTavernStools: "坐在獸人居酒屋的吧台！",
-			wbToastTavernHearth: "暖呼呼的爐火驅散了寒意！",
-			wbToastMarketHotteok: "拿到剛煎好的甜甜糖餅！",
-			wbToastMarketCake: "可愛又香甜的冬季草莓蛋糕！",
-			wbToastMarketGifts: "拿到發光的節慶玩具！",
-			wbToastMarketSparkler: "點燃了劈啪作響的仙女棒！",
-			wbToastShrineBell: "噹～！祝福的鐘聲迴盪在村莊！",
-			wbToastBellCooldown: "鐘聲還在迴盪……請再等 {s} 秒。",
-			wbToastWishAlready: "你今天已經許過願了！明天再來吧。",
-			wbToastLeaveArea: "離開區域，臨時道具已消失。",
-			wbFortuneGreat1: "🌟 大吉！今天將有傳說級的好運！",
-			wbFortuneGreat2: "🌟 大吉！下次團隊掉落星光閃耀！",
-			wbFortuneGreat3: "🌟 大吉！滿滿的笑容與好運等著你！",
-			wbFortuneGood1: "✨ 吉！暖茶與好友正伴隨在你身邊！",
-			wbFortuneGood2: "✨ 吉！村莊精靈正在對你微笑！",
-			wbFortuneGood3: "✨ 吉！很快就會有開心的驚喜！",
-			wbFortuneSmall1: "🍀 小吉！小小的幸福點亮你的一天！",
-			wbFortuneSmall2: "🍀 小吉！悠閒散步讓心情更平靜！",
-			wbFortuneSmall3: "🍀 小吉！分享點心讓笑容加倍！",
-			wbFortuneChilly1: "❄️ 微寒運！多穿點衣服，小心雪球！",
-			wbFortuneChilly2: "❄️ 微寒運！今天非常推薦喝杯熱茶！",
-			wbFortuneChilly3: "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！",
-			wbCamAreaOnsen: "溫泉視角",
-			wbCamAreaTavern: "居酒屋視角",
-			wbCamAreaMarket: "市集視角",
-			wbCamAreaShrine: "神社視角",
-			wbCamAreaPlaza: "廣場視角",
-			wbCamOnsenPool: "池畔全景",
-			wbCamOnsenAlcove: "茶座視角",
-			wbCamTavernBar: "入口吧台視角",
-			wbCamTavernChef: "廚房轉角視角",
-			wbCamMarketWide: "市集俯瞰",
-			wbCamMarketStreet: "街道視角",
-			wbCamShrineBell: "鐘樓正面",
-			wbCamShrineScenic: "神社斜角",
-			wbCamPlazaWide: "廣場全景",
-			wbCamExit: "✖ 退出視角",
-			wbCamSwitchHint: "切換攝影機角度"
-		},
-		"zh-CN": {
-			wbPromptOnsenPool: "♨️ 泡温泉 [F]",
-			wbPromptOnsenTea: "🍵 拿热温泉茶 [F]",
-			wbPromptOnsenBench: "🪑 坐长椅 [F]",
-			wbPromptSitChair: "🪑 坐椅子 [F]",
-			wbPromptTavernCounter: "🍜 点暖心料理 [F]",
-			wbPromptTavernStools: "🪑 坐居酒屋吧台 [F]",
-			wbPromptTavernHearth: "🔥 在炉火旁取暖 [F]",
-			wbPromptMarketHotteok: "🥞 拿糖饼 [F]",
-			wbPromptMarketCake: "🍰 拿冬季蛋糕 [F]",
-			wbPromptMarketGifts: "🎁 拿节庆玩具 [F]",
-			wbPromptMarketSparkler: "🎇 拿仙女棒 [F]",
-			wbPromptShrineBell: "🔔 敲许愿钟 [F]",
-			wbPromptShrineWish: "🙏 许愿 [F]",
-			wbToastOnsenPool: "温暖的温泉蒸汽包围着你！",
-			wbToastOnsenTea: "拿到热腾腾的温泉茶了！",
-			wbToastOnsenBench: "在木长椅上放松休息！",
-			wbToastSitChair: "找个位子放松坐下吧！",
-			wbToastTavernCounter: "热腾腾的居酒屋大餐上桌了！",
-			wbToastTavernStools: "坐在兽人居酒屋的吧台！",
-			wbToastTavernHearth: "暖呼呼的炉火驱散了寒意！",
-			wbToastMarketHotteok: "拿到刚煎好的甜甜糖饼！",
-			wbToastMarketCake: "可爱又香甜的冬季草莓蛋糕！",
-			wbToastMarketGifts: "拿到发光的节庆玩具！",
-			wbToastMarketSparkler: "点燃了噼啪作响的仙女棒！",
-			wbToastShrineBell: "当～！祝福的钟声回荡在村庄！",
-			wbToastBellCooldown: "钟声还在回荡……请再等 {s} 秒。",
-			wbToastWishAlready: "你今天已经许过愿了！明天再来吧。",
-			wbToastLeaveArea: "离开区域，临时道具已消失。",
-			wbFortuneGreat1: "🌟 大吉！今天将有传说级的好运！",
-			wbFortuneGreat2: "🌟 大吉！下次团队掉落星光闪耀！",
-			wbFortuneGreat3: "🌟 大吉！满满的笑容与好运等着你！",
-			wbFortuneGood1: "✨ 吉！暖茶与好友正伴随在你身边！",
-			wbFortuneGood2: "✨ 吉！村庄精灵正在对你微笑！",
-			wbFortuneGood3: "✨ 吉！很快就会有开心的惊喜！",
-			wbFortuneSmall1: "🍀 小吉！小小的幸福点亮你的一天！",
-			wbFortuneSmall2: "🍀 小吉！悠闲散步让心情更平静！",
-			wbFortuneSmall3: "🍀 小吉！分享点心让笑容加倍！",
-			wbFortuneChilly1: "❄️ 微寒运！多穿点衣服，小心雪球！",
-			wbFortuneChilly2: "❄️ 微寒运！今天非常推荐喝杯热茶！",
-			wbFortuneChilly3: "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！",
-			wbCamAreaOnsen: "温泉视角",
-			wbCamAreaTavern: "居酒屋视角",
-			wbCamAreaMarket: "集市视角",
-			wbCamAreaShrine: "神社视角",
-			wbCamAreaPlaza: "广场视角",
-			wbCamOnsenPool: "池畔全景",
-			wbCamOnsenAlcove: "茶座视角",
-			wbCamTavernBar: "入口吧台视角",
-			wbCamTavernChef: "厨房转角视角",
-			wbCamMarketWide: "集市俯瞰",
-			wbCamMarketStreet: "街道视角",
-			wbCamShrineBell: "钟楼正面",
-			wbCamShrineScenic: "神社斜角",
-			wbCamPlazaWide: "广场全景",
-			wbCamExit: "✖ 退出视角",
-			wbCamSwitchHint: "切换摄像机角度"
-		},
-		"es-419": {
-			wbPromptOnsenPool: "♨️ Entrar al onsen [F]",
-			wbPromptOnsenTea: "🍵 Tomar té caliente [F]",
-			wbPromptOnsenBench: "🪑 Sentarse en el banco [F]",
-			wbPromptSitChair: "🪑 Sentarse en la silla [F]",
-			wbPromptTavernCounter: "🍜 Pedir plato caliente [F]",
-			wbPromptTavernStools: "🪑 Sentarse en la barra [F]",
-			wbPromptTavernHearth: "🔥 Calentarse junto al fuego [F]",
-			wbPromptMarketHotteok: "🥞 Tomar hotteok [F]",
-			wbPromptMarketCake: "🍰 Tomar pastel de invierno [F]",
-			wbPromptMarketGifts: "🎁 Tomar juguete festivo [F]",
-			wbPromptMarketSparkler: "🎇 Tomar bengala [F]",
-			wbPromptShrineBell: "🔔 Tocar la campana [F]",
-			wbPromptShrineWish: "🙏 Pedir un deseo [F]",
-			wbToastOnsenPool: "¡El vapor cálido del onsen te envuelve!",
-			wbToastOnsenTea: "¡Té caliente recién servido!",
-			wbToastOnsenBench: "¡Descansando en el banco de madera!",
-			wbToastSitChair: "¡Tomando un asiento cómodo!",
-			wbToastTavernCounter: "¡Banquete caliente del izakaya servido!",
-			wbToastTavernStools: "¡Descansando en la barra del izakaya!",
-			wbToastTavernHearth: "¡El fuego ahuyenta el frío!",
-			wbToastMarketHotteok: "¡Hotteok dulce recién hecho!",
-			wbToastMarketCake: "¡Pastelito de fresa invernal!",
-			wbToastMarketGifts: "¡Tomaste un juguete festivo brillante!",
-			wbToastMarketSparkler: "¡Encendiste una bengala chispeante!",
-			wbToastShrineBell: "¡DONG~! Bendiciones resuenan en la aldea!",
-			wbToastBellCooldown: "La campana aún resuena... espera {s}s.",
-			wbToastWishAlready: "¡Ya pediste un deseo hoy! Vuelve mañana.",
-			wbToastLeaveArea: "Saliste del área — el objeto temporal desapareció.",
-			wbFortuneGreat1: "🌟 ¡Gran Bendición! ¡Suerte legendaria te espera hoy!",
-			wbFortuneGreat2: "🌟 ¡Gran Bendición! ¡Estrellas doradas para tu próximo raid!",
-			wbFortuneGreat3: "🌟 ¡Gran Bendición! ¡Grandes sonrisas y botín dulce!",
-			wbFortuneGood1: "✨ ¡Buena Fortuna! ¡Té caliente y buenos amigos!",
-			wbFortuneGood2: "✨ ¡Buena Fortuna! ¡Los espíritus te sonríen!",
-			wbFortuneGood3: "✨ ¡Buena Fortuna! ¡Una linda sorpresa se acerca!",
-			wbFortuneSmall1: "🍀 ¡Pequeña Suerte! ¡Pequeñas alegrías iluminan tu día!",
-			wbFortuneSmall2: "🍀 ¡Pequeña Suerte! ¡Un paseo tranquilo trae paz!",
-			wbFortuneSmall3: "🍀 ¡Pequeña Suerte! ¡Comparte un dulce y duplica tu sonrisa!",
-			wbFortuneChilly1: "❄️ ¡Presagio Frío! ¡Abrígate bien — cuidado con las bolas de nieve!",
-			wbFortuneChilly2: "❄️ ¡Presagio Frío! ¡Hoy se recomienda té bien caliente!",
-			wbFortuneChilly3: "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!",
-			wbCamAreaOnsen: "Cám. Onsen",
-			wbCamAreaTavern: "Cám. Izakaya",
-			wbCamAreaMarket: "Cám. Mercado",
-			wbCamAreaShrine: "Cám. Santuario",
-			wbCamAreaPlaza: "Cám. Plaza",
-			wbCamOnsenPool: "Vista del Onsen",
-			wbCamOnsenAlcove: "Vista de la Mesa de Té",
-			wbCamTavernBar: "Vista desde la Entrada",
-			wbCamTavernChef: "Vista del Chef",
-			wbCamMarketWide: "Panorámica del Mercado",
-			wbCamMarketStreet: "Vista de la Calle",
-			wbCamShrineBell: "Vista Frontal de la Campana",
-			wbCamShrineScenic: "Vista Diagonal del Santuario",
-			wbCamPlazaWide: "Panorámica de la Plaza",
-			wbCamExit: "✖ Salir de Cámara",
-			wbCamSwitchHint: "Cambiar ángulo de cámara"
-		}
-	};
 
 	const FORTUNE_TIERS = [
 		{ tier: "great", weight: 2, keys: ["wbFortuneGreat1", "wbFortuneGreat2", "wbFortuneGreat3"] },
@@ -508,14 +179,9 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	function tWb(key, vars = null) {
-		const lang = getActiveLang();
-		const fb = (WB_I18N[lang] && WB_I18N[lang][key]) || WB_I18N.en[key] || key;
-		let str = fb;
+		let str = key;
 		try {
-			if (typeof tCustom === "function") {
-				const res = tCustom(key, fb);
-				if (res && res !== key) str = res;
-			}
+			if (typeof tCustom === "function") str = tCustom(key, key);
 		} catch (_) {}
 		if (vars) {
 			for (const [k, v] of Object.entries(vars)) str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
@@ -631,6 +297,24 @@ const spkmodWerebeastVillage = (() => {
 			toastKey: "wbToastTavernHearth",
 			toy: "", tones: [330, 440, 523]
 		},
+		{
+			id: "tavern_porch_w",
+			areaId: "tavern",
+			x: 762.05, y: 0, z: -43.5, radius: 1.25,
+			promptKey: "wbPromptSitChair",
+			toastKey: "wbToastSitChair",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 762.05, z: -43.5, yaw: Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "tavern_porch_e",
+			areaId: "tavern",
+			x: 763.95, y: 0, z: -43.5, radius: 1.25,
+			promptKey: "wbPromptSitChair",
+			toastKey: "wbToastSitChair",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 763.95, z: -43.5, yaw: -Math.PI / 2, seatY: 0.40 }
+		},
 		// Area 3: Winter Market Corner (redesigned spacious layout!)
 		{
 			id: "market_hotteok",
@@ -697,6 +381,23 @@ const spkmodWerebeastVillage = (() => {
 			x: 726.6, y: 0, z: -52.5, radius: 1.55,
 			promptKey: "wbPromptShrineWish",
 			toastKey: "", toy: "", dailyWish: true
+		},
+		{
+			id: "shrine_bench",
+			areaId: "shrine",
+			x: 736.5, y: 0, z: -59.4, radius: 1.5,
+			promptKey: "wbPromptOnsenBench",
+			toastKey: "wbToastOnsenBench",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 736.5, z: -59.4, yaw: 0, seatY: 0.36 }
+		},
+		{
+			id: "alley_photo",
+			areaId: "alley",
+			x: 729.6, y: 0, z: -69.5, radius: 1.65,
+			promptKey: "wbPromptAlleyPhoto",
+			toastKey: "wbToastAlleyPhoto",
+			toy: "", tones: [523, 659, 784, 1046], emote: "wave"
 		}
 	];
 
@@ -722,6 +423,7 @@ const spkmodWerebeastVillage = (() => {
 	let plazaSparkles = [];
 	let hearthFlames = [];
 	let bellRingBursts = [];
+	let sharedPuffGeo = null;
 	let lastAmbientSpawn = 0;
 	let lastLangSeen = "";
 
@@ -766,11 +468,12 @@ const spkmodWerebeastVillage = (() => {
 		return isPointInArea(x, z, "onsen", 0.3)
 			|| isPointInArea(x, z, "tavern", 0.3)
 			|| isPointInArea(x, z, "market", 0.3)
-			|| isPointInArea(x, z, "shrine", 0.3);
+			|| isPointInArea(x, z, "shrine", 0.3)
+			|| isPointInArea(x, z, "alley", 0.3);
 	}
 
 	function getPlayerAreaId(x, z, margin = 0.6) {
-		for (const areaId of ["onsen", "tavern", "market", "shrine", "plaza"]) {
+		for (const areaId of ["onsen", "tavern", "market", "shrine", "alley", "plaza"]) {
 			if (isPointInArea(x, z, areaId, margin)) return areaId;
 		}
 		return null;
@@ -1157,6 +860,7 @@ const spkmodWerebeastVillage = (() => {
 				node.visible = true;
 				if (node.isMesh || node.isSkinnedMesh) {
 					node.userData = Object.assign(node.userData || {}, { spkmodSharedGlb: true });
+					node.raycast = NOOP_RAYCAST;
 					if (node.isSkinnedMesh) node.frustumCulled = false;
 				}
 			});
@@ -1178,9 +882,131 @@ const spkmodWerebeastVillage = (() => {
 			holder.position.set(x, y, z);
 			holder.rotation.y = yaw;
 			holder.add(cloned);
+			if (parent !== shrineBellHolder) {
+				holder.matrixAutoUpdate = false;
+				holder.updateMatrix();
+			}
 			parent.add(holder);
 			if (typeof onReady === "function") onReady(holder, cloned, box);
 		});
+	}
+
+	const NOOP_RAYCAST = () => {};
+
+	function optimizeStaticArea(THREE, areaRoot, excludeSet) {
+		if (!THREE || !areaRoot || !THREE.BufferGeometry || !THREE.BufferAttribute || !THREE.Matrix3 || !THREE.Matrix4) return;
+		const buckets = new Map();
+		const singles = [];
+		const collect = (node) => {
+			if (!node || !node.children) return;
+			for (let i = 0; i < node.children.length; i++) {
+				const c = node.children[i];
+				if (!c || excludeSet.has(c)) continue;
+				if (c.isMesh) {
+					const m = c.material;
+					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
+						&& !c.userData?.spkmodSharedGlb
+						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
+						&& m && !Array.isArray(m) && !m.map
+						&& !excludeSet.has(m);
+					if (canMerge) {
+						const sig = `${m.type}|${m.color?.getHex?.() ?? 0}|${m.roughness ?? -1}|${m.metalness ?? -1}|${m.emissive?.getHex?.() ?? 0}|${m.emissiveIntensity ?? 0}|${m.opacity ?? 1}|${!!m.transparent}|${m.side ?? 0}|${m.depthWrite !== false}|${c.renderOrder || 0}`;
+						let entry = buckets.get(sig);
+						if (!entry) { entry = { mat: m, meshes: [], renderOrder: c.renderOrder || 0 }; buckets.set(sig, entry); }
+						entry.meshes.push(c);
+					} else {
+						singles.push(c);
+					}
+				}
+				if (c.children && c.children.length > 0) collect(c);
+			}
+		};
+		collect(areaRoot);
+		areaRoot.updateMatrixWorld(true);
+		const invRoot = areaRoot.matrixWorld.clone().invert();
+		const relMat = new THREE.Matrix4();
+		const normMat = new THREE.Matrix3();
+		const vPos = new THREE.Vector3();
+		const vNorm = new THREE.Vector3();
+
+		for (const entry of buckets.values()) {
+			if (entry.meshes.length < 2) {
+				const only = entry.meshes[0];
+				only.raycast = NOOP_RAYCAST;
+				only.matrixAutoUpdate = false;
+				only.updateMatrix();
+				continue;
+			}
+			let totalVerts = 0;
+			const valid = [];
+			for (const ms of entry.meshes) {
+				const g = ms.geometry;
+				const cnt = g.index ? g.index.count : g.attributes.position.count;
+				if (cnt >= 3 && cnt % 3 === 0) { totalVerts += cnt; valid.push(ms); }
+			}
+			if (valid.length < 2 || totalVerts < 3) continue;
+
+			const positions = new Float32Array(totalVerts * 3);
+			const normals = new Float32Array(totalVerts * 3);
+			let off = 0;
+			const mergedFrom = [];
+			for (const ms of valid) {
+				relMat.multiplyMatrices(invRoot, ms.matrixWorld);
+				const det = relMat.determinant();
+				if (!Number.isFinite(det) || Math.abs(det) < 1e-10) continue;
+				const flip = det < 0;
+				normMat.getNormalMatrix(relMat);
+				const g = ms.geometry;
+				const posAttr = g.attributes.position;
+				const normAttr = g.attributes.normal;
+				const idx = g.index;
+				const cnt = idx ? idx.count : posAttr.count;
+				for (let t = 0; t < cnt; t += 3) {
+					const i0 = idx ? idx.getX(t) : t;
+					const i1 = idx ? idx.getX(flip ? t + 2 : t + 1) : (flip ? t + 2 : t + 1);
+					const i2 = idx ? idx.getX(flip ? t + 1 : t + 2) : (flip ? t + 1 : t + 2);
+					for (let k = 0; k < 3; k++) {
+						const vi = k === 0 ? i0 : (k === 1 ? i1 : i2);
+						vPos.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi)).applyMatrix4(relMat);
+						vNorm.set(normAttr.getX(vi), normAttr.getY(vi), normAttr.getZ(vi)).applyMatrix3(normMat).normalize();
+						positions[off] = vPos.x; positions[off + 1] = vPos.y; positions[off + 2] = vPos.z;
+						normals[off] = vNorm.x; normals[off + 1] = vNorm.y; normals[off + 2] = vNorm.z;
+						off += 3;
+					}
+				}
+				mergedFrom.push(ms);
+			}
+			if (mergedFrom.length < 2 || off < 9) continue;
+			const mergedGeo = new THREE.BufferGeometry();
+			mergedGeo.setAttribute("position", new THREE.BufferAttribute(off === positions.length ? positions : positions.subarray(0, off), 3));
+			mergedGeo.setAttribute("normal", new THREE.BufferAttribute(off === normals.length ? normals : normals.subarray(0, off), 3));
+			mergedGeo.computeBoundingSphere();
+
+			const mergedMesh = new THREE.Mesh(mergedGeo, entry.mat);
+			mergedMesh.name = "wb_static_merged";
+			mergedMesh.renderOrder = entry.renderOrder;
+			mergedMesh.raycast = NOOP_RAYCAST;
+			mergedMesh.frustumCulled = true;
+			mergedMesh.matrixAutoUpdate = false;
+			mergedMesh.updateMatrix();
+			areaRoot.add(mergedMesh);
+
+			for (const ms of mergedFrom) {
+				if (ms.parent) ms.parent.remove(ms);
+				try { ms.geometry?.dispose?.(); } catch (_) {}
+				if (ms.material && ms.material !== entry.mat) {
+					try { ms.material.dispose?.(); } catch (_) {}
+				}
+			}
+		}
+
+		for (const s of singles) {
+			if (!s.userData?.spkmodSharedGlb) {
+				s.raycast = NOOP_RAYCAST;
+				s.matrixAutoUpdate = false;
+				s.updateMatrix();
+			}
+		}
 	}
 
 	function addMesh(THREE, parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -1290,7 +1116,8 @@ const spkmodWerebeastVillage = (() => {
 			transparent: true,
 			opacity: 0.86
 		});
-		addMesh(THREE, g, new THREE.BoxGeometry(6.6, ONSEN_WATER_Y, 6.6), onsenWaterMat, 770.5, ONSEN_WATER_Y * 0.5, -56.5);
+		const waterMesh = addMesh(THREE, g, new THREE.BoxGeometry(6.6, ONSEN_WATER_Y, 6.6), onsenWaterMat, 770.5, ONSEN_WATER_Y * 0.5, -56.5);
+		waterMesh.renderOrder = 2;
 
 		// Snow-capped rim rocks wrapping around all 4 sides (gaps on west AND north edges for entry ladders!)
 		const rimCoords = [
@@ -1324,8 +1151,10 @@ const spkmodWerebeastVillage = (() => {
 		// Rustic bamboo water spout on EAST pool rim
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), bambooDark, 774.35, 0.68, -56.2);
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 8), bambooMat, 773.85, 1.12, -56.2, 0, 0, Math.PI / 2 + 0.14);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.06, 0.64, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72 }), 773.32, 0.76, -56.2);
-		addMesh(THREE, g, new THREE.RingGeometry(0.12, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide }), 773.32, ONSEN_WATER_Y + 0.015, -56.2, -Math.PI / 2, 0, 0);
+		const spoutStream = addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.06, 0.64, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72, depthWrite: false }), 773.32, 0.76, -56.2);
+		spoutStream.renderOrder = 4;
+		const spoutRipple = addMesh(THREE, g, new THREE.RingGeometry(0.12, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), 773.32, ONSEN_WATER_Y + 0.015, -56.2, -Math.PI / 2, 0, 0);
+		spoutRipple.renderOrder = 4;
 
 		// Bamboo privacy fences along outer edges (north alcove west wall shifted east to X: 770.45)
 		for (let z = -68.5; z <= -52.2; z += 0.48) {
@@ -1370,6 +1199,12 @@ const spkmodWerebeastVillage = (() => {
 		t342Art.position.set(768.2, 1.45, -67.35);
 		t342Art.rotation.y = Math.PI;
 		g.add(t342Art);
+
+		// Hidden :t_339: easter egg tucked behind the bamboo water spout
+		const t339Art = createEmoteArtworkPlane(THREE, "t_339", "https://i.imgur.com/xcNcPMy.jpeg", 0.42, 0.42);
+		t339Art.position.set(774.68, 0.58, -56.2);
+		t339Art.rotation.y = -Math.PI / 2;
+		g.add(t339Art);
 	}
 
 	function decorateIzakayaBar(THREE, parent) {
@@ -1458,7 +1293,7 @@ const spkmodWerebeastVillage = (() => {
 		const counterMat = new THREE.MeshStandardMaterial({ color: 0x9a6432, roughness: 0.78 });
 		const lanternRed = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
-		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 9.0), floorMat, 770.0, 0.07, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(14.0, 0.14, 9.0), floorMat, 768.0, 0.07, -43.5);
 		const posts = [[765.8, -47.4], [774.2, -47.4], [765.8, -39.6], [774.2, -39.6]];
 		for (const [px, pz] of posts) {
 			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 5.0, 0.28), beamMat, px, 2.5, pz);
@@ -1501,6 +1336,29 @@ const spkmodWerebeastVillage = (() => {
 			addMesh(THREE, g, new THREE.SphereGeometry(0.22, 10, 8), lanternRed, 765.8, 3.85, z);
 		}
 		addStringLights(THREE, g, 765.8, 4.05, -47.4, 765.8, 4.05, -39.6, 8, 0xfde047);
+
+		// Hanging crimson Noren entrance curtains over the west doorway
+		const norenMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85, side: THREE.DoubleSide });
+		const norenTrim = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+		for (let i = 0; i < 4; i++) {
+			const nz = -45.9 + i * 1.6;
+			addMesh(THREE, g, new THREE.BoxGeometry(0.06, 0.85, 1.45), norenMat, 765.8, 3.25, nz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.08, 1.46), norenTrim, 765.8, 2.86, nz);
+		}
+
+		// Expanded West Front Porch Patio (outdoor table, 2 sittable stools, tribal lamps & string lights)
+		addMesh(THREE, g, new THREE.BoxGeometry(0.95, 0.56, 1.15), counterMat, 763.0, 0.42, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.08, 1.25), counterTopMat, 763.0, 0.72, -43.5);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.07, 0.19, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 763.0, 0.855, -43.75);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.026, 0.055, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 762.82, 0.785, -43.25);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.026, 0.055, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 763.18, 0.785, -43.25);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), 763.0, 0.86, -43.0);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 762.05, 0.14, -43.5, 0, 1.25);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 763.95, 0.14, -43.5, 0, 1.25);
+		addTribalLamp(THREE, g, 761.4, -47.4, 2.5, 0xfde047);
+		addTribalLamp(THREE, g, 761.4, -39.6, 2.5, 0xfde047);
+		addStringLights(THREE, g, 761.4, 2.6, -47.4, 765.8, 3.85, -47.4, 5, 0xfde047);
+		addStringLights(THREE, g, 761.4, 2.6, -39.6, 765.8, 3.85, -39.6, 5, 0xfde047);
 
 		// Hearth firepit moved slightly outside toward the open west front edge
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.68, 0.78, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }), 766.2, 0.31, -45.4);
@@ -1563,6 +1421,12 @@ const spkmodWerebeastVillage = (() => {
 		signArtBack.rotation.y = Math.PI / 2;
 		signPlaqueBackGrp.add(signArtBack);
 		g.add(signPlaqueBackGrp);
+
+		// Hidden :t_325: easter egg low on the outer east back wall of the Izakaya
+		const t325Art = createEmoteArtworkPlane(THREE, "t_325", "https://i.imgur.com/2VSb0Y3.png", 0.48, 0.48);
+		t325Art.position.set(774.52, 0.72, -43.5);
+		t325Art.rotation.y = Math.PI / 2;
+		g.add(t325Art);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -1612,7 +1476,6 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 727.7, 0.08, -41.6, Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 730.3, 0.08, -41.6, -Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 733.3, 0.08, -40.2, Math.PI, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 733.5, 0.08, -46.8, 0, 1.0);
 
 		// Sparkler bucket centered in the open plaza circle
 		buildSparklerBucket(THREE, g, 732.2, 0.08, -43.8);
@@ -1622,6 +1485,12 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/log-snow.glb", 727.4, 0.08, -47.35, 0.25, 0.9);
 		attachGlb(THREE, g, "/models/hide-seek/crate-winter.glb", 736.8, 0.08, -46.8, 0.2, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 735.6, 0.08, -40.5, Math.PI / 4, 0.95);
+
+		// Hidden :t_282: easter egg tucked under the parasol café table
+		const t282Art = createEmoteArtworkPlane(THREE, "t_282", "https://i.imgur.com/G0XCHl3.png", 0.36, 0.36);
+		t282Art.position.set(729.0, 0.36, -41.22);
+		t282Art.rotation.y = 0;
+		g.add(t282Art);
 	}
 
 	function buildTotemPole(THREE, parent, x, z, eyeColor = 0xfbbf24) {
@@ -1648,11 +1517,11 @@ const spkmodWerebeastVillage = (() => {
 		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
 		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
 
-		addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.08, 9.0), deckMat, 729.5, 0.04, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.3, 0.1, 0.26), darkWood, 729.5, 0.05, -61.05);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.3, 0.1, 0.26), darkWood, 729.5, 0.05, -51.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(16.0, 0.08, 9.0), deckMat, 733.0, 0.04, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(16.3, 0.1, 0.26), darkWood, 733.0, 0.05, -61.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(16.3, 0.1, 0.26), darkWood, 733.0, 0.05, -51.95);
 		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 0.1, 9.3), darkWood, 724.95, 0.05, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 0.1, 9.3), darkWood, 734.05, 0.05, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 0.1, 9.3), darkWood, 741.05, 0.05, -56.5);
 
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.65, 0.78, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }), 729.5, 0.18, -56.5);
 
@@ -1694,11 +1563,104 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 732.0, 0.08, -52.8, 0, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/wreath-stand.glb", 733.1, 0.08, -56.0, 0, 0.95);
 
+		// Expanded East Courtyard: Tribal Torii Gate (walk-through center Z:-57.9..-55.1 open!) + Meditation Bench
+		const toriiMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 738.5, 2.09, -58.3);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 738.5, 2.09, -54.7);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.26, 4.9), toriiMat, 738.5, 3.7, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.46, 0.26, 5.5), darkWood, 738.5, 4.15, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.12, 5.2), snowMat, 738.5, 4.32, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.14, 0.56, 0.44), goldMat, 738.5, 3.85, -56.5);
+
+		// Meditation bench along north edge (zero collider!)
+		addMesh(THREE, g, new THREE.BoxGeometry(2.6, 0.42, 0.65), darkWood, 736.5, 0.29, -59.4);
+		addTribalLamp(THREE, g, 740.2, -52.6, 2.2, 0xfde68a);
+		addTribalLamp(THREE, g, 740.2, -59.8, 2.2, 0xfde68a);
+		addStringLights(THREE, g, 733.3, 2.35, -52.6, 740.2, 2.35, -52.6, 6, 0xfde68a);
+		addStringLights(THREE, g, 733.3, 2.35, -59.8, 740.2, 2.35, -59.8, 6, 0xfde68a);
+
 		// :spk_153: easter egg on the gray wall at ZoneID: 204 | Pos: X:731, Y:0, Z:-71
 		const spk153Art = createEmoteArtworkPlane(THREE, "spk_153", "https://i.imgur.com/rsZNyRj.jpeg", 1.85, 1.85);
 		spk153Art.position.set(731.0, 1.55, -70.05);
 		spk153Art.rotation.y = Math.PI;
 		g.add(spk153Art);
+
+		// Hidden :t_329: easter egg on the back (north) side of the wishing board
+		const t329Art = createEmoteArtworkPlane(THREE, "t_329", "https://i.imgur.com/wW4QSsx.jpeg", 0.42, 0.42);
+		t329Art.position.set(726.31, 0.92, -52.86);
+		t329Art.rotation.y = 0.35 + Math.PI;
+		g.add(t329Art);
+	}
+
+	function buildAlleyArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_alley_lantern";
+		root.add(g);
+
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+		const darkWood = new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.88 });
+		const crimsonWood = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
+		const bambooMat = new THREE.MeshStandardMaterial({ color: 0x7c8f4a, roughness: 0.8 });
+		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+		const lanternRedMat = new THREE.MeshStandardMaterial({
+			color: 0xdc2626,
+			emissive: 0xef4444,
+			emissiveIntensity: 0.75,
+			roughness: 0.45
+		});
+		const lanternWarmMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
+
+		// Timber boardwalk connecting Shrine north edge (Z:-61.0) straight to the :spk_153: backdrop (Z:-71.5)
+		addMesh(THREE, g, new THREE.BoxGeometry(3.8, 0.08, 10.5), deckMat, 729.5, 0.04, -66.25);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 10.5), darkWood, 727.55, 0.05, -66.25);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 10.5), darkWood, 731.45, 0.05, -66.25);
+
+		// 4 arched bamboo/crimson-wood lantern frames with snow caps, corner braces & hanging red paper lanterns
+		const archZs = [-62.5, -65.0, -67.5, -70.0];
+		for (const az of archZs) {
+			// Vertical posts (outer edges matching SOLID_WALLS)
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, 727.6, 1.65, az);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, 731.4, 1.65, az);
+			// Stone/dark-wood bases
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, 727.6, 0.13, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, 731.4, 0.13, az);
+			// Top lintel beam + snow cap
+			addMesh(THREE, g, new THREE.BoxGeometry(4.2, 0.18, 0.22), crimsonWood, 729.5, 3.35, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(4.0, 0.08, 0.2), snowMat, 729.5, 3.47, az);
+			// Diagonal bamboo corner braces
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, 727.95, 2.95, az, 0, 0, -Math.PI / 4);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, 731.05, 2.95, az, 0, 0, Math.PI / 4);
+			// 2 hanging glowing red paper lanterns per arch
+			for (const lx of [728.35, 730.65]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.28, 6), darkWood, lx, 3.16, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.16, 0.36, 10), lanternRedMat, lx, 2.85, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lx, 3.04, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lx, 2.66, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.015, 0.14, 6), goldMat, lx, 2.57, az);
+			}
+		}
+
+		// Overhead warm string lights linking the 4 arches along both sides
+		for (let i = 0; i < archZs.length - 1; i++) {
+			addStringLights(THREE, g, 727.8, 3.25, archZs[i], 727.8, 3.25, archZs[i + 1], 4, 0xfde68a);
+			addStringLights(THREE, g, 731.2, 3.25, archZs[i], 731.2, 3.25, archZs[i + 1], 4, 0xfde68a);
+		}
+
+		// Cozy photo backdrop marker right by :spk_153: (729.6, -69.5)
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.92, 0.96, 0.025, 20), darkWood, 729.6, 0.085, -69.5);
+		addMesh(THREE, g, new THREE.TorusGeometry(0.86, 0.035, 8, 28), goldMat, 729.6, 0.105, -69.5, Math.PI / 2, 0, 0);
+
+		// 2 low glowing bamboo/stone floor lanterns flanking the :spk_153: portrait spot
+		for (const fx of [728.1, 731.1]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.18, 0.16, 8), darkWood, fx, 0.14, -70.3);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.34, 8), lanternWarmMat, fx, 0.39, -70.3);
+			addMesh(THREE, g, new THREE.ConeGeometry(0.19, 0.14, 6), bambooMat, fx, 0.62, -70.3);
+		}
+
+		// Subtle warm backdrop glow accent bar framing :spk_153: (731.0, 1.55, -70.05)
+		addMesh(THREE, g, new THREE.BoxGeometry(2.15, 0.08, 0.08), goldMat, 731.0, 2.55, -70.08);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.05, 0.05, 0.06), lanternWarmMat, 731.0, 2.48, -70.09);
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -1707,37 +1669,37 @@ const spkmodWerebeastVillage = (() => {
 		root.add(g);
 
 		const cx = 748.5;
-		const cz = -48.5;
+		const cz = -49.5;
 
-		// Flush rustic Werebeast tribal timber & hide medallion (NO futuristic dark slate / neon ring!)
-		addMesh(THREE, g, new THREE.CylinderGeometry(3.0, 3.0, 0.025, 8), new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.92 }), cx, 0.012, cz, 0, Math.PI / 8, 0);
-		addMesh(THREE, g, new THREE.CylinderGeometry(2.65, 2.65, 0.03, 8), new THREE.MeshStandardMaterial({ color: 0x7c4f2b, roughness: 0.9 }), cx, 0.016, cz, 0, Math.PI / 8, 0);
-		addMesh(THREE, g, new THREE.CylinderGeometry(1.85, 1.85, 0.034, 12), new THREE.MeshStandardMaterial({ color: 0xd6b88c, roughness: 0.95 }), cx, 0.019, cz);
+		// Widened flush rustic Werebeast tribal timber & hide medallion (ZERO walls / ZERO colliders!)
+		addMesh(THREE, g, new THREE.CylinderGeometry(4.2, 4.2, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.92 }), cx, 0.012, cz, 0, Math.PI / 12, 0);
+		addMesh(THREE, g, new THREE.CylinderGeometry(3.7, 3.7, 0.03, 12), new THREE.MeshStandardMaterial({ color: 0x7c4f2b, roughness: 0.9 }), cx, 0.016, cz, 0, Math.PI / 12, 0);
+		addMesh(THREE, g, new THREE.CylinderGeometry(2.6, 2.6, 0.034, 16), new THREE.MeshStandardMaterial({ color: 0xd6b88c, roughness: 0.95 }), cx, 0.019, cz);
 
-		// 8 radiating carved tribal spokes
+		// 12 radiating carved tribal spokes
 		const spokeMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
-		for (let i = 0; i < 8; i++) {
-			const ang = (i / 8) * Math.PI * 2;
-			addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.01, 0.78), spokeMat, cx + Math.sin(ang) * 2.1, 0.038, cz + Math.cos(ang) * 2.1, 0, ang, 0);
+		for (let i = 0; i < 12; i++) {
+			const ang = (i / 12) * Math.PI * 2;
+			addMesh(THREE, g, new THREE.BoxGeometry(0.2, 0.01, 1.05), spokeMat, cx + Math.sin(ang) * 2.95, 0.038, cz + Math.cos(ang) * 2.95, 0, ang, 0);
 		}
-		// Cute tribal paw-print emblem in center
+		// Scaled-up cute tribal paw-print emblem in center
 		const pawMat = new THREE.MeshBasicMaterial({ color: 0x6b4226 });
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.42, 0.42, 0.01, 12), pawMat, cx, 0.04, cz + 0.14);
-		for (const [px, pz, pr] of [[-0.45, -0.35, 0.18], [-0.16, -0.52, 0.18], [0.16, -0.52, 0.18], [0.45, -0.35, 0.18]]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(pr, pr, 0.01, 10), pawMat, cx + px, 0.04, cz + pz);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.62, 0.62, 0.01, 14), pawMat, cx, 0.04, cz + 0.22);
+		for (const [px, pz, pr] of [[-0.65, -0.48, 0.25], [-0.22, -0.74, 0.25], [0.22, -0.74, 0.25], [0.65, -0.48, 0.25]]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(pr, pr, 0.01, 12), pawMat, cx + px, 0.04, cz + pz);
 		}
 
-		// 4 outer corner wooden poles + high overhead warm string lights (zero obstacles!)
-		const corners = [[745.1, -51.9], [751.9, -51.9], [745.1, -45.1], [751.9, -45.1]];
+		// 4 outer corner wooden poles + wider high overhead warm string lights (zero obstacles!)
+		const corners = [[743.2, -53.8], [753.8, -53.8], [743.2, -45.2], [753.8, -45.2]];
 		const postMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
 		for (const [px, pz] of corners) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.6, 8), postMat, px, 2.3, pz);
-			addMesh(THREE, g, new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), px, 4.68, pz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.7, 8), postMat, px, 2.35, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), px, 4.78, pz);
 		}
-		addStringLights(THREE, g, 745.1, 4.55, -51.9, 751.9, 4.55, -45.1, 10, 0xfef08a);
-		addStringLights(THREE, g, 745.1, 4.55, -45.1, 751.9, 4.55, -51.9, 10, 0xfef08a);
+		addStringLights(THREE, g, 743.2, 4.65, -53.8, 753.8, 4.65, -45.2, 12, 0xfef08a);
+		addStringLights(THREE, g, 743.2, 4.65, -45.2, 753.8, 4.65, -53.8, 12, 0xfef08a);
 
-		for (let i = 0; i < 14; i++) {
+		for (let i = 0; i < 20; i++) {
 			const sp = new THREE.Mesh(
 				new THREE.SphereGeometry(0.065, 6, 6),
 				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0xe0f2fe, transparent: true, opacity: 0.78 })
@@ -1789,11 +1751,12 @@ const spkmodWerebeastVillage = (() => {
 		const count = auraType === "onsen" ? 10 : 12;
 		for (let i = 0; i < count; i++) {
 			const c = colors[i % colors.length];
-			const r = auraType === "onsen" ? 0.13 : 0.065;
+			const r = auraType === "onsen" ? 0.13 : 0.038;
 			const m = new THREE.Mesh(
 				new THREE.SphereGeometry(r, 7, 7),
-				new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: auraType === "onsen" ? 0.42 : 0.88 })
+				new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: auraType === "onsen" ? 0.42 : 0.72, depthWrite: false })
 			);
+			m.renderOrder = 10;
 			const ang = (i / count) * Math.PI * 2;
 			grp.add(m);
 			particles.push({ mesh: m, ang, phase: Math.random() * Math.PI * 2, speed: 0.9 + Math.random() * 0.8 });
@@ -2018,16 +1981,33 @@ const spkmodWerebeastVillage = (() => {
 		buildTavernArea(THREE, villageGroup);
 		buildMarketArea(THREE, villageGroup);
 		buildShrineArea(THREE, villageGroup);
+		buildAlleyArea(THREE, villageGroup);
 		buildPlazaArea(THREE, villageGroup);
+
+		// Batch static procedural geometry per area to slash draw calls
+		const exclude = new Set();
+		if (shrineBellHolder) exclude.add(shrineBellHolder);
+		if (onsenWaterMat) exclude.add(onsenWaterMat);
+		for (const f of hearthFlames) exclude.add(f);
+		for (const sp of plazaSparkles) exclude.add(sp.mesh);
+		for (const child of villageGroup.children) {
+			optimizeStaticArea(THREE, child, exclude);
+		}
 		return true;
 	}
 
 	function spawnAmbientPuff(THREE, list, x, y, z, colorHex, size, maxLife, maxCount = 18, spreadX = 1.4, spreadZ = 1.4, opacity = 0.42) {
 		if (!villageGroup || list.length >= maxCount) return;
+		if (!sharedPuffGeo) {
+			sharedPuffGeo = new THREE.SphereGeometry(1, 6, 6);
+			sharedPuffGeo.userData = { __spkmodPooled: true };
+		}
 		const m = new THREE.Mesh(
-			new THREE.SphereGeometry(size, 6, 6),
-			new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity })
+			sharedPuffGeo,
+			new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity, depthWrite: false })
 		);
+		m.scale.setScalar(size);
+		m.renderOrder = 10;
 		m.position.set(x + (Math.random() - 0.5) * spreadX, y, z + (Math.random() - 0.5) * spreadZ);
 		villageGroup.add(m);
 		list.push({ mesh: m, age: 0, maxLife, baseOpacity: opacity });
@@ -2063,18 +2043,20 @@ const spkmodWerebeastVillage = (() => {
 				shrineBellSwingAge = -1;
 			}
 		}
-		if (ts - lastAmbientSpawn > 260) {
+		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
+		if (ts - lastAmbientSpawn > (perfThrottled ? 560 : 260)) {
 			lastAmbientSpawn = ts;
 			// Rich warm vapor blanketing the whole expanded onsen pool
-			const puffCount = Math.random() < 0.5 ? 2 : 3;
+			const puffCount = perfThrottled ? 1 : (Math.random() < 0.5 ? 2 : 3);
+			const steamCap = perfThrottled ? 18 : 42;
 			for (let pi = 0; pi < puffCount; pi++) {
 				const sz = 0.32 + Math.random() * 0.26;
 				const col = pi % 2 === 0 ? 0xe0f2fe : 0xffffff;
-				spawnAmbientPuff(THREE, steamPuffs, 770.5, ONSEN_WATER_Y + 0.08, -56.5, col, sz, 3.6, 42, 6.0, 6.0, 0.42);
+				spawnAmbientPuff(THREE, steamPuffs, 770.5, ONSEN_WATER_Y + 0.08, -56.5, col, sz, 3.6, steamCap, 6.0, 6.0, 0.42);
 			}
-			if (Math.random() < 0.55) {
-				spawnAmbientPuff(THREE, smokePuffs, 773.8, 5.7, -46.6, 0xcbd5e1, 0.28, 3.2, 18, 0.7, 0.7, 0.35);
-				spawnAmbientPuff(THREE, smokePuffs, 771.7, 1.2, -43.5, 0xe2e8f0, 0.16, 1.9, 18, 0.5, 0.9, 0.34);
+			if (Math.random() < (perfThrottled ? 0.3 : 0.55)) {
+				spawnAmbientPuff(THREE, smokePuffs, 773.8, 5.7, -46.6, 0xcbd5e1, 0.28, 3.2, perfThrottled ? 10 : 18, 0.7, 0.7, 0.35);
+				spawnAmbientPuff(THREE, smokePuffs, 771.7, 1.2, -43.5, 0xe2e8f0, 0.16, 1.9, perfThrottled ? 10 : 18, 0.5, 0.9, 0.34);
 			}
 		}
 		for (let i = steamPuffs.length - 1; i >= 0; i--) {
@@ -2085,7 +2067,7 @@ const spkmodWerebeastVillage = (() => {
 			pf.mesh.material.opacity = Math.max(0, (pf.baseOpacity || 0.42) * (1 - pf.age / pf.maxLife));
 			if (pf.age >= pf.maxLife) {
 				pf.mesh.removeFromParent();
-				pf.mesh.geometry.dispose();
+				if (pf.mesh.geometry && !pf.mesh.geometry.userData?.__spkmodPooled) pf.mesh.geometry.dispose();
 				pf.mesh.material.dispose();
 				steamPuffs.splice(i, 1);
 			}
@@ -2099,7 +2081,7 @@ const spkmodWerebeastVillage = (() => {
 			pf.mesh.material.opacity = Math.max(0, 0.35 * (1 - pf.age / pf.maxLife));
 			if (pf.age >= pf.maxLife) {
 				pf.mesh.removeFromParent();
-				pf.mesh.geometry.dispose();
+				if (pf.mesh.geometry && !pf.mesh.geometry.userData?.__spkmodPooled) pf.mesh.geometry.dispose();
 				pf.mesh.material.dispose();
 				smokePuffs.splice(i, 1);
 			}

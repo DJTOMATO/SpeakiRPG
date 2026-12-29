@@ -1,0 +1,1470 @@
+/*
+ * SpeakiRPG Desktop / SpeakiMod+
+ * Copyright (C) 2026 DJTOMATO (and contributors, where applicable)
+ * Repository: https://github.com/DJTOMATO/SpeakiRPG
+ *
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ * See the LICENSE file in the repository root for full terms.
+ *
+ * Attribution & Distribution Notice:
+ * - Retain this copyright and origin header and credit SpeakiRPG Desktop /
+ *   SpeakiMod+ (DJTOMATO) in copies or derivative works.
+ * - Under GPL-3.0, distributed modifications must remain licensed under
+ *   GPL-3.0 with corresponding source availability.
+ * - Provided "AS IS", without warranty of any kind, express or implied.
+ */
+const spkmodGhostVillage = (() => {
+	"use strict";
+
+	const GHOST_ZONE_ID = 304;
+	const GRACE_MARGIN_M = 1.3;
+
+	// Zone 304 (Ghost Swamp / Ghost Village) bounds across the 4 approved plots:
+	// #2 Ghost Disco Dance Club (beside Great Marsh Tree)
+	// #3 Riverside Ghost Pier & Bonfire (along deep river)
+	// #4 Spectral Teahouse / Ghost Café (SW open pad)
+	// #5 Lively Center Plaza (open-air walk-through boulevard, zero walls)
+	const AREA_BOUNDS = {
+		disco: [{ minX: 671, maxX: 685, minZ: -815, maxZ: -805 }],
+		pier: [{ minX: 674, maxX: 688, minZ: -834, maxZ: -825 }],
+		cafe: [{ minX: 622, maxX: 635, minZ: -815, maxZ: -806 }],
+		plaza: [{ minX: 645, maxX: 665, minZ: -825, maxZ: -815 }]
+	};
+
+	// Per-area scenic camera views (same onBeforeRender preset pattern as Concert Hall & Werebeast Village)
+	const AREA_CAMERAS = {
+		disco: {
+			labelKey: "gvCamAreaDisco",
+			presets: [
+				{ id: "disco_overview", labelKey: "gvCamDiscoOverview", pos: [667.4, 5.4, -818.6], lookAt: [678.0, 1.3, -809.6] },
+				{ id: "disco_dj", labelKey: "gvCamDiscoDj", pos: [678.0, 2.35, -814.1], lookAt: [678.0, 1.45, -806.1] },
+				{ id: "disco_floor", labelKey: "gvCamDiscoFloor", pos: [671.8, 2.1, -810.2], lookAt: [678.2, 1.0, -809.6] },
+				{ id: "disco_vip", labelKey: "gvCamDiscoVip", pos: [679.2, 2.35, -813.8], lookAt: [673.4, 0.9, -810.5] }
+			]
+		},
+		pier: {
+			labelKey: "gvCamAreaPier",
+			presets: [
+				{ id: "pier_bonfire", labelKey: "gvCamPierBonfire", pos: [674.8, 2.8, -824.2], lookAt: [681.0, 0.9, -830.2] },
+				{ id: "pier_river", labelKey: "gvCamPierRiver", pos: [681.0, 2.4, -826.2], lookAt: [681.0, 0.7, -838.5] }
+			]
+		},
+		cafe: {
+			labelKey: "gvCamAreaCafe",
+			presets: [
+				{ id: "cafe_front", labelKey: "gvCamCafeFront", pos: [635.6, 2.8, -810.5], lookAt: [625.8, 1.15, -810.5] },
+				{ id: "cafe_bar", labelKey: "gvCamCafeBar", pos: [629.5, 2.15, -814.1], lookAt: [624.8, 1.05, -809.8] }
+			]
+		},
+		plaza: {
+			labelKey: "gvCamAreaPlaza",
+			presets: [
+				{ id: "plaza_wide", labelKey: "gvCamPlazaWide", pos: [655.0, 7.6, -808.0], lookAt: [655.0, 0.8, -822.0] }
+			]
+		}
+	};
+
+	// Solid AABB colliders (zero colliders on sittable sofas/benches/stools so nobody gets pinched!)
+	const SOLID_WALLS = [
+		// Plot #2: Ghost Disco Dance Club
+		{ minX: 675.0, maxX: 681.0, minZ: -807.2, maxZ: -805.2 }, // Elevated DJ booth & back arch
+		{ minX: 673.4, maxX: 675.0, minZ: -807.0, maxZ: -805.4 }, // West speaker tower
+		{ minX: 681.0, maxX: 682.6, minZ: -807.0, maxZ: -805.4 }, // East speaker tower
+		{ minX: 671.6, maxX: 672.4, minZ: -814.6, maxZ: -813.8 }, // Corner truss SW
+		{ minX: 683.6, maxX: 684.4, minZ: -814.6, maxZ: -813.8 }, // Corner truss SE
+		{ minX: 671.6, maxX: 672.4, minZ: -806.2, maxZ: -805.4 }, // Corner truss NW
+		{ minX: 683.6, maxX: 684.4, minZ: -806.2, maxZ: -805.4 }, // Corner truss NE
+		{ minX: 673.3, maxX: 674.2, minZ: -811.4, maxZ: -809.6 }, // West VIP cocktail table
+		{ minX: 681.8, maxX: 682.7, minZ: -811.4, maxZ: -809.6 }, // East VIP cocktail table
+
+		// Plot #3: Riverside Ghost Pier & Bonfire (north launch gap X:679.6..682.4 stays open)
+		{ minX: 674.2, maxX: 679.6, minZ: -834.0, maxZ: -833.4 }, // North river railing west
+		{ minX: 682.4, maxX: 687.8, minZ: -834.0, maxZ: -833.4 }, // North river railing east
+		{ minX: 680.1, maxX: 681.9, minZ: -830.4, maxZ: -828.6 }, // Spectral bonfire pit
+
+		// Plot #4: Spectral Teahouse / Ghost Café
+		{ minX: 622.4, maxX: 622.9, minZ: -814.8, maxZ: -806.2 }, // West back wall
+		{ minX: 622.5, maxX: 634.5, minZ: -814.9, maxZ: -814.5 }, // North perimeter railing
+		{ minX: 622.5, maxX: 634.5, minZ: -806.5, maxZ: -806.1 }, // South perimeter railing
+		{ minX: 624.6, maxX: 625.8, minZ: -813.8, maxZ: -807.2 }, // Potion/Boba bar counter
+		{ minX: 628.8, maxX: 630.2, minZ: -813.2, maxZ: -811.8 }, // North cafe table
+		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }  // South cafe table
+	];
+
+	const VIBES = {
+		neon: {
+			labelKey: "gvVibeNeon",
+			deck: 0x1f1933,
+			trim: 0xec4899,
+			trimAlt: 0x38bdf8,
+			truss: 0x2d2a4a,
+			sofa: 0x6d28d9,
+			sofaBack: 0x4c1d95,
+			rope: 0xf43f5e,
+			tiles: [0xec4899, 0xa855f7, 0x38bdf8, 0xfacc15, 0x22d3ee],
+			eq: [0x22d3ee, 0xa855f7, 0xec4899, 0xfde047],
+			beams: [0xec4899, 0x38bdf8, 0xa855f7, 0xfacc15],
+			spark: 0xfef08a
+		},
+		ghost: {
+			labelKey: "gvVibeGhost",
+			deck: 0x13222e,
+			trim: 0x2dd4bf,
+			trimAlt: 0xa78bfa,
+			truss: 0x1e3a4c,
+			sofa: 0x0f766e,
+			sofaBack: 0x115e59,
+			rope: 0x5eead4,
+			tiles: [0x2dd4bf, 0x34d399, 0x818cf8, 0x38bdf8, 0xc084fc],
+			eq: [0x5eead4, 0x34d399, 0x38bdf8, 0xa78bfa],
+			beams: [0x2dd4bf, 0x818cf8, 0x34d399, 0xc084fc],
+			spark: 0x99f6e4
+		},
+		sunset: {
+			labelKey: "gvVibeSunset",
+			deck: 0x2d182b,
+			trim: 0xfb923c,
+			trimAlt: 0xf472b6,
+			truss: 0x4a253c,
+			sofa: 0xbe123c,
+			sofaBack: 0x881337,
+			rope: 0xfbbf24,
+			tiles: [0xfb7185, 0xfb923c, 0xfacc15, 0xf472b6, 0xc084fc],
+			eq: [0xfde047, 0xfb923c, 0xfb7185, 0xe879f9],
+			beams: [0xfb923c, 0xf472b6, 0xfacc15, 0xc084fc],
+			spark: 0xfde68a
+		}
+	};
+	const VIBE_ORDER = ["neon", "ghost", "sunset"];
+
+
+	const INTERACTABLES = [
+		// Plot #2: Ghost Disco Dance Club
+		{
+			id: "disco_dj", areaId: "disco", x: 678.0, z: -807.5, radius: 1.85,
+			promptKey: "gvPromptDiscoDj", toastKey: "", toy: "", cycleVibe: true, tones: [523, 659, 784, 1046]
+		},
+		{
+			id: "disco_floor", areaId: "disco", x: 678.0, z: -810.6, radius: 2.15,
+			promptKey: "gvPromptDiscoFloor", toastKey: "gvToastDiscoFloor", toy: "", emote: "disco", tones: [440, 554, 659]
+		},
+		{
+			id: "disco_glowstick", areaId: "disco", x: 675.4, z: -807.6, radius: 1.55,
+			promptKey: "gvPromptDiscoGlowstick", toastKey: "gvToastDiscoGlowstick", toy: "glowstick", tones: [587, 784, 1046]
+		},
+		{
+			id: "disco_vip_w", areaId: "disco", x: 672.65, z: -810.5, radius: 1.55,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.34 }
+		},
+		{
+			id: "disco_vip_e", areaId: "disco", x: 683.35, z: -810.5, radius: 1.55,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.34 }
+		},
+
+		// Plot #3: Riverside Ghost Pier & Bonfire
+		{
+			id: "pier_bonfire", areaId: "pier", x: 681.0, z: -829.5, radius: 1.85,
+			promptKey: "gvPromptPierBonfire", toastKey: "gvToastPierBonfire", toy: "", tones: [330, 440, 587]
+		},
+		{
+			id: "pier_lantern", areaId: "pier", x: 681.0, z: -833.0, radius: 1.75,
+			promptKey: "gvPromptPierLantern", toastKey: "gvToastPierLantern", toy: "ghost_lantern", launchLantern: true, tones: [494, 659, 784]
+		},
+		{
+			id: "pier_bench_w", areaId: "pier", x: 677.6, z: -829.5, radius: 1.35,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 677.6, z: -829.5, yaw: Math.PI / 2, seatY: 0.36 }
+		},
+		{
+			id: "pier_bench_s", areaId: "pier", x: 681.0, z: -826.6, radius: 1.35,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 681.0, z: -826.6, yaw: Math.PI, seatY: 0.36 }
+		},
+		{
+			id: "pier_bench_e", areaId: "pier", x: 684.4, z: -829.5, radius: 1.35,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 684.4, z: -829.5, yaw: -Math.PI / 2, seatY: 0.36 }
+		},
+
+		// Plot #4: Spectral Teahouse / Ghost Café
+		{
+			id: "cafe_boba", areaId: "cafe", x: 626.25, z: -809.6, radius: 1.55,
+			promptKey: "gvPromptCafeBoba", toastKey: "gvToastCafeBoba", toy: "ectoplasm_boba", tones: [523, 659, 880]
+		},
+		{
+			id: "cafe_lantern", areaId: "cafe", x: 626.25, z: -811.8, radius: 1.55,
+			promptKey: "gvPromptCafeLantern", toastKey: "gvToastCafeLantern", toy: "ghost_lantern", tones: [494, 659, 784]
+		},
+		{
+			id: "cafe_stool_1", areaId: "cafe", x: 628.25, z: -812.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 628.25, z: -812.5, yaw: Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "cafe_stool_2", areaId: "cafe", x: 630.75, z: -812.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 630.75, z: -812.5, yaw: -Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "cafe_stool_3", areaId: "cafe", x: 628.25, z: -808.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 628.25, z: -808.5, yaw: Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "cafe_stool_4", areaId: "cafe", x: 630.75, z: -808.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.40 }
+		}
+	];
+
+	function getActiveLang() {
+		try {
+			return (typeof spkmodLang !== "undefined" && spkmodLang)
+				|| (typeof currentLanguage !== "undefined" && currentLanguage)
+				|| localStorage.getItem("spkmod-lang")
+				|| "en";
+		} catch (_) {
+			return "en";
+		}
+	}
+
+	function tGv(key, vars = null) {
+		let str = key;
+		try {
+			if (typeof tCustom === "function") str = tCustom(key, key);
+		} catch (_) {}
+		if (vars) {
+			for (const [k, v] of Object.entries(vars)) str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+		}
+		return str;
+	}
+
+	let gvGroup = null;
+	let gvScene = null;
+	let animRaf = 0;
+	let promptEl = null;
+	let activeInteractable = null;
+	let activeBuildingBuff = null;
+	let activeSeat = null;
+	const seatedVisualBaseY = new WeakMap();
+	let didSuppressAura = false;
+
+	// Live Disco refs
+	let discoVibeIdx = 0;
+	let discoTiles = []; // { mesh, mat, ix, iz }
+	let eqBars = [];     // { mesh, mat, idx }
+	let discoBallGrp = null;
+	let discoTurntables = [];
+	let discoWoofers = []; // { mesh, mat, baseScale, isAlt }
+	let discoBeams = [];   // { pivot, mat, idx }
+	let discoTrimMats = []; // { mat, isAlt }
+	let discoSofaMats = []; // { mat, isBack }
+	let discoRopeMats = [];
+	let discoSparkles = [];
+
+	// Pier & Plaza refs
+	let bonfireFlames = [];
+	let wispPuffs = [];
+	let riverLanterns = []; // { grp, x, z, age, maxLife, phase }
+	let plazaWisps = [];
+	let sharedWispGeo = null;
+	let ledFrameParity = 0;
+	let lastAmbientSpawn = 0;
+	let lastLangSeen = "";
+
+	// Camera state
+	let camActiveArea = null;
+	let camPresetIdx = 0;
+	let camHookedScene = null;
+	let camCurrPos = null;
+	let camCurrLook = null;
+	let camBarEl = null;
+	let camMainBtn = null;
+	let camExitBtn = null;
+	let lastCamUiSig = "";
+
+	function getGs() {
+		return typeof gameState !== "undefined" ? gameState : window.gameState;
+	}
+
+	function getThree() {
+		return (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE || null;
+	}
+
+	function isInGhostVillage() {
+		const gs = getGs();
+		return !!(gs && Number(gs.zoneId) === GHOST_ZONE_ID && gs.scene);
+	}
+
+	function isPointInArea(x, z, areaId, margin = 0) {
+		const rects = AREA_BOUNDS[areaId];
+		if (!rects) return false;
+		for (const r of rects) {
+			if (x >= r.minX - margin && x <= r.maxX + margin && z >= r.minZ - margin && z <= r.maxZ + margin) return true;
+		}
+		return false;
+	}
+
+	function isInAnyBuilding(x, z) {
+		return isPointInArea(x, z, "disco", 0.3)
+			|| isPointInArea(x, z, "pier", 0.3)
+			|| isPointInArea(x, z, "cafe", 0.3);
+	}
+
+	function getPlayerAreaId(x, z, margin = 0.6) {
+		for (const areaId of ["disco", "pier", "cafe", "plaza"]) {
+			if (isPointInArea(x, z, areaId, margin)) return areaId;
+		}
+		return null;
+	}
+
+	const NOOP_RAYCAST = () => {};
+
+	function optimizeStaticArea(THREE, areaRoot, excludeSet) {
+		if (!THREE || !areaRoot || !THREE.BufferGeometry || !THREE.BufferAttribute || !THREE.Matrix3 || !THREE.Matrix4) return;
+		const buckets = new Map();
+		const singles = [];
+		const collect = (node) => {
+			if (!node || !node.children) return;
+			for (let i = 0; i < node.children.length; i++) {
+				const c = node.children[i];
+				if (!c || excludeSet.has(c)) continue;
+				if (c.isMesh) {
+					const m = c.material;
+					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
+						&& !c.userData?.spkmodSharedGlb
+						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
+						&& m && !Array.isArray(m) && !m.map
+						&& !excludeSet.has(m);
+					if (canMerge) {
+						const sig = `${m.type}|${m.color?.getHex?.() ?? 0}|${m.roughness ?? -1}|${m.metalness ?? -1}|${m.emissive?.getHex?.() ?? 0}|${m.emissiveIntensity ?? 0}|${m.opacity ?? 1}|${!!m.transparent}|${m.side ?? 0}|${m.depthWrite !== false}|${c.renderOrder || 0}`;
+						let entry = buckets.get(sig);
+						if (!entry) { entry = { mat: m, meshes: [], renderOrder: c.renderOrder || 0 }; buckets.set(sig, entry); }
+						entry.meshes.push(c);
+					} else {
+						singles.push(c);
+					}
+				}
+				if (c.children && c.children.length > 0) collect(c);
+			}
+		};
+		collect(areaRoot);
+		areaRoot.updateMatrixWorld(true);
+		const invRoot = areaRoot.matrixWorld.clone().invert();
+		const relMat = new THREE.Matrix4();
+		const normMat = new THREE.Matrix3();
+		const vPos = new THREE.Vector3();
+		const vNorm = new THREE.Vector3();
+
+		for (const entry of buckets.values()) {
+			if (entry.meshes.length < 2) {
+				const only = entry.meshes[0];
+				only.raycast = NOOP_RAYCAST;
+				only.matrixAutoUpdate = false;
+				only.updateMatrix();
+				continue;
+			}
+			let totalVerts = 0;
+			const valid = [];
+			for (const ms of entry.meshes) {
+				const g = ms.geometry;
+				const cnt = g.index ? g.index.count : g.attributes.position.count;
+				if (cnt >= 3 && cnt % 3 === 0) { totalVerts += cnt; valid.push(ms); }
+			}
+			if (valid.length < 2 || totalVerts < 3) continue;
+
+			const positions = new Float32Array(totalVerts * 3);
+			const normals = new Float32Array(totalVerts * 3);
+			let off = 0;
+			const mergedFrom = [];
+			for (const ms of valid) {
+				relMat.multiplyMatrices(invRoot, ms.matrixWorld);
+				const det = relMat.determinant();
+				if (!Number.isFinite(det) || Math.abs(det) < 1e-10) continue;
+				const flip = det < 0;
+				normMat.getNormalMatrix(relMat);
+				const g = ms.geometry;
+				const posAttr = g.attributes.position;
+				const normAttr = g.attributes.normal;
+				const idx = g.index;
+				const cnt = idx ? idx.count : posAttr.count;
+				for (let t = 0; t < cnt; t += 3) {
+					const i0 = idx ? idx.getX(t) : t;
+					const i1 = idx ? idx.getX(flip ? t + 2 : t + 1) : (flip ? t + 2 : t + 1);
+					const i2 = idx ? idx.getX(flip ? t + 1 : t + 2) : (flip ? t + 1 : t + 2);
+					for (let k = 0; k < 3; k++) {
+						const vi = k === 0 ? i0 : (k === 1 ? i1 : i2);
+						vPos.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi)).applyMatrix4(relMat);
+						vNorm.set(normAttr.getX(vi), normAttr.getY(vi), normAttr.getZ(vi)).applyMatrix3(normMat).normalize();
+						positions[off] = vPos.x; positions[off + 1] = vPos.y; positions[off + 2] = vPos.z;
+						normals[off] = vNorm.x; normals[off + 1] = vNorm.y; normals[off + 2] = vNorm.z;
+						off += 3;
+					}
+				}
+				mergedFrom.push(ms);
+			}
+			if (mergedFrom.length < 2 || off < 9) continue;
+			const mergedGeo = new THREE.BufferGeometry();
+			mergedGeo.setAttribute("position", new THREE.BufferAttribute(off === positions.length ? positions : positions.subarray(0, off), 3));
+			mergedGeo.setAttribute("normal", new THREE.BufferAttribute(off === normals.length ? normals : normals.subarray(0, off), 3));
+			mergedGeo.computeBoundingSphere();
+
+			const mergedMesh = new THREE.Mesh(mergedGeo, entry.mat);
+			mergedMesh.name = "gv_static_merged";
+			mergedMesh.renderOrder = entry.renderOrder;
+			mergedMesh.raycast = NOOP_RAYCAST;
+			mergedMesh.frustumCulled = true;
+			mergedMesh.matrixAutoUpdate = false;
+			mergedMesh.updateMatrix();
+			areaRoot.add(mergedMesh);
+
+			for (const ms of mergedFrom) {
+				if (ms.parent) ms.parent.remove(ms);
+				try { ms.geometry?.dispose?.(); } catch (_) {}
+				if (ms.material && ms.material !== entry.mat) {
+					try { ms.material.dispose?.(); } catch (_) {}
+				}
+			}
+		}
+
+		for (const s of singles) {
+			if (!s.userData?.spkmodSharedGlb) {
+				s.raycast = NOOP_RAYCAST;
+				s.matrixAutoUpdate = false;
+				s.updateMatrix();
+			}
+		}
+	}
+
+	function addMesh(THREE, parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+		const m = new THREE.Mesh(geo, mat);
+		m.position.set(x, y, z);
+		if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+		parent.add(m);
+		return m;
+	}
+
+	function addStringLights(THREE, parent, x1, y1, z1, x2, y2, z2, count = 8, colors = [0x2dd4bf, 0xa855f7, 0xfef08a]) {
+		const ropeMat = new THREE.MeshBasicMaterial({ color: 0x2e2442 });
+		const sag = 0.38;
+		for (let i = 0; i <= count; i++) {
+			const t = i / count;
+			const x = x1 + (x2 - x1) * t;
+			const z = z1 + (z2 - z1) * t;
+			const y = y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * sag;
+			if (i > 0 && i < count) {
+				const bMat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
+				addMesh(THREE, parent, new THREE.SphereGeometry(0.085, 8, 8), bMat, x, y, z);
+			}
+			if (i < count) {
+				const tn = (i + 1) / count;
+				const nx = x1 + (x2 - x1) * tn;
+				const nz = z1 + (z2 - z1) * tn;
+				const ny = y1 + (y2 - y1) * tn - Math.sin(tn * Math.PI) * sag;
+				const seg = new THREE.Vector3(nx - x, ny - y, nz - z);
+				const len = seg.length();
+				const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 4), ropeMat);
+				wire.position.set((x + nx) * 0.5, (y + ny) * 0.5, (z + nz) * 0.5);
+				wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), seg.normalize());
+				parent.add(wire);
+			}
+		}
+	}
+
+	function createEmoteArtworkPlane(THREE, emoteName, fallbackUrl, width, height) {
+		let url = fallbackUrl;
+		try {
+			const catalogs = [
+				window.lunCustomEmojis,
+				window.lunTrickcalEmojis,
+				window.lunTrickcal2Emojis,
+				window.lunTrickcal3Emojis,
+				window.lunTrickcal4Emojis,
+				window.lunTrickcal5Emojis
+			];
+			for (const cat of catalogs) {
+				if (cat && typeof cat[emoteName] === "string" && cat[emoteName]) {
+					url = cat[emoteName];
+					break;
+				}
+			}
+		} catch (_) {}
+		const loader = new THREE.TextureLoader();
+		if (typeof loader.setCrossOrigin === "function") loader.setCrossOrigin("anonymous");
+		const tex = loader.load(url);
+		if (THREE.SRGBColorSpace && "colorSpace" in tex) tex.colorSpace = THREE.SRGBColorSpace;
+		const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+		return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+	}
+
+	function applyVibeColors() {
+		const v = VIBES[VIBE_ORDER[discoVibeIdx]] || VIBES.neon;
+		for (const item of discoTrimMats) item.mat.color.setHex(item.isAlt ? v.trimAlt : v.trim);
+		for (const item of discoSofaMats) item.mat.color.setHex(item.isBack ? v.sofaBack : v.sofa);
+		for (const m of discoRopeMats) m.color.setHex(v.rope);
+		for (const w of discoWoofers) w.mat.color.setHex(w.isAlt ? v.trimAlt : v.trim);
+		for (const b of discoBeams) b.mat.color.setHex(v.beams[b.idx % v.beams.length]);
+		for (const eq of eqBars) eq.mat.color.setHex(v.eq[eq.idx % v.eq.length]);
+	}
+
+	function buildDiscoArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_disco";
+		root.add(g);
+
+		const v = VIBES[VIBE_ORDER[discoVibeIdx]];
+		const cx = 678.0, cz = -810.0;
+
+		// Raised club deck (14 x 10m centered inside Plot #2)
+		const deckMat = new THREE.MeshStandardMaterial({ color: v.deck, roughness: 0.72, metalness: 0.2 });
+		addMesh(THREE, g, new THREE.BoxGeometry(13.8, 0.18, 9.8), deckMat, cx, 0.09, cz);
+
+		// Neon perimeter trim strips
+		const trimMat = new THREE.MeshBasicMaterial({ color: v.trim });
+		const trimAltMat = new THREE.MeshBasicMaterial({ color: v.trimAlt });
+		discoTrimMats.push({ mat: trimMat, isAlt: false }, { mat: trimAltMat, isAlt: true });
+		addMesh(THREE, g, new THREE.BoxGeometry(13.9, 0.08, 0.1), trimMat, cx, 0.16, cz - 4.92);
+		addMesh(THREE, g, new THREE.BoxGeometry(13.9, 0.08, 0.1), trimAltMat, cx, 0.16, cz + 4.92);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.1, 0.08, 9.9), trimAltMat, cx - 6.92, 0.16, cz);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.1, 0.08, 9.9), trimMat, cx + 6.92, 0.16, cz);
+
+		// 8x8 Animated LED Dance Floor (centered at X:678.0, Z:-810.6)
+		const N = 8, tile = 0.76, gap = 0.04, step = tile + gap;
+		const floorCx = 678.0, floorCz = -810.6;
+		const tileGeo = new THREE.BoxGeometry(tile, 0.04, tile);
+		for (let ix = 0; ix < N; ix++) {
+			for (let iz = 0; iz < N; iz++) {
+				const mat = new THREE.MeshBasicMaterial({ color: v.tiles[(ix + iz) % v.tiles.length] });
+				const tx = floorCx + (ix - 3.5) * step;
+				const tz = floorCz + (iz - 3.5) * step;
+				const m = addMesh(THREE, g, tileGeo, mat, tx, 0.20, tz);
+				discoTiles.push({ mesh: m, mat, ix, iz });
+			}
+		}
+
+		// Elevated North-ish DJ Booth (+Z side so camera from south-ish looks right at DJ!)
+		const djZ = -806.2;
+		const boothMat = new THREE.MeshStandardMaterial({ color: 0x161224, roughness: 0.75, metalness: 0.25 });
+		const trussMat = new THREE.MeshStandardMaterial({ color: v.truss, roughness: 0.5, metalness: 0.5 });
+		addMesh(THREE, g, new THREE.BoxGeometry(5.8, 0.44, 1.85), boothMat, cx, 0.40, djZ);
+		addMesh(THREE, g, new THREE.BoxGeometry(5.85, 0.08, 0.08), trimMat, cx, 0.60, djZ - 0.94);
+
+		// DJ Desk & spinning dual turntables
+		addMesh(THREE, g, new THREE.BoxGeometry(2.7, 0.86, 0.76), new THREE.MeshStandardMaterial({ color: 0x0f0b1d, roughness: 0.65 }), cx, 1.05, djZ - 0.35);
+		for (const side of [-0.72, 0.72]) {
+			const tt = new THREE.Group();
+			tt.position.set(cx + side, 1.50, djZ - 0.35);
+			addMesh(THREE, tt, new THREE.CylinderGeometry(0.24, 0.24, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b }), 0, 0, 0);
+			addMesh(THREE, tt, new THREE.BoxGeometry(0.22, 0.06, 0.04), side < 0 ? trimMat : trimAltMat, 0.08, 0.02, 0);
+			g.add(tt);
+			discoTurntables.push(tt);
+		}
+
+		// 12-Bar Animated LED Equalizer Backdrop + Neon Arch
+		const eqBaseGeo = new THREE.BoxGeometry(0.28, 1.0, 0.14);
+		for (let i = 0; i < 12; i++) {
+			const ex = cx - 2.38 + i * 0.43;
+			const mat = new THREE.MeshBasicMaterial({ color: v.eq[i % v.eq.length] });
+			const m = addMesh(THREE, g, eqBaseGeo, mat, ex, 1.12, djZ + 0.78);
+			eqBars.push({ mesh: m, mat, idx: i });
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(0.22, 3.0, 0.22), trussMat, cx - 2.85, 2.12, djZ + 0.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.22, 3.0, 0.22), trussMat, cx + 2.85, 2.12, djZ + 0.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(6.0, 0.20, 0.22), trimMat, cx, 3.55, djZ + 0.8);
+
+		// Twin Speaker Towers with pulsing woofers
+		const cabMat = new THREE.MeshStandardMaterial({ color: 0x11131f, roughness: 0.7, metalness: 0.35 });
+		for (const sx of [cx - 3.8, cx + 3.8]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(1.4, 3.0, 1.25), cabMat, sx, 1.68, djZ);
+			for (let wi = 0; wi < 2; wi++) {
+				const isAlt = wi === 1;
+				const wm = new THREE.MeshBasicMaterial({ color: isAlt ? v.trimAlt : v.trim });
+				const ring = addMesh(THREE, g, new THREE.TorusGeometry(wi === 0 ? 0.34 : 0.27, 0.055, 8, 18), wm, sx, wi === 0 ? 1.05 : 2.15, djZ - 0.64);
+				discoWoofers.push({ mesh: ring, mat: wm, baseScale: 1, isAlt });
+			}
+		}
+
+		// 4 Corner Truss Pillars + Overhead X-Rig
+		const pillarH = 5.0;
+		const corners = [[672.0, -814.2], [684.0, -814.2], [672.0, -805.8], [684.0, -805.8]];
+		for (const [px, pz] of corners) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, pillarH, 0.32), trussMat, px, 0.18 + pillarH * 0.5, pz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.54, 0.22, 0.54), trimAltMat, px, 0.29, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 10, 10), trimMat, px, 0.26 + pillarH, pz);
+		}
+		// Overhead perimeter beams
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.18, 0.18), trussMat, cx, pillarH + 0.18, -814.2);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.18, 0.18), trussMat, cx, pillarH + 0.18, -805.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.18, 8.6), trussMat, 672.0, pillarH + 0.18, cz);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.18, 8.6), trussMat, 684.0, pillarH + 0.18, cz);
+
+		// Sweeping Volumetric Laser Beams (depthWrite: false, renderOrder = 10)
+		for (let i = 0; i < 4; i++) {
+			const [px, pz] = corners[i];
+			const pivot = new THREE.Group();
+			pivot.position.set(px, pillarH + 0.05, pz);
+			const bMat = new THREE.MeshBasicMaterial({
+				color: v.beams[i],
+				transparent: true,
+				opacity: 0.18,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending,
+				side: THREE.DoubleSide
+			});
+			const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 6.2, 12, 1, true), bMat);
+			cone.position.y = -3.1;
+			cone.renderOrder = 10;
+			pivot.add(cone);
+			g.add(pivot);
+			discoBeams.push({ pivot, mat: bMat, idx: i });
+		}
+
+		// Spinning Faceted Mirror Disco Ball center-stage
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }), cx, 4.75, floorCz);
+		discoBallGrp = new THREE.Group();
+		discoBallGrp.position.set(cx, 4.05, floorCz);
+		const ballCore = new THREE.Mesh(
+			new THREE.IcosahedronGeometry(0.62, 1),
+			new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.14, flatShading: true, emissive: 0x38bdf8, emissiveIntensity: 0.25 })
+		);
+		discoBallGrp.add(ballCore);
+		for (let i = 0; i < 14; i++) {
+			const phi = Math.acos(1 - 2 * ((i + 0.5) / 14));
+			const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+			const glint = new THREE.Mesh(
+				new THREE.PlaneGeometry(0.16, 0.16),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xbae6fd, side: THREE.DoubleSide })
+			);
+			glint.position.setFromSphericalCoords(0.64, phi, theta);
+			glint.lookAt(glint.position.clone().multiplyScalar(2));
+			discoBallGrp.add(glint);
+		}
+		g.add(discoBallGrp);
+
+		// Two Side VIP Lounge Booths (sittable sofas with ZERO colliders!)
+		const sofaMat = new THREE.MeshStandardMaterial({ color: v.sofa, roughness: 0.78 });
+		const sofaBackMat = new THREE.MeshStandardMaterial({ color: v.sofaBack, roughness: 0.82 });
+		const ropeMat = new THREE.MeshBasicMaterial({ color: v.rope });
+		discoSofaMats.push({ mat: sofaMat, isBack: false }, { mat: sofaBackMat, isBack: true });
+		discoRopeMats.push(ropeMat);
+		for (const side of [-1, 1]) {
+			const sx = cx + side * 5.35;
+			addMesh(THREE, g, new THREE.BoxGeometry(1.1, 0.42, 3.6), sofaMat, sx, 0.39, -810.5);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 0.68, 3.6), sofaBackMat, sx + side * 0.42, 0.74, -810.5);
+			const tx = cx + side * 4.25;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.14, 0.52, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }), tx, 0.44, -810.5);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.75, 0.08, 1.55), side < 0 ? trimAltMat : trimMat, tx, 0.72, -810.5);
+			// Velvet rope stanchions
+			for (const rz of [-812.4, -810.5, -808.6]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.05, 0.06, 0.82, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 }), cx + side * 3.65, 0.59, rz);
+				addMesh(THREE, g, new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }), cx + side * 3.65, 1.03, rz);
+			}
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.03, 3.8, 6), ropeMat, cx + side * 3.65, 0.86, -810.5, Math.PI / 2, 0, 0);
+		}
+
+		// Ambient orbiting sparkles under the disco ball
+		for (let i = 0; i < 16; i++) {
+			const sm = new THREE.Mesh(
+				new THREE.SphereGeometry(0.065, 6, 6),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0x7dd3fc, transparent: true, opacity: 0.85, depthWrite: false })
+			);
+			sm.renderOrder = 10;
+			const base = { ang: (i / 16) * Math.PI * 2, rad: 1.5 + (i % 4) * 1.1, y: 1.2 + (i % 5) * 0.6, spd: 0.4 + (i % 3) * 0.2, phase: i * 0.7 };
+			g.add(sm);
+			discoSparkles.push({ mesh: sm, ...base });
+		}
+
+		// Hidden Easter Eggs in Ghost Disco
+		const t143 = createEmoteArtworkPlane(THREE, "t_143", "https://i.imgur.com/QyLdd68.png", 0.52, 0.52);
+		t143.position.set(673.32, 0.72, -806.2);
+		t143.rotation.y = -Math.PI / 2;
+		g.add(t143);
+
+		const t141 = createEmoteArtworkPlane(THREE, "t_141", "https://i.imgur.com/oQBeDQk.png", 0.52, 0.52);
+		t141.position.set(682.68, 0.72, -806.2);
+		t141.rotation.y = Math.PI / 2;
+		g.add(t141);
+
+		const t296 = createEmoteArtworkPlane(THREE, "t_296", "https://i.imgur.com/2dAe64S.jpeg", 0.55, 0.55);
+		t296.position.set(678.0, 0.92, -805.55);
+		g.add(t296);
+
+		const t191 = createEmoteArtworkPlane(THREE, "t_191", "https://i.imgur.com/1otLSCf.gif", 0.42, 0.42);
+		t191.position.set(673.65, 0.42, -810.5);
+		t191.rotation.y = Math.PI / 2;
+		g.add(t191);
+
+		const t224 = createEmoteArtworkPlane(THREE, "t_224", "https://i.imgur.com/Ld2NPXM.png", 0.42, 0.42);
+		t224.position.set(682.35, 0.42, -810.5);
+		t224.rotation.y = -Math.PI / 2;
+		g.add(t224);
+
+		const t449 = createEmoteArtworkPlane(THREE, "t_449", "https://i.imgur.com/J9kOIqa.jpeg", 0.52, 0.52);
+		t449.position.set(684.22, 0.72, -805.8);
+		t449.rotation.y = Math.PI / 2;
+		g.add(t449);
+	}
+
+	function buildPierArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_pier";
+		root.add(g);
+
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x3f334a, roughness: 0.9 });
+		const railMat = new THREE.MeshStandardMaterial({ color: 0x2a2033, roughness: 0.88 });
+		const benchMat = new THREE.MeshStandardMaterial({ color: 0x564365, roughness: 0.85 });
+		const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 });
+		const glowMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+
+		// Elevated marsh timber boardwalk (14 x 9m)
+		addMesh(THREE, g, new THREE.BoxGeometry(14.0, 0.14, 9.0), deckMat, 681.0, 0.07, -829.5);
+
+		// North river railing with central launch opening (X: 679.6..682.4 open!)
+		for (const [rx1, rx2] of [[674.4, 679.6], [682.4, 687.6]]) {
+			const mid = (rx1 + rx2) * 0.5;
+			const len = rx2 - rx1;
+			addMesh(THREE, g, new THREE.BoxGeometry(len, 0.1, 0.12), railMat, mid, 0.95, -833.7);
+			addMesh(THREE, g, new THREE.BoxGeometry(len, 0.09, 0.1), railMat, mid, 0.5, -833.7);
+			for (let px = rx1; px <= rx2 + 0.01; px += 1.3) {
+				addMesh(THREE, g, new THREE.BoxGeometry(0.14, 1.05, 0.14), railMat, px, 0.56, -833.7);
+			}
+		}
+
+		// Corner ghost-lantern posts + overhead string lights
+		for (const [lx, lz] of [[674.6, -833.4], [687.4, -833.4], [674.6, -825.6], [687.4, -825.6]]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.09, 2.75, 8), railMat, lx, 1.44, lz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 10, 10), glowMat, lx, 2.9, lz);
+		}
+		addStringLights(THREE, g, 674.6, 2.8, -833.4, 687.4, 2.8, -833.4, 9, [0x5eead4, 0xc084fc, 0x38bdf8]);
+		addStringLights(THREE, g, 674.6, 2.8, -825.6, 687.4, 2.8, -825.6, 9, [0xc084fc, 0x5eead4, 0xfef08a]);
+
+		// Blue/violet Spectral Bonfire pit in center
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.85, 0.98, 0.34, 8), stoneMat, 681.0, 0.31, -829.5);
+		const f1 = addMesh(THREE, g, new THREE.ConeGeometry(0.42, 1.05, 7), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.9, -829.5);
+		const f2 = addMesh(THREE, g, new THREE.ConeGeometry(0.24, 0.72, 7), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.82, -829.5);
+		const f3 = addMesh(THREE, g, new THREE.ConeGeometry(0.14, 0.45, 7), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95, depthWrite: false }), 681.0, 0.76, -829.5);
+		f1.renderOrder = f2.renderOrder = f3.renderOrder = 10;
+		bonfireFlames.push(f1, f2, f3);
+
+		// 3 Sittable benches around bonfire (NO colliders!)
+		addMesh(THREE, g, new THREE.BoxGeometry(0.65, 0.42, 2.6), benchMat, 677.6, 0.35, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.65, 0.42, 2.6), benchMat, 684.4, 0.35, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.8, 0.42, 0.65), benchMat, 681.0, 0.35, -826.6);
+
+		// Hidden Easter Eggs on outer Pier river railing
+		const t230 = createEmoteArtworkPlane(THREE, "t_230", "https://i.imgur.com/7vqnjKT.png", 0.50, 0.50);
+		t230.position.set(675.2, 0.62, -833.86);
+		t230.rotation.y = Math.PI;
+		g.add(t230);
+
+		const t332 = createEmoteArtworkPlane(THREE, "t_332", "https://i.imgur.com/QHDPDwe.png", 0.50, 0.50);
+		t332.position.set(686.8, 0.62, -833.86);
+		t332.rotation.y = Math.PI;
+		g.add(t332);
+	}
+
+	function buildCafeArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_cafe";
+		root.add(g);
+
+		const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b2c47, roughness: 0.9 });
+		const beamMat = new THREE.MeshStandardMaterial({ color: 0x261a30, roughness: 0.9 });
+		const roofMat = new THREE.MeshStandardMaterial({ color: 0x4c1d63, roughness: 0.85 });
+		const counterMat = new THREE.MeshStandardMaterial({ color: 0x5b3d70, roughness: 0.78 });
+		const topMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.55 });
+		const stoolMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.7 });
+
+		addMesh(THREE, g, new THREE.BoxGeometry(13.0, 0.14, 9.0), floorMat, 628.5, 0.07, -810.5);
+
+		// 4 Corner pillars + high peaked gable roof (camera fits nicely underneath!)
+		for (const [px, pz] of [[622.6, -814.6], [634.4, -814.6], [622.6, -806.4], [634.4, -806.4]]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 4.9, 0.28), beamMat, px, 2.52, pz);
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 5.2), roofMat, 628.5, 5.15, -812.6, -0.2, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 5.2), roofMat, 628.5, 5.15, -808.4, 0.2, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 0.22), beamMat, 628.5, 5.55, -810.5);
+
+		// West back wall + North/South railings
+		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 4.8, 8.6), beamMat, 622.65, 2.47, -810.5);
+		for (const fz of [-814.7, -806.3]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(11.8, 0.12, 0.12), beamMat, 628.5, 0.96, fz);
+			addMesh(THREE, g, new THREE.BoxGeometry(11.8, 0.10, 0.10), beamMat, 628.5, 0.48, fz);
+		}
+
+		// Potion / Ectoplasm Boba Bar Counter
+		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 6.4), counterMat, 625.2, 0.53, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 6.56), topMat, 625.2, 0.94, -810.5);
+		// Cute glowing boba cups & potion flasks on counter
+		const flaskCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6, 0xfde047];
+		for (let i = 0; i < 5; i++) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.06, 0.22, 10), new THREE.MeshBasicMaterial({ color: flaskCols[i] }), 625.15, 1.09, -812.8 + i * 1.15);
+		}
+		// Back wall shelf + glowing bottles
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.08, 5.2), beamMat, 623.0, 2.1, -810.5);
+		for (let i = 0; i < 6; i++) {
+			addMesh(THREE, g, new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: flaskCols[i % flaskCols.length] }), 623.05, 2.25, -812.6 + i * 1.04);
+		}
+
+		// 2 Round Café Tables + 4 Sittable Stools (NO colliders on stools!)
+		for (const tz of [-812.5, -808.5]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.16, 0.64, 8), beamMat, 629.5, 0.46, tz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.68, 0.68, 0.08, 16), topMat, 629.5, 0.80, tz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.055, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 629.5, 0.93, tz);
+			for (const sx of [628.25, 630.75]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.24, 0.2, 0.36, 10), stoolMat, sx, 0.32, tz);
+			}
+		}
+
+		addStringLights(THREE, g, 634.4, 3.6, -814.4, 634.4, 3.6, -806.6, 8, [0x2dd4bf, 0xc084fc, 0xfef08a]);
+		addStringLights(THREE, g, 623.0, 3.6, -814.4, 634.4, 3.6, -814.4, 9, [0xc084fc, 0x38bdf8, 0x2dd4bf]);
+
+		// Double-sided hanging :t_444: Potion Bar / Ghost Café shop logo sign over the East entrance
+		addMesh(THREE, g, new THREE.BoxGeometry(0.14, 0.14, 8.2), beamMat, 634.4, 5.05, -810.5);
+		for (const rz of [-811.0, -810.0]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), beamMat, 634.4, 4.92, rz);
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 1.42, 1.42), new THREE.MeshBasicMaterial({ color: 0x2dd4bf }), 634.4, 4.15, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.12, 1.30, 1.30), beamMat, 634.4, 4.15, -810.5);
+		const shopLogoFront = createEmoteArtworkPlane(THREE, "t_444", "https://i.imgur.com/cR9ehTN.png", 1.18, 1.18);
+		shopLogoFront.position.set(634.475, 4.15, -810.5);
+		shopLogoFront.rotation.y = Math.PI / 2;
+		g.add(shopLogoFront);
+		const shopLogoBack = createEmoteArtworkPlane(THREE, "t_444", "https://i.imgur.com/cR9ehTN.png", 1.18, 1.18);
+		shopLogoBack.position.set(634.325, 4.15, -810.5);
+		shopLogoBack.rotation.y = -Math.PI / 2;
+		g.add(shopLogoBack);
+
+		// Hidden Easter Eggs in Ghost Café
+		const t388 = createEmoteArtworkPlane(THREE, "t_388", "https://i.imgur.com/8XNkG5A.png", 0.92, 0.92);
+		t388.position.set(622.84, 1.45, -812.8);
+		t388.rotation.y = Math.PI / 2;
+		g.add(t388);
+
+		const t387 = createEmoteArtworkPlane(THREE, "t_387", "https://i.imgur.com/hfwvrbf.png", 0.92, 0.92);
+		t387.position.set(622.84, 1.45, -808.2);
+		t387.rotation.y = Math.PI / 2;
+		g.add(t387);
+
+		const t389 = createEmoteArtworkPlane(THREE, "t_389", "https://i.imgur.com/pEayUXm.png", 0.38, 0.38);
+		t389.position.set(624.62, 0.44, -810.5);
+		t389.rotation.y = -Math.PI / 2;
+		g.add(t389);
+
+		const t386 = createEmoteArtworkPlane(THREE, "t_386", "https://i.imgur.com/JLHaGEg.png", 0.78, 0.78);
+		t386.position.set(622.46, 0.85, -810.5);
+		t386.rotation.y = -Math.PI / 2;
+		g.add(t386);
+	}
+
+	function buildPlazaArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_plaza_open";
+		root.add(g);
+
+		const cx = 655.0, cz = -820.0;
+
+		// Flush spectral stone medallion & glow rings (ZERO obstacles / ZERO walls!)
+		const outerRing = addMesh(THREE, g, new THREE.RingGeometry(4.2, 4.75, 24), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }), cx, 0.03, cz, -Math.PI / 2, 0, 0);
+		const innerRing = addMesh(THREE, g, new THREE.RingGeometry(2.1, 2.55, 24), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }), cx, 0.035, cz, -Math.PI / 2, 0, 0);
+		outerRing.renderOrder = innerRing.renderOrder = 2;
+
+		// Subtle glowing stepping markers pointing E/W along the boulevard
+		const markerMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.55, depthWrite: false });
+		for (const dx of [-8.5, -6.5, 6.5, 8.5]) {
+			const m = addMesh(THREE, g, new THREE.CircleGeometry(0.45, 10), markerMat, cx + dx, 0.03, cz, -Math.PI / 2, 0, 0);
+			m.renderOrder = 2;
+		}
+
+		// 4 Outer corner lantern poles + high overhead string lights (completely walk-through)
+		const postMat = new THREE.MeshStandardMaterial({ color: 0x2a2033, roughness: 0.9 });
+		const corners = [[645.2, -824.8], [664.8, -824.8], [645.2, -815.2], [664.8, -815.2]];
+		for (const [px, pz] of corners) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.7, 8), postMat, px, 2.35, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0x5eead4 }), px, 4.78, pz);
+		}
+		addStringLights(THREE, g, 645.2, 4.65, -824.8, 664.8, 4.65, -815.2, 12, [0x5eead4, 0xc084fc, 0xfef08a]);
+		addStringLights(THREE, g, 645.2, 4.65, -815.2, 664.8, 4.65, -824.8, 12, [0xc084fc, 0x38bdf8, 0x5eead4]);
+
+		// Floating spectral wisps / fireflies drifting around the plaza
+		for (let i = 0; i < 18; i++) {
+			const m = new THREE.Mesh(
+				new THREE.SphereGeometry(0.075, 6, 6),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x5eead4 : 0xc084fc, transparent: true, opacity: 0.82, depthWrite: false })
+			);
+			m.renderOrder = 10;
+			const base = { x: cx + (Math.random() - 0.5) * 18.0, y: 1.5 + Math.random() * 2.8, z: cz + (Math.random() - 0.5) * 8.5, phase: Math.random() * Math.PI * 2 };
+			m.position.set(base.x, base.y, base.z);
+			g.add(m);
+			plazaWisps.push({ mesh: m, ...base });
+		}
+	}
+
+	function spawnRiverLantern(THREE) {
+		if (!gvGroup || riverLanterns.length >= 12) return;
+		const grp = new THREE.Group();
+		const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), new THREE.MeshStandardMaterial({ color: 0x452815 }));
+		const glow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.88, depthWrite: false }));
+		glow.position.y = 0.2;
+		glow.renderOrder = 10;
+		const top = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.14, 4), new THREE.MeshStandardMaterial({ color: 0x6d28d9 }));
+		top.position.y = 0.42;
+		top.rotation.y = Math.PI / 4;
+		grp.add(base, glow, top);
+		const x = 681.0 + (Math.random() - 0.5) * 1.4;
+		const z = -835.6;
+		grp.position.set(x, 0.18, z);
+		gvGroup.add(grp);
+		riverLanterns.push({ grp, x, z, age: 0, maxLife: 14, phase: Math.random() * Math.PI * 2 });
+	}
+
+	function resolveWallCollisions(pos, playerRadius = 0.42) {
+		if (!pos) return;
+		for (const w of SOLID_WALLS) {
+			const minX = w.minX - playerRadius;
+			const maxX = w.maxX + playerRadius;
+			const minZ = w.minZ - playerRadius;
+			const maxZ = w.maxZ + playerRadius;
+			if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+				const dxL = pos.x - minX, dxR = maxX - pos.x, dzT = pos.z - minZ, dzB = maxZ - pos.z;
+				const m = Math.min(dxL, dxR, dzT, dzB);
+				if (m === dxL) pos.x = minX;
+				else if (m === dxR) pos.x = maxX;
+				else if (m === dzT) pos.z = minZ;
+				else pos.z = maxZ;
+			}
+		}
+	}
+
+	function getLocalVisual(gs) {
+		const c = gs?.playerContainer;
+		if (!c || !c.children) return null;
+		return c.children.find(ch => ch && ch.visible !== false && !ch.userData?.__spkmodFx) || null;
+	}
+
+	function updateSeatVisual(gs, pos) {
+		const visual = getLocalVisual(gs);
+		if (!visual) return;
+		if (activeSeat && pos && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) > 0.28) {
+			activeSeat = null;
+		}
+		if (activeSeat) {
+			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
+			const baseY = seatedVisualBaseY.get(visual);
+			visual.position.y += (baseY + activeSeat.seatY - visual.position.y) * 0.3;
+		} else if (seatedVisualBaseY.has(visual)) {
+			const baseY = seatedVisualBaseY.get(visual);
+			visual.position.y += (baseY - visual.position.y) * 0.3;
+			if (Math.abs(visual.position.y - baseY) < 0.01) {
+				visual.position.y = baseY;
+				seatedVisualBaseY.delete(visual);
+			}
+		}
+	}
+
+	function showToast(msg) {
+		if (!msg || !document.body) return;
+		const old = document.getElementById("spkmod-gv-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-gv-toast";
+		el.textContent = msg;
+		el.style.cssText = "position:fixed;bottom:146px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.94);color:#a5f3fc;border:1px solid #2dd4bf;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.5);pointer-events:none;white-space:nowrap;";
+		document.body.appendChild(el);
+		setTimeout(() => el.remove(), 2900);
+	}
+
+	function ensurePromptEl() {
+		if (promptEl && promptEl.isConnected) return promptEl;
+		if (!document.body) return null;
+		promptEl = document.createElement("button");
+		promptEl.id = "spkmod-gv-prompt";
+		promptEl.type = "button";
+		promptEl.style.cssText = "position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);color:#99f6e4;border:1.5px solid #2dd4bf;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
+		promptEl.onclick = (e) => {
+			e.stopPropagation();
+			if (activeInteractable) triggerInteractable(activeInteractable);
+		};
+		document.body.appendChild(promptEl);
+		return promptEl;
+	}
+
+	function hidePrompt() {
+		if (promptEl) promptEl.style.display = "none";
+		activeInteractable = null;
+	}
+
+	function clearBuildingBuff(silent = false, keepHeldToy = false) {
+		if (!activeBuildingBuff) return;
+		const prev = activeBuildingBuff;
+		activeBuildingBuff = null;
+		if (prev.auraGroup) {
+			try {
+				prev.auraGroup.removeFromParent();
+				prev.auraGroup.traverse(o => {
+					if (o.geometry) o.geometry.dispose();
+					if (o.material) o.material.dispose();
+				});
+			} catch (_) {}
+		}
+		if (prev.heldToy && !keepHeldToy) {
+			try { window.spkmodSetHeldToy?.(""); } catch (_) {}
+		}
+		if (!silent) showToast(tGv("gvToastLeaveArea"));
+	}
+
+	function attachBuildingAura(gs, THREE, areaId, heldToy) {
+		const grp = new THREE.Group();
+		grp.name = "spkmod_gv_player_aura";
+		const cols = areaId === "disco" ? [0xec4899, 0x38bdf8, 0xfacc15] : (areaId === "pier" ? [0x5eead4, 0x38bdf8, 0xa78bfa] : [0x34d399, 0xc084fc, 0x5eead4]);
+		const parts = [];
+		for (let i = 0; i < 10; i++) {
+			const m = new THREE.Mesh(
+				new THREE.SphereGeometry(0.065, 7, 7),
+				new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.85, depthWrite: false })
+			);
+			m.renderOrder = 10;
+			grp.add(m);
+			parts.push({ mesh: m, ang: (i / 10) * Math.PI * 2, phase: Math.random() * Math.PI * 2, speed: 1.0 + Math.random() * 0.8 });
+		}
+		gs.scene.add(grp);
+		activeBuildingBuff = { areaId, heldToy, auraGroup: grp, auraParticles: parts };
+	}
+
+	function triggerInteractable(def) {
+		const gs = getGs();
+		const THREE = getThree();
+		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
+
+		if (def.cycleVibe) {
+			discoVibeIdx = (discoVibeIdx + 1) % VIBE_ORDER.length;
+			applyVibeColors();
+			const vName = tGv(VIBES[VIBE_ORDER[discoVibeIdx]].labelKey);
+			showToast(tGv("gvToastDiscoVibe", { v: vName }));
+			if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
+			return;
+		}
+
+		clearBuildingBuff(true, !!def.toy);
+
+		if (def.snapPos) {
+			activeSeat = { x: def.snapPos.x, z: def.snapPos.z, seatY: def.snapPos.seatY || 0.36, yaw: def.snapPos.yaw };
+			gs.playerContainer.position.x = def.snapPos.x;
+			gs.playerContainer.position.z = def.snapPos.z;
+			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.snapPos.yaw;
+		}
+		if (def.launchLantern) spawnRiverLantern(THREE);
+		if (def.toy) try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
+		if (def.emote) try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
+		if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
+
+		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
+		if (def.toastKey) showToast(tGv(def.toastKey));
+	}
+
+	// --- Per-Area Scenic Camera System ---
+	function ensureCamHook() {
+		const gs = getGs();
+		const sc = gs?.scene;
+		if (!sc || camHookedScene === sc) return;
+		camHookedScene = sc;
+		const prev = sc.onBeforeRender;
+		sc.onBeforeRender = function (...args) {
+			if (typeof prev === "function") prev.apply(this, args);
+			if (!camActiveArea || !gs.camera || window.spkmodFreecamActive) return;
+			const preset = AREA_CAMERAS[camActiveArea]?.presets?.[camPresetIdx];
+			if (!preset) return;
+			try {
+				const THREE = getThree();
+				if (THREE && typeof THREE.Vector3 === "function") {
+					if (!camCurrPos) camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+					if (!camCurrLook) camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+					camCurrPos.x += (preset.pos[0] - camCurrPos.x) * 0.16;
+					camCurrPos.y += (preset.pos[1] - camCurrPos.y) * 0.16;
+					camCurrPos.z += (preset.pos[2] - camCurrPos.z) * 0.16;
+					camCurrLook.x += (preset.lookAt[0] - camCurrLook.x) * 0.16;
+					camCurrLook.y += (preset.lookAt[1] - camCurrLook.y) * 0.16;
+					camCurrLook.z += (preset.lookAt[2] - camCurrLook.z) * 0.16;
+					gs.camera.position.copy(camCurrPos);
+					gs.camera.lookAt(camCurrLook);
+				} else {
+					gs.camera.position.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+					gs.camera.lookAt(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+				}
+				gs.camera.updateMatrixWorld(true);
+			} catch (_) {}
+		};
+	}
+
+	function setVillageCam(areaId, presetIdx = 0) {
+		if (!areaId || !AREA_CAMERAS[areaId]) {
+			camActiveArea = null;
+			camPresetIdx = 0;
+			camCurrPos = null;
+			camCurrLook = null;
+			lastCamUiSig = "";
+			return null;
+		}
+		const presets = AREA_CAMERAS[areaId].presets;
+		const safeIdx = ((Number(presetIdx) || 0) % presets.length + presets.length) % presets.length;
+		const wasOff = !camActiveArea;
+		camActiveArea = areaId;
+		camPresetIdx = safeIdx;
+		const preset = presets[safeIdx];
+		const THREE = getThree();
+		if (wasOff && THREE && typeof THREE.Vector3 === "function") {
+			camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+			camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+		}
+		ensureCamHook();
+		lastCamUiSig = "";
+		return { areaId: camActiveArea, presetIdx: camPresetIdx };
+	}
+
+	function ensureCamBarEl() {
+		if (camBarEl && camBarEl.isConnected) return camBarEl;
+		if (!document.body) return null;
+		camBarEl = document.createElement("div");
+		camBarEl.id = "spkmod-gv-cam-bar";
+		camBarEl.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483635;align-items:center;gap:6px;";
+
+		camMainBtn = document.createElement("button");
+		camMainBtn.type = "button";
+		camMainBtn.style.cssText = "padding:5px 11px;border-radius:999px;background:rgba(15,23,42,0.92);border:1.5px solid #2dd4bf;color:#ccfbf1;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camMainBtn.onclick = (e) => {
+			e.stopPropagation();
+			const p = getGs()?.playerContainer?.position;
+			if (!p) return;
+			if (!camActiveArea) {
+				const area = getPlayerAreaId(p.x, p.z, 0.8);
+				if (area) setVillageCam(area, 0);
+				return;
+			}
+			const cfg = AREA_CAMERAS[camActiveArea];
+			if (!cfg || cfg.presets.length <= 1) setVillageCam(null);
+			else setVillageCam(camActiveArea, (camPresetIdx + 1) % cfg.presets.length);
+		};
+
+		camExitBtn = document.createElement("button");
+		camExitBtn.type = "button";
+		camExitBtn.style.cssText = "display:none;padding:5px 10px;border-radius:999px;background:rgba(127,29,29,0.94);border:1.5px solid #f87171;color:#fee2e2;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camExitBtn.onclick = (e) => {
+			e.stopPropagation();
+			setVillageCam(null);
+		};
+
+		camBarEl.appendChild(camMainBtn);
+		camBarEl.appendChild(camExitBtn);
+		document.body.appendChild(camBarEl);
+		return camBarEl;
+	}
+
+	function updateCamUi(p, curLang) {
+		if (camActiveArea && p && !isPointInArea(p.x, p.z, camActiveArea, GRACE_MARGIN_M + 2.5)) setVillageCam(null);
+		if (!p || document.body?.classList?.contains("spkmod-ui-hidden")) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const curArea = camActiveArea || getPlayerAreaId(p.x, p.z, 0.8);
+		if (!curArea || !AREA_CAMERAS[curArea]) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const bar = ensureCamBarEl();
+		if (!bar) return;
+		bar.style.display = "inline-flex";
+		const sig = `${curArea}|${camActiveArea || ""}|${camPresetIdx}|${curLang}`;
+		if (sig === lastCamUiSig) return;
+		lastCamUiSig = sig;
+		const cfg = AREA_CAMERAS[curArea];
+		if (camActiveArea) {
+			const preset = cfg.presets[camPresetIdx];
+			const cnt = cfg.presets.length > 1 ? ` (${camPresetIdx + 1}/${cfg.presets.length})` : "";
+			camMainBtn.textContent = `🎥 ${tGv(preset.labelKey)}${cnt}`;
+			camMainBtn.title = tGv("gvCamSwitchHint");
+			camMainBtn.style.background = "rgba(17,94,89,0.95)";
+			camExitBtn.textContent = tGv("gvCamExit");
+			camExitBtn.style.display = "inline-flex";
+		} else {
+			camMainBtn.textContent = `🎥 ${tGv(cfg.labelKey)}`;
+			camMainBtn.title = tGv(cfg.labelKey);
+			camMainBtn.style.background = "rgba(15,23,42,0.92)";
+			camExitBtn.style.display = "none";
+		}
+	}
+
+	function disposeVillage() {
+		clearBuildingBuff(true);
+		setVillageCam(null);
+		if (camBarEl) camBarEl.style.display = "none";
+		if (didSuppressAura) {
+			window.spkmodSuppressLocalAura = false;
+			didSuppressAura = false;
+		}
+		const gs = getGs();
+		activeSeat = null;
+		if (gs) {
+			const visual = getLocalVisual(gs);
+			if (visual && seatedVisualBaseY.has(visual)) {
+				visual.position.y = seatedVisualBaseY.get(visual);
+				seatedVisualBaseY.delete(visual);
+			}
+		}
+		hidePrompt();
+		discoTiles = [];
+		eqBars = [];
+		discoBallGrp = null;
+		discoTurntables = [];
+		discoWoofers = [];
+		discoBeams = [];
+		discoTrimMats = [];
+		discoSofaMats = [];
+		discoRopeMats = [];
+		discoSparkles = [];
+		bonfireFlames = [];
+		wispPuffs = [];
+		riverLanterns = [];
+		plazaWisps = [];
+		if (gvGroup) {
+			try {
+				gvGroup.removeFromParent();
+				const disposed = new Set();
+				gvGroup.traverse(o => {
+					if (o.userData?.spkmodSharedGlb) return;
+					if (o.geometry && !o.geometry.userData?.__spkmodPooled && !disposed.has(o.geometry)) {
+						disposed.add(o.geometry);
+						o.geometry.dispose();
+					}
+					if (o.material) {
+						const mats = Array.isArray(o.material) ? o.material : [o.material];
+						for (const m of mats) {
+							if (!m || m.userData?.__spkmodPooled || disposed.has(m)) continue;
+							disposed.add(m);
+							if (m.map && !m.map.userData?.__spkmodPooled) m.map.dispose();
+							m.dispose();
+						}
+					}
+				});
+			} catch (_) {}
+			gvGroup = null;
+			gvScene = null;
+		}
+	}
+
+	function ensureBuilt() {
+		const gs = getGs();
+		const THREE = getThree();
+		if (!gs?.scene || !THREE) return false;
+		if (gvGroup && gvScene === gs.scene) return true;
+		disposeVillage();
+		gvGroup = new THREE.Group();
+		gvGroup.name = "spkmod_ghost_village";
+		gvScene = gs.scene;
+		gs.scene.add(gvGroup);
+		buildDiscoArea(THREE, gvGroup);
+		buildPierArea(THREE, gvGroup);
+		buildCafeArea(THREE, gvGroup);
+		buildPlazaArea(THREE, gvGroup);
+
+		// Batch static procedural geometry per area while preserving all animated / vibe-recolored objects
+		const exclude = new Set();
+		for (const tl of discoTiles) exclude.add(tl.mesh);
+		for (const eq of eqBars) exclude.add(eq.mesh);
+		if (discoBallGrp) exclude.add(discoBallGrp);
+		for (const tt of discoTurntables) exclude.add(tt);
+		for (const wf of discoWoofers) exclude.add(wf.mesh);
+		for (const bm of discoBeams) exclude.add(bm.pivot);
+		for (const sp of discoSparkles) exclude.add(sp.mesh);
+		for (const f of bonfireFlames) exclude.add(f);
+		for (const sp of plazaWisps) exclude.add(sp.mesh);
+		for (const item of discoTrimMats) exclude.add(item.mat);
+		for (const item of discoSofaMats) exclude.add(item.mat);
+		for (const m of discoRopeMats) exclude.add(m);
+		for (const child of gvGroup.children) {
+			optimizeStaticArea(THREE, child, exclude);
+		}
+		return true;
+	}
+
+	function tick(ts) {
+		animRaf = requestAnimationFrame(tick);
+		if (!isInGhostVillage()) {
+			if (gvGroup || activeBuildingBuff || didSuppressAura) disposeVillage();
+			return;
+		}
+		if (!ensureBuilt()) return;
+		const gs = getGs();
+		const THREE = getThree();
+		const t = ts * 0.001;
+		const v = VIBES[VIBE_ORDER[discoVibeIdx]] || VIBES.neon;
+		const beat = Math.pow(Math.max(0, Math.sin(t * 6.7)), 2);
+		const pattern = Math.floor(t / 5.5) % 3;
+
+		// Animate 8x8 LED Dance Floor (every other frame when Crowd/FPS Boost is active)
+		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
+		ledFrameParity = (ledFrameParity + 1) & 1;
+		if (!perfThrottled || ledFrameParity === 0) {
+			for (let i = 0; i < discoTiles.length; i++) {
+				const tl = discoTiles[i];
+				let cIdx = 0, bright = 0.65;
+				if (pattern === 0) {
+					const d = Math.hypot(tl.ix - 3.5, tl.iz - 3.5);
+					cIdx = Math.floor(d + t * 3.2) % v.tiles.length;
+					bright = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(d * 1.4 - t * 6.8));
+				} else if (pattern === 1) {
+					cIdx = Math.floor(tl.ix + tl.iz + t * 4.0) % v.tiles.length;
+					bright = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin((tl.ix - tl.iz) * 0.9 + t * 5.2));
+				} else {
+					const alt = (tl.ix + tl.iz + Math.floor(t * 2.2)) % 2;
+					cIdx = (alt ? 0 : 2) + (Math.floor(t * 0.8) % 2);
+					bright = alt ? (0.72 + beat * 0.28) : 0.22;
+				}
+				tl.mat.color.setHex(v.tiles[cIdx % v.tiles.length]).multiplyScalar(bright);
+			}
+		}
+
+		// Equalizer, disco ball, turntables, woofers, sweeping lasers
+		for (const eq of eqBars) {
+			const h = 0.4 + (0.5 + 0.5 * Math.sin(t * 9.5 + eq.idx * 0.85)) * (1.45 + beat * 0.6);
+			eq.mesh.scale.y = h;
+			eq.mesh.position.y = 0.62 + h * 0.5;
+		}
+		if (discoBallGrp) discoBallGrp.rotation.y = t * 1.1;
+		for (const tt of discoTurntables) tt.rotation.y = t * 3.2;
+		for (const wf of discoWoofers) wf.mesh.scale.setScalar(1 + beat * 0.2);
+		for (const bm of discoBeams) {
+			bm.pivot.rotation.z = Math.sin(t * (1.1 + bm.idx * 0.22) + bm.idx * 1.57) * 0.52;
+			bm.pivot.rotation.x = Math.cos(t * (0.9 + bm.idx * 0.18) + bm.idx * 1.57) * 0.45;
+		}
+		for (const sp of discoSparkles) {
+			const a = sp.ang + t * sp.spd;
+			sp.mesh.position.set(678.0 + Math.cos(a) * sp.rad, sp.y + Math.sin(t * 2.2 + sp.phase) * 0.28, -810.6 + Math.sin(a) * sp.rad);
+		}
+
+		// Spectral bonfire flicker & rising wisps
+		bonfireFlames.forEach((f, idx) => {
+			f.scale.y = 0.88 + Math.sin(t * 10 + idx * 1.9) * 0.2;
+			f.scale.x = 0.92 + Math.cos(t * 8 + idx) * 0.1;
+		});
+		if (ts - lastAmbientSpawn > (perfThrottled ? 700 : 340) && wispPuffs.length < (perfThrottled ? 8 : 18) && gvGroup && THREE) {
+			lastAmbientSpawn = ts;
+			if (!sharedWispGeo) {
+				sharedWispGeo = new THREE.SphereGeometry(1, 6, 6);
+				sharedWispGeo.userData = { __spkmodPooled: true };
+			}
+			const m = new THREE.Mesh(
+				sharedWispGeo,
+				new THREE.MeshBasicMaterial({ color: Math.random() < 0.5 ? 0x5eead4 : 0xa78bfa, transparent: true, opacity: 0.48, depthWrite: false })
+			);
+			m.scale.setScalar(0.11 + Math.random() * 0.08);
+			m.renderOrder = 10;
+			m.position.set(681.0 + (Math.random() - 0.5) * 0.7, 0.95, -829.5 + (Math.random() - 0.5) * 0.7);
+			gvGroup.add(m);
+			wispPuffs.push({ mesh: m, age: 0, maxLife: 2.8 });
+		}
+		for (let i = wispPuffs.length - 1; i >= 0; i--) {
+			const wp = wispPuffs[i];
+			wp.age += 0.016;
+			wp.mesh.position.y += 0.016;
+			wp.mesh.scale.addScalar(0.004);
+			wp.mesh.material.opacity = Math.max(0, 0.48 * (1 - wp.age / wp.maxLife));
+			if (wp.age >= wp.maxLife) {
+				wp.mesh.removeFromParent();
+				if (wp.mesh.geometry && !wp.mesh.geometry.userData?.__spkmodPooled) wp.mesh.geometry.dispose();
+				wp.mesh.material.dispose();
+				wispPuffs.splice(i, 1);
+			}
+		}
+
+		// Floating River Lanterns drifting north across deep river
+		for (let i = riverLanterns.length - 1; i >= 0; i--) {
+			const rl = riverLanterns[i];
+			rl.age += 0.016;
+			rl.grp.position.z = rl.z - rl.age * 0.36;
+			rl.grp.position.x = rl.x + Math.sin(t * 1.1 + rl.phase) * 0.4;
+			rl.grp.position.y = 0.18 + Math.sin(t * 2.4 + rl.phase) * 0.04;
+			if (rl.age >= rl.maxLife) {
+				rl.grp.removeFromParent();
+				rl.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+				riverLanterns.splice(i, 1);
+			}
+		}
+
+		for (const sp of plazaWisps) {
+			sp.mesh.position.y = sp.y + Math.sin(t * 1.5 + sp.phase) * 0.35;
+		}
+
+		// Player collision, seat, aura suppression, interaction prompt & camera
+		const p = gs.playerContainer?.position;
+		if (p) {
+			resolveWallCollisions(p);
+			updateSeatVisual(gs, p);
+			const inside = isInAnyBuilding(p.x, p.z);
+			if (inside) {
+				window.spkmodSuppressLocalAura = true;
+				didSuppressAura = true;
+			} else if (didSuppressAura) {
+				window.spkmodSuppressLocalAura = false;
+				didSuppressAura = false;
+			}
+
+			if (activeBuildingBuff) {
+				if (!isPointInArea(p.x, p.z, activeBuildingBuff.areaId, GRACE_MARGIN_M)) {
+					clearBuildingBuff(false);
+				} else if (activeBuildingBuff.auraGroup && activeBuildingBuff.auraParticles) {
+					activeBuildingBuff.auraGroup.position.set(p.x, p.y, p.z);
+					for (const pt of activeBuildingBuff.auraParticles) {
+						const ang = pt.ang + t * pt.speed;
+						pt.mesh.position.set(Math.cos(ang) * 0.62, 0.55 + Math.sin(t * 2.3 + pt.phase) * 0.32, Math.sin(ang) * 0.62);
+					}
+				}
+			}
+
+			const curLang = getActiveLang();
+			updateCamUi(p, curLang);
+			let best = null, bestD = Infinity;
+			for (const def of INTERACTABLES) {
+				const d = Math.hypot(p.x - def.x, p.z - def.z);
+				if (d <= def.radius && d < bestD) { bestD = d; best = def; }
+			}
+			if (best) {
+				const changed = activeInteractable !== best || lastLangSeen !== curLang;
+				activeInteractable = best;
+				lastLangSeen = curLang;
+				const el = ensurePromptEl();
+				if (el) {
+					if (changed) el.textContent = tGv(best.promptKey);
+					el.style.display = "inline-flex";
+				}
+			} else {
+				hidePrompt();
+			}
+		}
+	}
+
+	window.addEventListener("keydown", (e) => {
+		if (e.code === "Escape" && camActiveArea && isInGhostVillage()) {
+			setVillageCam(null);
+			return;
+		}
+		if (e.code !== "KeyF" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+		const tag = document.activeElement?.tagName;
+		if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+		if (!isInGhostVillage() || !activeInteractable) return;
+		e.preventDefault();
+		triggerInteractable(activeInteractable);
+	});
+
+	if (!animRaf) animRaf = requestAnimationFrame(tick);
+
+	return {
+		isInGhostVillage,
+		clearBuildingBuff,
+		disposeVillage,
+		setVillageCam,
+		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
+		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
+	};
+})();

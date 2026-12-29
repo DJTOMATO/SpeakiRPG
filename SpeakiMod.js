@@ -93169,7 +93169,9 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "sparkler", icon: "🎇", label: "Sparkler" },
 		{ id: "hotteok", icon: "🥞", label: "Hotteok" },
 		{ id: "winter_cake", icon: "🍰", label: "Winter Cake" },
-		{ id: "tea_cup", icon: "🍵", label: "Hot Tea Cup" }
+		{ id: "tea_cup", icon: "🍵", label: "Hot Tea Cup" },
+		{ id: "ghost_lantern", icon: "🏮", label: "Ghost Lantern" },
+		{ id: "ectoplasm_boba", icon: "🧋", label: "Ectoplasm Boba" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const HELD_TOY_ID_TO_CODE = new Map();
@@ -93446,6 +93448,7 @@ const spkmodSyncedSocialFx = (function () {
 			|| hasAnyStages()
 			|| !!toyBall
 			|| heldToyMeshes.size > 0
+			|| sparklerSparks.length > 0
 			|| !!activeGroupPhoto;
 	}
 
@@ -94746,6 +94749,78 @@ const spkmodSyncedSocialFx = (function () {
 			const st2 = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), steamMat);
 			st2.position.set(0.025, 0.28, 0.01);
 			g.add(foot, cup, rim, tea, st1, st2);
+		} else if (toyId === "ghost_lantern") {
+			// Slender dark wooden rod with dangling glowing teal-violet spectral paper lantern
+			const rod = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.015, 0.018, 0.56, 6),
+				new THREE.MeshBasicMaterial({ color: 0x3b2314 })
+			);
+			rod.position.y = 0.24;
+			const arm = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6),
+				new THREE.MeshBasicMaterial({ color: 0x3b2314 })
+			);
+			arm.rotation.z = Math.PI / 2;
+			arm.position.set(0.11, 0.50, 0);
+			const cord = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4),
+				new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+			);
+			cord.position.set(0.21, 0.45, 0);
+			const lantern = new THREE.Mesh(
+				new THREE.SphereGeometry(0.11, 10, 10),
+				new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9 })
+			);
+			lantern.scale.set(0.9, 1.25, 0.9);
+			lantern.position.set(0.21, 0.30, 0);
+			const core = new THREE.Mesh(
+				new THREE.SphereGeometry(0.06, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+			);
+			core.position.set(0.21, 0.30, 0);
+			const capMat = new THREE.MeshBasicMaterial({ color: 0x4c1d95 });
+			const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.032, 10), capMat);
+			capTop.position.set(0.21, 0.43, 0);
+			const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.06, 0.032, 10), capMat);
+			capBot.position.set(0.21, 0.17, 0);
+			const tassel = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.012, 0.022, 0.09, 6),
+				new THREE.MeshBasicMaterial({ color: 0xfde047 })
+			);
+			tassel.position.set(0.21, 0.11, 0);
+			g.add(rod, arm, cord, lantern, core, capTop, capBot, tassel);
+		} else if (toyId === "ectoplasm_boba") {
+			// Translucent neon-mint ectoplasm boba cup with glowing violet lid, straw & purple pearls
+			const cup = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.085, 0.062, 0.24, 12),
+				new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 })
+			);
+			cup.position.y = 0.14;
+			const lid = new THREE.Mesh(
+				new THREE.SphereGeometry(0.086, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+				new THREE.MeshBasicMaterial({ color: 0xa78bfa })
+			);
+			lid.position.y = 0.26;
+			const rim = new THREE.Mesh(
+				new THREE.TorusGeometry(0.086, 0.01, 6, 14),
+				new THREE.MeshBasicMaterial({ color: 0x6d28d9 })
+			);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = 0.26;
+			const straw = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.014, 0.014, 0.22, 6),
+				new THREE.MeshBasicMaterial({ color: 0xc084fc })
+			);
+			straw.position.set(0.018, 0.34, 0);
+			straw.rotation.z = -0.18;
+			const pearlMat = new THREE.MeshBasicMaterial({ color: 0x4c1d95 });
+			for (let i = 0; i < 5; i++) {
+				const a = (i / 5) * Math.PI * 2;
+				const p = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), pearlMat);
+				p.position.set(Math.cos(a) * 0.032, 0.048, Math.sin(a) * 0.032);
+				g.add(p);
+			}
+			g.add(cup, lid, rim, straw);
 		} else {
 			return null;
 		}
@@ -95975,6 +96050,8 @@ const spkmodSyncedSocialFx = (function () {
 	// Main Animation Tick
 	// =========================================================================
 	function stepAll(now) {
+		animRaf = 0;
+		try {
 		const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
 		lastFrameAt = now;
 		const t = now / 1000;
@@ -96333,42 +96410,45 @@ const spkmodSyncedSocialFx = (function () {
 						}
 					}
 					// Emit real crackling 3D spark streaks from the sparkler tip into the scene
-					const _T = typeof getThree === "function" ? getThree() : window.THREE;
-					const _gs = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
-					if (_T && _gs?.scene && sparklerSparks.length < 72) {
-						if (!sparklerSparkGeo) {
-							sparklerSparkGeo = new _T.BoxGeometry(0.022, 0.085, 0.022);
-							sparklerSparkMats = [
-								new _T.MeshBasicMaterial({ color: 0xffffff }),
-								new _T.MeshBasicMaterial({ color: 0xfef08a }),
-								new _T.MeshBasicMaterial({ color: 0xfbbf24 }),
-								new _T.MeshBasicMaterial({ color: 0xfb923c })
-							];
-							sparklerTmpVec = new _T.Vector3();
+					try {
+						const _T = typeof getThree === "function" ? getThree() : window.THREE;
+						const _gs = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+						if (_T && _gs?.scene && sparklerSparks.length < 96) {
+							if (!sparklerSparkGeo) {
+								sparklerSparkGeo = new _T.BoxGeometry(0.03, 0.11, 0.03);
+								sparklerSparkMats = [
+									new _T.MeshBasicMaterial({ color: 0xffffff, depthWrite: false }),
+									new _T.MeshBasicMaterial({ color: 0xfef08a, depthWrite: false }),
+									new _T.MeshBasicMaterial({ color: 0xfbbf24, depthWrite: false }),
+									new _T.MeshBasicMaterial({ color: 0xfb923c, depthWrite: false })
+								];
+								sparklerTmpVec = new _T.Vector3();
+							}
+							if (typeof ht.group.updateWorldMatrix === "function") ht.group.updateWorldMatrix(true, true);
+							tip.getWorldPosition(sparklerTmpVec);
+							for (let si = 0; si < 5; si++) {
+								if (sparklerSparks.length >= 96) break;
+								const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
+								sm.renderOrder = 12;
+								sm.position.copy(sparklerTmpVec);
+								sm.userData = { __spkmodFx: true, __spkmodShared: true };
+								_gs.scene.add(sm);
+								const theta = Math.random() * Math.PI * 2;
+								const spd = 1.4 + Math.random() * 1.4;
+								const vy = 1.0 + Math.random() * 1.2;
+								const vx = Math.cos(theta) * spd;
+								const vz = Math.sin(theta) * spd;
+								sm.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+								sparklerSparks.push({
+									mesh: sm,
+									scene: _gs.scene,
+									vx, vy, vz,
+									age: 0,
+									maxLife: 0.42 + Math.random() * 0.26
+								});
+							}
 						}
-						if (typeof ht.group.updateWorldMatrix === "function") ht.group.updateWorldMatrix(true, true);
-						tip.getWorldPosition(sparklerTmpVec);
-						for (let si = 0; si < 4; si++) {
-							if (sparklerSparks.length >= 72) break;
-							const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
-							sm.position.copy(sparklerTmpVec);
-							sm.userData = { __spkmodFx: true, __spkmodShared: true };
-							_gs.scene.add(sm);
-							const theta = Math.random() * Math.PI * 2;
-							const spd = 1.1 + Math.random() * 1.3;
-							const vy = 0.8 + Math.random() * 1.6;
-							const vx = Math.cos(theta) * spd;
-							const vz = Math.sin(theta) * spd;
-							sm.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-							sparklerSparks.push({
-								mesh: sm,
-								scene: _gs.scene,
-								vx, vy, vz,
-								age: 0,
-								maxLife: 0.32 + Math.random() * 0.23
-							});
-						}
-					}
+					} catch (_) {}
 				}
 			}
 		}
@@ -96990,14 +97070,15 @@ const spkmodSyncedSocialFx = (function () {
 			}
 		}
 
-		if (hasActiveWork()) animRaf = requestAnimationFrame(stepAll);
-		else animRaf = 0;
+		} catch (_) {} finally {
+			if (hasActiveWork() && !animRaf) animRaf = requestAnimationFrame(stepAll);
+		}
 	}
 
-	// Idle watcher to wake animation loop when a Mini Stage is placed
+	// Idle watcher to wake animation loop whenever any effect or held toy needs animation
 	setInterval(() => {
 		if (document.hidden) return;
-		if (!animRaf && (hasAnyStages() || stageLiftedVisuals.size > 0)) {
+		if (!animRaf && hasActiveWork()) {
 			ensureAnimLoop();
 		}
 	}, 600);
@@ -100070,16 +100151,19 @@ const spkmodWerebeastVillage = (() => {
 			{ minX: 770.3, maxX: 775, minZ: -69, maxZ: -60 }
 		],
 		tavern: [
-			{ minX: 765, maxX: 775, minZ: -48, maxZ: -39 }
+			{ minX: 761, maxX: 775, minZ: -48, maxZ: -39 }
 		],
 		market: [
 			{ minX: 725, maxX: 738, minZ: -48, maxZ: -39 }
 		],
 		shrine: [
-			{ minX: 725, maxX: 734, minZ: -61, maxZ: -52 }
+			{ minX: 725, maxX: 741, minZ: -61, maxZ: -52 }
+		],
+		alley: [
+			{ minX: 726, maxX: 732, minZ: -73, maxZ: -61 }
 		],
 		plaza: [
-			{ minX: 745, maxX: 752, minZ: -52, maxZ: -45 }
+			{ minX: 743, maxX: 754, minZ: -54, maxZ: -45 }
 		]
 	};
 
@@ -100095,7 +100179,7 @@ const spkmodWerebeastVillage = (() => {
 		tavern: {
 			labelKey: "wbCamAreaTavern",
 			presets: [
-				{ id: "tavern_bar", labelKey: "wbCamTavernBar", pos: [765.9, 2.55, -43.5], lookAt: [771.6, 1.15, -43.5] },
+				{ id: "tavern_bar", labelKey: "wbCamTavernBar", pos: [761.8, 2.65, -43.5], lookAt: [771.2, 1.15, -43.5] },
 				{ id: "tavern_chef", labelKey: "wbCamTavernChef", pos: [773.1, 2.4, -46.4], lookAt: [768.6, 1.0, -42.1] }
 			]
 		},
@@ -100110,7 +100194,14 @@ const spkmodWerebeastVillage = (() => {
 			labelKey: "wbCamAreaShrine",
 			presets: [
 				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.35, -50.4], lookAt: [729.5, 1.65, -56.8] },
-				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [735.4, 3.4, -51.4], lookAt: [729.0, 1.5, -56.5] }
+				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [742.2, 3.6, -50.8], lookAt: [732.0, 1.5, -56.5] }
+			]
+		},
+		alley: {
+			labelKey: "wbCamAreaAlley",
+			presets: [
+				{ id: "alley_tunnel", labelKey: "wbCamAlleyTunnel", pos: [729.5, 1.95, -61.8], lookAt: [729.5, 1.45, -70.2] },
+				{ id: "alley_portrait", labelKey: "wbCamAlleyPortrait", pos: [727.6, 1.55, -67.6], lookAt: [730.8, 1.4, -70.0] }
 			]
 		},
 		plaza: {
@@ -100154,12 +100245,12 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
 		{ minX: 773.05, maxX: 774.25, minZ: -47.2, maxZ: -39.5 }, // Tight east back-wall kitchen line (incl. tucked barrels)
+		{ minX: 762.4, maxX: 763.6, minZ: -44.2, maxZ: -42.8 },   // Izakaya outdoor porch table
 
 		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
 		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
 		{ minX: 728.25, maxX: 729.75, minZ: -42.35, maxZ: -40.85 }, // Parasol cafe table
 		{ minX: 732.0, maxX: 734.6, minZ: -41.2, maxZ: -39.2 },   // Cake stall (south-west / left edge)
-		{ minX: 732.2, maxX: 734.8, minZ: -47.8, maxZ: -45.8 },   // Produce/goods stand (east edge)
 		{ minX: 731.7, maxX: 732.7, minZ: -44.3, maxZ: -43.3 },   // Sparkler bucket (center)
 		{ minX: 736.3, maxX: 737.7, minZ: -40.6, maxZ: -39.2 },   // Gift box stack (bottom-left corner)
 		{ minX: 729.6, maxX: 730.8, minZ: -47.85, maxZ: -46.75 }, // Apple crate (east edge)
@@ -100176,359 +100267,20 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 731.4, maxX: 732.0, minZ: -59.0, maxZ: -58.4 },   // Spread belfry post NE
 		{ minX: 727.0, maxX: 727.6, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SW
 		{ minX: 731.4, maxX: 732.0, minZ: -54.6, maxZ: -54.0 }    // Spread belfry post SE
+		{ minX: 738.1, maxX: 738.9, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
+		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 },  // East torii pillar S
+
+		// Area 6 (Secret Lantern Alley — outer arch pillar edges only, central walkway X:727.9..731.1 stays wide open!)
+		{ minX: 727.3, maxX: 727.9, minZ: -62.75, maxZ: -62.25 },
+		{ minX: 731.1, maxX: 731.7, minZ: -62.75, maxZ: -62.25 },
+		{ minX: 727.3, maxX: 727.9, minZ: -65.25, maxZ: -64.75 },
+		{ minX: 731.1, maxX: 731.7, minZ: -65.25, maxZ: -64.75 },
+		{ minX: 727.3, maxX: 727.9, minZ: -67.75, maxZ: -67.25 },
+		{ minX: 731.1, maxX: 731.7, minZ: -67.75, maxZ: -67.25 },
+		{ minX: 727.3, maxX: 727.9, minZ: -70.25, maxZ: -69.75 },
+		{ minX: 731.1, maxX: 731.7, minZ: -70.25, maxZ: -69.75 }
 	];
 
-	// Embedded multi-language fallbacks (syncs cleanly with translations.json)
-	const WB_I18N = {
-		en: {
-			wbPromptOnsenPool: "♨️ Soak in Onsen [F]",
-			wbPromptOnsenTea: "🍵 Grab Hot Onsen Tea [F]",
-			wbPromptOnsenBench: "🪑 Sit on Bench [F]",
-			wbPromptSitChair: "🪑 Sit on Chair [F]",
-			wbPromptTavernCounter: "🍜 Order Warm Feast [F]",
-			wbPromptTavernStools: "🪑 Sit at Izakaya [F]",
-			wbPromptTavernHearth: "🔥 Warm Up by Hearth [F]",
-			wbPromptMarketHotteok: "🥞 Grab Hotteok [F]",
-			wbPromptMarketCake: "🍰 Grab Winter Cake [F]",
-			wbPromptMarketGifts: "🎁 Grab Festive Toy [F]",
-			wbPromptMarketSparkler: "🎇 Grab Hand Sparkler [F]",
-			wbPromptShrineBell: "🔔 Ring Wishing Bell [F]",
-			wbPromptShrineWish: "🙏 Make a Wish [F]",
-			wbToastOnsenPool: "Warm hot-spring steam wraps around you!",
-			wbToastOnsenTea: "Fresh hot onsen tea! Enjoy while soaking.",
-			wbToastOnsenBench: "Relaxing on the cozy wooden bench!",
-			wbToastSitChair: "Taking a cozy seat!",
-			wbToastTavernCounter: "Steaming izakaya feast served! Stay cozy.",
-			wbToastTavernStools: "Taking a seat at the Werebeast Izakaya!",
-			wbToastTavernHearth: "Glowing hearth embers chase away the chill!",
-			wbToastMarketHotteok: "Warm sweet hotteok straight off the griddle!",
-			wbToastMarketCake: "Frosted winter cake — sweet & sparkly!",
-			wbToastMarketGifts: "Picked up a glowing festive market toy!",
-			wbToastMarketSparkler: "Lit a crackling hand sparkler!",
-			wbToastShrineBell: "DONG~! Blessings echo across the village!",
-			wbToastBellCooldown: "The bell is still echoing... wait {s}s.",
-			wbToastWishAlready: "You already made a wish today! Come back tomorrow.",
-			wbToastLeaveArea: "Left the area — temporary item faded.",
-			wbFortuneGreat1: "🌟 Great Blessing! Legendary luck awaits you today!",
-			wbFortuneGreat2: "🌟 Great Blessing! Golden stars align for your next raid!",
-			wbFortuneGreat3: "🌟 Great Blessing! Huge smiles and sweet drops ahead!",
-			wbFortuneGood1: "✨ Good Fortune! Warm tea and good friends await!",
-			wbFortuneGood2: "✨ Good Fortune! The village spirits smile on you!",
-			wbFortuneGood3: "✨ Good Fortune! A pleasant surprise is coming soon!",
-			wbFortuneSmall1: "🍀 Small Luck! Little joys brighten your day!",
-			wbFortuneSmall2: "🍀 Small Luck! A cozy walk brings peace of mind!",
-			wbFortuneSmall3: "🍀 Small Luck! Share a snack and double your smile!",
-			wbFortuneChilly1: "❄️ Chilly Omen! Bundle up — watch out for snowballs!",
-			wbFortuneChilly2: "❄️ Chilly Omen! Hot tea is strongly recommended today!",
-			wbFortuneChilly3: "❄️ Chilly Omen! Slightly sleepy luck — soak in the onsen!",
-			wbCamAreaOnsen: "Onsen Cam",
-			wbCamAreaTavern: "Izakaya Cam",
-			wbCamAreaMarket: "Market Cam",
-			wbCamAreaShrine: "Shrine Cam",
-			wbCamAreaPlaza: "Plaza Cam",
-			wbCamOnsenPool: "Poolside View",
-			wbCamOnsenAlcove: "Tea Alcove View",
-			wbCamTavernBar: "Entrance Bar View",
-			wbCamTavernChef: "Chef Corner View",
-			wbCamMarketWide: "Bazaar Overview",
-			wbCamMarketStreet: "Street Level View",
-			wbCamShrineBell: "Belfry Front View",
-			wbCamShrineScenic: "Shrine Scenic View",
-			wbCamPlazaWide: "Plaza Panorama",
-			wbCamExit: "✖ Exit Cam",
-			wbCamSwitchHint: "Switch Camera Angle"
-		},
-		ko: {
-			wbPromptOnsenPool: "♨️ 온천에 몸 담그기 [F]",
-			wbPromptOnsenTea: "🍵 따뜻한 온천차 받기 [F]",
-			wbPromptOnsenBench: "🪑 벤치에 앉기 [F]",
-			wbPromptSitChair: "🪑 의자에 앉기 [F]",
-			wbPromptTavernCounter: "🍜 따뜻한 요리 주문 [F]",
-			wbPromptTavernStools: "🪑 이자카야에 앉기 [F]",
-			wbPromptTavernHearth: "🔥 화롯불에 몸 녹이기 [F]",
-			wbPromptMarketHotteok: "🥞 호떡 받기 [F]",
-			wbPromptMarketCake: "🍰 겨울 케이크 받기 [F]",
-			wbPromptMarketGifts: "🎁 축제 장난감 받기 [F]",
-			wbPromptMarketSparkler: "🎇 손 불꽃놀이 들기 [F]",
-			wbPromptShrineBell: "🔔 소원 종 울리기 [F]",
-			wbPromptShrineWish: "🙏 소원 빌기 [F]",
-			wbToastOnsenPool: "따뜻한 온천 김이 몸을 감쌉니다!",
-			wbToastOnsenTea: "따끈한 온천차를 들었습니다!",
-			wbToastOnsenBench: "포근한 나무 벤치에서 쉬어갑니다!",
-			wbToastSitChair: "편하게 자리에 앉았습니다!",
-			wbToastTavernCounter: "김이 모락모락 나는 이자카야 한 상!",
-			wbToastTavernStools: "수인 이자카야 바에 앉았습니다!",
-			wbToastTavernHearth: "따뜻한 화롯불이 추위를 녹여줍니다!",
-			wbToastMarketHotteok: "갓 구운 달콤한 호떡을 들었습니다!",
-			wbToastMarketCake: "달콤한 겨울 딸기 케이크!",
-			wbToastMarketGifts: "반짝이는 축제 장난감을 받았습니다!",
-			wbToastMarketSparkler: "타닥타닥 타오르는 손 불꽃놀이!",
-			wbToastShrineBell: "댕~! 마을에 축복의 종소리가 울립니다!",
-			wbToastBellCooldown: "종소리가 아직 울리고 있어요... {s}초 후 다시 시도하세요.",
-			wbToastWishAlready: "오늘은 이미 소원을 빌었어요! 내일 다시 와주세요.",
-			wbToastLeaveArea: "구역을 벗어나 임시 아이템이 사라졌습니다.",
-			wbFortuneGreat1: "🌟 대길! 오늘은 전설적인 행운이 찾아옵니다!",
-			wbFortuneGreat2: "🌟 대길! 다음 레이드 드롭에 황금빛 행운이!",
-			wbFortuneGreat3: "🌟 대길! 웃음과 달콤한 보상이 가득한 하루!",
-			wbFortuneGood1: "✨ 길! 따뜻한 차와 좋은 친구가 함께합니다!",
-			wbFortuneGood2: "✨ 길! 수인 마을 정령들이 미소 짓고 있어요!",
-			wbFortuneGood3: "✨ 길! 곧 기분 좋은 깜짝 선물이 올 거예요!",
-			wbFortuneSmall1: "🍀 소길! 소소한 행복이 하루를 밝혀줍니다!",
-			wbFortuneSmall2: "🍀 소길! 포근한 산책이 마음의 평화를 줍니다!",
-			wbFortuneSmall3: "🍀 소길! 간식을 나누면 기쁨이 두 배!",
-			wbFortuneChilly1: "❄️ 흉(추움)! 따뜻하게 입으세요 — 눈덩이 조심!",
-			wbFortuneChilly2: "❄️ 흉(추움)! 오늘은 따뜻한 차가 필수입니다!",
-			wbFortuneChilly3: "❄️ 흉(추움)! 조금 나른한 하루 — 온천에 다녀오세요!",
-			wbCamAreaOnsen: "온천 카메라",
-			wbCamAreaTavern: "이자카야 카메라",
-			wbCamAreaMarket: "시장 카메라",
-			wbCamAreaShrine: "신사 카메라",
-			wbCamAreaPlaza: "광장 카메라",
-			wbCamOnsenPool: "노천탕 전경",
-			wbCamOnsenAlcove: "찻자리 뷰",
-			wbCamTavernBar: "입구 바 뷰",
-			wbCamTavernChef: "주방 코너 뷰",
-			wbCamMarketWide: "시장 전체 뷰",
-			wbCamMarketStreet: "거리 시점 뷰",
-			wbCamShrineBell: "종각 정면 뷰",
-			wbCamShrineScenic: "신사 대각선 뷰",
-			wbCamPlazaWide: "광장 파노라마",
-			wbCamExit: "✖ 카메라 종료",
-			wbCamSwitchHint: "카메라 각도 전환"
-		},
-		ja: {
-			wbPromptOnsenPool: "♨️ 温泉に浸かる [F]",
-			wbPromptOnsenTea: "🍵 温かい温泉茶をもらう [F]",
-			wbPromptOnsenBench: "🪑 ベンチに座る [F]",
-			wbPromptSitChair: "🪑 椅子に座る [F]",
-			wbPromptTavernCounter: "🍜 温かい料理を注文 [F]",
-			wbPromptTavernStools: "🪑 居酒屋の席に座る [F]",
-			wbPromptTavernHearth: "🔥 囲炉裏で温まる [F]",
-			wbPromptMarketHotteok: "🥞 ホットクをもらう [F]",
-			wbPromptMarketCake: "🍰 冬ケーキをもらう [F]",
-			wbPromptMarketGifts: "🎁 お祭りトイをもらう [F]",
-			wbPromptMarketSparkler: "🎇 線香花火を持つ [F]",
-			wbPromptShrineBell: "🔔 願いの鐘を鳴らす [F]",
-			wbPromptShrineWish: "🙏 願い事をする [F]",
-			wbToastOnsenPool: "温かい湯気が体を包み込みます！",
-			wbToastOnsenTea: "淹れたての温泉茶を手に入れました！",
-			wbToastOnsenBench: "木のベンチでひと休み！",
-			wbToastSitChair: "ゆっくり腰掛けました！",
-			wbToastTavernCounter: "湯気たっぷりの居酒屋料理をどうぞ！",
-			wbToastTavernStools: "獣人居酒屋のカウンターに座りました！",
-			wbToastTavernHearth: "囲炉裏の暖かさで寒さも吹き飛びます！",
-			wbToastMarketHotteok: "焼きたてアツアツのホットク！",
-			wbToastMarketCake: "甘くてかわいい冬のショートケーキ！",
-			wbToastMarketGifts: "光るお祭りトイをもらいました！",
-			wbToastMarketSparkler: "パチパチ弾ける線香花火に火がつきました！",
-			wbToastShrineBell: "ゴーン〜！村中に祝福の鐘が響きます！",
-			wbToastBellCooldown: "鐘の余韻が残っています…あと{s}秒待ってね。",
-			wbToastWishAlready: "今日の願い事はもう済みました！また明日来てね。",
-			wbToastLeaveArea: "エリアを離れたため、一時アイテムが消えました。",
-			wbFortuneGreat1: "🌟 大吉！今日は伝説級の幸運が訪れます！",
-			wbFortuneGreat2: "🌟 大吉！次のレイドドロップに輝かしい幸運が！",
-			wbFortuneGreat3: "🌟 大吉！笑顔と素敵なご褒美がいっぱいの一日！",
-			wbFortuneGood1: "✨ 吉！温かいお茶と良い仲間に恵まれます！",
-			wbFortuneGood2: "✨ 吉！獣人村の精霊が微笑んでいます！",
-			wbFortuneGood3: "✨ 吉！もうすぐ嬉しいサプライズが来るかも！",
-			wbFortuneSmall1: "🍀 小吉！小さな幸せが今日を明るくします！",
-			wbFortuneSmall2: "🍀 小吉！のんびり散歩すると心が整います！",
-			wbFortuneSmall3: "🍀 小吉！おやつを分け合うと笑顔が二倍！",
-			wbFortuneChilly1: "❄️ ちょい寒運！暖かくしてね — 雪玉に注意！",
-			wbFortuneChilly2: "❄️ ちょい寒運！今日は温かいお茶がおすすめ！",
-			wbFortuneChilly3: "❄️ ちょい寒運！少し眠い日 — 温泉で温まろう！",
-			wbCamAreaOnsen: "温泉カメラ",
-			wbCamAreaTavern: "居酒屋カメラ",
-			wbCamAreaMarket: "市場カメラ",
-			wbCamAreaShrine: "神社カメラ",
-			wbCamAreaPlaza: "広場カメラ",
-			wbCamOnsenPool: "露天風呂ビュー",
-			wbCamOnsenAlcove: "お茶処ビュー",
-			wbCamTavernBar: "入口バービュー",
-			wbCamTavernChef: "厨房コーナービュー",
-			wbCamMarketWide: "市場パノラマ",
-			wbCamMarketStreet: "通り目線ビュー",
-			wbCamShrineBell: "鐘楼正面ビュー",
-			wbCamShrineScenic: "神社斜めビュー",
-			wbCamPlazaWide: "広場パノラマ",
-			wbCamExit: "✖ カメラ終了",
-			wbCamSwitchHint: "カメラアングル切替"
-		},
-		"zh-TW": {
-			wbPromptOnsenPool: "♨️ 泡溫泉 [F]",
-			wbPromptOnsenTea: "🍵 拿熱溫泉茶 [F]",
-			wbPromptOnsenBench: "🪑 坐長椅 [F]",
-			wbPromptSitChair: "🪑 坐椅子 [F]",
-			wbPromptTavernCounter: "🍜 點暖心料理 [F]",
-			wbPromptTavernStools: "🪑 坐居酒屋吧台 [F]",
-			wbPromptTavernHearth: "🔥 在爐火旁取暖 [F]",
-			wbPromptMarketHotteok: "🥞 拿糖餅 [F]",
-			wbPromptMarketCake: "🍰 拿冬季蛋糕 [F]",
-			wbPromptMarketGifts: "🎁 拿節慶玩具 [F]",
-			wbPromptMarketSparkler: "🎇 拿仙女棒 [F]",
-			wbPromptShrineBell: "🔔 敲許願鐘 [F]",
-			wbPromptShrineWish: "🙏 許願 [F]",
-			wbToastOnsenPool: "溫暖的溫泉蒸氣包圍著你！",
-			wbToastOnsenTea: "拿到熱騰騰的溫泉茶了！",
-			wbToastOnsenBench: "在木長椅上放鬆休息！",
-			wbToastSitChair: "找個位子放鬆坐下吧！",
-			wbToastTavernCounter: "熱騰騰的居酒屋大餐上桌了！",
-			wbToastTavernStools: "坐在獸人居酒屋的吧台！",
-			wbToastTavernHearth: "暖呼呼的爐火驅散了寒意！",
-			wbToastMarketHotteok: "拿到剛煎好的甜甜糖餅！",
-			wbToastMarketCake: "可愛又香甜的冬季草莓蛋糕！",
-			wbToastMarketGifts: "拿到發光的節慶玩具！",
-			wbToastMarketSparkler: "點燃了劈啪作響的仙女棒！",
-			wbToastShrineBell: "噹～！祝福的鐘聲迴盪在村莊！",
-			wbToastBellCooldown: "鐘聲還在迴盪……請再等 {s} 秒。",
-			wbToastWishAlready: "你今天已經許過願了！明天再來吧。",
-			wbToastLeaveArea: "離開區域，臨時道具已消失。",
-			wbFortuneGreat1: "🌟 大吉！今天將有傳說級的好運！",
-			wbFortuneGreat2: "🌟 大吉！下次團隊掉落星光閃耀！",
-			wbFortuneGreat3: "🌟 大吉！滿滿的笑容與好運等著你！",
-			wbFortuneGood1: "✨ 吉！暖茶與好友正伴隨在你身邊！",
-			wbFortuneGood2: "✨ 吉！村莊精靈正在對你微笑！",
-			wbFortuneGood3: "✨ 吉！很快就會有開心的驚喜！",
-			wbFortuneSmall1: "🍀 小吉！小小的幸福點亮你的一天！",
-			wbFortuneSmall2: "🍀 小吉！悠閒散步讓心情更平靜！",
-			wbFortuneSmall3: "🍀 小吉！分享點心讓笑容加倍！",
-			wbFortuneChilly1: "❄️ 微寒運！多穿點衣服，小心雪球！",
-			wbFortuneChilly2: "❄️ 微寒運！今天非常推薦喝杯熱茶！",
-			wbFortuneChilly3: "❄️ 微寒運！有點想睡的一天，快去泡溫泉吧！",
-			wbCamAreaOnsen: "溫泉視角",
-			wbCamAreaTavern: "居酒屋視角",
-			wbCamAreaMarket: "市集視角",
-			wbCamAreaShrine: "神社視角",
-			wbCamAreaPlaza: "廣場視角",
-			wbCamOnsenPool: "池畔全景",
-			wbCamOnsenAlcove: "茶座視角",
-			wbCamTavernBar: "入口吧台視角",
-			wbCamTavernChef: "廚房轉角視角",
-			wbCamMarketWide: "市集俯瞰",
-			wbCamMarketStreet: "街道視角",
-			wbCamShrineBell: "鐘樓正面",
-			wbCamShrineScenic: "神社斜角",
-			wbCamPlazaWide: "廣場全景",
-			wbCamExit: "✖ 退出視角",
-			wbCamSwitchHint: "切換攝影機角度"
-		},
-		"zh-CN": {
-			wbPromptOnsenPool: "♨️ 泡温泉 [F]",
-			wbPromptOnsenTea: "🍵 拿热温泉茶 [F]",
-			wbPromptOnsenBench: "🪑 坐长椅 [F]",
-			wbPromptSitChair: "🪑 坐椅子 [F]",
-			wbPromptTavernCounter: "🍜 点暖心料理 [F]",
-			wbPromptTavernStools: "🪑 坐居酒屋吧台 [F]",
-			wbPromptTavernHearth: "🔥 在炉火旁取暖 [F]",
-			wbPromptMarketHotteok: "🥞 拿糖饼 [F]",
-			wbPromptMarketCake: "🍰 拿冬季蛋糕 [F]",
-			wbPromptMarketGifts: "🎁 拿节庆玩具 [F]",
-			wbPromptMarketSparkler: "🎇 拿仙女棒 [F]",
-			wbPromptShrineBell: "🔔 敲许愿钟 [F]",
-			wbPromptShrineWish: "🙏 许愿 [F]",
-			wbToastOnsenPool: "温暖的温泉蒸汽包围着你！",
-			wbToastOnsenTea: "拿到热腾腾的温泉茶了！",
-			wbToastOnsenBench: "在木长椅上放松休息！",
-			wbToastSitChair: "找个位子放松坐下吧！",
-			wbToastTavernCounter: "热腾腾的居酒屋大餐上桌了！",
-			wbToastTavernStools: "坐在兽人居酒屋的吧台！",
-			wbToastTavernHearth: "暖呼呼的炉火驱散了寒意！",
-			wbToastMarketHotteok: "拿到刚煎好的甜甜糖饼！",
-			wbToastMarketCake: "可爱又香甜的冬季草莓蛋糕！",
-			wbToastMarketGifts: "拿到发光的节庆玩具！",
-			wbToastMarketSparkler: "点燃了噼啪作响的仙女棒！",
-			wbToastShrineBell: "当～！祝福的钟声回荡在村庄！",
-			wbToastBellCooldown: "钟声还在回荡……请再等 {s} 秒。",
-			wbToastWishAlready: "你今天已经许过愿了！明天再来吧。",
-			wbToastLeaveArea: "离开区域，临时道具已消失。",
-			wbFortuneGreat1: "🌟 大吉！今天将有传说级的好运！",
-			wbFortuneGreat2: "🌟 大吉！下次团队掉落星光闪耀！",
-			wbFortuneGreat3: "🌟 大吉！满满的笑容与好运等着你！",
-			wbFortuneGood1: "✨ 吉！暖茶与好友正伴随在你身边！",
-			wbFortuneGood2: "✨ 吉！村庄精灵正在对你微笑！",
-			wbFortuneGood3: "✨ 吉！很快就会有开心的惊喜！",
-			wbFortuneSmall1: "🍀 小吉！小小的幸福点亮你的一天！",
-			wbFortuneSmall2: "🍀 小吉！悠闲散步让心情更平静！",
-			wbFortuneSmall3: "🍀 小吉！分享点心让笑容加倍！",
-			wbFortuneChilly1: "❄️ 微寒运！多穿点衣服，小心雪球！",
-			wbFortuneChilly2: "❄️ 微寒运！今天非常推荐喝杯热茶！",
-			wbFortuneChilly3: "❄️ 微寒运！有点想睡的一天，快去泡温泉吧！",
-			wbCamAreaOnsen: "温泉视角",
-			wbCamAreaTavern: "居酒屋视角",
-			wbCamAreaMarket: "集市视角",
-			wbCamAreaShrine: "神社视角",
-			wbCamAreaPlaza: "广场视角",
-			wbCamOnsenPool: "池畔全景",
-			wbCamOnsenAlcove: "茶座视角",
-			wbCamTavernBar: "入口吧台视角",
-			wbCamTavernChef: "厨房转角视角",
-			wbCamMarketWide: "集市俯瞰",
-			wbCamMarketStreet: "街道视角",
-			wbCamShrineBell: "钟楼正面",
-			wbCamShrineScenic: "神社斜角",
-			wbCamPlazaWide: "广场全景",
-			wbCamExit: "✖ 退出视角",
-			wbCamSwitchHint: "切换摄像机角度"
-		},
-		"es-419": {
-			wbPromptOnsenPool: "♨️ Entrar al onsen [F]",
-			wbPromptOnsenTea: "🍵 Tomar té caliente [F]",
-			wbPromptOnsenBench: "🪑 Sentarse en el banco [F]",
-			wbPromptSitChair: "🪑 Sentarse en la silla [F]",
-			wbPromptTavernCounter: "🍜 Pedir plato caliente [F]",
-			wbPromptTavernStools: "🪑 Sentarse en la barra [F]",
-			wbPromptTavernHearth: "🔥 Calentarse junto al fuego [F]",
-			wbPromptMarketHotteok: "🥞 Tomar hotteok [F]",
-			wbPromptMarketCake: "🍰 Tomar pastel de invierno [F]",
-			wbPromptMarketGifts: "🎁 Tomar juguete festivo [F]",
-			wbPromptMarketSparkler: "🎇 Tomar bengala [F]",
-			wbPromptShrineBell: "🔔 Tocar la campana [F]",
-			wbPromptShrineWish: "🙏 Pedir un deseo [F]",
-			wbToastOnsenPool: "¡El vapor cálido del onsen te envuelve!",
-			wbToastOnsenTea: "¡Té caliente recién servido!",
-			wbToastOnsenBench: "¡Descansando en el banco de madera!",
-			wbToastSitChair: "¡Tomando un asiento cómodo!",
-			wbToastTavernCounter: "¡Banquete caliente del izakaya servido!",
-			wbToastTavernStools: "¡Descansando en la barra del izakaya!",
-			wbToastTavernHearth: "¡El fuego ahuyenta el frío!",
-			wbToastMarketHotteok: "¡Hotteok dulce recién hecho!",
-			wbToastMarketCake: "¡Pastelito de fresa invernal!",
-			wbToastMarketGifts: "¡Tomaste un juguete festivo brillante!",
-			wbToastMarketSparkler: "¡Encendiste una bengala chispeante!",
-			wbToastShrineBell: "¡DONG~! Bendiciones resuenan en la aldea!",
-			wbToastBellCooldown: "La campana aún resuena... espera {s}s.",
-			wbToastWishAlready: "¡Ya pediste un deseo hoy! Vuelve mañana.",
-			wbToastLeaveArea: "Saliste del área — el objeto temporal desapareció.",
-			wbFortuneGreat1: "🌟 ¡Gran Bendición! ¡Suerte legendaria te espera hoy!",
-			wbFortuneGreat2: "🌟 ¡Gran Bendición! ¡Estrellas doradas para tu próximo raid!",
-			wbFortuneGreat3: "🌟 ¡Gran Bendición! ¡Grandes sonrisas y botín dulce!",
-			wbFortuneGood1: "✨ ¡Buena Fortuna! ¡Té caliente y buenos amigos!",
-			wbFortuneGood2: "✨ ¡Buena Fortuna! ¡Los espíritus te sonríen!",
-			wbFortuneGood3: "✨ ¡Buena Fortuna! ¡Una linda sorpresa se acerca!",
-			wbFortuneSmall1: "🍀 ¡Pequeña Suerte! ¡Pequeñas alegrías iluminan tu día!",
-			wbFortuneSmall2: "🍀 ¡Pequeña Suerte! ¡Un paseo tranquilo trae paz!",
-			wbFortuneSmall3: "🍀 ¡Pequeña Suerte! ¡Comparte un dulce y duplica tu sonrisa!",
-			wbFortuneChilly1: "❄️ ¡Presagio Frío! ¡Abrígate bien — cuidado con las bolas de nieve!",
-			wbFortuneChilly2: "❄️ ¡Presagio Frío! ¡Hoy se recomienda té bien caliente!",
-			wbFortuneChilly3: "❄️ ¡Presagio Frío! ¡Día con sueño — relájate en el onsen!",
-			wbCamAreaOnsen: "Cám. Onsen",
-			wbCamAreaTavern: "Cám. Izakaya",
-			wbCamAreaMarket: "Cám. Mercado",
-			wbCamAreaShrine: "Cám. Santuario",
-			wbCamAreaPlaza: "Cám. Plaza",
-			wbCamOnsenPool: "Vista del Onsen",
-			wbCamOnsenAlcove: "Vista de la Mesa de Té",
-			wbCamTavernBar: "Vista desde la Entrada",
-			wbCamTavernChef: "Vista del Chef",
-			wbCamMarketWide: "Panorámica del Mercado",
-			wbCamMarketStreet: "Vista de la Calle",
-			wbCamShrineBell: "Vista Frontal de la Campana",
-			wbCamShrineScenic: "Vista Diagonal del Santuario",
-			wbCamPlazaWide: "Panorámica de la Plaza",
-			wbCamExit: "✖ Salir de Cámara",
-			wbCamSwitchHint: "Cambiar ángulo de cámara"
-		}
-	};
 
 	const FORTUNE_TIERS = [
 		{ tier: "great", weight: 2, keys: ["wbFortuneGreat1", "wbFortuneGreat2", "wbFortuneGreat3"] },
@@ -100549,14 +100301,9 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	function tWb(key, vars = null) {
-		const lang = getActiveLang();
-		const fb = (WB_I18N[lang] && WB_I18N[lang][key]) || WB_I18N.en[key] || key;
-		let str = fb;
+		let str = key;
 		try {
-			if (typeof tCustom === "function") {
-				const res = tCustom(key, fb);
-				if (res && res !== key) str = res;
-			}
+			if (typeof tCustom === "function") str = tCustom(key, key);
 		} catch (_) {}
 		if (vars) {
 			for (const [k, v] of Object.entries(vars)) str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
@@ -100672,6 +100419,24 @@ const spkmodWerebeastVillage = (() => {
 			toastKey: "wbToastTavernHearth",
 			toy: "", tones: [330, 440, 523]
 		},
+		{
+			id: "tavern_porch_w",
+			areaId: "tavern",
+			x: 762.05, y: 0, z: -43.5, radius: 1.25,
+			promptKey: "wbPromptSitChair",
+			toastKey: "wbToastSitChair",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 762.05, z: -43.5, yaw: Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "tavern_porch_e",
+			areaId: "tavern",
+			x: 763.95, y: 0, z: -43.5, radius: 1.25,
+			promptKey: "wbPromptSitChair",
+			toastKey: "wbToastSitChair",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 763.95, z: -43.5, yaw: -Math.PI / 2, seatY: 0.40 }
+		},
 		// Area 3: Winter Market Corner (redesigned spacious layout!)
 		{
 			id: "market_hotteok",
@@ -100738,6 +100503,23 @@ const spkmodWerebeastVillage = (() => {
 			x: 726.6, y: 0, z: -52.5, radius: 1.55,
 			promptKey: "wbPromptShrineWish",
 			toastKey: "", toy: "", dailyWish: true
+		},
+		{
+			id: "shrine_bench",
+			areaId: "shrine",
+			x: 736.5, y: 0, z: -59.4, radius: 1.5,
+			promptKey: "wbPromptOnsenBench",
+			toastKey: "wbToastOnsenBench",
+			toy: "", tones: [440, 554], emote: "sit",
+			snapPos: { x: 736.5, z: -59.4, yaw: 0, seatY: 0.36 }
+		},
+		{
+			id: "alley_photo",
+			areaId: "alley",
+			x: 729.6, y: 0, z: -69.5, radius: 1.65,
+			promptKey: "wbPromptAlleyPhoto",
+			toastKey: "wbToastAlleyPhoto",
+			toy: "", tones: [523, 659, 784, 1046], emote: "wave"
 		}
 	];
 
@@ -100763,6 +100545,7 @@ const spkmodWerebeastVillage = (() => {
 	let plazaSparkles = [];
 	let hearthFlames = [];
 	let bellRingBursts = [];
+	let sharedPuffGeo = null;
 	let lastAmbientSpawn = 0;
 	let lastLangSeen = "";
 
@@ -100807,11 +100590,12 @@ const spkmodWerebeastVillage = (() => {
 		return isPointInArea(x, z, "onsen", 0.3)
 			|| isPointInArea(x, z, "tavern", 0.3)
 			|| isPointInArea(x, z, "market", 0.3)
-			|| isPointInArea(x, z, "shrine", 0.3);
+			|| isPointInArea(x, z, "shrine", 0.3)
+			|| isPointInArea(x, z, "alley", 0.3);
 	}
 
 	function getPlayerAreaId(x, z, margin = 0.6) {
-		for (const areaId of ["onsen", "tavern", "market", "shrine", "plaza"]) {
+		for (const areaId of ["onsen", "tavern", "market", "shrine", "alley", "plaza"]) {
 			if (isPointInArea(x, z, areaId, margin)) return areaId;
 		}
 		return null;
@@ -101198,6 +100982,7 @@ const spkmodWerebeastVillage = (() => {
 				node.visible = true;
 				if (node.isMesh || node.isSkinnedMesh) {
 					node.userData = Object.assign(node.userData || {}, { spkmodSharedGlb: true });
+					node.raycast = NOOP_RAYCAST;
 					if (node.isSkinnedMesh) node.frustumCulled = false;
 				}
 			});
@@ -101219,9 +101004,131 @@ const spkmodWerebeastVillage = (() => {
 			holder.position.set(x, y, z);
 			holder.rotation.y = yaw;
 			holder.add(cloned);
+			if (parent !== shrineBellHolder) {
+				holder.matrixAutoUpdate = false;
+				holder.updateMatrix();
+			}
 			parent.add(holder);
 			if (typeof onReady === "function") onReady(holder, cloned, box);
 		});
+	}
+
+	const NOOP_RAYCAST = () => {};
+
+	function optimizeStaticArea(THREE, areaRoot, excludeSet) {
+		if (!THREE || !areaRoot || !THREE.BufferGeometry || !THREE.BufferAttribute || !THREE.Matrix3 || !THREE.Matrix4) return;
+		const buckets = new Map();
+		const singles = [];
+		const collect = (node) => {
+			if (!node || !node.children) return;
+			for (let i = 0; i < node.children.length; i++) {
+				const c = node.children[i];
+				if (!c || excludeSet.has(c)) continue;
+				if (c.isMesh) {
+					const m = c.material;
+					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
+						&& !c.userData?.spkmodSharedGlb
+						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
+						&& m && !Array.isArray(m) && !m.map
+						&& !excludeSet.has(m);
+					if (canMerge) {
+						const sig = `${m.type}|${m.color?.getHex?.() ?? 0}|${m.roughness ?? -1}|${m.metalness ?? -1}|${m.emissive?.getHex?.() ?? 0}|${m.emissiveIntensity ?? 0}|${m.opacity ?? 1}|${!!m.transparent}|${m.side ?? 0}|${m.depthWrite !== false}|${c.renderOrder || 0}`;
+						let entry = buckets.get(sig);
+						if (!entry) { entry = { mat: m, meshes: [], renderOrder: c.renderOrder || 0 }; buckets.set(sig, entry); }
+						entry.meshes.push(c);
+					} else {
+						singles.push(c);
+					}
+				}
+				if (c.children && c.children.length > 0) collect(c);
+			}
+		};
+		collect(areaRoot);
+		areaRoot.updateMatrixWorld(true);
+		const invRoot = areaRoot.matrixWorld.clone().invert();
+		const relMat = new THREE.Matrix4();
+		const normMat = new THREE.Matrix3();
+		const vPos = new THREE.Vector3();
+		const vNorm = new THREE.Vector3();
+
+		for (const entry of buckets.values()) {
+			if (entry.meshes.length < 2) {
+				const only = entry.meshes[0];
+				only.raycast = NOOP_RAYCAST;
+				only.matrixAutoUpdate = false;
+				only.updateMatrix();
+				continue;
+			}
+			let totalVerts = 0;
+			const valid = [];
+			for (const ms of entry.meshes) {
+				const g = ms.geometry;
+				const cnt = g.index ? g.index.count : g.attributes.position.count;
+				if (cnt >= 3 && cnt % 3 === 0) { totalVerts += cnt; valid.push(ms); }
+			}
+			if (valid.length < 2 || totalVerts < 3) continue;
+
+			const positions = new Float32Array(totalVerts * 3);
+			const normals = new Float32Array(totalVerts * 3);
+			let off = 0;
+			const mergedFrom = [];
+			for (const ms of valid) {
+				relMat.multiplyMatrices(invRoot, ms.matrixWorld);
+				const det = relMat.determinant();
+				if (!Number.isFinite(det) || Math.abs(det) < 1e-10) continue;
+				const flip = det < 0;
+				normMat.getNormalMatrix(relMat);
+				const g = ms.geometry;
+				const posAttr = g.attributes.position;
+				const normAttr = g.attributes.normal;
+				const idx = g.index;
+				const cnt = idx ? idx.count : posAttr.count;
+				for (let t = 0; t < cnt; t += 3) {
+					const i0 = idx ? idx.getX(t) : t;
+					const i1 = idx ? idx.getX(flip ? t + 2 : t + 1) : (flip ? t + 2 : t + 1);
+					const i2 = idx ? idx.getX(flip ? t + 1 : t + 2) : (flip ? t + 1 : t + 2);
+					for (let k = 0; k < 3; k++) {
+						const vi = k === 0 ? i0 : (k === 1 ? i1 : i2);
+						vPos.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi)).applyMatrix4(relMat);
+						vNorm.set(normAttr.getX(vi), normAttr.getY(vi), normAttr.getZ(vi)).applyMatrix3(normMat).normalize();
+						positions[off] = vPos.x; positions[off + 1] = vPos.y; positions[off + 2] = vPos.z;
+						normals[off] = vNorm.x; normals[off + 1] = vNorm.y; normals[off + 2] = vNorm.z;
+						off += 3;
+					}
+				}
+				mergedFrom.push(ms);
+			}
+			if (mergedFrom.length < 2 || off < 9) continue;
+			const mergedGeo = new THREE.BufferGeometry();
+			mergedGeo.setAttribute("position", new THREE.BufferAttribute(off === positions.length ? positions : positions.subarray(0, off), 3));
+			mergedGeo.setAttribute("normal", new THREE.BufferAttribute(off === normals.length ? normals : normals.subarray(0, off), 3));
+			mergedGeo.computeBoundingSphere();
+
+			const mergedMesh = new THREE.Mesh(mergedGeo, entry.mat);
+			mergedMesh.name = "wb_static_merged";
+			mergedMesh.renderOrder = entry.renderOrder;
+			mergedMesh.raycast = NOOP_RAYCAST;
+			mergedMesh.frustumCulled = true;
+			mergedMesh.matrixAutoUpdate = false;
+			mergedMesh.updateMatrix();
+			areaRoot.add(mergedMesh);
+
+			for (const ms of mergedFrom) {
+				if (ms.parent) ms.parent.remove(ms);
+				try { ms.geometry?.dispose?.(); } catch (_) {}
+				if (ms.material && ms.material !== entry.mat) {
+					try { ms.material.dispose?.(); } catch (_) {}
+				}
+			}
+		}
+
+		for (const s of singles) {
+			if (!s.userData?.spkmodSharedGlb) {
+				s.raycast = NOOP_RAYCAST;
+				s.matrixAutoUpdate = false;
+				s.updateMatrix();
+			}
+		}
 	}
 
 	function addMesh(THREE, parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -101331,7 +101238,8 @@ const spkmodWerebeastVillage = (() => {
 			transparent: true,
 			opacity: 0.86
 		});
-		addMesh(THREE, g, new THREE.BoxGeometry(6.6, ONSEN_WATER_Y, 6.6), onsenWaterMat, 770.5, ONSEN_WATER_Y * 0.5, -56.5);
+		const waterMesh = addMesh(THREE, g, new THREE.BoxGeometry(6.6, ONSEN_WATER_Y, 6.6), onsenWaterMat, 770.5, ONSEN_WATER_Y * 0.5, -56.5);
+		waterMesh.renderOrder = 2;
 
 		// Snow-capped rim rocks wrapping around all 4 sides (gaps on west AND north edges for entry ladders!)
 		const rimCoords = [
@@ -101365,8 +101273,10 @@ const spkmodWerebeastVillage = (() => {
 		// Rustic bamboo water spout on EAST pool rim
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.09, 1.35, 8), bambooDark, 774.35, 0.68, -56.2);
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.07, 1.05, 8), bambooMat, 773.85, 1.12, -56.2, 0, 0, Math.PI / 2 + 0.14);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.06, 0.64, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72 }), 773.32, 0.76, -56.2);
-		addMesh(THREE, g, new THREE.RingGeometry(0.12, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide }), 773.32, ONSEN_WATER_Y + 0.015, -56.2, -Math.PI / 2, 0, 0);
+		const spoutStream = addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.06, 0.64, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72, depthWrite: false }), 773.32, 0.76, -56.2);
+		spoutStream.renderOrder = 4;
+		const spoutRipple = addMesh(THREE, g, new THREE.RingGeometry(0.12, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), 773.32, ONSEN_WATER_Y + 0.015, -56.2, -Math.PI / 2, 0, 0);
+		spoutRipple.renderOrder = 4;
 
 		// Bamboo privacy fences along outer edges (north alcove west wall shifted east to X: 770.45)
 		for (let z = -68.5; z <= -52.2; z += 0.48) {
@@ -101411,6 +101321,12 @@ const spkmodWerebeastVillage = (() => {
 		t342Art.position.set(768.2, 1.45, -67.35);
 		t342Art.rotation.y = Math.PI;
 		g.add(t342Art);
+
+		// Hidden :t_339: easter egg tucked behind the bamboo water spout
+		const t339Art = createEmoteArtworkPlane(THREE, "t_339", "https://i.imgur.com/xcNcPMy.jpeg", 0.42, 0.42);
+		t339Art.position.set(774.68, 0.58, -56.2);
+		t339Art.rotation.y = -Math.PI / 2;
+		g.add(t339Art);
 	}
 
 	function decorateIzakayaBar(THREE, parent) {
@@ -101499,7 +101415,7 @@ const spkmodWerebeastVillage = (() => {
 		const counterMat = new THREE.MeshStandardMaterial({ color: 0x9a6432, roughness: 0.78 });
 		const lanternRed = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
-		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 9.0), floorMat, 770.0, 0.07, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(14.0, 0.14, 9.0), floorMat, 768.0, 0.07, -43.5);
 		const posts = [[765.8, -47.4], [774.2, -47.4], [765.8, -39.6], [774.2, -39.6]];
 		for (const [px, pz] of posts) {
 			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 5.0, 0.28), beamMat, px, 2.5, pz);
@@ -101542,6 +101458,29 @@ const spkmodWerebeastVillage = (() => {
 			addMesh(THREE, g, new THREE.SphereGeometry(0.22, 10, 8), lanternRed, 765.8, 3.85, z);
 		}
 		addStringLights(THREE, g, 765.8, 4.05, -47.4, 765.8, 4.05, -39.6, 8, 0xfde047);
+
+		// Hanging crimson Noren entrance curtains over the west doorway
+		const norenMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85, side: THREE.DoubleSide });
+		const norenTrim = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+		for (let i = 0; i < 4; i++) {
+			const nz = -45.9 + i * 1.6;
+			addMesh(THREE, g, new THREE.BoxGeometry(0.06, 0.85, 1.45), norenMat, 765.8, 3.25, nz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.07, 0.08, 1.46), norenTrim, 765.8, 2.86, nz);
+		}
+
+		// Expanded West Front Porch Patio (outdoor table, 2 sittable stools, tribal lamps & string lights)
+		addMesh(THREE, g, new THREE.BoxGeometry(0.95, 0.56, 1.15), counterMat, 763.0, 0.42, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.08, 1.25), counterTopMat, 763.0, 0.72, -43.5);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.07, 0.19, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 763.0, 0.855, -43.75);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.026, 0.055, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 762.82, 0.785, -43.25);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.04, 0.026, 0.055, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 763.18, 0.785, -43.25);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.08, 0.2, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), 763.0, 0.86, -43.0);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 762.05, 0.14, -43.5, 0, 1.25);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 763.95, 0.14, -43.5, 0, 1.25);
+		addTribalLamp(THREE, g, 761.4, -47.4, 2.5, 0xfde047);
+		addTribalLamp(THREE, g, 761.4, -39.6, 2.5, 0xfde047);
+		addStringLights(THREE, g, 761.4, 2.6, -47.4, 765.8, 3.85, -47.4, 5, 0xfde047);
+		addStringLights(THREE, g, 761.4, 2.6, -39.6, 765.8, 3.85, -39.6, 5, 0xfde047);
 
 		// Hearth firepit moved slightly outside toward the open west front edge
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.68, 0.78, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }), 766.2, 0.31, -45.4);
@@ -101604,6 +101543,12 @@ const spkmodWerebeastVillage = (() => {
 		signArtBack.rotation.y = Math.PI / 2;
 		signPlaqueBackGrp.add(signArtBack);
 		g.add(signPlaqueBackGrp);
+
+		// Hidden :t_325: easter egg low on the outer east back wall of the Izakaya
+		const t325Art = createEmoteArtworkPlane(THREE, "t_325", "https://i.imgur.com/2VSb0Y3.png", 0.48, 0.48);
+		t325Art.position.set(774.52, 0.72, -43.5);
+		t325Art.rotation.y = Math.PI / 2;
+		g.add(t325Art);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -101653,7 +101598,6 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 727.7, 0.08, -41.6, Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 730.3, 0.08, -41.6, -Math.PI / 2, 1.15);
 		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 733.3, 0.08, -40.2, Math.PI, 1.0);
-		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 733.5, 0.08, -46.8, 0, 1.0);
 
 		// Sparkler bucket centered in the open plaza circle
 		buildSparklerBucket(THREE, g, 732.2, 0.08, -43.8);
@@ -101663,6 +101607,12 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/log-snow.glb", 727.4, 0.08, -47.35, 0.25, 0.9);
 		attachGlb(THREE, g, "/models/hide-seek/crate-winter.glb", 736.8, 0.08, -46.8, 0.2, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 735.6, 0.08, -40.5, Math.PI / 4, 0.95);
+
+		// Hidden :t_282: easter egg tucked under the parasol café table
+		const t282Art = createEmoteArtworkPlane(THREE, "t_282", "https://i.imgur.com/G0XCHl3.png", 0.36, 0.36);
+		t282Art.position.set(729.0, 0.36, -41.22);
+		t282Art.rotation.y = 0;
+		g.add(t282Art);
 	}
 
 	function buildTotemPole(THREE, parent, x, z, eyeColor = 0xfbbf24) {
@@ -101689,11 +101639,11 @@ const spkmodWerebeastVillage = (() => {
 		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
 		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
 
-		addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.08, 9.0), deckMat, 729.5, 0.04, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.3, 0.1, 0.26), darkWood, 729.5, 0.05, -61.05);
-		addMesh(THREE, g, new THREE.BoxGeometry(9.3, 0.1, 0.26), darkWood, 729.5, 0.05, -51.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(16.0, 0.08, 9.0), deckMat, 733.0, 0.04, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(16.3, 0.1, 0.26), darkWood, 733.0, 0.05, -61.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(16.3, 0.1, 0.26), darkWood, 733.0, 0.05, -51.95);
 		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 0.1, 9.3), darkWood, 724.95, 0.05, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 0.1, 9.3), darkWood, 734.05, 0.05, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 0.1, 9.3), darkWood, 741.05, 0.05, -56.5);
 
 		addMesh(THREE, g, new THREE.CylinderGeometry(0.65, 0.78, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }), 729.5, 0.18, -56.5);
 
@@ -101735,11 +101685,104 @@ const spkmodWerebeastVillage = (() => {
 		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 732.0, 0.08, -52.8, 0, 1.0);
 		attachGlb(THREE, g, "/models/hide-seek/wreath-stand.glb", 733.1, 0.08, -56.0, 0, 0.95);
 
+		// Expanded East Courtyard: Tribal Torii Gate (walk-through center Z:-57.9..-55.1 open!) + Meditation Bench
+		const toriiMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 738.5, 2.09, -58.3);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 738.5, 2.09, -54.7);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.26, 4.9), toriiMat, 738.5, 3.7, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.46, 0.26, 5.5), darkWood, 738.5, 4.15, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.12, 5.2), snowMat, 738.5, 4.32, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.14, 0.56, 0.44), goldMat, 738.5, 3.85, -56.5);
+
+		// Meditation bench along north edge (zero collider!)
+		addMesh(THREE, g, new THREE.BoxGeometry(2.6, 0.42, 0.65), darkWood, 736.5, 0.29, -59.4);
+		addTribalLamp(THREE, g, 740.2, -52.6, 2.2, 0xfde68a);
+		addTribalLamp(THREE, g, 740.2, -59.8, 2.2, 0xfde68a);
+		addStringLights(THREE, g, 733.3, 2.35, -52.6, 740.2, 2.35, -52.6, 6, 0xfde68a);
+		addStringLights(THREE, g, 733.3, 2.35, -59.8, 740.2, 2.35, -59.8, 6, 0xfde68a);
+
 		// :spk_153: easter egg on the gray wall at ZoneID: 204 | Pos: X:731, Y:0, Z:-71
 		const spk153Art = createEmoteArtworkPlane(THREE, "spk_153", "https://i.imgur.com/rsZNyRj.jpeg", 1.85, 1.85);
 		spk153Art.position.set(731.0, 1.55, -70.05);
 		spk153Art.rotation.y = Math.PI;
 		g.add(spk153Art);
+
+		// Hidden :t_329: easter egg on the back (north) side of the wishing board
+		const t329Art = createEmoteArtworkPlane(THREE, "t_329", "https://i.imgur.com/wW4QSsx.jpeg", 0.42, 0.42);
+		t329Art.position.set(726.31, 0.92, -52.86);
+		t329Art.rotation.y = 0.35 + Math.PI;
+		g.add(t329Art);
+	}
+
+	function buildAlleyArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_alley_lantern";
+		root.add(g);
+
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+		const darkWood = new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.88 });
+		const crimsonWood = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
+		const bambooMat = new THREE.MeshStandardMaterial({ color: 0x7c8f4a, roughness: 0.8 });
+		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+		const lanternRedMat = new THREE.MeshStandardMaterial({
+			color: 0xdc2626,
+			emissive: 0xef4444,
+			emissiveIntensity: 0.75,
+			roughness: 0.45
+		});
+		const lanternWarmMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
+
+		// Timber boardwalk connecting Shrine north edge (Z:-61.0) straight to the :spk_153: backdrop (Z:-71.5)
+		addMesh(THREE, g, new THREE.BoxGeometry(3.8, 0.08, 10.5), deckMat, 729.5, 0.04, -66.25);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 10.5), darkWood, 727.55, 0.05, -66.25);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 10.5), darkWood, 731.45, 0.05, -66.25);
+
+		// 4 arched bamboo/crimson-wood lantern frames with snow caps, corner braces & hanging red paper lanterns
+		const archZs = [-62.5, -65.0, -67.5, -70.0];
+		for (const az of archZs) {
+			// Vertical posts (outer edges matching SOLID_WALLS)
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, 727.6, 1.65, az);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, 731.4, 1.65, az);
+			// Stone/dark-wood bases
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, 727.6, 0.13, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, 731.4, 0.13, az);
+			// Top lintel beam + snow cap
+			addMesh(THREE, g, new THREE.BoxGeometry(4.2, 0.18, 0.22), crimsonWood, 729.5, 3.35, az);
+			addMesh(THREE, g, new THREE.BoxGeometry(4.0, 0.08, 0.2), snowMat, 729.5, 3.47, az);
+			// Diagonal bamboo corner braces
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, 727.95, 2.95, az, 0, 0, -Math.PI / 4);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, 731.05, 2.95, az, 0, 0, Math.PI / 4);
+			// 2 hanging glowing red paper lanterns per arch
+			for (const lx of [728.35, 730.65]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.28, 6), darkWood, lx, 3.16, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.16, 0.36, 10), lanternRedMat, lx, 2.85, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lx, 3.04, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lx, 2.66, az);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.015, 0.14, 6), goldMat, lx, 2.57, az);
+			}
+		}
+
+		// Overhead warm string lights linking the 4 arches along both sides
+		for (let i = 0; i < archZs.length - 1; i++) {
+			addStringLights(THREE, g, 727.8, 3.25, archZs[i], 727.8, 3.25, archZs[i + 1], 4, 0xfde68a);
+			addStringLights(THREE, g, 731.2, 3.25, archZs[i], 731.2, 3.25, archZs[i + 1], 4, 0xfde68a);
+		}
+
+		// Cozy photo backdrop marker right by :spk_153: (729.6, -69.5)
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.92, 0.96, 0.025, 20), darkWood, 729.6, 0.085, -69.5);
+		addMesh(THREE, g, new THREE.TorusGeometry(0.86, 0.035, 8, 28), goldMat, 729.6, 0.105, -69.5, Math.PI / 2, 0, 0);
+
+		// 2 low glowing bamboo/stone floor lanterns flanking the :spk_153: portrait spot
+		for (const fx of [728.1, 731.1]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.18, 0.16, 8), darkWood, fx, 0.14, -70.3);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.34, 8), lanternWarmMat, fx, 0.39, -70.3);
+			addMesh(THREE, g, new THREE.ConeGeometry(0.19, 0.14, 6), bambooMat, fx, 0.62, -70.3);
+		}
+
+		// Subtle warm backdrop glow accent bar framing :spk_153: (731.0, 1.55, -70.05)
+		addMesh(THREE, g, new THREE.BoxGeometry(2.15, 0.08, 0.08), goldMat, 731.0, 2.55, -70.08);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.05, 0.05, 0.06), lanternWarmMat, 731.0, 2.48, -70.09);
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -101748,37 +101791,37 @@ const spkmodWerebeastVillage = (() => {
 		root.add(g);
 
 		const cx = 748.5;
-		const cz = -48.5;
+		const cz = -49.5;
 
-		// Flush rustic Werebeast tribal timber & hide medallion (NO futuristic dark slate / neon ring!)
-		addMesh(THREE, g, new THREE.CylinderGeometry(3.0, 3.0, 0.025, 8), new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.92 }), cx, 0.012, cz, 0, Math.PI / 8, 0);
-		addMesh(THREE, g, new THREE.CylinderGeometry(2.65, 2.65, 0.03, 8), new THREE.MeshStandardMaterial({ color: 0x7c4f2b, roughness: 0.9 }), cx, 0.016, cz, 0, Math.PI / 8, 0);
-		addMesh(THREE, g, new THREE.CylinderGeometry(1.85, 1.85, 0.034, 12), new THREE.MeshStandardMaterial({ color: 0xd6b88c, roughness: 0.95 }), cx, 0.019, cz);
+		// Widened flush rustic Werebeast tribal timber & hide medallion (ZERO walls / ZERO colliders!)
+		addMesh(THREE, g, new THREE.CylinderGeometry(4.2, 4.2, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.92 }), cx, 0.012, cz, 0, Math.PI / 12, 0);
+		addMesh(THREE, g, new THREE.CylinderGeometry(3.7, 3.7, 0.03, 12), new THREE.MeshStandardMaterial({ color: 0x7c4f2b, roughness: 0.9 }), cx, 0.016, cz, 0, Math.PI / 12, 0);
+		addMesh(THREE, g, new THREE.CylinderGeometry(2.6, 2.6, 0.034, 16), new THREE.MeshStandardMaterial({ color: 0xd6b88c, roughness: 0.95 }), cx, 0.019, cz);
 
-		// 8 radiating carved tribal spokes
+		// 12 radiating carved tribal spokes
 		const spokeMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
-		for (let i = 0; i < 8; i++) {
-			const ang = (i / 8) * Math.PI * 2;
-			addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.01, 0.78), spokeMat, cx + Math.sin(ang) * 2.1, 0.038, cz + Math.cos(ang) * 2.1, 0, ang, 0);
+		for (let i = 0; i < 12; i++) {
+			const ang = (i / 12) * Math.PI * 2;
+			addMesh(THREE, g, new THREE.BoxGeometry(0.2, 0.01, 1.05), spokeMat, cx + Math.sin(ang) * 2.95, 0.038, cz + Math.cos(ang) * 2.95, 0, ang, 0);
 		}
-		// Cute tribal paw-print emblem in center
+		// Scaled-up cute tribal paw-print emblem in center
 		const pawMat = new THREE.MeshBasicMaterial({ color: 0x6b4226 });
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.42, 0.42, 0.01, 12), pawMat, cx, 0.04, cz + 0.14);
-		for (const [px, pz, pr] of [[-0.45, -0.35, 0.18], [-0.16, -0.52, 0.18], [0.16, -0.52, 0.18], [0.45, -0.35, 0.18]]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(pr, pr, 0.01, 10), pawMat, cx + px, 0.04, cz + pz);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.62, 0.62, 0.01, 14), pawMat, cx, 0.04, cz + 0.22);
+		for (const [px, pz, pr] of [[-0.65, -0.48, 0.25], [-0.22, -0.74, 0.25], [0.22, -0.74, 0.25], [0.65, -0.48, 0.25]]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(pr, pr, 0.01, 12), pawMat, cx + px, 0.04, cz + pz);
 		}
 
-		// 4 outer corner wooden poles + high overhead warm string lights (zero obstacles!)
-		const corners = [[745.1, -51.9], [751.9, -51.9], [745.1, -45.1], [751.9, -45.1]];
+		// 4 outer corner wooden poles + wider high overhead warm string lights (zero obstacles!)
+		const corners = [[743.2, -53.8], [753.8, -53.8], [743.2, -45.2], [753.8, -45.2]];
 		const postMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
 		for (const [px, pz] of corners) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.6, 8), postMat, px, 2.3, pz);
-			addMesh(THREE, g, new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), px, 4.68, pz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.7, 8), postMat, px, 2.35, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), px, 4.78, pz);
 		}
-		addStringLights(THREE, g, 745.1, 4.55, -51.9, 751.9, 4.55, -45.1, 10, 0xfef08a);
-		addStringLights(THREE, g, 745.1, 4.55, -45.1, 751.9, 4.55, -51.9, 10, 0xfef08a);
+		addStringLights(THREE, g, 743.2, 4.65, -53.8, 753.8, 4.65, -45.2, 12, 0xfef08a);
+		addStringLights(THREE, g, 743.2, 4.65, -45.2, 753.8, 4.65, -53.8, 12, 0xfef08a);
 
-		for (let i = 0; i < 14; i++) {
+		for (let i = 0; i < 20; i++) {
 			const sp = new THREE.Mesh(
 				new THREE.SphereGeometry(0.065, 6, 6),
 				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0xe0f2fe, transparent: true, opacity: 0.78 })
@@ -101830,11 +101873,12 @@ const spkmodWerebeastVillage = (() => {
 		const count = auraType === "onsen" ? 10 : 12;
 		for (let i = 0; i < count; i++) {
 			const c = colors[i % colors.length];
-			const r = auraType === "onsen" ? 0.13 : 0.065;
+			const r = auraType === "onsen" ? 0.13 : 0.038;
 			const m = new THREE.Mesh(
 				new THREE.SphereGeometry(r, 7, 7),
-				new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: auraType === "onsen" ? 0.42 : 0.88 })
+				new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: auraType === "onsen" ? 0.42 : 0.72, depthWrite: false })
 			);
+			m.renderOrder = 10;
 			const ang = (i / count) * Math.PI * 2;
 			grp.add(m);
 			particles.push({ mesh: m, ang, phase: Math.random() * Math.PI * 2, speed: 0.9 + Math.random() * 0.8 });
@@ -102059,16 +102103,33 @@ const spkmodWerebeastVillage = (() => {
 		buildTavernArea(THREE, villageGroup);
 		buildMarketArea(THREE, villageGroup);
 		buildShrineArea(THREE, villageGroup);
+		buildAlleyArea(THREE, villageGroup);
 		buildPlazaArea(THREE, villageGroup);
+
+		// Batch static procedural geometry per area to slash draw calls
+		const exclude = new Set();
+		if (shrineBellHolder) exclude.add(shrineBellHolder);
+		if (onsenWaterMat) exclude.add(onsenWaterMat);
+		for (const f of hearthFlames) exclude.add(f);
+		for (const sp of plazaSparkles) exclude.add(sp.mesh);
+		for (const child of villageGroup.children) {
+			optimizeStaticArea(THREE, child, exclude);
+		}
 		return true;
 	}
 
 	function spawnAmbientPuff(THREE, list, x, y, z, colorHex, size, maxLife, maxCount = 18, spreadX = 1.4, spreadZ = 1.4, opacity = 0.42) {
 		if (!villageGroup || list.length >= maxCount) return;
+		if (!sharedPuffGeo) {
+			sharedPuffGeo = new THREE.SphereGeometry(1, 6, 6);
+			sharedPuffGeo.userData = { __spkmodPooled: true };
+		}
 		const m = new THREE.Mesh(
-			new THREE.SphereGeometry(size, 6, 6),
-			new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity })
+			sharedPuffGeo,
+			new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity, depthWrite: false })
 		);
+		m.scale.setScalar(size);
+		m.renderOrder = 10;
 		m.position.set(x + (Math.random() - 0.5) * spreadX, y, z + (Math.random() - 0.5) * spreadZ);
 		villageGroup.add(m);
 		list.push({ mesh: m, age: 0, maxLife, baseOpacity: opacity });
@@ -102104,18 +102165,20 @@ const spkmodWerebeastVillage = (() => {
 				shrineBellSwingAge = -1;
 			}
 		}
-		if (ts - lastAmbientSpawn > 260) {
+		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
+		if (ts - lastAmbientSpawn > (perfThrottled ? 560 : 260)) {
 			lastAmbientSpawn = ts;
 			// Rich warm vapor blanketing the whole expanded onsen pool
-			const puffCount = Math.random() < 0.5 ? 2 : 3;
+			const puffCount = perfThrottled ? 1 : (Math.random() < 0.5 ? 2 : 3);
+			const steamCap = perfThrottled ? 18 : 42;
 			for (let pi = 0; pi < puffCount; pi++) {
 				const sz = 0.32 + Math.random() * 0.26;
 				const col = pi % 2 === 0 ? 0xe0f2fe : 0xffffff;
-				spawnAmbientPuff(THREE, steamPuffs, 770.5, ONSEN_WATER_Y + 0.08, -56.5, col, sz, 3.6, 42, 6.0, 6.0, 0.42);
+				spawnAmbientPuff(THREE, steamPuffs, 770.5, ONSEN_WATER_Y + 0.08, -56.5, col, sz, 3.6, steamCap, 6.0, 6.0, 0.42);
 			}
-			if (Math.random() < 0.55) {
-				spawnAmbientPuff(THREE, smokePuffs, 773.8, 5.7, -46.6, 0xcbd5e1, 0.28, 3.2, 18, 0.7, 0.7, 0.35);
-				spawnAmbientPuff(THREE, smokePuffs, 771.7, 1.2, -43.5, 0xe2e8f0, 0.16, 1.9, 18, 0.5, 0.9, 0.34);
+			if (Math.random() < (perfThrottled ? 0.3 : 0.55)) {
+				spawnAmbientPuff(THREE, smokePuffs, 773.8, 5.7, -46.6, 0xcbd5e1, 0.28, 3.2, perfThrottled ? 10 : 18, 0.7, 0.7, 0.35);
+				spawnAmbientPuff(THREE, smokePuffs, 771.7, 1.2, -43.5, 0xe2e8f0, 0.16, 1.9, perfThrottled ? 10 : 18, 0.5, 0.9, 0.34);
 			}
 		}
 		for (let i = steamPuffs.length - 1; i >= 0; i--) {
@@ -102126,7 +102189,7 @@ const spkmodWerebeastVillage = (() => {
 			pf.mesh.material.opacity = Math.max(0, (pf.baseOpacity || 0.42) * (1 - pf.age / pf.maxLife));
 			if (pf.age >= pf.maxLife) {
 				pf.mesh.removeFromParent();
-				pf.mesh.geometry.dispose();
+				if (pf.mesh.geometry && !pf.mesh.geometry.userData?.__spkmodPooled) pf.mesh.geometry.dispose();
 				pf.mesh.material.dispose();
 				steamPuffs.splice(i, 1);
 			}
@@ -102140,7 +102203,7 @@ const spkmodWerebeastVillage = (() => {
 			pf.mesh.material.opacity = Math.max(0, 0.35 * (1 - pf.age / pf.maxLife));
 			if (pf.age >= pf.maxLife) {
 				pf.mesh.removeFromParent();
-				pf.mesh.geometry.dispose();
+				if (pf.mesh.geometry && !pf.mesh.geometry.userData?.__spkmodPooled) pf.mesh.geometry.dispose();
 				pf.mesh.material.dispose();
 				smokePuffs.splice(i, 1);
 			}
@@ -102229,6 +102292,1463 @@ const spkmodWerebeastVillage = (() => {
 
 	return {
 		isInWerebeastVillage,
+		clearBuildingBuff,
+		disposeVillage,
+		setVillageCam,
+		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
+		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
+	};
+})();
+
+
+const spkmodGhostVillage = (() => {
+	"use strict";
+
+	const GHOST_ZONE_ID = 304;
+	const GRACE_MARGIN_M = 1.3;
+
+	// Zone 304 (Ghost Swamp / Ghost Village) bounds across the 4 approved plots:
+	// #2 Ghost Disco Dance Club (beside Great Marsh Tree)
+	// #3 Riverside Ghost Pier & Bonfire (along deep river)
+	// #4 Spectral Teahouse / Ghost Café (SW open pad)
+	// #5 Lively Center Plaza (open-air walk-through boulevard, zero walls)
+	const AREA_BOUNDS = {
+		disco: [{ minX: 671, maxX: 685, minZ: -815, maxZ: -805 }],
+		pier: [{ minX: 674, maxX: 688, minZ: -834, maxZ: -825 }],
+		cafe: [{ minX: 622, maxX: 635, minZ: -815, maxZ: -806 }],
+		plaza: [{ minX: 645, maxX: 665, minZ: -825, maxZ: -815 }]
+	};
+
+	// Per-area scenic camera views (same onBeforeRender preset pattern as Concert Hall & Werebeast Village)
+	const AREA_CAMERAS = {
+		disco: {
+			labelKey: "gvCamAreaDisco",
+			presets: [
+				{ id: "disco_overview", labelKey: "gvCamDiscoOverview", pos: [667.4, 5.4, -818.6], lookAt: [678.0, 1.3, -809.6] },
+				{ id: "disco_dj", labelKey: "gvCamDiscoDj", pos: [678.0, 2.35, -814.1], lookAt: [678.0, 1.45, -806.1] },
+				{ id: "disco_floor", labelKey: "gvCamDiscoFloor", pos: [671.8, 2.1, -810.2], lookAt: [678.2, 1.0, -809.6] },
+				{ id: "disco_vip", labelKey: "gvCamDiscoVip", pos: [679.2, 2.35, -813.8], lookAt: [673.4, 0.9, -810.5] }
+			]
+		},
+		pier: {
+			labelKey: "gvCamAreaPier",
+			presets: [
+				{ id: "pier_bonfire", labelKey: "gvCamPierBonfire", pos: [674.8, 2.8, -824.2], lookAt: [681.0, 0.9, -830.2] },
+				{ id: "pier_river", labelKey: "gvCamPierRiver", pos: [681.0, 2.4, -826.2], lookAt: [681.0, 0.7, -838.5] }
+			]
+		},
+		cafe: {
+			labelKey: "gvCamAreaCafe",
+			presets: [
+				{ id: "cafe_front", labelKey: "gvCamCafeFront", pos: [635.6, 2.8, -810.5], lookAt: [625.8, 1.15, -810.5] },
+				{ id: "cafe_bar", labelKey: "gvCamCafeBar", pos: [629.5, 2.15, -814.1], lookAt: [624.8, 1.05, -809.8] }
+			]
+		},
+		plaza: {
+			labelKey: "gvCamAreaPlaza",
+			presets: [
+				{ id: "plaza_wide", labelKey: "gvCamPlazaWide", pos: [655.0, 7.6, -808.0], lookAt: [655.0, 0.8, -822.0] }
+			]
+		}
+	};
+
+	// Solid AABB colliders (zero colliders on sittable sofas/benches/stools so nobody gets pinched!)
+	const SOLID_WALLS = [
+		// Plot #2: Ghost Disco Dance Club
+		{ minX: 675.0, maxX: 681.0, minZ: -807.2, maxZ: -805.2 }, // Elevated DJ booth & back arch
+		{ minX: 673.4, maxX: 675.0, minZ: -807.0, maxZ: -805.4 }, // West speaker tower
+		{ minX: 681.0, maxX: 682.6, minZ: -807.0, maxZ: -805.4 }, // East speaker tower
+		{ minX: 671.6, maxX: 672.4, minZ: -814.6, maxZ: -813.8 }, // Corner truss SW
+		{ minX: 683.6, maxX: 684.4, minZ: -814.6, maxZ: -813.8 }, // Corner truss SE
+		{ minX: 671.6, maxX: 672.4, minZ: -806.2, maxZ: -805.4 }, // Corner truss NW
+		{ minX: 683.6, maxX: 684.4, minZ: -806.2, maxZ: -805.4 }, // Corner truss NE
+		{ minX: 673.3, maxX: 674.2, minZ: -811.4, maxZ: -809.6 }, // West VIP cocktail table
+		{ minX: 681.8, maxX: 682.7, minZ: -811.4, maxZ: -809.6 }, // East VIP cocktail table
+
+		// Plot #3: Riverside Ghost Pier & Bonfire (north launch gap X:679.6..682.4 stays open)
+		{ minX: 674.2, maxX: 679.6, minZ: -834.0, maxZ: -833.4 }, // North river railing west
+		{ minX: 682.4, maxX: 687.8, minZ: -834.0, maxZ: -833.4 }, // North river railing east
+		{ minX: 680.1, maxX: 681.9, minZ: -830.4, maxZ: -828.6 }, // Spectral bonfire pit
+
+		// Plot #4: Spectral Teahouse / Ghost Café
+		{ minX: 622.4, maxX: 622.9, minZ: -814.8, maxZ: -806.2 }, // West back wall
+		{ minX: 622.5, maxX: 634.5, minZ: -814.9, maxZ: -814.5 }, // North perimeter railing
+		{ minX: 622.5, maxX: 634.5, minZ: -806.5, maxZ: -806.1 }, // South perimeter railing
+		{ minX: 624.6, maxX: 625.8, minZ: -813.8, maxZ: -807.2 }, // Potion/Boba bar counter
+		{ minX: 628.8, maxX: 630.2, minZ: -813.2, maxZ: -811.8 }, // North cafe table
+		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }  // South cafe table
+	];
+
+	const VIBES = {
+		neon: {
+			labelKey: "gvVibeNeon",
+			deck: 0x1f1933,
+			trim: 0xec4899,
+			trimAlt: 0x38bdf8,
+			truss: 0x2d2a4a,
+			sofa: 0x6d28d9,
+			sofaBack: 0x4c1d95,
+			rope: 0xf43f5e,
+			tiles: [0xec4899, 0xa855f7, 0x38bdf8, 0xfacc15, 0x22d3ee],
+			eq: [0x22d3ee, 0xa855f7, 0xec4899, 0xfde047],
+			beams: [0xec4899, 0x38bdf8, 0xa855f7, 0xfacc15],
+			spark: 0xfef08a
+		},
+		ghost: {
+			labelKey: "gvVibeGhost",
+			deck: 0x13222e,
+			trim: 0x2dd4bf,
+			trimAlt: 0xa78bfa,
+			truss: 0x1e3a4c,
+			sofa: 0x0f766e,
+			sofaBack: 0x115e59,
+			rope: 0x5eead4,
+			tiles: [0x2dd4bf, 0x34d399, 0x818cf8, 0x38bdf8, 0xc084fc],
+			eq: [0x5eead4, 0x34d399, 0x38bdf8, 0xa78bfa],
+			beams: [0x2dd4bf, 0x818cf8, 0x34d399, 0xc084fc],
+			spark: 0x99f6e4
+		},
+		sunset: {
+			labelKey: "gvVibeSunset",
+			deck: 0x2d182b,
+			trim: 0xfb923c,
+			trimAlt: 0xf472b6,
+			truss: 0x4a253c,
+			sofa: 0xbe123c,
+			sofaBack: 0x881337,
+			rope: 0xfbbf24,
+			tiles: [0xfb7185, 0xfb923c, 0xfacc15, 0xf472b6, 0xc084fc],
+			eq: [0xfde047, 0xfb923c, 0xfb7185, 0xe879f9],
+			beams: [0xfb923c, 0xf472b6, 0xfacc15, 0xc084fc],
+			spark: 0xfde68a
+		}
+	};
+	const VIBE_ORDER = ["neon", "ghost", "sunset"];
+
+
+	const INTERACTABLES = [
+		// Plot #2: Ghost Disco Dance Club
+		{
+			id: "disco_dj", areaId: "disco", x: 678.0, z: -807.5, radius: 1.85,
+			promptKey: "gvPromptDiscoDj", toastKey: "", toy: "", cycleVibe: true, tones: [523, 659, 784, 1046]
+		},
+		{
+			id: "disco_floor", areaId: "disco", x: 678.0, z: -810.6, radius: 2.15,
+			promptKey: "gvPromptDiscoFloor", toastKey: "gvToastDiscoFloor", toy: "", emote: "disco", tones: [440, 554, 659]
+		},
+		{
+			id: "disco_glowstick", areaId: "disco", x: 675.4, z: -807.6, radius: 1.55,
+			promptKey: "gvPromptDiscoGlowstick", toastKey: "gvToastDiscoGlowstick", toy: "glowstick", tones: [587, 784, 1046]
+		},
+		{
+			id: "disco_vip_w", areaId: "disco", x: 672.65, z: -810.5, radius: 1.55,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 672.65, z: -810.5, yaw: Math.PI / 2, seatY: 0.34 }
+		},
+		{
+			id: "disco_vip_e", areaId: "disco", x: 683.35, z: -810.5, radius: 1.55,
+			promptKey: "gvPromptDiscoVip", toastKey: "gvToastDiscoVip", toy: "", emote: "sit",
+			snapPos: { x: 683.35, z: -810.5, yaw: -Math.PI / 2, seatY: 0.34 }
+		},
+
+		// Plot #3: Riverside Ghost Pier & Bonfire
+		{
+			id: "pier_bonfire", areaId: "pier", x: 681.0, z: -829.5, radius: 1.85,
+			promptKey: "gvPromptPierBonfire", toastKey: "gvToastPierBonfire", toy: "", tones: [330, 440, 587]
+		},
+		{
+			id: "pier_lantern", areaId: "pier", x: 681.0, z: -833.0, radius: 1.75,
+			promptKey: "gvPromptPierLantern", toastKey: "gvToastPierLantern", toy: "ghost_lantern", launchLantern: true, tones: [494, 659, 784]
+		},
+		{
+			id: "pier_bench_w", areaId: "pier", x: 677.6, z: -829.5, radius: 1.35,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 677.6, z: -829.5, yaw: Math.PI / 2, seatY: 0.36 }
+		},
+		{
+			id: "pier_bench_s", areaId: "pier", x: 681.0, z: -826.6, radius: 1.35,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 681.0, z: -826.6, yaw: Math.PI, seatY: 0.36 }
+		},
+		{
+			id: "pier_bench_e", areaId: "pier", x: 684.4, z: -829.5, radius: 1.35,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 684.4, z: -829.5, yaw: -Math.PI / 2, seatY: 0.36 }
+		},
+
+		// Plot #4: Spectral Teahouse / Ghost Café
+		{
+			id: "cafe_boba", areaId: "cafe", x: 626.25, z: -809.6, radius: 1.55,
+			promptKey: "gvPromptCafeBoba", toastKey: "gvToastCafeBoba", toy: "ectoplasm_boba", tones: [523, 659, 880]
+		},
+		{
+			id: "cafe_lantern", areaId: "cafe", x: 626.25, z: -811.8, radius: 1.55,
+			promptKey: "gvPromptCafeLantern", toastKey: "gvToastCafeLantern", toy: "ghost_lantern", tones: [494, 659, 784]
+		},
+		{
+			id: "cafe_stool_1", areaId: "cafe", x: 628.25, z: -812.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 628.25, z: -812.5, yaw: Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "cafe_stool_2", areaId: "cafe", x: 630.75, z: -812.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 630.75, z: -812.5, yaw: -Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "cafe_stool_3", areaId: "cafe", x: 628.25, z: -808.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 628.25, z: -808.5, yaw: Math.PI / 2, seatY: 0.40 }
+		},
+		{
+			id: "cafe_stool_4", areaId: "cafe", x: 630.75, z: -808.5, radius: 1.2,
+			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
+			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.40 }
+		}
+	];
+
+	function getActiveLang() {
+		try {
+			return (typeof spkmodLang !== "undefined" && spkmodLang)
+				|| (typeof currentLanguage !== "undefined" && currentLanguage)
+				|| localStorage.getItem("spkmod-lang")
+				|| "en";
+		} catch (_) {
+			return "en";
+		}
+	}
+
+	function tGv(key, vars = null) {
+		let str = key;
+		try {
+			if (typeof tCustom === "function") str = tCustom(key, key);
+		} catch (_) {}
+		if (vars) {
+			for (const [k, v] of Object.entries(vars)) str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+		}
+		return str;
+	}
+
+	let gvGroup = null;
+	let gvScene = null;
+	let animRaf = 0;
+	let promptEl = null;
+	let activeInteractable = null;
+	let activeBuildingBuff = null;
+	let activeSeat = null;
+	const seatedVisualBaseY = new WeakMap();
+	let didSuppressAura = false;
+
+	// Live Disco refs
+	let discoVibeIdx = 0;
+	let discoTiles = []; // { mesh, mat, ix, iz }
+	let eqBars = [];     // { mesh, mat, idx }
+	let discoBallGrp = null;
+	let discoTurntables = [];
+	let discoWoofers = []; // { mesh, mat, baseScale, isAlt }
+	let discoBeams = [];   // { pivot, mat, idx }
+	let discoTrimMats = []; // { mat, isAlt }
+	let discoSofaMats = []; // { mat, isBack }
+	let discoRopeMats = [];
+	let discoSparkles = [];
+
+	// Pier & Plaza refs
+	let bonfireFlames = [];
+	let wispPuffs = [];
+	let riverLanterns = []; // { grp, x, z, age, maxLife, phase }
+	let plazaWisps = [];
+	let sharedWispGeo = null;
+	let ledFrameParity = 0;
+	let lastAmbientSpawn = 0;
+	let lastLangSeen = "";
+
+	// Camera state
+	let camActiveArea = null;
+	let camPresetIdx = 0;
+	let camHookedScene = null;
+	let camCurrPos = null;
+	let camCurrLook = null;
+	let camBarEl = null;
+	let camMainBtn = null;
+	let camExitBtn = null;
+	let lastCamUiSig = "";
+
+	function getGs() {
+		return typeof gameState !== "undefined" ? gameState : window.gameState;
+	}
+
+	function getThree() {
+		return (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE || null;
+	}
+
+	function isInGhostVillage() {
+		const gs = getGs();
+		return !!(gs && Number(gs.zoneId) === GHOST_ZONE_ID && gs.scene);
+	}
+
+	function isPointInArea(x, z, areaId, margin = 0) {
+		const rects = AREA_BOUNDS[areaId];
+		if (!rects) return false;
+		for (const r of rects) {
+			if (x >= r.minX - margin && x <= r.maxX + margin && z >= r.minZ - margin && z <= r.maxZ + margin) return true;
+		}
+		return false;
+	}
+
+	function isInAnyBuilding(x, z) {
+		return isPointInArea(x, z, "disco", 0.3)
+			|| isPointInArea(x, z, "pier", 0.3)
+			|| isPointInArea(x, z, "cafe", 0.3);
+	}
+
+	function getPlayerAreaId(x, z, margin = 0.6) {
+		for (const areaId of ["disco", "pier", "cafe", "plaza"]) {
+			if (isPointInArea(x, z, areaId, margin)) return areaId;
+		}
+		return null;
+	}
+
+	const NOOP_RAYCAST = () => {};
+
+	function optimizeStaticArea(THREE, areaRoot, excludeSet) {
+		if (!THREE || !areaRoot || !THREE.BufferGeometry || !THREE.BufferAttribute || !THREE.Matrix3 || !THREE.Matrix4) return;
+		const buckets = new Map();
+		const singles = [];
+		const collect = (node) => {
+			if (!node || !node.children) return;
+			for (let i = 0; i < node.children.length; i++) {
+				const c = node.children[i];
+				if (!c || excludeSet.has(c)) continue;
+				if (c.isMesh) {
+					const m = c.material;
+					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
+						&& !c.userData?.spkmodSharedGlb
+						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
+						&& m && !Array.isArray(m) && !m.map
+						&& !excludeSet.has(m);
+					if (canMerge) {
+						const sig = `${m.type}|${m.color?.getHex?.() ?? 0}|${m.roughness ?? -1}|${m.metalness ?? -1}|${m.emissive?.getHex?.() ?? 0}|${m.emissiveIntensity ?? 0}|${m.opacity ?? 1}|${!!m.transparent}|${m.side ?? 0}|${m.depthWrite !== false}|${c.renderOrder || 0}`;
+						let entry = buckets.get(sig);
+						if (!entry) { entry = { mat: m, meshes: [], renderOrder: c.renderOrder || 0 }; buckets.set(sig, entry); }
+						entry.meshes.push(c);
+					} else {
+						singles.push(c);
+					}
+				}
+				if (c.children && c.children.length > 0) collect(c);
+			}
+		};
+		collect(areaRoot);
+		areaRoot.updateMatrixWorld(true);
+		const invRoot = areaRoot.matrixWorld.clone().invert();
+		const relMat = new THREE.Matrix4();
+		const normMat = new THREE.Matrix3();
+		const vPos = new THREE.Vector3();
+		const vNorm = new THREE.Vector3();
+
+		for (const entry of buckets.values()) {
+			if (entry.meshes.length < 2) {
+				const only = entry.meshes[0];
+				only.raycast = NOOP_RAYCAST;
+				only.matrixAutoUpdate = false;
+				only.updateMatrix();
+				continue;
+			}
+			let totalVerts = 0;
+			const valid = [];
+			for (const ms of entry.meshes) {
+				const g = ms.geometry;
+				const cnt = g.index ? g.index.count : g.attributes.position.count;
+				if (cnt >= 3 && cnt % 3 === 0) { totalVerts += cnt; valid.push(ms); }
+			}
+			if (valid.length < 2 || totalVerts < 3) continue;
+
+			const positions = new Float32Array(totalVerts * 3);
+			const normals = new Float32Array(totalVerts * 3);
+			let off = 0;
+			const mergedFrom = [];
+			for (const ms of valid) {
+				relMat.multiplyMatrices(invRoot, ms.matrixWorld);
+				const det = relMat.determinant();
+				if (!Number.isFinite(det) || Math.abs(det) < 1e-10) continue;
+				const flip = det < 0;
+				normMat.getNormalMatrix(relMat);
+				const g = ms.geometry;
+				const posAttr = g.attributes.position;
+				const normAttr = g.attributes.normal;
+				const idx = g.index;
+				const cnt = idx ? idx.count : posAttr.count;
+				for (let t = 0; t < cnt; t += 3) {
+					const i0 = idx ? idx.getX(t) : t;
+					const i1 = idx ? idx.getX(flip ? t + 2 : t + 1) : (flip ? t + 2 : t + 1);
+					const i2 = idx ? idx.getX(flip ? t + 1 : t + 2) : (flip ? t + 1 : t + 2);
+					for (let k = 0; k < 3; k++) {
+						const vi = k === 0 ? i0 : (k === 1 ? i1 : i2);
+						vPos.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi)).applyMatrix4(relMat);
+						vNorm.set(normAttr.getX(vi), normAttr.getY(vi), normAttr.getZ(vi)).applyMatrix3(normMat).normalize();
+						positions[off] = vPos.x; positions[off + 1] = vPos.y; positions[off + 2] = vPos.z;
+						normals[off] = vNorm.x; normals[off + 1] = vNorm.y; normals[off + 2] = vNorm.z;
+						off += 3;
+					}
+				}
+				mergedFrom.push(ms);
+			}
+			if (mergedFrom.length < 2 || off < 9) continue;
+			const mergedGeo = new THREE.BufferGeometry();
+			mergedGeo.setAttribute("position", new THREE.BufferAttribute(off === positions.length ? positions : positions.subarray(0, off), 3));
+			mergedGeo.setAttribute("normal", new THREE.BufferAttribute(off === normals.length ? normals : normals.subarray(0, off), 3));
+			mergedGeo.computeBoundingSphere();
+
+			const mergedMesh = new THREE.Mesh(mergedGeo, entry.mat);
+			mergedMesh.name = "gv_static_merged";
+			mergedMesh.renderOrder = entry.renderOrder;
+			mergedMesh.raycast = NOOP_RAYCAST;
+			mergedMesh.frustumCulled = true;
+			mergedMesh.matrixAutoUpdate = false;
+			mergedMesh.updateMatrix();
+			areaRoot.add(mergedMesh);
+
+			for (const ms of mergedFrom) {
+				if (ms.parent) ms.parent.remove(ms);
+				try { ms.geometry?.dispose?.(); } catch (_) {}
+				if (ms.material && ms.material !== entry.mat) {
+					try { ms.material.dispose?.(); } catch (_) {}
+				}
+			}
+		}
+
+		for (const s of singles) {
+			if (!s.userData?.spkmodSharedGlb) {
+				s.raycast = NOOP_RAYCAST;
+				s.matrixAutoUpdate = false;
+				s.updateMatrix();
+			}
+		}
+	}
+
+	function addMesh(THREE, parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+		const m = new THREE.Mesh(geo, mat);
+		m.position.set(x, y, z);
+		if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+		parent.add(m);
+		return m;
+	}
+
+	function addStringLights(THREE, parent, x1, y1, z1, x2, y2, z2, count = 8, colors = [0x2dd4bf, 0xa855f7, 0xfef08a]) {
+		const ropeMat = new THREE.MeshBasicMaterial({ color: 0x2e2442 });
+		const sag = 0.38;
+		for (let i = 0; i <= count; i++) {
+			const t = i / count;
+			const x = x1 + (x2 - x1) * t;
+			const z = z1 + (z2 - z1) * t;
+			const y = y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * sag;
+			if (i > 0 && i < count) {
+				const bMat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
+				addMesh(THREE, parent, new THREE.SphereGeometry(0.085, 8, 8), bMat, x, y, z);
+			}
+			if (i < count) {
+				const tn = (i + 1) / count;
+				const nx = x1 + (x2 - x1) * tn;
+				const nz = z1 + (z2 - z1) * tn;
+				const ny = y1 + (y2 - y1) * tn - Math.sin(tn * Math.PI) * sag;
+				const seg = new THREE.Vector3(nx - x, ny - y, nz - z);
+				const len = seg.length();
+				const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 4), ropeMat);
+				wire.position.set((x + nx) * 0.5, (y + ny) * 0.5, (z + nz) * 0.5);
+				wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), seg.normalize());
+				parent.add(wire);
+			}
+		}
+	}
+
+	function createEmoteArtworkPlane(THREE, emoteName, fallbackUrl, width, height) {
+		let url = fallbackUrl;
+		try {
+			const catalogs = [
+				window.lunCustomEmojis,
+				window.lunTrickcalEmojis,
+				window.lunTrickcal2Emojis,
+				window.lunTrickcal3Emojis,
+				window.lunTrickcal4Emojis,
+				window.lunTrickcal5Emojis
+			];
+			for (const cat of catalogs) {
+				if (cat && typeof cat[emoteName] === "string" && cat[emoteName]) {
+					url = cat[emoteName];
+					break;
+				}
+			}
+		} catch (_) {}
+		const loader = new THREE.TextureLoader();
+		if (typeof loader.setCrossOrigin === "function") loader.setCrossOrigin("anonymous");
+		const tex = loader.load(url);
+		if (THREE.SRGBColorSpace && "colorSpace" in tex) tex.colorSpace = THREE.SRGBColorSpace;
+		const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+		return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+	}
+
+	function applyVibeColors() {
+		const v = VIBES[VIBE_ORDER[discoVibeIdx]] || VIBES.neon;
+		for (const item of discoTrimMats) item.mat.color.setHex(item.isAlt ? v.trimAlt : v.trim);
+		for (const item of discoSofaMats) item.mat.color.setHex(item.isBack ? v.sofaBack : v.sofa);
+		for (const m of discoRopeMats) m.color.setHex(v.rope);
+		for (const w of discoWoofers) w.mat.color.setHex(w.isAlt ? v.trimAlt : v.trim);
+		for (const b of discoBeams) b.mat.color.setHex(v.beams[b.idx % v.beams.length]);
+		for (const eq of eqBars) eq.mat.color.setHex(v.eq[eq.idx % v.eq.length]);
+	}
+
+	function buildDiscoArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_disco";
+		root.add(g);
+
+		const v = VIBES[VIBE_ORDER[discoVibeIdx]];
+		const cx = 678.0, cz = -810.0;
+
+		// Raised club deck (14 x 10m centered inside Plot #2)
+		const deckMat = new THREE.MeshStandardMaterial({ color: v.deck, roughness: 0.72, metalness: 0.2 });
+		addMesh(THREE, g, new THREE.BoxGeometry(13.8, 0.18, 9.8), deckMat, cx, 0.09, cz);
+
+		// Neon perimeter trim strips
+		const trimMat = new THREE.MeshBasicMaterial({ color: v.trim });
+		const trimAltMat = new THREE.MeshBasicMaterial({ color: v.trimAlt });
+		discoTrimMats.push({ mat: trimMat, isAlt: false }, { mat: trimAltMat, isAlt: true });
+		addMesh(THREE, g, new THREE.BoxGeometry(13.9, 0.08, 0.1), trimMat, cx, 0.16, cz - 4.92);
+		addMesh(THREE, g, new THREE.BoxGeometry(13.9, 0.08, 0.1), trimAltMat, cx, 0.16, cz + 4.92);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.1, 0.08, 9.9), trimAltMat, cx - 6.92, 0.16, cz);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.1, 0.08, 9.9), trimMat, cx + 6.92, 0.16, cz);
+
+		// 8x8 Animated LED Dance Floor (centered at X:678.0, Z:-810.6)
+		const N = 8, tile = 0.76, gap = 0.04, step = tile + gap;
+		const floorCx = 678.0, floorCz = -810.6;
+		const tileGeo = new THREE.BoxGeometry(tile, 0.04, tile);
+		for (let ix = 0; ix < N; ix++) {
+			for (let iz = 0; iz < N; iz++) {
+				const mat = new THREE.MeshBasicMaterial({ color: v.tiles[(ix + iz) % v.tiles.length] });
+				const tx = floorCx + (ix - 3.5) * step;
+				const tz = floorCz + (iz - 3.5) * step;
+				const m = addMesh(THREE, g, tileGeo, mat, tx, 0.20, tz);
+				discoTiles.push({ mesh: m, mat, ix, iz });
+			}
+		}
+
+		// Elevated North-ish DJ Booth (+Z side so camera from south-ish looks right at DJ!)
+		const djZ = -806.2;
+		const boothMat = new THREE.MeshStandardMaterial({ color: 0x161224, roughness: 0.75, metalness: 0.25 });
+		const trussMat = new THREE.MeshStandardMaterial({ color: v.truss, roughness: 0.5, metalness: 0.5 });
+		addMesh(THREE, g, new THREE.BoxGeometry(5.8, 0.44, 1.85), boothMat, cx, 0.40, djZ);
+		addMesh(THREE, g, new THREE.BoxGeometry(5.85, 0.08, 0.08), trimMat, cx, 0.60, djZ - 0.94);
+
+		// DJ Desk & spinning dual turntables
+		addMesh(THREE, g, new THREE.BoxGeometry(2.7, 0.86, 0.76), new THREE.MeshStandardMaterial({ color: 0x0f0b1d, roughness: 0.65 }), cx, 1.05, djZ - 0.35);
+		for (const side of [-0.72, 0.72]) {
+			const tt = new THREE.Group();
+			tt.position.set(cx + side, 1.50, djZ - 0.35);
+			addMesh(THREE, tt, new THREE.CylinderGeometry(0.24, 0.24, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b }), 0, 0, 0);
+			addMesh(THREE, tt, new THREE.BoxGeometry(0.22, 0.06, 0.04), side < 0 ? trimMat : trimAltMat, 0.08, 0.02, 0);
+			g.add(tt);
+			discoTurntables.push(tt);
+		}
+
+		// 12-Bar Animated LED Equalizer Backdrop + Neon Arch
+		const eqBaseGeo = new THREE.BoxGeometry(0.28, 1.0, 0.14);
+		for (let i = 0; i < 12; i++) {
+			const ex = cx - 2.38 + i * 0.43;
+			const mat = new THREE.MeshBasicMaterial({ color: v.eq[i % v.eq.length] });
+			const m = addMesh(THREE, g, eqBaseGeo, mat, ex, 1.12, djZ + 0.78);
+			eqBars.push({ mesh: m, mat, idx: i });
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(0.22, 3.0, 0.22), trussMat, cx - 2.85, 2.12, djZ + 0.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.22, 3.0, 0.22), trussMat, cx + 2.85, 2.12, djZ + 0.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(6.0, 0.20, 0.22), trimMat, cx, 3.55, djZ + 0.8);
+
+		// Twin Speaker Towers with pulsing woofers
+		const cabMat = new THREE.MeshStandardMaterial({ color: 0x11131f, roughness: 0.7, metalness: 0.35 });
+		for (const sx of [cx - 3.8, cx + 3.8]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(1.4, 3.0, 1.25), cabMat, sx, 1.68, djZ);
+			for (let wi = 0; wi < 2; wi++) {
+				const isAlt = wi === 1;
+				const wm = new THREE.MeshBasicMaterial({ color: isAlt ? v.trimAlt : v.trim });
+				const ring = addMesh(THREE, g, new THREE.TorusGeometry(wi === 0 ? 0.34 : 0.27, 0.055, 8, 18), wm, sx, wi === 0 ? 1.05 : 2.15, djZ - 0.64);
+				discoWoofers.push({ mesh: ring, mat: wm, baseScale: 1, isAlt });
+			}
+		}
+
+		// 4 Corner Truss Pillars + Overhead X-Rig
+		const pillarH = 5.0;
+		const corners = [[672.0, -814.2], [684.0, -814.2], [672.0, -805.8], [684.0, -805.8]];
+		for (const [px, pz] of corners) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.32, pillarH, 0.32), trussMat, px, 0.18 + pillarH * 0.5, pz);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.54, 0.22, 0.54), trimAltMat, px, 0.29, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 10, 10), trimMat, px, 0.26 + pillarH, pz);
+		}
+		// Overhead perimeter beams
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.18, 0.18), trussMat, cx, pillarH + 0.18, -814.2);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.18, 0.18), trussMat, cx, pillarH + 0.18, -805.8);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.18, 8.6), trussMat, 672.0, pillarH + 0.18, cz);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.18, 8.6), trussMat, 684.0, pillarH + 0.18, cz);
+
+		// Sweeping Volumetric Laser Beams (depthWrite: false, renderOrder = 10)
+		for (let i = 0; i < 4; i++) {
+			const [px, pz] = corners[i];
+			const pivot = new THREE.Group();
+			pivot.position.set(px, pillarH + 0.05, pz);
+			const bMat = new THREE.MeshBasicMaterial({
+				color: v.beams[i],
+				transparent: true,
+				opacity: 0.18,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending,
+				side: THREE.DoubleSide
+			});
+			const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 6.2, 12, 1, true), bMat);
+			cone.position.y = -3.1;
+			cone.renderOrder = 10;
+			pivot.add(cone);
+			g.add(pivot);
+			discoBeams.push({ pivot, mat: bMat, idx: i });
+		}
+
+		// Spinning Faceted Mirror Disco Ball center-stage
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }), cx, 4.75, floorCz);
+		discoBallGrp = new THREE.Group();
+		discoBallGrp.position.set(cx, 4.05, floorCz);
+		const ballCore = new THREE.Mesh(
+			new THREE.IcosahedronGeometry(0.62, 1),
+			new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.14, flatShading: true, emissive: 0x38bdf8, emissiveIntensity: 0.25 })
+		);
+		discoBallGrp.add(ballCore);
+		for (let i = 0; i < 14; i++) {
+			const phi = Math.acos(1 - 2 * ((i + 0.5) / 14));
+			const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+			const glint = new THREE.Mesh(
+				new THREE.PlaneGeometry(0.16, 0.16),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xbae6fd, side: THREE.DoubleSide })
+			);
+			glint.position.setFromSphericalCoords(0.64, phi, theta);
+			glint.lookAt(glint.position.clone().multiplyScalar(2));
+			discoBallGrp.add(glint);
+		}
+		g.add(discoBallGrp);
+
+		// Two Side VIP Lounge Booths (sittable sofas with ZERO colliders!)
+		const sofaMat = new THREE.MeshStandardMaterial({ color: v.sofa, roughness: 0.78 });
+		const sofaBackMat = new THREE.MeshStandardMaterial({ color: v.sofaBack, roughness: 0.82 });
+		const ropeMat = new THREE.MeshBasicMaterial({ color: v.rope });
+		discoSofaMats.push({ mat: sofaMat, isBack: false }, { mat: sofaBackMat, isBack: true });
+		discoRopeMats.push(ropeMat);
+		for (const side of [-1, 1]) {
+			const sx = cx + side * 5.35;
+			addMesh(THREE, g, new THREE.BoxGeometry(1.1, 0.42, 3.6), sofaMat, sx, 0.39, -810.5);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 0.68, 3.6), sofaBackMat, sx + side * 0.42, 0.74, -810.5);
+			const tx = cx + side * 4.25;
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.14, 0.52, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }), tx, 0.44, -810.5);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.75, 0.08, 1.55), side < 0 ? trimAltMat : trimMat, tx, 0.72, -810.5);
+			// Velvet rope stanchions
+			for (const rz of [-812.4, -810.5, -808.6]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.05, 0.06, 0.82, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 }), cx + side * 3.65, 0.59, rz);
+				addMesh(THREE, g, new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }), cx + side * 3.65, 1.03, rz);
+			}
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.03, 3.8, 6), ropeMat, cx + side * 3.65, 0.86, -810.5, Math.PI / 2, 0, 0);
+		}
+
+		// Ambient orbiting sparkles under the disco ball
+		for (let i = 0; i < 16; i++) {
+			const sm = new THREE.Mesh(
+				new THREE.SphereGeometry(0.065, 6, 6),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0x7dd3fc, transparent: true, opacity: 0.85, depthWrite: false })
+			);
+			sm.renderOrder = 10;
+			const base = { ang: (i / 16) * Math.PI * 2, rad: 1.5 + (i % 4) * 1.1, y: 1.2 + (i % 5) * 0.6, spd: 0.4 + (i % 3) * 0.2, phase: i * 0.7 };
+			g.add(sm);
+			discoSparkles.push({ mesh: sm, ...base });
+		}
+
+		// Hidden Easter Eggs in Ghost Disco
+		const t143 = createEmoteArtworkPlane(THREE, "t_143", "https://i.imgur.com/QyLdd68.png", 0.52, 0.52);
+		t143.position.set(673.32, 0.72, -806.2);
+		t143.rotation.y = -Math.PI / 2;
+		g.add(t143);
+
+		const t141 = createEmoteArtworkPlane(THREE, "t_141", "https://i.imgur.com/oQBeDQk.png", 0.52, 0.52);
+		t141.position.set(682.68, 0.72, -806.2);
+		t141.rotation.y = Math.PI / 2;
+		g.add(t141);
+
+		const t296 = createEmoteArtworkPlane(THREE, "t_296", "https://i.imgur.com/2dAe64S.jpeg", 0.55, 0.55);
+		t296.position.set(678.0, 0.92, -805.55);
+		g.add(t296);
+
+		const t191 = createEmoteArtworkPlane(THREE, "t_191", "https://i.imgur.com/1otLSCf.gif", 0.42, 0.42);
+		t191.position.set(673.65, 0.42, -810.5);
+		t191.rotation.y = Math.PI / 2;
+		g.add(t191);
+
+		const t224 = createEmoteArtworkPlane(THREE, "t_224", "https://i.imgur.com/Ld2NPXM.png", 0.42, 0.42);
+		t224.position.set(682.35, 0.42, -810.5);
+		t224.rotation.y = -Math.PI / 2;
+		g.add(t224);
+
+		const t449 = createEmoteArtworkPlane(THREE, "t_449", "https://i.imgur.com/J9kOIqa.jpeg", 0.52, 0.52);
+		t449.position.set(684.22, 0.72, -805.8);
+		t449.rotation.y = Math.PI / 2;
+		g.add(t449);
+	}
+
+	function buildPierArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_pier";
+		root.add(g);
+
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x3f334a, roughness: 0.9 });
+		const railMat = new THREE.MeshStandardMaterial({ color: 0x2a2033, roughness: 0.88 });
+		const benchMat = new THREE.MeshStandardMaterial({ color: 0x564365, roughness: 0.85 });
+		const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 });
+		const glowMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+
+		// Elevated marsh timber boardwalk (14 x 9m)
+		addMesh(THREE, g, new THREE.BoxGeometry(14.0, 0.14, 9.0), deckMat, 681.0, 0.07, -829.5);
+
+		// North river railing with central launch opening (X: 679.6..682.4 open!)
+		for (const [rx1, rx2] of [[674.4, 679.6], [682.4, 687.6]]) {
+			const mid = (rx1 + rx2) * 0.5;
+			const len = rx2 - rx1;
+			addMesh(THREE, g, new THREE.BoxGeometry(len, 0.1, 0.12), railMat, mid, 0.95, -833.7);
+			addMesh(THREE, g, new THREE.BoxGeometry(len, 0.09, 0.1), railMat, mid, 0.5, -833.7);
+			for (let px = rx1; px <= rx2 + 0.01; px += 1.3) {
+				addMesh(THREE, g, new THREE.BoxGeometry(0.14, 1.05, 0.14), railMat, px, 0.56, -833.7);
+			}
+		}
+
+		// Corner ghost-lantern posts + overhead string lights
+		for (const [lx, lz] of [[674.6, -833.4], [687.4, -833.4], [674.6, -825.6], [687.4, -825.6]]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.09, 2.75, 8), railMat, lx, 1.44, lz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 10, 10), glowMat, lx, 2.9, lz);
+		}
+		addStringLights(THREE, g, 674.6, 2.8, -833.4, 687.4, 2.8, -833.4, 9, [0x5eead4, 0xc084fc, 0x38bdf8]);
+		addStringLights(THREE, g, 674.6, 2.8, -825.6, 687.4, 2.8, -825.6, 9, [0xc084fc, 0x5eead4, 0xfef08a]);
+
+		// Blue/violet Spectral Bonfire pit in center
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.85, 0.98, 0.34, 8), stoneMat, 681.0, 0.31, -829.5);
+		const f1 = addMesh(THREE, g, new THREE.ConeGeometry(0.42, 1.05, 7), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.9, -829.5);
+		const f2 = addMesh(THREE, g, new THREE.ConeGeometry(0.24, 0.72, 7), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9, depthWrite: false }), 681.0, 0.82, -829.5);
+		const f3 = addMesh(THREE, g, new THREE.ConeGeometry(0.14, 0.45, 7), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95, depthWrite: false }), 681.0, 0.76, -829.5);
+		f1.renderOrder = f2.renderOrder = f3.renderOrder = 10;
+		bonfireFlames.push(f1, f2, f3);
+
+		// 3 Sittable benches around bonfire (NO colliders!)
+		addMesh(THREE, g, new THREE.BoxGeometry(0.65, 0.42, 2.6), benchMat, 677.6, 0.35, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.65, 0.42, 2.6), benchMat, 684.4, 0.35, -829.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(2.8, 0.42, 0.65), benchMat, 681.0, 0.35, -826.6);
+
+		// Hidden Easter Eggs on outer Pier river railing
+		const t230 = createEmoteArtworkPlane(THREE, "t_230", "https://i.imgur.com/7vqnjKT.png", 0.50, 0.50);
+		t230.position.set(675.2, 0.62, -833.86);
+		t230.rotation.y = Math.PI;
+		g.add(t230);
+
+		const t332 = createEmoteArtworkPlane(THREE, "t_332", "https://i.imgur.com/QHDPDwe.png", 0.50, 0.50);
+		t332.position.set(686.8, 0.62, -833.86);
+		t332.rotation.y = Math.PI;
+		g.add(t332);
+	}
+
+	function buildCafeArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_cafe";
+		root.add(g);
+
+		const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b2c47, roughness: 0.9 });
+		const beamMat = new THREE.MeshStandardMaterial({ color: 0x261a30, roughness: 0.9 });
+		const roofMat = new THREE.MeshStandardMaterial({ color: 0x4c1d63, roughness: 0.85 });
+		const counterMat = new THREE.MeshStandardMaterial({ color: 0x5b3d70, roughness: 0.78 });
+		const topMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.55 });
+		const stoolMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.7 });
+
+		addMesh(THREE, g, new THREE.BoxGeometry(13.0, 0.14, 9.0), floorMat, 628.5, 0.07, -810.5);
+
+		// 4 Corner pillars + high peaked gable roof (camera fits nicely underneath!)
+		for (const [px, pz] of [[622.6, -814.6], [634.4, -814.6], [622.6, -806.4], [634.4, -806.4]]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 4.9, 0.28), beamMat, px, 2.52, pz);
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 5.2), roofMat, 628.5, 5.15, -812.6, -0.2, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 5.2), roofMat, 628.5, 5.15, -808.4, 0.2, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(12.2, 0.22, 0.22), beamMat, 628.5, 5.55, -810.5);
+
+		// West back wall + North/South railings
+		addMesh(THREE, g, new THREE.BoxGeometry(0.26, 4.8, 8.6), beamMat, 622.65, 2.47, -810.5);
+		for (const fz of [-814.7, -806.3]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(11.8, 0.12, 0.12), beamMat, 628.5, 0.96, fz);
+			addMesh(THREE, g, new THREE.BoxGeometry(11.8, 0.10, 0.10), beamMat, 628.5, 0.48, fz);
+		}
+
+		// Potion / Ectoplasm Boba Bar Counter
+		addMesh(THREE, g, new THREE.BoxGeometry(1.05, 0.78, 6.4), counterMat, 625.2, 0.53, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.22, 0.08, 6.56), topMat, 625.2, 0.94, -810.5);
+		// Cute glowing boba cups & potion flasks on counter
+		const flaskCols = [0x34d399, 0xa78bfa, 0x38bdf8, 0xf472b6, 0xfde047];
+		for (let i = 0; i < 5; i++) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.06, 0.22, 10), new THREE.MeshBasicMaterial({ color: flaskCols[i] }), 625.15, 1.09, -812.8 + i * 1.15);
+		}
+		// Back wall shelf + glowing bottles
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.08, 5.2), beamMat, 623.0, 2.1, -810.5);
+		for (let i = 0; i < 6; i++) {
+			addMesh(THREE, g, new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: flaskCols[i % flaskCols.length] }), 623.05, 2.25, -812.6 + i * 1.04);
+		}
+
+		// 2 Round Café Tables + 4 Sittable Stools (NO colliders on stools!)
+		for (const tz of [-812.5, -808.5]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.16, 0.64, 8), beamMat, 629.5, 0.46, tz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.68, 0.68, 0.08, 16), topMat, 629.5, 0.80, tz);
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.07, 0.055, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0x34d399 }), 629.5, 0.93, tz);
+			for (const sx of [628.25, 630.75]) {
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.24, 0.2, 0.36, 10), stoolMat, sx, 0.32, tz);
+			}
+		}
+
+		addStringLights(THREE, g, 634.4, 3.6, -814.4, 634.4, 3.6, -806.6, 8, [0x2dd4bf, 0xc084fc, 0xfef08a]);
+		addStringLights(THREE, g, 623.0, 3.6, -814.4, 634.4, 3.6, -814.4, 9, [0xc084fc, 0x38bdf8, 0x2dd4bf]);
+
+		// Double-sided hanging :t_444: Potion Bar / Ghost Café shop logo sign over the East entrance
+		addMesh(THREE, g, new THREE.BoxGeometry(0.14, 0.14, 8.2), beamMat, 634.4, 5.05, -810.5);
+		for (const rz of [-811.0, -810.0]) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), beamMat, 634.4, 4.92, rz);
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(0.08, 1.42, 1.42), new THREE.MeshBasicMaterial({ color: 0x2dd4bf }), 634.4, 4.15, -810.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.12, 1.30, 1.30), beamMat, 634.4, 4.15, -810.5);
+		const shopLogoFront = createEmoteArtworkPlane(THREE, "t_444", "https://i.imgur.com/cR9ehTN.png", 1.18, 1.18);
+		shopLogoFront.position.set(634.475, 4.15, -810.5);
+		shopLogoFront.rotation.y = Math.PI / 2;
+		g.add(shopLogoFront);
+		const shopLogoBack = createEmoteArtworkPlane(THREE, "t_444", "https://i.imgur.com/cR9ehTN.png", 1.18, 1.18);
+		shopLogoBack.position.set(634.325, 4.15, -810.5);
+		shopLogoBack.rotation.y = -Math.PI / 2;
+		g.add(shopLogoBack);
+
+		// Hidden Easter Eggs in Ghost Café
+		const t388 = createEmoteArtworkPlane(THREE, "t_388", "https://i.imgur.com/8XNkG5A.png", 0.92, 0.92);
+		t388.position.set(622.84, 1.45, -812.8);
+		t388.rotation.y = Math.PI / 2;
+		g.add(t388);
+
+		const t387 = createEmoteArtworkPlane(THREE, "t_387", "https://i.imgur.com/hfwvrbf.png", 0.92, 0.92);
+		t387.position.set(622.84, 1.45, -808.2);
+		t387.rotation.y = Math.PI / 2;
+		g.add(t387);
+
+		const t389 = createEmoteArtworkPlane(THREE, "t_389", "https://i.imgur.com/pEayUXm.png", 0.38, 0.38);
+		t389.position.set(624.62, 0.44, -810.5);
+		t389.rotation.y = -Math.PI / 2;
+		g.add(t389);
+
+		const t386 = createEmoteArtworkPlane(THREE, "t_386", "https://i.imgur.com/JLHaGEg.png", 0.78, 0.78);
+		t386.position.set(622.46, 0.85, -810.5);
+		t386.rotation.y = -Math.PI / 2;
+		g.add(t386);
+	}
+
+	function buildPlazaArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "gv_area_plaza_open";
+		root.add(g);
+
+		const cx = 655.0, cz = -820.0;
+
+		// Flush spectral stone medallion & glow rings (ZERO obstacles / ZERO walls!)
+		const outerRing = addMesh(THREE, g, new THREE.RingGeometry(4.2, 4.75, 24), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }), cx, 0.03, cz, -Math.PI / 2, 0, 0);
+		const innerRing = addMesh(THREE, g, new THREE.RingGeometry(2.1, 2.55, 24), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }), cx, 0.035, cz, -Math.PI / 2, 0, 0);
+		outerRing.renderOrder = innerRing.renderOrder = 2;
+
+		// Subtle glowing stepping markers pointing E/W along the boulevard
+		const markerMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.55, depthWrite: false });
+		for (const dx of [-8.5, -6.5, 6.5, 8.5]) {
+			const m = addMesh(THREE, g, new THREE.CircleGeometry(0.45, 10), markerMat, cx + dx, 0.03, cz, -Math.PI / 2, 0, 0);
+			m.renderOrder = 2;
+		}
+
+		// 4 Outer corner lantern poles + high overhead string lights (completely walk-through)
+		const postMat = new THREE.MeshStandardMaterial({ color: 0x2a2033, roughness: 0.9 });
+		const corners = [[645.2, -824.8], [664.8, -824.8], [645.2, -815.2], [664.8, -815.2]];
+		for (const [px, pz] of corners) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.7, 8), postMat, px, 2.35, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0x5eead4 }), px, 4.78, pz);
+		}
+		addStringLights(THREE, g, 645.2, 4.65, -824.8, 664.8, 4.65, -815.2, 12, [0x5eead4, 0xc084fc, 0xfef08a]);
+		addStringLights(THREE, g, 645.2, 4.65, -815.2, 664.8, 4.65, -824.8, 12, [0xc084fc, 0x38bdf8, 0x5eead4]);
+
+		// Floating spectral wisps / fireflies drifting around the plaza
+		for (let i = 0; i < 18; i++) {
+			const m = new THREE.Mesh(
+				new THREE.SphereGeometry(0.075, 6, 6),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x5eead4 : 0xc084fc, transparent: true, opacity: 0.82, depthWrite: false })
+			);
+			m.renderOrder = 10;
+			const base = { x: cx + (Math.random() - 0.5) * 18.0, y: 1.5 + Math.random() * 2.8, z: cz + (Math.random() - 0.5) * 8.5, phase: Math.random() * Math.PI * 2 };
+			m.position.set(base.x, base.y, base.z);
+			g.add(m);
+			plazaWisps.push({ mesh: m, ...base });
+		}
+	}
+
+	function spawnRiverLantern(THREE) {
+		if (!gvGroup || riverLanterns.length >= 12) return;
+		const grp = new THREE.Group();
+		const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), new THREE.MeshStandardMaterial({ color: 0x452815 }));
+		const glow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.88, depthWrite: false }));
+		glow.position.y = 0.2;
+		glow.renderOrder = 10;
+		const top = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.14, 4), new THREE.MeshStandardMaterial({ color: 0x6d28d9 }));
+		top.position.y = 0.42;
+		top.rotation.y = Math.PI / 4;
+		grp.add(base, glow, top);
+		const x = 681.0 + (Math.random() - 0.5) * 1.4;
+		const z = -835.6;
+		grp.position.set(x, 0.18, z);
+		gvGroup.add(grp);
+		riverLanterns.push({ grp, x, z, age: 0, maxLife: 14, phase: Math.random() * Math.PI * 2 });
+	}
+
+	function resolveWallCollisions(pos, playerRadius = 0.42) {
+		if (!pos) return;
+		for (const w of SOLID_WALLS) {
+			const minX = w.minX - playerRadius;
+			const maxX = w.maxX + playerRadius;
+			const minZ = w.minZ - playerRadius;
+			const maxZ = w.maxZ + playerRadius;
+			if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+				const dxL = pos.x - minX, dxR = maxX - pos.x, dzT = pos.z - minZ, dzB = maxZ - pos.z;
+				const m = Math.min(dxL, dxR, dzT, dzB);
+				if (m === dxL) pos.x = minX;
+				else if (m === dxR) pos.x = maxX;
+				else if (m === dzT) pos.z = minZ;
+				else pos.z = maxZ;
+			}
+		}
+	}
+
+	function getLocalVisual(gs) {
+		const c = gs?.playerContainer;
+		if (!c || !c.children) return null;
+		return c.children.find(ch => ch && ch.visible !== false && !ch.userData?.__spkmodFx) || null;
+	}
+
+	function updateSeatVisual(gs, pos) {
+		const visual = getLocalVisual(gs);
+		if (!visual) return;
+		if (activeSeat && pos && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) > 0.28) {
+			activeSeat = null;
+		}
+		if (activeSeat) {
+			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
+			const baseY = seatedVisualBaseY.get(visual);
+			visual.position.y += (baseY + activeSeat.seatY - visual.position.y) * 0.3;
+		} else if (seatedVisualBaseY.has(visual)) {
+			const baseY = seatedVisualBaseY.get(visual);
+			visual.position.y += (baseY - visual.position.y) * 0.3;
+			if (Math.abs(visual.position.y - baseY) < 0.01) {
+				visual.position.y = baseY;
+				seatedVisualBaseY.delete(visual);
+			}
+		}
+	}
+
+	function showToast(msg) {
+		if (!msg || !document.body) return;
+		const old = document.getElementById("spkmod-gv-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-gv-toast";
+		el.textContent = msg;
+		el.style.cssText = "position:fixed;bottom:146px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.94);color:#a5f3fc;border:1px solid #2dd4bf;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.5);pointer-events:none;white-space:nowrap;";
+		document.body.appendChild(el);
+		setTimeout(() => el.remove(), 2900);
+	}
+
+	function ensurePromptEl() {
+		if (promptEl && promptEl.isConnected) return promptEl;
+		if (!document.body) return null;
+		promptEl = document.createElement("button");
+		promptEl.id = "spkmod-gv-prompt";
+		promptEl.type = "button";
+		promptEl.style.cssText = "position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);color:#99f6e4;border:1.5px solid #2dd4bf;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
+		promptEl.onclick = (e) => {
+			e.stopPropagation();
+			if (activeInteractable) triggerInteractable(activeInteractable);
+		};
+		document.body.appendChild(promptEl);
+		return promptEl;
+	}
+
+	function hidePrompt() {
+		if (promptEl) promptEl.style.display = "none";
+		activeInteractable = null;
+	}
+
+	function clearBuildingBuff(silent = false, keepHeldToy = false) {
+		if (!activeBuildingBuff) return;
+		const prev = activeBuildingBuff;
+		activeBuildingBuff = null;
+		if (prev.auraGroup) {
+			try {
+				prev.auraGroup.removeFromParent();
+				prev.auraGroup.traverse(o => {
+					if (o.geometry) o.geometry.dispose();
+					if (o.material) o.material.dispose();
+				});
+			} catch (_) {}
+		}
+		if (prev.heldToy && !keepHeldToy) {
+			try { window.spkmodSetHeldToy?.(""); } catch (_) {}
+		}
+		if (!silent) showToast(tGv("gvToastLeaveArea"));
+	}
+
+	function attachBuildingAura(gs, THREE, areaId, heldToy) {
+		const grp = new THREE.Group();
+		grp.name = "spkmod_gv_player_aura";
+		const cols = areaId === "disco" ? [0xec4899, 0x38bdf8, 0xfacc15] : (areaId === "pier" ? [0x5eead4, 0x38bdf8, 0xa78bfa] : [0x34d399, 0xc084fc, 0x5eead4]);
+		const parts = [];
+		for (let i = 0; i < 10; i++) {
+			const m = new THREE.Mesh(
+				new THREE.SphereGeometry(0.065, 7, 7),
+				new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.85, depthWrite: false })
+			);
+			m.renderOrder = 10;
+			grp.add(m);
+			parts.push({ mesh: m, ang: (i / 10) * Math.PI * 2, phase: Math.random() * Math.PI * 2, speed: 1.0 + Math.random() * 0.8 });
+		}
+		gs.scene.add(grp);
+		activeBuildingBuff = { areaId, heldToy, auraGroup: grp, auraParticles: parts };
+	}
+
+	function triggerInteractable(def) {
+		const gs = getGs();
+		const THREE = getThree();
+		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
+
+		if (def.cycleVibe) {
+			discoVibeIdx = (discoVibeIdx + 1) % VIBE_ORDER.length;
+			applyVibeColors();
+			const vName = tGv(VIBES[VIBE_ORDER[discoVibeIdx]].labelKey);
+			showToast(tGv("gvToastDiscoVibe", { v: vName }));
+			if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
+			return;
+		}
+
+		clearBuildingBuff(true, !!def.toy);
+
+		if (def.snapPos) {
+			activeSeat = { x: def.snapPos.x, z: def.snapPos.z, seatY: def.snapPos.seatY || 0.36, yaw: def.snapPos.yaw };
+			gs.playerContainer.position.x = def.snapPos.x;
+			gs.playerContainer.position.z = def.snapPos.z;
+			if (def.snapPos.yaw !== undefined && gs.playerContainer.rotation) gs.playerContainer.rotation.y = def.snapPos.yaw;
+		}
+		if (def.launchLantern) spawnRiverLantern(THREE);
+		if (def.toy) try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
+		if (def.emote) try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
+		if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
+
+		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
+		if (def.toastKey) showToast(tGv(def.toastKey));
+	}
+
+	// --- Per-Area Scenic Camera System ---
+	function ensureCamHook() {
+		const gs = getGs();
+		const sc = gs?.scene;
+		if (!sc || camHookedScene === sc) return;
+		camHookedScene = sc;
+		const prev = sc.onBeforeRender;
+		sc.onBeforeRender = function (...args) {
+			if (typeof prev === "function") prev.apply(this, args);
+			if (!camActiveArea || !gs.camera || window.spkmodFreecamActive) return;
+			const preset = AREA_CAMERAS[camActiveArea]?.presets?.[camPresetIdx];
+			if (!preset) return;
+			try {
+				const THREE = getThree();
+				if (THREE && typeof THREE.Vector3 === "function") {
+					if (!camCurrPos) camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+					if (!camCurrLook) camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+					camCurrPos.x += (preset.pos[0] - camCurrPos.x) * 0.16;
+					camCurrPos.y += (preset.pos[1] - camCurrPos.y) * 0.16;
+					camCurrPos.z += (preset.pos[2] - camCurrPos.z) * 0.16;
+					camCurrLook.x += (preset.lookAt[0] - camCurrLook.x) * 0.16;
+					camCurrLook.y += (preset.lookAt[1] - camCurrLook.y) * 0.16;
+					camCurrLook.z += (preset.lookAt[2] - camCurrLook.z) * 0.16;
+					gs.camera.position.copy(camCurrPos);
+					gs.camera.lookAt(camCurrLook);
+				} else {
+					gs.camera.position.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+					gs.camera.lookAt(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+				}
+				gs.camera.updateMatrixWorld(true);
+			} catch (_) {}
+		};
+	}
+
+	function setVillageCam(areaId, presetIdx = 0) {
+		if (!areaId || !AREA_CAMERAS[areaId]) {
+			camActiveArea = null;
+			camPresetIdx = 0;
+			camCurrPos = null;
+			camCurrLook = null;
+			lastCamUiSig = "";
+			return null;
+		}
+		const presets = AREA_CAMERAS[areaId].presets;
+		const safeIdx = ((Number(presetIdx) || 0) % presets.length + presets.length) % presets.length;
+		const wasOff = !camActiveArea;
+		camActiveArea = areaId;
+		camPresetIdx = safeIdx;
+		const preset = presets[safeIdx];
+		const THREE = getThree();
+		if (wasOff && THREE && typeof THREE.Vector3 === "function") {
+			camCurrPos = new THREE.Vector3(preset.pos[0], preset.pos[1], preset.pos[2]);
+			camCurrLook = new THREE.Vector3(preset.lookAt[0], preset.lookAt[1], preset.lookAt[2]);
+		}
+		ensureCamHook();
+		lastCamUiSig = "";
+		return { areaId: camActiveArea, presetIdx: camPresetIdx };
+	}
+
+	function ensureCamBarEl() {
+		if (camBarEl && camBarEl.isConnected) return camBarEl;
+		if (!document.body) return null;
+		camBarEl = document.createElement("div");
+		camBarEl.id = "spkmod-gv-cam-bar";
+		camBarEl.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483635;align-items:center;gap:6px;";
+
+		camMainBtn = document.createElement("button");
+		camMainBtn.type = "button";
+		camMainBtn.style.cssText = "padding:5px 11px;border-radius:999px;background:rgba(15,23,42,0.92);border:1.5px solid #2dd4bf;color:#ccfbf1;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camMainBtn.onclick = (e) => {
+			e.stopPropagation();
+			const p = getGs()?.playerContainer?.position;
+			if (!p) return;
+			if (!camActiveArea) {
+				const area = getPlayerAreaId(p.x, p.z, 0.8);
+				if (area) setVillageCam(area, 0);
+				return;
+			}
+			const cfg = AREA_CAMERAS[camActiveArea];
+			if (!cfg || cfg.presets.length <= 1) setVillageCam(null);
+			else setVillageCam(camActiveArea, (camPresetIdx + 1) % cfg.presets.length);
+		};
+
+		camExitBtn = document.createElement("button");
+		camExitBtn.type = "button";
+		camExitBtn.style.cssText = "display:none;padding:5px 10px;border-radius:999px;background:rgba(127,29,29,0.94);border:1.5px solid #f87171;color:#fee2e2;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);white-space:nowrap;";
+		camExitBtn.onclick = (e) => {
+			e.stopPropagation();
+			setVillageCam(null);
+		};
+
+		camBarEl.appendChild(camMainBtn);
+		camBarEl.appendChild(camExitBtn);
+		document.body.appendChild(camBarEl);
+		return camBarEl;
+	}
+
+	function updateCamUi(p, curLang) {
+		if (camActiveArea && p && !isPointInArea(p.x, p.z, camActiveArea, GRACE_MARGIN_M + 2.5)) setVillageCam(null);
+		if (!p || document.body?.classList?.contains("spkmod-ui-hidden")) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const curArea = camActiveArea || getPlayerAreaId(p.x, p.z, 0.8);
+		if (!curArea || !AREA_CAMERAS[curArea]) {
+			if (camBarEl) camBarEl.style.display = "none";
+			return;
+		}
+		const bar = ensureCamBarEl();
+		if (!bar) return;
+		bar.style.display = "inline-flex";
+		const sig = `${curArea}|${camActiveArea || ""}|${camPresetIdx}|${curLang}`;
+		if (sig === lastCamUiSig) return;
+		lastCamUiSig = sig;
+		const cfg = AREA_CAMERAS[curArea];
+		if (camActiveArea) {
+			const preset = cfg.presets[camPresetIdx];
+			const cnt = cfg.presets.length > 1 ? ` (${camPresetIdx + 1}/${cfg.presets.length})` : "";
+			camMainBtn.textContent = `🎥 ${tGv(preset.labelKey)}${cnt}`;
+			camMainBtn.title = tGv("gvCamSwitchHint");
+			camMainBtn.style.background = "rgba(17,94,89,0.95)";
+			camExitBtn.textContent = tGv("gvCamExit");
+			camExitBtn.style.display = "inline-flex";
+		} else {
+			camMainBtn.textContent = `🎥 ${tGv(cfg.labelKey)}`;
+			camMainBtn.title = tGv(cfg.labelKey);
+			camMainBtn.style.background = "rgba(15,23,42,0.92)";
+			camExitBtn.style.display = "none";
+		}
+	}
+
+	function disposeVillage() {
+		clearBuildingBuff(true);
+		setVillageCam(null);
+		if (camBarEl) camBarEl.style.display = "none";
+		if (didSuppressAura) {
+			window.spkmodSuppressLocalAura = false;
+			didSuppressAura = false;
+		}
+		const gs = getGs();
+		activeSeat = null;
+		if (gs) {
+			const visual = getLocalVisual(gs);
+			if (visual && seatedVisualBaseY.has(visual)) {
+				visual.position.y = seatedVisualBaseY.get(visual);
+				seatedVisualBaseY.delete(visual);
+			}
+		}
+		hidePrompt();
+		discoTiles = [];
+		eqBars = [];
+		discoBallGrp = null;
+		discoTurntables = [];
+		discoWoofers = [];
+		discoBeams = [];
+		discoTrimMats = [];
+		discoSofaMats = [];
+		discoRopeMats = [];
+		discoSparkles = [];
+		bonfireFlames = [];
+		wispPuffs = [];
+		riverLanterns = [];
+		plazaWisps = [];
+		if (gvGroup) {
+			try {
+				gvGroup.removeFromParent();
+				const disposed = new Set();
+				gvGroup.traverse(o => {
+					if (o.userData?.spkmodSharedGlb) return;
+					if (o.geometry && !o.geometry.userData?.__spkmodPooled && !disposed.has(o.geometry)) {
+						disposed.add(o.geometry);
+						o.geometry.dispose();
+					}
+					if (o.material) {
+						const mats = Array.isArray(o.material) ? o.material : [o.material];
+						for (const m of mats) {
+							if (!m || m.userData?.__spkmodPooled || disposed.has(m)) continue;
+							disposed.add(m);
+							if (m.map && !m.map.userData?.__spkmodPooled) m.map.dispose();
+							m.dispose();
+						}
+					}
+				});
+			} catch (_) {}
+			gvGroup = null;
+			gvScene = null;
+		}
+	}
+
+	function ensureBuilt() {
+		const gs = getGs();
+		const THREE = getThree();
+		if (!gs?.scene || !THREE) return false;
+		if (gvGroup && gvScene === gs.scene) return true;
+		disposeVillage();
+		gvGroup = new THREE.Group();
+		gvGroup.name = "spkmod_ghost_village";
+		gvScene = gs.scene;
+		gs.scene.add(gvGroup);
+		buildDiscoArea(THREE, gvGroup);
+		buildPierArea(THREE, gvGroup);
+		buildCafeArea(THREE, gvGroup);
+		buildPlazaArea(THREE, gvGroup);
+
+		// Batch static procedural geometry per area while preserving all animated / vibe-recolored objects
+		const exclude = new Set();
+		for (const tl of discoTiles) exclude.add(tl.mesh);
+		for (const eq of eqBars) exclude.add(eq.mesh);
+		if (discoBallGrp) exclude.add(discoBallGrp);
+		for (const tt of discoTurntables) exclude.add(tt);
+		for (const wf of discoWoofers) exclude.add(wf.mesh);
+		for (const bm of discoBeams) exclude.add(bm.pivot);
+		for (const sp of discoSparkles) exclude.add(sp.mesh);
+		for (const f of bonfireFlames) exclude.add(f);
+		for (const sp of plazaWisps) exclude.add(sp.mesh);
+		for (const item of discoTrimMats) exclude.add(item.mat);
+		for (const item of discoSofaMats) exclude.add(item.mat);
+		for (const m of discoRopeMats) exclude.add(m);
+		for (const child of gvGroup.children) {
+			optimizeStaticArea(THREE, child, exclude);
+		}
+		return true;
+	}
+
+	function tick(ts) {
+		animRaf = requestAnimationFrame(tick);
+		if (!isInGhostVillage()) {
+			if (gvGroup || activeBuildingBuff || didSuppressAura) disposeVillage();
+			return;
+		}
+		if (!ensureBuilt()) return;
+		const gs = getGs();
+		const THREE = getThree();
+		const t = ts * 0.001;
+		const v = VIBES[VIBE_ORDER[discoVibeIdx]] || VIBES.neon;
+		const beat = Math.pow(Math.max(0, Math.sin(t * 6.7)), 2);
+		const pattern = Math.floor(t / 5.5) % 3;
+
+		// Animate 8x8 LED Dance Floor (every other frame when Crowd/FPS Boost is active)
+		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
+		ledFrameParity = (ledFrameParity + 1) & 1;
+		if (!perfThrottled || ledFrameParity === 0) {
+			for (let i = 0; i < discoTiles.length; i++) {
+				const tl = discoTiles[i];
+				let cIdx = 0, bright = 0.65;
+				if (pattern === 0) {
+					const d = Math.hypot(tl.ix - 3.5, tl.iz - 3.5);
+					cIdx = Math.floor(d + t * 3.2) % v.tiles.length;
+					bright = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(d * 1.4 - t * 6.8));
+				} else if (pattern === 1) {
+					cIdx = Math.floor(tl.ix + tl.iz + t * 4.0) % v.tiles.length;
+					bright = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin((tl.ix - tl.iz) * 0.9 + t * 5.2));
+				} else {
+					const alt = (tl.ix + tl.iz + Math.floor(t * 2.2)) % 2;
+					cIdx = (alt ? 0 : 2) + (Math.floor(t * 0.8) % 2);
+					bright = alt ? (0.72 + beat * 0.28) : 0.22;
+				}
+				tl.mat.color.setHex(v.tiles[cIdx % v.tiles.length]).multiplyScalar(bright);
+			}
+		}
+
+		// Equalizer, disco ball, turntables, woofers, sweeping lasers
+		for (const eq of eqBars) {
+			const h = 0.4 + (0.5 + 0.5 * Math.sin(t * 9.5 + eq.idx * 0.85)) * (1.45 + beat * 0.6);
+			eq.mesh.scale.y = h;
+			eq.mesh.position.y = 0.62 + h * 0.5;
+		}
+		if (discoBallGrp) discoBallGrp.rotation.y = t * 1.1;
+		for (const tt of discoTurntables) tt.rotation.y = t * 3.2;
+		for (const wf of discoWoofers) wf.mesh.scale.setScalar(1 + beat * 0.2);
+		for (const bm of discoBeams) {
+			bm.pivot.rotation.z = Math.sin(t * (1.1 + bm.idx * 0.22) + bm.idx * 1.57) * 0.52;
+			bm.pivot.rotation.x = Math.cos(t * (0.9 + bm.idx * 0.18) + bm.idx * 1.57) * 0.45;
+		}
+		for (const sp of discoSparkles) {
+			const a = sp.ang + t * sp.spd;
+			sp.mesh.position.set(678.0 + Math.cos(a) * sp.rad, sp.y + Math.sin(t * 2.2 + sp.phase) * 0.28, -810.6 + Math.sin(a) * sp.rad);
+		}
+
+		// Spectral bonfire flicker & rising wisps
+		bonfireFlames.forEach((f, idx) => {
+			f.scale.y = 0.88 + Math.sin(t * 10 + idx * 1.9) * 0.2;
+			f.scale.x = 0.92 + Math.cos(t * 8 + idx) * 0.1;
+		});
+		if (ts - lastAmbientSpawn > (perfThrottled ? 700 : 340) && wispPuffs.length < (perfThrottled ? 8 : 18) && gvGroup && THREE) {
+			lastAmbientSpawn = ts;
+			if (!sharedWispGeo) {
+				sharedWispGeo = new THREE.SphereGeometry(1, 6, 6);
+				sharedWispGeo.userData = { __spkmodPooled: true };
+			}
+			const m = new THREE.Mesh(
+				sharedWispGeo,
+				new THREE.MeshBasicMaterial({ color: Math.random() < 0.5 ? 0x5eead4 : 0xa78bfa, transparent: true, opacity: 0.48, depthWrite: false })
+			);
+			m.scale.setScalar(0.11 + Math.random() * 0.08);
+			m.renderOrder = 10;
+			m.position.set(681.0 + (Math.random() - 0.5) * 0.7, 0.95, -829.5 + (Math.random() - 0.5) * 0.7);
+			gvGroup.add(m);
+			wispPuffs.push({ mesh: m, age: 0, maxLife: 2.8 });
+		}
+		for (let i = wispPuffs.length - 1; i >= 0; i--) {
+			const wp = wispPuffs[i];
+			wp.age += 0.016;
+			wp.mesh.position.y += 0.016;
+			wp.mesh.scale.addScalar(0.004);
+			wp.mesh.material.opacity = Math.max(0, 0.48 * (1 - wp.age / wp.maxLife));
+			if (wp.age >= wp.maxLife) {
+				wp.mesh.removeFromParent();
+				if (wp.mesh.geometry && !wp.mesh.geometry.userData?.__spkmodPooled) wp.mesh.geometry.dispose();
+				wp.mesh.material.dispose();
+				wispPuffs.splice(i, 1);
+			}
+		}
+
+		// Floating River Lanterns drifting north across deep river
+		for (let i = riverLanterns.length - 1; i >= 0; i--) {
+			const rl = riverLanterns[i];
+			rl.age += 0.016;
+			rl.grp.position.z = rl.z - rl.age * 0.36;
+			rl.grp.position.x = rl.x + Math.sin(t * 1.1 + rl.phase) * 0.4;
+			rl.grp.position.y = 0.18 + Math.sin(t * 2.4 + rl.phase) * 0.04;
+			if (rl.age >= rl.maxLife) {
+				rl.grp.removeFromParent();
+				rl.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+				riverLanterns.splice(i, 1);
+			}
+		}
+
+		for (const sp of plazaWisps) {
+			sp.mesh.position.y = sp.y + Math.sin(t * 1.5 + sp.phase) * 0.35;
+		}
+
+		// Player collision, seat, aura suppression, interaction prompt & camera
+		const p = gs.playerContainer?.position;
+		if (p) {
+			resolveWallCollisions(p);
+			updateSeatVisual(gs, p);
+			const inside = isInAnyBuilding(p.x, p.z);
+			if (inside) {
+				window.spkmodSuppressLocalAura = true;
+				didSuppressAura = true;
+			} else if (didSuppressAura) {
+				window.spkmodSuppressLocalAura = false;
+				didSuppressAura = false;
+			}
+
+			if (activeBuildingBuff) {
+				if (!isPointInArea(p.x, p.z, activeBuildingBuff.areaId, GRACE_MARGIN_M)) {
+					clearBuildingBuff(false);
+				} else if (activeBuildingBuff.auraGroup && activeBuildingBuff.auraParticles) {
+					activeBuildingBuff.auraGroup.position.set(p.x, p.y, p.z);
+					for (const pt of activeBuildingBuff.auraParticles) {
+						const ang = pt.ang + t * pt.speed;
+						pt.mesh.position.set(Math.cos(ang) * 0.62, 0.55 + Math.sin(t * 2.3 + pt.phase) * 0.32, Math.sin(ang) * 0.62);
+					}
+				}
+			}
+
+			const curLang = getActiveLang();
+			updateCamUi(p, curLang);
+			let best = null, bestD = Infinity;
+			for (const def of INTERACTABLES) {
+				const d = Math.hypot(p.x - def.x, p.z - def.z);
+				if (d <= def.radius && d < bestD) { bestD = d; best = def; }
+			}
+			if (best) {
+				const changed = activeInteractable !== best || lastLangSeen !== curLang;
+				activeInteractable = best;
+				lastLangSeen = curLang;
+				const el = ensurePromptEl();
+				if (el) {
+					if (changed) el.textContent = tGv(best.promptKey);
+					el.style.display = "inline-flex";
+				}
+			} else {
+				hidePrompt();
+			}
+		}
+	}
+
+	window.addEventListener("keydown", (e) => {
+		if (e.code === "Escape" && camActiveArea && isInGhostVillage()) {
+			setVillageCam(null);
+			return;
+		}
+		if (e.code !== "KeyF" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+		const tag = document.activeElement?.tagName;
+		if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+		if (!isInGhostVillage() || !activeInteractable) return;
+		e.preventDefault();
+		triggerInteractable(activeInteractable);
+	});
+
+	if (!animRaf) animRaf = requestAnimationFrame(tick);
+
+	return {
+		isInGhostVillage,
 		clearBuildingBuff,
 		disposeVillage,
 		setVillageCam,

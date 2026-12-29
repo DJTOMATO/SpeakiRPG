@@ -71,7 +71,9 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "sparkler", icon: "🎇", label: "Sparkler" },
 		{ id: "hotteok", icon: "🥞", label: "Hotteok" },
 		{ id: "winter_cake", icon: "🍰", label: "Winter Cake" },
-		{ id: "tea_cup", icon: "🍵", label: "Hot Tea Cup" }
+		{ id: "tea_cup", icon: "🍵", label: "Hot Tea Cup" },
+		{ id: "ghost_lantern", icon: "🏮", label: "Ghost Lantern" },
+		{ id: "ectoplasm_boba", icon: "🧋", label: "Ectoplasm Boba" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const HELD_TOY_ID_TO_CODE = new Map();
@@ -348,6 +350,7 @@ const spkmodSyncedSocialFx = (function () {
 			|| hasAnyStages()
 			|| !!toyBall
 			|| heldToyMeshes.size > 0
+			|| sparklerSparks.length > 0
 			|| !!activeGroupPhoto;
 	}
 
@@ -1648,6 +1651,78 @@ const spkmodSyncedSocialFx = (function () {
 			const st2 = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), steamMat);
 			st2.position.set(0.025, 0.28, 0.01);
 			g.add(foot, cup, rim, tea, st1, st2);
+		} else if (toyId === "ghost_lantern") {
+			// Slender dark wooden rod with dangling glowing teal-violet spectral paper lantern
+			const rod = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.015, 0.018, 0.56, 6),
+				new THREE.MeshBasicMaterial({ color: 0x3b2314 })
+			);
+			rod.position.y = 0.24;
+			const arm = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6),
+				new THREE.MeshBasicMaterial({ color: 0x3b2314 })
+			);
+			arm.rotation.z = Math.PI / 2;
+			arm.position.set(0.11, 0.50, 0);
+			const cord = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4),
+				new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+			);
+			cord.position.set(0.21, 0.45, 0);
+			const lantern = new THREE.Mesh(
+				new THREE.SphereGeometry(0.11, 10, 10),
+				new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9 })
+			);
+			lantern.scale.set(0.9, 1.25, 0.9);
+			lantern.position.set(0.21, 0.30, 0);
+			const core = new THREE.Mesh(
+				new THREE.SphereGeometry(0.06, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+			);
+			core.position.set(0.21, 0.30, 0);
+			const capMat = new THREE.MeshBasicMaterial({ color: 0x4c1d95 });
+			const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.032, 10), capMat);
+			capTop.position.set(0.21, 0.43, 0);
+			const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.06, 0.032, 10), capMat);
+			capBot.position.set(0.21, 0.17, 0);
+			const tassel = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.012, 0.022, 0.09, 6),
+				new THREE.MeshBasicMaterial({ color: 0xfde047 })
+			);
+			tassel.position.set(0.21, 0.11, 0);
+			g.add(rod, arm, cord, lantern, core, capTop, capBot, tassel);
+		} else if (toyId === "ectoplasm_boba") {
+			// Translucent neon-mint ectoplasm boba cup with glowing violet lid, straw & purple pearls
+			const cup = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.085, 0.062, 0.24, 12),
+				new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 })
+			);
+			cup.position.y = 0.14;
+			const lid = new THREE.Mesh(
+				new THREE.SphereGeometry(0.086, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+				new THREE.MeshBasicMaterial({ color: 0xa78bfa })
+			);
+			lid.position.y = 0.26;
+			const rim = new THREE.Mesh(
+				new THREE.TorusGeometry(0.086, 0.01, 6, 14),
+				new THREE.MeshBasicMaterial({ color: 0x6d28d9 })
+			);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = 0.26;
+			const straw = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.014, 0.014, 0.22, 6),
+				new THREE.MeshBasicMaterial({ color: 0xc084fc })
+			);
+			straw.position.set(0.018, 0.34, 0);
+			straw.rotation.z = -0.18;
+			const pearlMat = new THREE.MeshBasicMaterial({ color: 0x4c1d95 });
+			for (let i = 0; i < 5; i++) {
+				const a = (i / 5) * Math.PI * 2;
+				const p = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), pearlMat);
+				p.position.set(Math.cos(a) * 0.032, 0.048, Math.sin(a) * 0.032);
+				g.add(p);
+			}
+			g.add(cup, lid, rim, straw);
 		} else {
 			return null;
 		}
@@ -2877,6 +2952,8 @@ const spkmodSyncedSocialFx = (function () {
 	// Main Animation Tick
 	// =========================================================================
 	function stepAll(now) {
+		animRaf = 0;
+		try {
 		const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
 		lastFrameAt = now;
 		const t = now / 1000;
@@ -3235,42 +3312,45 @@ const spkmodSyncedSocialFx = (function () {
 						}
 					}
 					// Emit real crackling 3D spark streaks from the sparkler tip into the scene
-					const _T = typeof getThree === "function" ? getThree() : window.THREE;
-					const _gs = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
-					if (_T && _gs?.scene && sparklerSparks.length < 72) {
-						if (!sparklerSparkGeo) {
-							sparklerSparkGeo = new _T.BoxGeometry(0.022, 0.085, 0.022);
-							sparklerSparkMats = [
-								new _T.MeshBasicMaterial({ color: 0xffffff }),
-								new _T.MeshBasicMaterial({ color: 0xfef08a }),
-								new _T.MeshBasicMaterial({ color: 0xfbbf24 }),
-								new _T.MeshBasicMaterial({ color: 0xfb923c })
-							];
-							sparklerTmpVec = new _T.Vector3();
+					try {
+						const _T = typeof getThree === "function" ? getThree() : window.THREE;
+						const _gs = typeof getGS === "function" ? getGS() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+						if (_T && _gs?.scene && sparklerSparks.length < 96) {
+							if (!sparklerSparkGeo) {
+								sparklerSparkGeo = new _T.BoxGeometry(0.03, 0.11, 0.03);
+								sparklerSparkMats = [
+									new _T.MeshBasicMaterial({ color: 0xffffff, depthWrite: false }),
+									new _T.MeshBasicMaterial({ color: 0xfef08a, depthWrite: false }),
+									new _T.MeshBasicMaterial({ color: 0xfbbf24, depthWrite: false }),
+									new _T.MeshBasicMaterial({ color: 0xfb923c, depthWrite: false })
+								];
+								sparklerTmpVec = new _T.Vector3();
+							}
+							if (typeof ht.group.updateWorldMatrix === "function") ht.group.updateWorldMatrix(true, true);
+							tip.getWorldPosition(sparklerTmpVec);
+							for (let si = 0; si < 5; si++) {
+								if (sparklerSparks.length >= 96) break;
+								const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
+								sm.renderOrder = 12;
+								sm.position.copy(sparklerTmpVec);
+								sm.userData = { __spkmodFx: true, __spkmodShared: true };
+								_gs.scene.add(sm);
+								const theta = Math.random() * Math.PI * 2;
+								const spd = 1.4 + Math.random() * 1.4;
+								const vy = 1.0 + Math.random() * 1.2;
+								const vx = Math.cos(theta) * spd;
+								const vz = Math.sin(theta) * spd;
+								sm.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+								sparklerSparks.push({
+									mesh: sm,
+									scene: _gs.scene,
+									vx, vy, vz,
+									age: 0,
+									maxLife: 0.42 + Math.random() * 0.26
+								});
+							}
 						}
-						if (typeof ht.group.updateWorldMatrix === "function") ht.group.updateWorldMatrix(true, true);
-						tip.getWorldPosition(sparklerTmpVec);
-						for (let si = 0; si < 4; si++) {
-							if (sparklerSparks.length >= 72) break;
-							const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
-							sm.position.copy(sparklerTmpVec);
-							sm.userData = { __spkmodFx: true, __spkmodShared: true };
-							_gs.scene.add(sm);
-							const theta = Math.random() * Math.PI * 2;
-							const spd = 1.1 + Math.random() * 1.3;
-							const vy = 0.8 + Math.random() * 1.6;
-							const vx = Math.cos(theta) * spd;
-							const vz = Math.sin(theta) * spd;
-							sm.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-							sparklerSparks.push({
-								mesh: sm,
-								scene: _gs.scene,
-								vx, vy, vz,
-								age: 0,
-								maxLife: 0.32 + Math.random() * 0.23
-							});
-						}
-					}
+					} catch (_) {}
 				}
 			}
 		}
@@ -3892,14 +3972,15 @@ const spkmodSyncedSocialFx = (function () {
 			}
 		}
 
-		if (hasActiveWork()) animRaf = requestAnimationFrame(stepAll);
-		else animRaf = 0;
+		} catch (_) {} finally {
+			if (hasActiveWork() && !animRaf) animRaf = requestAnimationFrame(stepAll);
+		}
 	}
 
-	// Idle watcher to wake animation loop when a Mini Stage is placed
+	// Idle watcher to wake animation loop whenever any effect or held toy needs animation
 	setInterval(() => {
 		if (document.hidden) return;
-		if (!animRaf && (hasAnyStages() || stageLiftedVisuals.size > 0)) {
+		if (!animRaf && hasActiveWork()) {
 			ensureAnimLoop();
 		}
 	}, 600);
