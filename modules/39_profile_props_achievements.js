@@ -1485,6 +1485,7 @@ const spkmodProfileHub = (() => {
 		try {
 			group.removeFromParent();
 			group.traverse(o => {
+				if (o.userData?.spkmodSharedGlb) return;
 				if (o.geometry && !o.geometry.userData?.__spkmodPooled) o.geometry.dispose();
 				if (o.material) {
 					const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -1496,6 +1497,189 @@ const spkmodProfileHub = (() => {
 				}
 			});
 		} catch (_) {}
+	}
+
+	const HIDE_SEEK_GLB_PROPS = {
+		// Levels spread evenly from 1 to 100 across all 122 non-landmark Hide & Seek assets
+		hs_apple_crate: { label: "🍎 Apple Crate", url: "/models/hide-seek/apple-crate.glb", scale: 1, level: 1 },
+		hs_sack: { label: "💰 Burlap Sack", url: "/models/hide-seek/sack.glb", scale: 1, level: 2 },
+		hs_traffic_cone: { label: "🚧 Traffic Cone", url: "/models/hide-seek/traffic-cone.glb", scale: 1, level: 3 },
+		hs_gift_box_small: { label: "🎁 Small Gift Box", url: "/models/hide-seek/gift-box-small.glb", scale: 1, level: 4 },
+		hs_stool: { label: "🪑 Wooden Stool", url: "/models/hide-seek/stool.glb", scale: 1, level: 5 },
+		hs_boot_basket: { label: "🥾 Boot Basket", url: "/models/hide-seek/boot-basket.glb", scale: 1, level: 6 },
+		hs_bread_basket: { label: "🥖 Bread Basket", url: "/models/hide-seek/bread-basket.glb", scale: 1, level: 7 },
+		hs_coal_bucket: { label: "🪣 Coal Bucket", url: "/models/hide-seek/coal-bucket.glb", scale: 1, level: 8 },
+		hs_yarn_basket: { label: "🧶 Yarn Basket", url: "/models/hide-seek/yarn-basket.glb", scale: 1, level: 9 },
+		hs_potted_plant: { label: "🪴 Potted Plant", url: "/models/hide-seek/potted-plant.glb", scale: 1, level: 10 },
+		hs_poinsettia_pot: { label: "🌺 Poinsettia Pot", url: "/models/hide-seek/poinsettia-pot.glb", scale: 1, level: 11 },
+		hs_holly_bush_small: { label: "🌿 Small Holly Bush", url: "/models/hide-seek/holly-bush-small.glb", scale: 1, level: 12 },
+		hs_milk_churn: { label: "🥛 Milk Churn", url: "/models/hide-seek/milk-churn.glb", scale: 1, level: 13 },
+		hs_umbrella_stand: { label: "☂️ Umbrella Stand", url: "/models/hide-seek/umbrella-stand.glb", scale: 1, level: 14 },
+		hs_crate_winter: { label: "📦 Winter Crate", url: "/models/hide-seek/crate-winter.glb", scale: 1, level: 15 },
+		hs_barrel_winter: { label: "🛢️ Winter Barrel", url: "/models/hide-seek/barrel-winter.glb", scale: 1, level: 16 },
+		hs_brick_stack: { label: "🧱 Brick Stack", url: "/models/hide-seek/brick-stack.glb", scale: 1, level: 17 },
+		hs_cardboard_stack: { label: "📦 Cardboard Stack", url: "/models/hide-seek/cardboard-stack.glb", scale: 1, level: 18 },
+		hs_cable_drum: { label: "🧵 Cable Drum", url: "/models/hide-seek/cable-drum.glb", scale: 1, level: 19 },
+		hs_log_snow: { label: "🪵 Snowy Log", url: "/models/hide-seek/log-snow.glb", scale: 1, level: 20 },
+		hs_rock_snow: { label: "🪨 Snowy Rock", url: "/models/hide-seek/rock-snow.glb", scale: 1, level: 21 },
+		hs_bird_feeder: { label: "🐦 Bird Feeder", url: "/models/hide-seek/bird-feeder.glb", scale: 1, level: 22 },
+		hs_mailbox: { label: "📮 Mailbox", url: "/models/hide-seek/mailbox.glb", scale: 1, level: 23 },
+		hs_trash_can_winter: { label: "🗑️ Winter Trash Can", url: "/models/hide-seek/trash-can-winter.glb", scale: 1, level: 24 },
+		hs_cafe_chair: { label: "🪑 Cafe Chair", url: "/models/hide-seek/cafe-chair.glb", scale: 1, level: 25 },
+		hs_sign_board: { label: "🪧 Sign Board", url: "/models/hide-seek/sign-board.glb", scale: 1, level: 26 },
+		hs_gift_box_medium: { label: "🎁 Medium Gift Box", url: "/models/hide-seek/gift-box-medium.glb", scale: 1, level: 27 },
+		hs_sack_pile: { label: "🛍️ Sack Pile", url: "/models/hide-seek/sack-pile.glb", scale: 1, level: 28 },
+		hs_shopping_basket_stack: { label: "🧺 Basket Stack", url: "/models/hide-seek/shopping-basket-stack.glb", scale: 1, level: 29 },
+		hs_candy_cane_barrel: { label: "🍬 Candy Cane Barrel", url: "/models/hide-seek/candy-cane-barrel.glb", scale: 1, level: 30 },
+		hs_planter_winter: { label: "🌱 Winter Planter", url: "/models/hide-seek/planter-winter.glb", scale: 1, level: 31 },
+		hs_bench_winter: { label: "🪑 Winter Bench", url: "/models/hide-seek/bench-winter.glb", scale: 1, level: 32 },
+		hs_coffee_table_low: { label: "☕ Low Coffee Table", url: "/models/hide-seek/coffee-table-low.glb", scale: 1, level: 33 },
+		hs_cafe_table_round: { label: "🍽️ Round Cafe Table", url: "/models/hide-seek/cafe-table-round.glb", scale: 1, level: 34 },
+		hs_nightstand_lamp: { label: "🛋️ Nightstand Lamp", url: "/models/hide-seek/nightstand-lamp.glb", scale: 1, level: 35 },
+		hs_floor_lamp: { label: "💡 Floor Lamp", url: "/models/hide-seek/floor-lamp.glb", scale: 1, level: 36 },
+		hs_candelabra: { label: "🕯️ Candelabra", url: "/models/hide-seek/candelabra.glb", scale: 1, level: 37 },
+		hs_city_pendant_lamp: { label: "💡 Pendant Lamp", url: "/models/hide-seek/city/pendant-lamp.glb", scale: 1, level: 38 },
+		hs_city_picture_frame: { label: "🖼️ Picture Frame", url: "/models/hide-seek/city/picture-frame.glb", scale: 1, level: 39 },
+		hs_city_wall_shelf: { label: "🗄️ Wall Shelf", url: "/models/hide-seek/city/wall-shelf.glb", scale: 1, level: 40 },
+		hs_blanket_chest: { label: "🧳 Blanket Chest", url: "/models/hide-seek/blanket-chest.glb", scale: 1, level: 41 },
+		hs_holly_bush_wide: { label: "🌿 Wide Holly Bush", url: "/models/hide-seek/holly-bush-wide.glb", scale: 1, level: 42 },
+		hs_cement_pallet: { label: "🧱 Cement Pallet", url: "/models/hide-seek/cement-pallet.glb", scale: 1, level: 43 },
+		hs_pallet_stack_snow: { label: "📦 Snow Pallet Stack", url: "/models/hide-seek/pallet-stack-snow.glb", scale: 1, level: 44 },
+		hs_tarp_pile: { label: "🏕️ Tarp Pile", url: "/models/hide-seek/tarp-pile.glb", scale: 1, level: 45 },
+		hs_firewood_rack: { label: "🪵 Firewood Rack", url: "/models/hide-seek/firewood-rack.glb", scale: 1, level: 46 },
+		hs_ski_rack: { label: "🎿 Ski Rack", url: "/models/hide-seek/ski-rack.glb", scale: 1, level: 47 },
+		hs_tool_rack: { label: "🔧 Tool Rack", url: "/models/hide-seek/tool-rack.glb", scale: 1, level: 48 },
+		hs_clothes_rack: { label: "🧥 Clothes Rack", url: "/models/hide-seek/clothes-rack.glb", scale: 1, level: 49 },
+		hs_stocking_rack: { label: "🧦 Stocking Rack", url: "/models/hide-seek/stocking-rack.glb", scale: 1, level: 50 },
+		hs_wreath_stand: { label: "🎀 Wreath Stand", url: "/models/hide-seek/wreath-stand.glb", scale: 1, level: 51 },
+		hs_armchair_cream: { label: "🛋️ Cream Armchair", url: "/models/hide-seek/armchair-cream.glb", scale: 1, level: 52 },
+		hs_rocking_chair: { label: "🪑 Rocking Chair", url: "/models/hide-seek/rocking-chair.glb", scale: 1, level: 53 },
+		hs_sofa_red: { label: "🛋️ Red Sofa", url: "/models/hide-seek/sofa-red.glb", scale: 1, level: 54 },
+		hs_desk: { label: "🖥️ Wooden Desk", url: "/models/hide-seek/desk.glb", scale: 1, level: 55 },
+		hs_dining_table_long: { label: "🍽️ Long Dining Table", url: "/models/hide-seek/dining-table-long.glb", scale: 1, level: 56 },
+		hs_tv_cabinet: { label: "📺 TV Cabinet", url: "/models/hide-seek/tv-cabinet.glb", scale: 1, level: 57 },
+		hs_dresser_mirror: { label: "🪞 Dresser Mirror", url: "/models/hide-seek/dresser-mirror.glb", scale: 1, level: 58 },
+		hs_bookshelf: { label: "📚 Bookshelf", url: "/models/hide-seek/bookshelf.glb", scale: 1, level: 59 },
+		hs_single_bed: { label: "🛏️ Single Bed", url: "/models/hide-seek/single-bed.glb", scale: 1, level: 60 },
+		hs_spinning_wheel: { label: "🕸️ Spinning Wheel", url: "/models/hide-seek/spinning-wheel.glb", scale: 1, level: 61 },
+		hs_kettle_stove: { label: "🫖 Kettle Stove", url: "/models/hide-seek/kettle-stove.glb", scale: 1, level: 62 },
+		hs_kitchen_sink: { label: "🚰 Kitchen Sink", url: "/models/hide-seek/kitchen-sink.glb", scale: 1, level: 63 },
+		hs_kitchen_stove: { label: "🍳 Kitchen Stove", url: "/models/hide-seek/kitchen-stove.glb", scale: 1, level: 64 },
+		hs_kitchen_island: { label: "🔪 Kitchen Island", url: "/models/hide-seek/kitchen-island.glb", scale: 1, level: 65 },
+		hs_bread_shelf: { label: "🍞 Bread Shelf", url: "/models/hide-seek/bread-shelf.glb", scale: 1, level: 66 },
+		hs_coffee_shelf: { label: "☕ Coffee Shelf", url: "/models/hide-seek/coffee-shelf.glb", scale: 1, level: 67 },
+		hs_honey_shelf: { label: "🍯 Honey Shelf", url: "/models/hide-seek/honey-shelf.glb", scale: 1, level: 68 },
+		hs_toy_shelf: { label: "🧸 Toy Shelf", url: "/models/hide-seek/toy-shelf.glb", scale: 1, level: 69 },
+		hs_gondola_shelf: { label: "🛒 Gondola Shelf", url: "/models/hide-seek/gondola-shelf.glb", scale: 1, level: 70 },
+		hs_metal_rack: { label: "🗄️ Metal Rack", url: "/models/hide-seek/metal-rack.glb", scale: 1, level: 71 },
+		hs_round_display_stand: { label: "⭕ Display Stand", url: "/models/hide-seek/round-display-stand.glb", scale: 1, level: 72 },
+		hs_checkout_counter: { label: "🧾 Checkout Counter", url: "/models/hide-seek/checkout-counter.glb", scale: 1, level: 73 },
+		hs_market_checkout: { label: "💳 Market Checkout", url: "/models/hide-seek/market-checkout.glb", scale: 1, level: 74 },
+		hs_market_table: { label: "🏪 Market Table", url: "/models/hide-seek/market-table.glb", scale: 1, level: 75 },
+		hs_pie_stand: { label: "🥧 Pie Stand", url: "/models/hide-seek/pie-stand.glb", scale: 1, level: 76 },
+		hs_produce_stand: { label: "🥕 Produce Stand", url: "/models/hide-seek/produce-stand.glb", scale: 1, level: 77 },
+		hs_cake_stall: { label: "🍰 Cake Stall", url: "/models/hide-seek/cake-stall.glb", scale: 1, level: 78 },
+		hs_hotteok_stall: { label: "🥞 Hotteok Stall", url: "/models/hide-seek/hotteok-stall.glb", scale: 1, level: 79 },
+		hs_drink_cooler: { label: "🧊 Drink Cooler", url: "/models/hide-seek/drink-cooler.glb", scale: 1, level: 80 },
+		hs_snow_bench_double: { label: "🪑 Double Snow Bench", url: "/models/hide-seek/snow-bench-double.glb", scale: 1, level: 81 },
+		hs_city_parasol_table: { label: "⛱️ Parasol Table", url: "/models/hide-seek/city/parasol-table.glb", scale: 1, level: 82 },
+		hs_toy_drum: { label: "🥁 Toy Drum", url: "/models/hide-seek/toy-drum.glb", scale: 1, level: 83 },
+		hs_candy_pillar: { label: "🍭 Candy Pillar", url: "/models/hide-seek/candy-pillar.glb", scale: 1, level: 84 },
+		hs_sled_small: { label: "🛷 Small Sled", url: "/models/hide-seek/sled-small.glb", scale: 1, level: 85 },
+		hs_shopping_cart: { label: "🛒 Shopping Cart", url: "/models/hide-seek/shopping-cart.glb", scale: 1, level: 86 },
+		hs_handcart: { label: "🛞 Handcart", url: "/models/hide-seek/handcart.glb", scale: 1, level: 87 },
+		hs_rocking_horse: { label: "🐴 Rocking Horse", url: "/models/hide-seek/rocking-horse.glb", scale: 1, level: 88 },
+		hs_spinning_top: { label: "🪀 Spinning Top", url: "/models/hide-seek/spinning-top.glb", scale: 1, level: 89 },
+		hs_toy_train: { label: "🚂 Toy Train", url: "/models/hide-seek/toy-train.glb", scale: 1, level: 90 },
+		hs_organ_cart: { label: "🎹 Organ Cart", url: "/models/hide-seek/organ-cart.glb", scale: 1, level: 91 },
+		hs_doghouse: { label: "🐶 Doghouse", url: "/models/hide-seek/doghouse.glb", scale: 1, level: 92 },
+		hs_penguin: { label: "🐧 Penguin", url: "/models/hide-seek/penguin.glb", scale: 1, level: 92 },
+		hs_teddy_bear: { label: "🧸 Teddy Bear", url: "/models/hide-seek/teddy-bear.glb", scale: 1, level: 93 },
+		hs_dumpster: { label: "♻️ Dumpster", url: "/models/hide-seek/dumpster.glb", scale: 1, level: 93 },
+		hs_staff_locker: { label: "🗄️ Staff Locker", url: "/models/hide-seek/staff-locker.glb", scale: 1, level: 94 },
+		hs_gift_box_stack: { label: "🎁 Gift Box Stack", url: "/models/hide-seek/gift-box-stack.glb", scale: 1, level: 94 },
+		hs_fridge_cream: { label: "🧊 Cream Fridge", url: "/models/hide-seek/fridge-cream.glb", scale: 1, level: 95 },
+		hs_wardrobe: { label: "🚪 Wardrobe", url: "/models/hide-seek/wardrobe.glb", scale: 1, level: 95 },
+		hs_nutcracker: { label: "💂 Nutcracker", url: "/models/hide-seek/nutcracker.glb", scale: 1, level: 95 },
+		hs_vending_machine: { label: "🥤 Vending Machine", url: "/models/hide-seek/vending-machine.glb", scale: 1, level: 96 },
+		hs_fireplace_stone: { label: "🔥 Stone Fireplace", url: "/models/hide-seek/fireplace-stone.glb", scale: 1, level: 96 },
+		hs_pallet_tower: { label: "🏗️ Pallet Tower", url: "/models/hide-seek/pallet-tower.glb", scale: 0.85, level: 96 },
+		hs_city_gas_pump: { label: "⛽ Gas Pump", url: "/models/hide-seek/city/gas-pump.glb", scale: 1, level: 97 },
+		hs_city_chimney: { label: "🏠 Chimney", url: "/models/hide-seek/city/chimney.glb", scale: 0.85, level: 97 },
+		hs_city_water_tank: { label: "🛢️ Water Tank", url: "/models/hide-seek/city/water-tank.glb", scale: 0.75, level: 97 },
+		hs_snowman_priest: { label: "⛄ Priest Snowman", url: "/models/hide-seek/snowman-priest-lite.glb", scale: 1, level: 97 },
+		hs_snowman_pumpkin_hat: { label: "🎃 Pumpkin-Hat Snowman", url: "/models/hide-seek/snowman-pumpkin-hat-lite.glb", scale: 1, level: 98 },
+		hs_snowman_pumpkin_head: { label: "🎃 Pumpkin-Head Snowman", url: "/models/hide-seek/snowman-pumpkin-head-lite.glb", scale: 1, level: 98 },
+		hs_phone_booth: { label: "☎️ Phone Booth", url: "/models/hide-seek/phone-booth.glb", scale: 1, level: 98 },
+		hs_igloo_small: { label: "🏔️ Small Igloo", url: "/models/hide-seek/igloo-small.glb", scale: 1, level: 98 },
+		hs_reindeer_statue: { label: "🦌 Reindeer Statue", url: "/models/hide-seek/reindeer-statue.glb", scale: 1, level: 98 },
+		hs_pine_snow: { label: "🌲 Snowy Pine", url: "/models/hide-seek/pine-snow.glb", scale: 0.9, level: 99 },
+		hs_gingerbread_house: { label: "🍪 Gingerbread House", url: "/models/hide-seek/gingerbread-house.glb", scale: 0.9, level: 99 },
+		hs_great_bell: { label: "🔔 Great Bell", url: "/models/hide-seek/great-bell.glb", scale: 0.9, level: 99 },
+		hs_snowman_giant: { label: "⛄ Giant Snowman", url: "/models/hide-seek/snowman-giant.glb", scale: 0.85, level: 99 },
+		hs_gift_mountain: { label: "🎄 Gift Mountain", url: "/models/hide-seek/gift-mountain.glb", scale: 0.85, level: 99 },
+		hs_ice_swan: { label: "🦢 Ice Swan", url: "/models/hide-seek/ice-swan.glb", scale: 1, level: 100 },
+		hs_city_taxi: { label: "🚕 City Taxi", url: "/models/hide-seek/city/taxi.glb", scale: 0.75, level: 100 },
+		hs_city_delivery_truck: { label: "🚚 Delivery Truck", url: "/models/hide-seek/city/delivery-truck.glb", scale: 0.65, level: 100 },
+		hs_city_bus: { label: "🚌 City Bus", url: "/models/hide-seek/city/city-bus.glb", scale: 0.55, level: 100 },
+		hs_city_shipping_container: { label: "🚢 Shipping Container", url: "/models/hide-seek/city/shipping-container.glb", scale: 0.55, level: 100 }
+	};
+	const HIDE_SEEK_PROP_IDS = Object.keys(HIDE_SEEK_GLB_PROPS);
+	const _hsPropGlbCache = new Map();
+
+	function getMyPropLevel() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		return Math.max(1, parseInt(gs?.myStat?.level, 10) || 1);
+	}
+
+	async function _loadHsPropScene(url) {
+		if (_hsPropGlbCache.has(url)) return _hsPropGlbCache.get(url);
+		if (typeof spkmodLoadGlbScene !== "function") return null;
+		const p = spkmodLoadGlbScene(url).then(gltf => gltf?.scene || null).catch(() => {
+			_hsPropGlbCache.delete(url);
+			return null;
+		});
+		_hsPropGlbCache.set(url, p);
+		return p;
+	}
+
+	function _populateHsGlbProp(THREE, group, entry) {
+		const phGeo = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+		const phMat = new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0.35 });
+		const ph = new THREE.Mesh(phGeo, phMat);
+		ph.position.y = 0.3;
+		ph.name = "hs_prop_placeholder";
+		group.add(ph);
+		_loadHsPropScene(entry.url).then(scene => {
+			if (!scene || !group.parent && group.name !== "spkmod_prop_preview") {
+				// Still attach if it might be added right after, only skip if already disposed
+			}
+			ph.removeFromParent();
+			phGeo.dispose();
+			phMat.dispose();
+			if (!scene) return;
+			const cloned = scene.clone(true);
+			cloned.traverse(node => {
+				if (!node) return;
+				node.visible = true;
+				if (node.isMesh || node.isSkinnedMesh) {
+					node.userData = Object.assign(node.userData || {}, { spkmodSharedGlb: true });
+					if (node.isSkinnedMesh) node.frustumCulled = false;
+				}
+			});
+			const sc = Number(entry.scale) || 1;
+			if (sc !== 1) cloned.scale.multiplyScalar(sc);
+			if (typeof cloned.updateMatrixWorld === "function") cloned.updateMatrixWorld(true);
+			const box = new THREE.Box3().setFromObject(cloned);
+			if (!box.isEmpty()) {
+				const c = new THREE.Vector3();
+				box.getCenter(c);
+				cloned.position.x -= c.x;
+				cloned.position.z -= c.z;
+				cloned.position.y -= box.min.y;
+			}
+			group.add(cloned);
+		});
 	}
 
 	function clearProp() {
@@ -1532,6 +1716,11 @@ const spkmodProfileHub = (() => {
 	function buildPropGroup(THREE, kind, signText = "") {
 		const group = new THREE.Group();
 		group.name = "spkmod_temp_prop";
+
+		if (HIDE_SEEK_GLB_PROPS[kind]) {
+			_populateHsGlbProp(THREE, group, HIDE_SEEK_GLB_PROPS[kind]);
+			return group;
+		}
 
 		if (kind === "campfire") {
 			for (let i = 0; i < 6; i++) {
@@ -3847,6 +4036,11 @@ const spkmodProfileHub = (() => {
 
 	function spawnProp(kind, signText = "", yawOverride = null, posOverride = null) {
 		if (window.spkmodPropsSystemEnabled === false) return;
+		const hsDef = HIDE_SEEK_GLB_PROPS[kind];
+		if (hsDef && hsDef.level > getMyPropLevel()) {
+			showPropWarnToast(`🔒 Unlock at Lv.${hsDef.level}`);
+			return;
+		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
@@ -4364,13 +4558,15 @@ const spkmodProfileHub = (() => {
 			boba_stand: "🧋 Boba Stand"
 		};
 		const propLabel = (id) => {
+			if (HIDE_SEEK_GLB_PROPS[id]) return HIDE_SEEK_GLB_PROPS[id].label;
 			const tr = tPr("prop_" + id);
 			return (tr && tr !== "prop_" + id) ? tr : (PROP_FALLBACK_LABELS[id] || id);
 		};
-		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket", "disco_ball", "bubble_machine", "trampoline_pad", "piano_grand", "jacuzzi_tub", "plush_sofa", "star_projector", "boba_stand"];
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket", "disco_ball", "bubble_machine", "trampoline_pad", "piano_grand", "jacuzzi_tub", "plush_sofa", "star_projector", "boba_stand", ...HIDE_SEEK_PROP_IDS];
 
 		const renderGrid = () => {
 			grid.innerHTML = "";
+			const myLvl = getMyPropLevel();
 			const q = propSearchQuery.trim().toLowerCase();
 			const filtered = PROP_IDS.filter(id => {
 				if (propFavOnly && !favProps.has(id)) return false;
@@ -4388,32 +4584,45 @@ const spkmodProfileHub = (() => {
 			}
 			for (const id of filtered) {
 				const isFav = favProps.has(id);
+				const hsDef = HIDE_SEEK_GLB_PROPS[id];
+				const reqLvl = hsDef ? hsDef.level : 0;
+				const locked = reqLvl > myLvl;
 				const b = document.createElement("button");
 				b.id = "spkmod-prop-" + id;
 				b.type = "button";
-				b.style.cssText = isFav
-					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
-					: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
+				b.style.cssText = locked
+					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:not-allowed;text-align:left;opacity:0.65;"
+					: isFav
+						? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
+						: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
 				const lbl = document.createElement("span");
 				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
 				lbl.textContent = propLabel(id);
-				const star = document.createElement("span");
-				star.textContent = isFav ? "★" : "☆";
-				star.title = "Favorite";
-				star.style.cssText = `color:${isFav ? "#fde047" : "#94a3b8"};font-size:13px;line-height:1;padding:0 2px;flex-shrink:0;`;
-				star.onclick = (e) => {
-					e.stopPropagation();
-					if (favProps.has(id)) favProps.delete(id);
-					else favProps.add(id);
-					saveFavProps();
-					updateFavFilterBtn();
-					renderGrid();
-				};
-				b.append(lbl, star);
-				b.onclick = () => {
-					if (propPreviewMode) startPropPreview(id, lastSignText);
-					else spawnProp(id, lastSignText);
-				};
+				if (locked) {
+					const lockBadge = document.createElement("span");
+					lockBadge.textContent = `🔒${reqLvl}`;
+					lockBadge.style.cssText = "font-size:10px;color:#fbbf24;flex-shrink:0;";
+					b.append(lbl, lockBadge);
+					b.onclick = () => showPropWarnToast(`🔒 Unlock at Lv.${reqLvl}`);
+				} else {
+					const star = document.createElement("span");
+					star.textContent = isFav ? "★" : "☆";
+					star.title = "Favorite";
+					star.style.cssText = `color:${isFav ? "#fde047" : "#94a3b8"};font-size:13px;line-height:1;padding:0 2px;flex-shrink:0;`;
+					star.onclick = (e) => {
+						e.stopPropagation();
+						if (favProps.has(id)) favProps.delete(id);
+						else favProps.add(id);
+						saveFavProps();
+						updateFavFilterBtn();
+						renderGrid();
+					};
+					b.append(lbl, star);
+					b.onclick = () => {
+						if (propPreviewMode) startPropPreview(id, lastSignText);
+						else spawnProp(id, lastSignText);
+					};
+				}
 				grid.appendChild(b);
 			}
 		};

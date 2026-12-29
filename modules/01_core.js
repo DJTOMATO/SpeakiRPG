@@ -1299,7 +1299,9 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 				qbBtn.style.background = next ? "#854d0e" : "";
 				qbBtn.style.borderColor = next ? "#fde047" : "";
 				const fbTip = next ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)";
-				qbBtn.title = typeof tCustom === "function" ? tCustom(next ? "socialQbFpsOn" : "socialQbFpsOff", fbTip) : fbTip;
+				const tipText = typeof tCustom === "function" ? tCustom(next ? "socialQbFpsOn" : "socialQbFpsOff", fbTip) : fbTip;
+				if (typeof window.setSpkmodRichTooltip === "function") window.setSpkmodRichTooltip(qbBtn, tipText);
+				else qbBtn.title = tipText;
 			}
 			window.dispatchEvent(new CustomEvent("spkmod-crowd-fps-boost", { detail: { enabled: next } }));
 		} catch (_) {}

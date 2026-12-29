@@ -1299,7 +1299,9 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 				qbBtn.style.background = next ? "#854d0e" : "";
 				qbBtn.style.borderColor = next ? "#fde047" : "";
 				const fbTip = next ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)";
-				qbBtn.title = typeof tCustom === "function" ? tCustom(next ? "socialQbFpsOn" : "socialQbFpsOff", fbTip) : fbTip;
+				const tipText = typeof tCustom === "function" ? tCustom(next ? "socialQbFpsOn" : "socialQbFpsOff", fbTip) : fbTip;
+				if (typeof window.setSpkmodRichTooltip === "function") window.setSpkmodRichTooltip(qbBtn, tipText);
+				else qbBtn.title = tipText;
 			}
 			window.dispatchEvent(new CustomEvent("spkmod-crowd-fps-boost", { detail: { enabled: next } }));
 		} catch (_) {}
@@ -68456,6 +68458,258 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 116, id: "darknet_hoverboard", level: 25, category: "hover", icon: "🛹", accent: "#f494d4",
 		defaultName: "DarkNet Cyber Hoverboard", paintable: true, pose: "stand", hidePlayer: false, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "darknetHoverboard" }
+	},
+	// --- HIDE & SEEK DRIVEABLE / RIDEABLE VEHICLES (CODES 117-127, SPREAD LV 6 -> 98) ---
+	{
+		code: 117, id: "hs_sled_small", level: 6, category: "fun", icon: "🛷", accent: "#ef4444",
+		defaultName: "Winter Wooden Sled", paintable: false, pose: "sit", sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/sled-small.glb", targetLength: 1.8, seatOffsetY: 0.38 }
+	},
+	{
+		code: 118, id: "hs_shopping_cart", level: 12, category: "fun", icon: "🛒", accent: "#94a3b8",
+		defaultName: "Hide & Seek Market Cart", paintable: false, pose: "sit", sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/shopping-cart.glb", targetLength: 1.7, seatOffsetY: 0.68 }
+	},
+	{
+		code: 119, id: "hs_handcart", level: 20, category: "fun", icon: "🛞", accent: "#b45309",
+		defaultName: "Wooden Handcart", paintable: false, pose: "sit", sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/handcart.glb", targetLength: 1.9, seatOffsetY: 0.52 }
+	},
+	{
+		code: 120, id: "hs_rocking_horse", level: 28, category: "fun", icon: "🐴", accent: "#d97706",
+		defaultName: "Festive Rocking Horse", paintable: false, pose: "sit", sfxType: "boing",
+		spec: { kind: "glb", url: "/models/hide-seek/rocking-horse.glb", targetLength: 1.6, seatOffsetY: 0.68, rockAmp: 0.08 }
+	},
+	{
+		code: 121, id: "hs_spinning_top", level: 36, category: "fun", icon: "🪀", accent: "#f43f5e",
+		defaultName: "Giant Spinning Top", paintable: false, pose: "stand", sfxType: "boing",
+		spec: { kind: "glb", url: "/models/hide-seek/spinning-top.glb", targetLength: 1.6, seatOffsetY: 0.55 }
+	},
+	{
+		code: 122, id: "hs_city_taxi", level: 46, category: "street", icon: "🚕", accent: "#facc15",
+		defaultName: "City Yellow Taxi", paintable: false, pose: "sit", sfxType: "car_horn",
+		spec: { kind: "glb", url: "/models/hide-seek/city/taxi.glb", targetLength: 2.6, seatOffsetY: 0.85 }
+	},
+	{
+		code: 123, id: "hs_toy_train", level: 56, category: "fun", icon: "🚂", accent: "#22c55e",
+		defaultName: "Mini Toy Train", paintable: false, pose: "sit", sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/toy-train.glb", targetLength: 2.0, seatOffsetY: 0.65, chugAmp: 0.04 }
+	},
+	{
+		code: 124, id: "hs_organ_cart", level: 66, category: "fun", icon: "🎹", accent: "#a855f7",
+		defaultName: "Street Organ Cart", paintable: false, pose: "stand", sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/organ-cart.glb", targetLength: 2.0, seatOffsetY: 0.72 }
+	},
+	{
+		code: 125, id: "hs_delivery_truck", level: 78, category: "street", icon: "🚚", accent: "#3b82f6",
+		defaultName: "City Delivery Truck", paintable: false, pose: "sit", sfxType: "car_horn",
+		spec: { kind: "glb", url: "/models/hide-seek/city/delivery-truck.glb", targetLength: 3.0, seatOffsetY: 1.05 }
+	},
+	{
+		code: 126, id: "hs_city_bus", level: 90, category: "street", icon: "🚌", accent: "#16a34a",
+		defaultName: "Monatium City Bus", paintable: false, pose: "sit", sfxType: "car_horn",
+		spec: { kind: "glb", url: "/models/hide-seek/city/city-bus.glb", targetLength: 3.4, seatOffsetY: 1.15 }
+	},
+	{
+		code: 127, id: "hs_ice_swan", level: 98, category: "fun", icon: "🦢", accent: "#7dd3fc",
+		defaultName: "Crystal Ice Swan", paintable: false, pose: "sit", sfxType: "magic",
+		spec: { kind: "glb", url: "/models/hide-seek/ice-swan.glb", targetLength: 2.0, seatOffsetY: 0.65, hoverY: 0.06, hoverAmp: 0.03 }
+	},
+	// --- HIDE & SEEK STEALTH / HIDING VEHICLES (CODES 128-166, SPREAD LV 2 -> 99) ---
+	{
+		code: 128, id: "hs_traffic_cone", level: 2, category: "stealth", icon: "🚧", accent: "#f97316",
+		defaultName: "Stealth Traffic Cone", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/traffic-cone.glb", targetHeight: 1.15 }
+	},
+	{
+		code: 129, id: "hs_sack", level: 4, category: "stealth", icon: "💰", accent: "#b45309",
+		defaultName: "Burlap Sack", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/sack.glb", targetHeight: 1.1 }
+	},
+	{
+		code: 130, id: "hs_gift_box_small", level: 7, category: "stealth", icon: "🎁", accent: "#ef4444",
+		defaultName: "Small Gift Box", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-box-small.glb", targetHeight: 1.0 }
+	},
+	{
+		code: 131, id: "hs_apple_crate", level: 9, category: "stealth", icon: "🍎", accent: "#dc2626",
+		defaultName: "Apple Crate", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/apple-crate.glb", targetHeight: 1.05 }
+	},
+	{
+		code: 132, id: "hs_holly_bush_small", level: 11, category: "stealth", icon: "🌿", accent: "#16a34a",
+		defaultName: "Small Holly Bush", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/holly-bush-small.glb", targetHeight: 1.1 }
+	},
+	{
+		code: 133, id: "hs_crate_winter", level: 14, category: "stealth", icon: "📦", accent: "#92400e",
+		defaultName: "Winter Wooden Crate", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/crate-winter.glb", targetHeight: 1.15 }
+	},
+	{
+		code: 134, id: "hs_barrel_winter", level: 16, category: "stealth", icon: "🛢️", accent: "#78350f",
+		defaultName: "Winter Barrel", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/barrel-winter.glb", targetHeight: 1.25 }
+	},
+	{
+		code: 135, id: "hs_cardboard_stack", level: 19, category: "stealth", icon: "📦", accent: "#d97706",
+		defaultName: "Cardboard Box Stack", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/cardboard-stack.glb", targetHeight: 1.3 }
+	},
+	{
+		code: 136, id: "hs_mailbox", level: 21, category: "stealth", icon: "📮", accent: "#dc2626",
+		defaultName: "Winter Post Mailbox", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/mailbox.glb", targetHeight: 1.45 }
+	},
+	{
+		code: 137, id: "hs_trash_can_winter", level: 24, category: "stealth", icon: "🗑️", accent: "#64748b",
+		defaultName: "Winter Trash Can", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/trash-can-winter.glb", targetHeight: 1.25 }
+	},
+	{
+		code: 138, id: "hs_rock_snow", level: 26, category: "stealth", icon: "🪨", accent: "#94a3b8",
+		defaultName: "Snowy Boulder", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/rock-snow.glb", targetLength: 1.6 }
+	},
+	{
+		code: 139, id: "hs_gift_box_medium", level: 29, category: "stealth", icon: "🎁", accent: "#f43f5e",
+		defaultName: "Medium Gift Box", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-box-medium.glb", targetHeight: 1.2 }
+	},
+	{
+		code: 140, id: "hs_sack_pile", level: 31, category: "stealth", icon: "🛍️", accent: "#a16207",
+		defaultName: "Sack Pile", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/sack-pile.glb", targetLength: 1.65 }
+	},
+	{
+		code: 141, id: "hs_candy_cane_barrel", level: 34, category: "stealth", icon: "🍬", accent: "#ef4444",
+		defaultName: "Candy Cane Barrel", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/candy-cane-barrel.glb", targetHeight: 1.35 }
+	},
+	{
+		code: 142, id: "hs_blanket_chest", level: 37, category: "stealth", icon: "🧳", accent: "#92400e",
+		defaultName: "Blanket Chest", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/blanket-chest.glb", targetLength: 1.55 }
+	},
+	{
+		code: 143, id: "hs_holly_bush_wide", level: 39, category: "stealth", icon: "🌲", accent: "#15803d",
+		defaultName: "Wide Holly Bush", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/holly-bush-wide.glb", targetLength: 1.9 }
+	},
+	{
+		code: 144, id: "hs_doghouse", level: 42, category: "stealth", icon: "🐶", accent: "#b45309",
+		defaultName: "Cozy Doghouse", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/doghouse.glb", targetHeight: 1.45 }
+	},
+	{
+		code: 145, id: "hs_tarp_pile", level: 44, category: "stealth", icon: "🏕️", accent: "#475569",
+		defaultName: "Tarp Cargo Pile", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/tarp-pile.glb", targetLength: 1.9 }
+	},
+	{
+		code: 146, id: "hs_penguin", level: 47, category: "stealth", icon: "🐧", accent: "#0ea5e9",
+		defaultName: "Disguise Penguin", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/penguin.glb", targetHeight: 1.25 }
+	},
+	{
+		code: 147, id: "hs_teddy_bear", level: 50, category: "stealth", icon: "🧸", accent: "#d97706",
+		defaultName: "Giant Teddy Bear", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/teddy-bear.glb", targetHeight: 1.35 }
+	},
+	{
+		code: 148, id: "hs_dumpster", level: 52, category: "stealth", icon: "♻️", accent: "#15803d",
+		defaultName: "Street Dumpster", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/dumpster.glb", targetLength: 2.0 }
+	},
+	{
+		code: 149, id: "hs_staff_locker", level: 55, category: "stealth", icon: "🗄️", accent: "#64748b",
+		defaultName: "Staff Locker", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/staff-locker.glb", targetHeight: 1.95 }
+	},
+	{
+		code: 150, id: "hs_gift_box_stack", level: 58, category: "stealth", icon: "🎁", accent: "#ec4899",
+		defaultName: "Gift Box Stack", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-box-stack.glb", targetHeight: 1.65 }
+	},
+	{
+		code: 151, id: "hs_fridge_cream", level: 60, category: "stealth", icon: "🧊", accent: "#fef3c7",
+		defaultName: "Retro Cream Fridge", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/fridge-cream.glb", targetHeight: 1.85 }
+	},
+	{
+		code: 152, id: "hs_wardrobe", level: 63, category: "stealth", icon: "🚪", accent: "#78350f",
+		defaultName: "Classic Wardrobe", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/wardrobe.glb", targetHeight: 2.0 }
+	},
+	{
+		code: 153, id: "hs_nutcracker", level: 65, category: "stealth", icon: "💂", accent: "#dc2626",
+		defaultName: "Nutcracker Statue", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/nutcracker.glb", targetHeight: 1.8 }
+	},
+	{
+		code: 154, id: "hs_vending_machine", level: 68, category: "stealth", icon: "🥤", accent: "#3b82f6",
+		defaultName: "Hide & Seek Vending", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/vending-machine.glb", targetHeight: 2.0 }
+	},
+	{
+		code: 155, id: "hs_snowman_priest", level: 71, category: "stealth", icon: "⛄", accent: "#f8fafc",
+		defaultName: "Priest Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-priest-lite.glb", targetHeight: 1.75 }
+	},
+	{
+		code: 156, id: "hs_snowman_pumpkin_hat", level: 73, category: "stealth", icon: "🎃", accent: "#f97316",
+		defaultName: "Pumpkin-Hat Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-pumpkin-hat-lite.glb", targetHeight: 1.75 }
+	},
+	{
+		code: 157, id: "hs_snowman_pumpkin_head", level: 75, category: "stealth", icon: "🎃", accent: "#ea580c",
+		defaultName: "Pumpkin-Head Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-pumpkin-head-lite.glb", targetHeight: 1.75 }
+	},
+	{
+		code: 158, id: "hs_phone_booth", level: 77, category: "stealth", icon: "☎️", accent: "#dc2626",
+		defaultName: "Classic Phone Booth", paintable: false, pose: "none", hidePlayer: true, sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/phone-booth.glb", targetHeight: 2.25 }
+	},
+	{
+		code: 159, id: "hs_igloo_small", level: 80, category: "stealth", icon: "🏔️", accent: "#bae6fd",
+		defaultName: "Small Snow Igloo", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/igloo-small.glb", targetLength: 2.2 }
+	},
+	{
+		code: 160, id: "hs_reindeer_statue", level: 82, category: "stealth", icon: "🦌", accent: "#b45309",
+		defaultName: "Reindeer Statue", paintable: false, pose: "none", hidePlayer: true, sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/reindeer-statue.glb", targetHeight: 1.9 }
+	},
+	{
+		code: 161, id: "hs_pine_snow", level: 85, category: "stealth", icon: "🌲", accent: "#166534",
+		defaultName: "Snowy Pine Tree", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/pine-snow.glb", targetHeight: 2.7 }
+	},
+	{
+		code: 162, id: "hs_gingerbread_house", level: 88, category: "stealth", icon: "🍪", accent: "#c2410c",
+		defaultName: "Gingerbread House", paintable: false, pose: "none", hidePlayer: true, sfxType: "chomp",
+		spec: { kind: "glb", url: "/models/hide-seek/gingerbread-house.glb", targetLength: 2.2 }
+	},
+	{
+		code: 163, id: "hs_great_bell", level: 91, category: "stealth", icon: "🔔", accent: "#eab308",
+		defaultName: "Great Holiday Bell", paintable: false, pose: "none", hidePlayer: true, sfxType: "gong",
+		spec: { kind: "glb", url: "/models/hide-seek/great-bell.glb", targetHeight: 2.2 }
+	},
+	{
+		code: 164, id: "hs_snowman_giant", level: 94, category: "stealth", icon: "⛄", accent: "#e2e8f0",
+		defaultName: "Giant Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-giant.glb", targetHeight: 2.6 }
+	},
+	{
+		code: 165, id: "hs_gift_mountain", level: 96, category: "stealth", icon: "🎄", accent: "#f43f5e",
+		defaultName: "Gift Mountain", paintable: false, pose: "none", hidePlayer: true, sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-mountain.glb", targetLength: 2.3 }
+	},
+	{
+		code: 166, id: "hs_shipping_container", level: 99, category: "stealth", icon: "🚢", accent: "#0284c7",
+		defaultName: "Cargo Shipping Container", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/city/shipping-container.glb", targetLength: 3.1 }
 	}
 ];
 
@@ -86599,7 +86853,8 @@ const spkmodSocialHub = (() => {
 	const qbHandle = document.createElement("span");
 	qbHandle.className = "spk-qb-handle";
 	qbHandle.textContent = "⋮⋮";
-	qbHandle.title = "Drag Social Quick Bar (double-click to reset)";
+	if (typeof window.setSpkmodRichTooltip === "function") window.setSpkmodRichTooltip(qbHandle, "Drag Social Quick Bar (double-click to reset)");
+	else qbHandle.title = "Drag Social Quick Bar (double-click to reset)";
 
 	let qbDrag = false, qbStartX = 0, qbStartY = 0, qbOrigL = 0, qbOrigT = 0;
 	qbHandle.addEventListener("pointerdown", (e) => {
@@ -86712,12 +86967,17 @@ const spkmodSocialHub = (() => {
 		if (!document.hidden && window.spkmodSocialQuickBarEnabled) syncQuickBarLayer();
 	}, 400);
 
+	const setQbTip = (el, text) => {
+		if (!el) return;
+		if (typeof window.setSpkmodRichTooltip === "function") window.setSpkmodRichTooltip(el, text || "");
+		else el.title = text || "";
+	};
 	const mkQbBtn = (icon, tip, onClick) => {
 		const b = document.createElement("button");
 		b.type = "button";
 		b.className = "spk-qb-btn";
 		b.textContent = icon;
-		b.title = tip;
+		setQbTip(b, tip);
 		b.onclick = (e) => { e.stopPropagation(); onClick(b); };
 		return b;
 	};
@@ -86769,7 +87029,7 @@ const spkmodSocialHub = (() => {
 		qbBody.appendChild(tagSec(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)), "em"));
 	}
 	const qbTipRefs = [];
-	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); btn.title = tSocFmt(key, fb); return btn; };
+	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); setQbTip(btn, tSocFmt(key, fb)); return btn; };
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
 		const list = Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
 		const items = [["⏹ " + tSocFmt("socialQbStopEmote", "Stop Emote"), () => window.spkmodStopSyncedEmote?.()]];
@@ -86830,9 +87090,9 @@ const spkmodSocialHub = (() => {
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"), "util"));
 	applyQbLayout();
 	function syncQuickBarI18n() {
-		for (const [btn, key, fb] of qbTipRefs) btn.title = tSocFmt(key, fb);
-		for (const [btn, key, fb] of qbFwRefs) btn.title = tSocFmt(key, fb);
-		qbFpsBtn.title = tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)");
+		for (const [btn, key, fb] of qbTipRefs) setQbTip(btn, tSocFmt(key, fb));
+		for (const [btn, key, fb] of qbFwRefs) setQbTip(btn, tSocFmt(key, fb));
+		setQbTip(qbFpsBtn, tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"));
 		if (typeof syncQbCollapse === "function") syncQbCollapse();
 	}
 
@@ -86843,9 +87103,9 @@ const spkmodSocialHub = (() => {
 	function syncQbCollapse() {
 		const collapsed = quickBar.classList.contains("is-collapsed");
 		qbCollapseBtn.textContent = collapsed ? "›" : "‹";
-		qbCollapseBtn.title = collapsed
+		setQbTip(qbCollapseBtn, collapsed
 			? tSocFmt("socialQbExpand", "Expand Social Quick Bar")
-			: tSocFmt("socialQbCollapse", "Collapse Social Quick Bar");
+			: tSocFmt("socialQbCollapse", "Collapse Social Quick Bar"));
 	};
 	syncQbCollapse();
 	qbCollapseBtn.onclick = (e) => {
@@ -89336,6 +89596,7 @@ const spkmodProfileHub = (() => {
 		try {
 			group.removeFromParent();
 			group.traverse(o => {
+				if (o.userData?.spkmodSharedGlb) return;
 				if (o.geometry && !o.geometry.userData?.__spkmodPooled) o.geometry.dispose();
 				if (o.material) {
 					const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -89347,6 +89608,189 @@ const spkmodProfileHub = (() => {
 				}
 			});
 		} catch (_) {}
+	}
+
+	const HIDE_SEEK_GLB_PROPS = {
+		// Levels spread evenly from 1 to 100 across all 122 non-landmark Hide & Seek assets
+		hs_apple_crate: { label: "🍎 Apple Crate", url: "/models/hide-seek/apple-crate.glb", scale: 1, level: 1 },
+		hs_sack: { label: "💰 Burlap Sack", url: "/models/hide-seek/sack.glb", scale: 1, level: 2 },
+		hs_traffic_cone: { label: "🚧 Traffic Cone", url: "/models/hide-seek/traffic-cone.glb", scale: 1, level: 3 },
+		hs_gift_box_small: { label: "🎁 Small Gift Box", url: "/models/hide-seek/gift-box-small.glb", scale: 1, level: 4 },
+		hs_stool: { label: "🪑 Wooden Stool", url: "/models/hide-seek/stool.glb", scale: 1, level: 5 },
+		hs_boot_basket: { label: "🥾 Boot Basket", url: "/models/hide-seek/boot-basket.glb", scale: 1, level: 6 },
+		hs_bread_basket: { label: "🥖 Bread Basket", url: "/models/hide-seek/bread-basket.glb", scale: 1, level: 7 },
+		hs_coal_bucket: { label: "🪣 Coal Bucket", url: "/models/hide-seek/coal-bucket.glb", scale: 1, level: 8 },
+		hs_yarn_basket: { label: "🧶 Yarn Basket", url: "/models/hide-seek/yarn-basket.glb", scale: 1, level: 9 },
+		hs_potted_plant: { label: "🪴 Potted Plant", url: "/models/hide-seek/potted-plant.glb", scale: 1, level: 10 },
+		hs_poinsettia_pot: { label: "🌺 Poinsettia Pot", url: "/models/hide-seek/poinsettia-pot.glb", scale: 1, level: 11 },
+		hs_holly_bush_small: { label: "🌿 Small Holly Bush", url: "/models/hide-seek/holly-bush-small.glb", scale: 1, level: 12 },
+		hs_milk_churn: { label: "🥛 Milk Churn", url: "/models/hide-seek/milk-churn.glb", scale: 1, level: 13 },
+		hs_umbrella_stand: { label: "☂️ Umbrella Stand", url: "/models/hide-seek/umbrella-stand.glb", scale: 1, level: 14 },
+		hs_crate_winter: { label: "📦 Winter Crate", url: "/models/hide-seek/crate-winter.glb", scale: 1, level: 15 },
+		hs_barrel_winter: { label: "🛢️ Winter Barrel", url: "/models/hide-seek/barrel-winter.glb", scale: 1, level: 16 },
+		hs_brick_stack: { label: "🧱 Brick Stack", url: "/models/hide-seek/brick-stack.glb", scale: 1, level: 17 },
+		hs_cardboard_stack: { label: "📦 Cardboard Stack", url: "/models/hide-seek/cardboard-stack.glb", scale: 1, level: 18 },
+		hs_cable_drum: { label: "🧵 Cable Drum", url: "/models/hide-seek/cable-drum.glb", scale: 1, level: 19 },
+		hs_log_snow: { label: "🪵 Snowy Log", url: "/models/hide-seek/log-snow.glb", scale: 1, level: 20 },
+		hs_rock_snow: { label: "🪨 Snowy Rock", url: "/models/hide-seek/rock-snow.glb", scale: 1, level: 21 },
+		hs_bird_feeder: { label: "🐦 Bird Feeder", url: "/models/hide-seek/bird-feeder.glb", scale: 1, level: 22 },
+		hs_mailbox: { label: "📮 Mailbox", url: "/models/hide-seek/mailbox.glb", scale: 1, level: 23 },
+		hs_trash_can_winter: { label: "🗑️ Winter Trash Can", url: "/models/hide-seek/trash-can-winter.glb", scale: 1, level: 24 },
+		hs_cafe_chair: { label: "🪑 Cafe Chair", url: "/models/hide-seek/cafe-chair.glb", scale: 1, level: 25 },
+		hs_sign_board: { label: "🪧 Sign Board", url: "/models/hide-seek/sign-board.glb", scale: 1, level: 26 },
+		hs_gift_box_medium: { label: "🎁 Medium Gift Box", url: "/models/hide-seek/gift-box-medium.glb", scale: 1, level: 27 },
+		hs_sack_pile: { label: "🛍️ Sack Pile", url: "/models/hide-seek/sack-pile.glb", scale: 1, level: 28 },
+		hs_shopping_basket_stack: { label: "🧺 Basket Stack", url: "/models/hide-seek/shopping-basket-stack.glb", scale: 1, level: 29 },
+		hs_candy_cane_barrel: { label: "🍬 Candy Cane Barrel", url: "/models/hide-seek/candy-cane-barrel.glb", scale: 1, level: 30 },
+		hs_planter_winter: { label: "🌱 Winter Planter", url: "/models/hide-seek/planter-winter.glb", scale: 1, level: 31 },
+		hs_bench_winter: { label: "🪑 Winter Bench", url: "/models/hide-seek/bench-winter.glb", scale: 1, level: 32 },
+		hs_coffee_table_low: { label: "☕ Low Coffee Table", url: "/models/hide-seek/coffee-table-low.glb", scale: 1, level: 33 },
+		hs_cafe_table_round: { label: "🍽️ Round Cafe Table", url: "/models/hide-seek/cafe-table-round.glb", scale: 1, level: 34 },
+		hs_nightstand_lamp: { label: "🛋️ Nightstand Lamp", url: "/models/hide-seek/nightstand-lamp.glb", scale: 1, level: 35 },
+		hs_floor_lamp: { label: "💡 Floor Lamp", url: "/models/hide-seek/floor-lamp.glb", scale: 1, level: 36 },
+		hs_candelabra: { label: "🕯️ Candelabra", url: "/models/hide-seek/candelabra.glb", scale: 1, level: 37 },
+		hs_city_pendant_lamp: { label: "💡 Pendant Lamp", url: "/models/hide-seek/city/pendant-lamp.glb", scale: 1, level: 38 },
+		hs_city_picture_frame: { label: "🖼️ Picture Frame", url: "/models/hide-seek/city/picture-frame.glb", scale: 1, level: 39 },
+		hs_city_wall_shelf: { label: "🗄️ Wall Shelf", url: "/models/hide-seek/city/wall-shelf.glb", scale: 1, level: 40 },
+		hs_blanket_chest: { label: "🧳 Blanket Chest", url: "/models/hide-seek/blanket-chest.glb", scale: 1, level: 41 },
+		hs_holly_bush_wide: { label: "🌿 Wide Holly Bush", url: "/models/hide-seek/holly-bush-wide.glb", scale: 1, level: 42 },
+		hs_cement_pallet: { label: "🧱 Cement Pallet", url: "/models/hide-seek/cement-pallet.glb", scale: 1, level: 43 },
+		hs_pallet_stack_snow: { label: "📦 Snow Pallet Stack", url: "/models/hide-seek/pallet-stack-snow.glb", scale: 1, level: 44 },
+		hs_tarp_pile: { label: "🏕️ Tarp Pile", url: "/models/hide-seek/tarp-pile.glb", scale: 1, level: 45 },
+		hs_firewood_rack: { label: "🪵 Firewood Rack", url: "/models/hide-seek/firewood-rack.glb", scale: 1, level: 46 },
+		hs_ski_rack: { label: "🎿 Ski Rack", url: "/models/hide-seek/ski-rack.glb", scale: 1, level: 47 },
+		hs_tool_rack: { label: "🔧 Tool Rack", url: "/models/hide-seek/tool-rack.glb", scale: 1, level: 48 },
+		hs_clothes_rack: { label: "🧥 Clothes Rack", url: "/models/hide-seek/clothes-rack.glb", scale: 1, level: 49 },
+		hs_stocking_rack: { label: "🧦 Stocking Rack", url: "/models/hide-seek/stocking-rack.glb", scale: 1, level: 50 },
+		hs_wreath_stand: { label: "🎀 Wreath Stand", url: "/models/hide-seek/wreath-stand.glb", scale: 1, level: 51 },
+		hs_armchair_cream: { label: "🛋️ Cream Armchair", url: "/models/hide-seek/armchair-cream.glb", scale: 1, level: 52 },
+		hs_rocking_chair: { label: "🪑 Rocking Chair", url: "/models/hide-seek/rocking-chair.glb", scale: 1, level: 53 },
+		hs_sofa_red: { label: "🛋️ Red Sofa", url: "/models/hide-seek/sofa-red.glb", scale: 1, level: 54 },
+		hs_desk: { label: "🖥️ Wooden Desk", url: "/models/hide-seek/desk.glb", scale: 1, level: 55 },
+		hs_dining_table_long: { label: "🍽️ Long Dining Table", url: "/models/hide-seek/dining-table-long.glb", scale: 1, level: 56 },
+		hs_tv_cabinet: { label: "📺 TV Cabinet", url: "/models/hide-seek/tv-cabinet.glb", scale: 1, level: 57 },
+		hs_dresser_mirror: { label: "🪞 Dresser Mirror", url: "/models/hide-seek/dresser-mirror.glb", scale: 1, level: 58 },
+		hs_bookshelf: { label: "📚 Bookshelf", url: "/models/hide-seek/bookshelf.glb", scale: 1, level: 59 },
+		hs_single_bed: { label: "🛏️ Single Bed", url: "/models/hide-seek/single-bed.glb", scale: 1, level: 60 },
+		hs_spinning_wheel: { label: "🕸️ Spinning Wheel", url: "/models/hide-seek/spinning-wheel.glb", scale: 1, level: 61 },
+		hs_kettle_stove: { label: "🫖 Kettle Stove", url: "/models/hide-seek/kettle-stove.glb", scale: 1, level: 62 },
+		hs_kitchen_sink: { label: "🚰 Kitchen Sink", url: "/models/hide-seek/kitchen-sink.glb", scale: 1, level: 63 },
+		hs_kitchen_stove: { label: "🍳 Kitchen Stove", url: "/models/hide-seek/kitchen-stove.glb", scale: 1, level: 64 },
+		hs_kitchen_island: { label: "🔪 Kitchen Island", url: "/models/hide-seek/kitchen-island.glb", scale: 1, level: 65 },
+		hs_bread_shelf: { label: "🍞 Bread Shelf", url: "/models/hide-seek/bread-shelf.glb", scale: 1, level: 66 },
+		hs_coffee_shelf: { label: "☕ Coffee Shelf", url: "/models/hide-seek/coffee-shelf.glb", scale: 1, level: 67 },
+		hs_honey_shelf: { label: "🍯 Honey Shelf", url: "/models/hide-seek/honey-shelf.glb", scale: 1, level: 68 },
+		hs_toy_shelf: { label: "🧸 Toy Shelf", url: "/models/hide-seek/toy-shelf.glb", scale: 1, level: 69 },
+		hs_gondola_shelf: { label: "🛒 Gondola Shelf", url: "/models/hide-seek/gondola-shelf.glb", scale: 1, level: 70 },
+		hs_metal_rack: { label: "🗄️ Metal Rack", url: "/models/hide-seek/metal-rack.glb", scale: 1, level: 71 },
+		hs_round_display_stand: { label: "⭕ Display Stand", url: "/models/hide-seek/round-display-stand.glb", scale: 1, level: 72 },
+		hs_checkout_counter: { label: "🧾 Checkout Counter", url: "/models/hide-seek/checkout-counter.glb", scale: 1, level: 73 },
+		hs_market_checkout: { label: "💳 Market Checkout", url: "/models/hide-seek/market-checkout.glb", scale: 1, level: 74 },
+		hs_market_table: { label: "🏪 Market Table", url: "/models/hide-seek/market-table.glb", scale: 1, level: 75 },
+		hs_pie_stand: { label: "🥧 Pie Stand", url: "/models/hide-seek/pie-stand.glb", scale: 1, level: 76 },
+		hs_produce_stand: { label: "🥕 Produce Stand", url: "/models/hide-seek/produce-stand.glb", scale: 1, level: 77 },
+		hs_cake_stall: { label: "🍰 Cake Stall", url: "/models/hide-seek/cake-stall.glb", scale: 1, level: 78 },
+		hs_hotteok_stall: { label: "🥞 Hotteok Stall", url: "/models/hide-seek/hotteok-stall.glb", scale: 1, level: 79 },
+		hs_drink_cooler: { label: "🧊 Drink Cooler", url: "/models/hide-seek/drink-cooler.glb", scale: 1, level: 80 },
+		hs_snow_bench_double: { label: "🪑 Double Snow Bench", url: "/models/hide-seek/snow-bench-double.glb", scale: 1, level: 81 },
+		hs_city_parasol_table: { label: "⛱️ Parasol Table", url: "/models/hide-seek/city/parasol-table.glb", scale: 1, level: 82 },
+		hs_toy_drum: { label: "🥁 Toy Drum", url: "/models/hide-seek/toy-drum.glb", scale: 1, level: 83 },
+		hs_candy_pillar: { label: "🍭 Candy Pillar", url: "/models/hide-seek/candy-pillar.glb", scale: 1, level: 84 },
+		hs_sled_small: { label: "🛷 Small Sled", url: "/models/hide-seek/sled-small.glb", scale: 1, level: 85 },
+		hs_shopping_cart: { label: "🛒 Shopping Cart", url: "/models/hide-seek/shopping-cart.glb", scale: 1, level: 86 },
+		hs_handcart: { label: "🛞 Handcart", url: "/models/hide-seek/handcart.glb", scale: 1, level: 87 },
+		hs_rocking_horse: { label: "🐴 Rocking Horse", url: "/models/hide-seek/rocking-horse.glb", scale: 1, level: 88 },
+		hs_spinning_top: { label: "🪀 Spinning Top", url: "/models/hide-seek/spinning-top.glb", scale: 1, level: 89 },
+		hs_toy_train: { label: "🚂 Toy Train", url: "/models/hide-seek/toy-train.glb", scale: 1, level: 90 },
+		hs_organ_cart: { label: "🎹 Organ Cart", url: "/models/hide-seek/organ-cart.glb", scale: 1, level: 91 },
+		hs_doghouse: { label: "🐶 Doghouse", url: "/models/hide-seek/doghouse.glb", scale: 1, level: 92 },
+		hs_penguin: { label: "🐧 Penguin", url: "/models/hide-seek/penguin.glb", scale: 1, level: 92 },
+		hs_teddy_bear: { label: "🧸 Teddy Bear", url: "/models/hide-seek/teddy-bear.glb", scale: 1, level: 93 },
+		hs_dumpster: { label: "♻️ Dumpster", url: "/models/hide-seek/dumpster.glb", scale: 1, level: 93 },
+		hs_staff_locker: { label: "🗄️ Staff Locker", url: "/models/hide-seek/staff-locker.glb", scale: 1, level: 94 },
+		hs_gift_box_stack: { label: "🎁 Gift Box Stack", url: "/models/hide-seek/gift-box-stack.glb", scale: 1, level: 94 },
+		hs_fridge_cream: { label: "🧊 Cream Fridge", url: "/models/hide-seek/fridge-cream.glb", scale: 1, level: 95 },
+		hs_wardrobe: { label: "🚪 Wardrobe", url: "/models/hide-seek/wardrobe.glb", scale: 1, level: 95 },
+		hs_nutcracker: { label: "💂 Nutcracker", url: "/models/hide-seek/nutcracker.glb", scale: 1, level: 95 },
+		hs_vending_machine: { label: "🥤 Vending Machine", url: "/models/hide-seek/vending-machine.glb", scale: 1, level: 96 },
+		hs_fireplace_stone: { label: "🔥 Stone Fireplace", url: "/models/hide-seek/fireplace-stone.glb", scale: 1, level: 96 },
+		hs_pallet_tower: { label: "🏗️ Pallet Tower", url: "/models/hide-seek/pallet-tower.glb", scale: 0.85, level: 96 },
+		hs_city_gas_pump: { label: "⛽ Gas Pump", url: "/models/hide-seek/city/gas-pump.glb", scale: 1, level: 97 },
+		hs_city_chimney: { label: "🏠 Chimney", url: "/models/hide-seek/city/chimney.glb", scale: 0.85, level: 97 },
+		hs_city_water_tank: { label: "🛢️ Water Tank", url: "/models/hide-seek/city/water-tank.glb", scale: 0.75, level: 97 },
+		hs_snowman_priest: { label: "⛄ Priest Snowman", url: "/models/hide-seek/snowman-priest-lite.glb", scale: 1, level: 97 },
+		hs_snowman_pumpkin_hat: { label: "🎃 Pumpkin-Hat Snowman", url: "/models/hide-seek/snowman-pumpkin-hat-lite.glb", scale: 1, level: 98 },
+		hs_snowman_pumpkin_head: { label: "🎃 Pumpkin-Head Snowman", url: "/models/hide-seek/snowman-pumpkin-head-lite.glb", scale: 1, level: 98 },
+		hs_phone_booth: { label: "☎️ Phone Booth", url: "/models/hide-seek/phone-booth.glb", scale: 1, level: 98 },
+		hs_igloo_small: { label: "🏔️ Small Igloo", url: "/models/hide-seek/igloo-small.glb", scale: 1, level: 98 },
+		hs_reindeer_statue: { label: "🦌 Reindeer Statue", url: "/models/hide-seek/reindeer-statue.glb", scale: 1, level: 98 },
+		hs_pine_snow: { label: "🌲 Snowy Pine", url: "/models/hide-seek/pine-snow.glb", scale: 0.9, level: 99 },
+		hs_gingerbread_house: { label: "🍪 Gingerbread House", url: "/models/hide-seek/gingerbread-house.glb", scale: 0.9, level: 99 },
+		hs_great_bell: { label: "🔔 Great Bell", url: "/models/hide-seek/great-bell.glb", scale: 0.9, level: 99 },
+		hs_snowman_giant: { label: "⛄ Giant Snowman", url: "/models/hide-seek/snowman-giant.glb", scale: 0.85, level: 99 },
+		hs_gift_mountain: { label: "🎄 Gift Mountain", url: "/models/hide-seek/gift-mountain.glb", scale: 0.85, level: 99 },
+		hs_ice_swan: { label: "🦢 Ice Swan", url: "/models/hide-seek/ice-swan.glb", scale: 1, level: 100 },
+		hs_city_taxi: { label: "🚕 City Taxi", url: "/models/hide-seek/city/taxi.glb", scale: 0.75, level: 100 },
+		hs_city_delivery_truck: { label: "🚚 Delivery Truck", url: "/models/hide-seek/city/delivery-truck.glb", scale: 0.65, level: 100 },
+		hs_city_bus: { label: "🚌 City Bus", url: "/models/hide-seek/city/city-bus.glb", scale: 0.55, level: 100 },
+		hs_city_shipping_container: { label: "🚢 Shipping Container", url: "/models/hide-seek/city/shipping-container.glb", scale: 0.55, level: 100 }
+	};
+	const HIDE_SEEK_PROP_IDS = Object.keys(HIDE_SEEK_GLB_PROPS);
+	const _hsPropGlbCache = new Map();
+
+	function getMyPropLevel() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		return Math.max(1, parseInt(gs?.myStat?.level, 10) || 1);
+	}
+
+	async function _loadHsPropScene(url) {
+		if (_hsPropGlbCache.has(url)) return _hsPropGlbCache.get(url);
+		if (typeof spkmodLoadGlbScene !== "function") return null;
+		const p = spkmodLoadGlbScene(url).then(gltf => gltf?.scene || null).catch(() => {
+			_hsPropGlbCache.delete(url);
+			return null;
+		});
+		_hsPropGlbCache.set(url, p);
+		return p;
+	}
+
+	function _populateHsGlbProp(THREE, group, entry) {
+		const phGeo = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+		const phMat = new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0.35 });
+		const ph = new THREE.Mesh(phGeo, phMat);
+		ph.position.y = 0.3;
+		ph.name = "hs_prop_placeholder";
+		group.add(ph);
+		_loadHsPropScene(entry.url).then(scene => {
+			if (!scene || !group.parent && group.name !== "spkmod_prop_preview") {
+				// Still attach if it might be added right after, only skip if already disposed
+			}
+			ph.removeFromParent();
+			phGeo.dispose();
+			phMat.dispose();
+			if (!scene) return;
+			const cloned = scene.clone(true);
+			cloned.traverse(node => {
+				if (!node) return;
+				node.visible = true;
+				if (node.isMesh || node.isSkinnedMesh) {
+					node.userData = Object.assign(node.userData || {}, { spkmodSharedGlb: true });
+					if (node.isSkinnedMesh) node.frustumCulled = false;
+				}
+			});
+			const sc = Number(entry.scale) || 1;
+			if (sc !== 1) cloned.scale.multiplyScalar(sc);
+			if (typeof cloned.updateMatrixWorld === "function") cloned.updateMatrixWorld(true);
+			const box = new THREE.Box3().setFromObject(cloned);
+			if (!box.isEmpty()) {
+				const c = new THREE.Vector3();
+				box.getCenter(c);
+				cloned.position.x -= c.x;
+				cloned.position.z -= c.z;
+				cloned.position.y -= box.min.y;
+			}
+			group.add(cloned);
+		});
 	}
 
 	function clearProp() {
@@ -89383,6 +89827,11 @@ const spkmodProfileHub = (() => {
 	function buildPropGroup(THREE, kind, signText = "") {
 		const group = new THREE.Group();
 		group.name = "spkmod_temp_prop";
+
+		if (HIDE_SEEK_GLB_PROPS[kind]) {
+			_populateHsGlbProp(THREE, group, HIDE_SEEK_GLB_PROPS[kind]);
+			return group;
+		}
 
 		if (kind === "campfire") {
 			for (let i = 0; i < 6; i++) {
@@ -91698,6 +92147,11 @@ const spkmodProfileHub = (() => {
 
 	function spawnProp(kind, signText = "", yawOverride = null, posOverride = null) {
 		if (window.spkmodPropsSystemEnabled === false) return;
+		const hsDef = HIDE_SEEK_GLB_PROPS[kind];
+		if (hsDef && hsDef.level > getMyPropLevel()) {
+			showPropWarnToast(`🔒 Unlock at Lv.${hsDef.level}`);
+			return;
+		}
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
@@ -92215,13 +92669,15 @@ const spkmodProfileHub = (() => {
 			boba_stand: "🧋 Boba Stand"
 		};
 		const propLabel = (id) => {
+			if (HIDE_SEEK_GLB_PROPS[id]) return HIDE_SEEK_GLB_PROPS[id].label;
 			const tr = tPr("prop_" + id);
 			return (tr && tr !== "prop_" + id) ? tr : (PROP_FALLBACK_LABELS[id] || id);
 		};
-		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket", "disco_ball", "bubble_machine", "trampoline_pad", "piano_grand", "jacuzzi_tub", "plush_sofa", "star_projector", "boba_stand"];
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket", "disco_ball", "bubble_machine", "trampoline_pad", "piano_grand", "jacuzzi_tub", "plush_sofa", "star_projector", "boba_stand", ...HIDE_SEEK_PROP_IDS];
 
 		const renderGrid = () => {
 			grid.innerHTML = "";
+			const myLvl = getMyPropLevel();
 			const q = propSearchQuery.trim().toLowerCase();
 			const filtered = PROP_IDS.filter(id => {
 				if (propFavOnly && !favProps.has(id)) return false;
@@ -92239,32 +92695,45 @@ const spkmodProfileHub = (() => {
 			}
 			for (const id of filtered) {
 				const isFav = favProps.has(id);
+				const hsDef = HIDE_SEEK_GLB_PROPS[id];
+				const reqLvl = hsDef ? hsDef.level : 0;
+				const locked = reqLvl > myLvl;
 				const b = document.createElement("button");
 				b.id = "spkmod-prop-" + id;
 				b.type = "button";
-				b.style.cssText = isFav
-					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
-					: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
+				b.style.cssText = locked
+					? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:not-allowed;text-align:left;opacity:0.65;"
+					: isFav
+						? "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #fbbf24;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;"
+						: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
 				const lbl = document.createElement("span");
 				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
 				lbl.textContent = propLabel(id);
-				const star = document.createElement("span");
-				star.textContent = isFav ? "★" : "☆";
-				star.title = "Favorite";
-				star.style.cssText = `color:${isFav ? "#fde047" : "#94a3b8"};font-size:13px;line-height:1;padding:0 2px;flex-shrink:0;`;
-				star.onclick = (e) => {
-					e.stopPropagation();
-					if (favProps.has(id)) favProps.delete(id);
-					else favProps.add(id);
-					saveFavProps();
-					updateFavFilterBtn();
-					renderGrid();
-				};
-				b.append(lbl, star);
-				b.onclick = () => {
-					if (propPreviewMode) startPropPreview(id, lastSignText);
-					else spawnProp(id, lastSignText);
-				};
+				if (locked) {
+					const lockBadge = document.createElement("span");
+					lockBadge.textContent = `🔒${reqLvl}`;
+					lockBadge.style.cssText = "font-size:10px;color:#fbbf24;flex-shrink:0;";
+					b.append(lbl, lockBadge);
+					b.onclick = () => showPropWarnToast(`🔒 Unlock at Lv.${reqLvl}`);
+				} else {
+					const star = document.createElement("span");
+					star.textContent = isFav ? "★" : "☆";
+					star.title = "Favorite";
+					star.style.cssText = `color:${isFav ? "#fde047" : "#94a3b8"};font-size:13px;line-height:1;padding:0 2px;flex-shrink:0;`;
+					star.onclick = (e) => {
+						e.stopPropagation();
+						if (favProps.has(id)) favProps.delete(id);
+						else favProps.add(id);
+						saveFavProps();
+						updateFavFilterBtn();
+						renderGrid();
+					};
+					b.append(lbl, star);
+					b.onclick = () => {
+						if (propPreviewMode) startPropPreview(id, lastSignText);
+						else spawnProp(id, lastSignText);
+					};
+				}
 				grid.appendChild(b);
 			}
 		};
@@ -92520,7 +92989,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
 		{ id: "mic", icon: "🎤", label: "Microphone" },
 		{ id: "signboard", icon: "📌", label: "Signboard" },
-		{ id: "boba", icon: "🧋", label: "Boba Cup" }
+		{ id: "boba", icon: "🧋", label: "Boba Cup" },
+		{ id: "sparkler", icon: "🎇", label: "Sparkler" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -92687,6 +93157,10 @@ const spkmodSyncedSocialFx = (function () {
 	let toyBall = null; // { mesh, x, y, z, vx, vy, vz, lastKickBroadcast }
 	let heldToyId = lsGet("spkmod-held-toy", "");
 	const heldToyMeshes = new Map(); // ownerKey -> { group, toyId }
+	const sparklerSparks = []; // { mesh, vx, vy, vz, age, maxLife, scene }
+	let sparklerSparkGeo = null;
+	let sparklerSparkMats = null;
+	let sparklerTmpVec = null;
 	let activeGroupPhoto = null; // { photoId, x, y, z, yaw, endAt, joined: Set<string>, isLocalOwner }
 
 	const STAGE_HEIGHT = 0.48;
@@ -93940,6 +94414,48 @@ const spkmodSyncedSocialFx = (function () {
 				g.add(pearl);
 			}
 			g.add(cup, lid, straw);
+		} else if (toyId === "sparkler") {
+			// Handheld red stick sparkler (senko hanabi) with crackling white-gold star tip
+			const stick = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.012, 0.014, 0.54, 6),
+				new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+			);
+			stick.position.y = 0.27;
+			const charTip = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.015, 0.014, 0.09, 6),
+				new THREE.MeshBasicMaterial({ color: 0x475569 })
+			);
+			charTip.position.y = 0.55;
+			const tip = new THREE.Group();
+			tip.name = "spkmod_sparkler_tip";
+			tip.position.y = 0.60;
+			const core = new THREE.Mesh(
+				new THREE.SphereGeometry(0.055, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+			);
+			core.name = "spkmod_sparkler_core";
+			const halo = new THREE.Mesh(
+				new THREE.SphereGeometry(0.095, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.42 })
+			);
+			halo.name = "spkmod_sparkler_halo";
+			tip.add(core, halo);
+			const rayColors = [0xffffff, 0xfef08a, 0xfbbf24, 0xfb923c];
+			const rays = [];
+			for (let i = 0; i < 10; i++) {
+				const ray = new THREE.Mesh(
+					new THREE.BoxGeometry(0.01, 0.2, 0.01),
+					new THREE.MeshBasicMaterial({ color: rayColors[i % rayColors.length], transparent: true, opacity: 0.92 })
+				);
+				ray.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+				ray.position.set(0, 0, 0);
+				tip.add(ray);
+				rays.push(ray);
+			}
+			tip.userData.rays = rays;
+			tip.userData.core = core;
+			tip.userData.halo = halo;
+			g.add(stick, charTip, tip);
 		} else {
 			return null;
 		}
@@ -95471,6 +95987,83 @@ const spkmodSyncedSocialFx = (function () {
 			ht.group.visible = !isJamming && !isWota;
 			if (isJamming || isWota) continue;
 			if (!ht.attachedToBone) ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
+			if (ht.toyId === "sparkler") {
+				const tip = ht.group.getObjectByName?.("spkmod_sparkler_tip");
+				if (tip && tip.userData) {
+					const pulse = 0.8 + Math.random() * 0.55;
+					if (tip.userData.core) tip.userData.core.scale.setScalar(pulse);
+					if (tip.userData.halo) {
+						tip.userData.halo.scale.setScalar(0.85 + Math.random() * 0.6);
+						tip.userData.halo.material.opacity = 0.28 + Math.random() * 0.3;
+					}
+					const rays = tip.userData.rays;
+					if (rays) {
+						for (let ri = 0; ri < rays.length; ri++) {
+							const r = rays[ri];
+							r.rotation.x += 0.35 + (ri % 3) * 0.14;
+							r.rotation.y += 0.28 + (ri % 2) * 0.22;
+							r.scale.y = 0.4 + Math.random() * 1.15;
+							r.material.opacity = 0.5 + Math.random() * 0.5;
+						}
+					}
+					// Emit real 3D flying sparks from the sparkler tip into the scene
+					const _T = typeof getThree === "function" ? getThree() : window.THREE;
+					const _gs = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+					if (_T && _gs?.scene && sparklerSparks.length < 48) {
+						if (!sparklerSparkGeo) {
+							sparklerSparkGeo = new _T.SphereGeometry(0.018, 4, 4);
+							sparklerSparkMats = [
+								new _T.MeshBasicMaterial({ color: 0xffffff }),
+								new _T.MeshBasicMaterial({ color: 0xfef08a }),
+								new _T.MeshBasicMaterial({ color: 0xfbbf24 }),
+								new _T.MeshBasicMaterial({ color: 0xfb923c })
+							];
+							sparklerTmpVec = new _T.Vector3();
+						}
+						tip.getWorldPosition(sparklerTmpVec);
+						for (let si = 0; si < 2; si++) {
+							if (sparklerSparks.length >= 48) break;
+							const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
+							sm.position.copy(sparklerTmpVec);
+							sm.userData = { __spkmodFx: true, __spkmodShared: true };
+							_gs.scene.add(sm);
+							const theta = Math.random() * Math.PI * 2;
+							const spd = 0.9 + Math.random() * 1.65;
+							sparklerSparks.push({
+								mesh: sm,
+								scene: _gs.scene,
+								vx: Math.cos(theta) * spd,
+								vy: 0.6 + Math.random() * 1.7,
+								vz: Math.sin(theta) * spd,
+								age: 0,
+								maxLife: 0.22 + Math.random() * 0.2
+							});
+						}
+					}
+				}
+			}
+		}
+
+		// 3b. Update flying 3D sparkler sparks
+		if (sparklerSparks.length > 0) {
+			const _gsCur = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+			const _curScene = _gsCur?.scene || null;
+			const _dt = 0.016;
+			for (let si = sparklerSparks.length - 1; si >= 0; si--) {
+				const sp = sparklerSparks[si];
+				sp.age += _dt;
+				if (sp.age >= sp.maxLife || sp.scene !== _curScene) {
+					sp.mesh.removeFromParent();
+					sparklerSparks.splice(si, 1);
+					continue;
+				}
+				sp.vy -= 4.2 * _dt;
+				sp.mesh.position.x += sp.vx * _dt;
+				sp.mesh.position.y += sp.vy * _dt;
+				sp.mesh.position.z += sp.vz * _dt;
+				const s = Math.max(0.15, 1 - sp.age / sp.maxLife);
+				sp.mesh.scale.setScalar(s);
+			}
 		}
 
 		// 4. Pet tricks (animate inner visual child so pet runtime doesn't overwrite)
@@ -99080,5 +99673,969 @@ const spkmodConcertStage = (() => {
 	};
 })();
 window.spkmodConcertStage = spkmodConcertStage;
+
+
+const spkmodWerebeastVillage = (() => {
+	"use strict";
+
+	const WEREBEAST_ZONE_ID = 204;
+	const GRACE_MARGIN_M = 1.2;
+
+	// Exact building bounds (in Zone 204 coordinates)
+	// Area 1: Outdoor Hot Spring / Onsen Bathhouse (L-shape: main + north alcove)
+	const AREA_BOUNDS = {
+		onsen: [
+			{ minX: 765, maxX: 775, minZ: -60, maxZ: -52 },
+			{ minX: 771, maxX: 775, minZ: -69, maxZ: -60 }
+		],
+		// Area 2: Werebeast Tavern / Winter Izakaya Stall
+		tavern: [
+			{ minX: 765, maxX: 775, minZ: -48, maxZ: -39 }
+		],
+		// Area 3: Winter Market Corner
+		market: [
+			{ minX: 725, maxX: 738, minZ: -48, maxZ: -39 }
+		],
+		// Area 4: Werebeast Totem Shrine / Wishing Bell
+		shrine: [
+			{ minX: 725, maxX: 734, minZ: -61, maxZ: -52 }
+		],
+		// Area 5: Open Welcome Plaza (no walls!)
+		plaza: [
+			{ minX: 745, maxX: 752, minZ: -52, maxZ: -45 }
+		]
+	};
+
+	// Solid AABB colliders matching every physical wall, fence, and solid counter
+	// (Area 5 center spawn plaza stays 100% open with zero colliders)
+	const SOLID_WALLS = [
+		// Area 1 (Onsen) bamboo privacy fences & waterfall rockery
+		{ minX: 774.65, maxX: 775.15, minZ: -69.0, maxZ: -52.0 }, // East fence
+		{ minX: 771.0, maxX: 775.15, minZ: -69.1, maxZ: -68.6 },  // North alcove back fence
+		{ minX: 770.9, maxX: 771.4, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence
+		{ minX: 771.8, maxX: 774.2, minZ: -60.8, maxZ: -59.0 },   // Waterfall rockery
+		// Area 2 (Tavern) east back wall & serving counter
+		{ minX: 774.15, maxX: 774.65, minZ: -47.7, maxZ: -39.3 }, // East timber back wall
+		{ minX: 770.25, maxX: 771.35, minZ: -46.2, maxZ: -40.8 }, // Serving counter
+		// Area 4 (Shrine) wishing board (ema rack)
+		{ minX: 725.8, maxX: 727.8, minZ: -54.7, maxZ: -53.3 }    // Wishing board
+	];
+
+	function resolveWallCollisions(pos, playerRadius = 0.42) {
+		if (!pos) return;
+		for (const w of SOLID_WALLS) {
+			const minX = w.minX - playerRadius;
+			const maxX = w.maxX + playerRadius;
+			const minZ = w.minZ - playerRadius;
+			const maxZ = w.maxZ + playerRadius;
+			if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+				const dxLeft = pos.x - minX;
+				const dxRight = maxX - pos.x;
+				const dzTop = pos.z - minZ;
+				const dzBottom = maxZ - pos.z;
+				const m = Math.min(dxLeft, dxRight, dzTop, dzBottom);
+				if (m === dxLeft) pos.x = minX;
+				else if (m === dxRight) pos.x = maxX;
+				else if (m === dzTop) pos.z = minZ;
+				else pos.z = maxZ;
+			}
+		}
+	}
+
+	const FORTUNES = [
+		"A cozy surprise awaits you in the snow! ✨",
+		"Great luck follows your next raid drop! 🍀",
+		"Warm tea and good friends are in your stars! 🍵",
+		"The Werebeast spirits bless your steps today! 🐺",
+		"A glowing lantern lights your path ahead! 🏮",
+		"Double joy, half the trouble today! ⭐",
+		"Look up at the winter sky — magic is near! 🌠"
+	];
+
+	const INTERACTABLES = [
+		// Area 1: Onsen
+		{
+			id: "onsen_pool",
+			areaId: "onsen",
+			x: 770.0, y: 0, z: -56.0, radius: 3.2,
+			prompt: "♨️ Soak & Relax [F]",
+			toy: "",
+			sticker: "♨️",
+			tones: [392, 494, 587],
+			emote: "sit",
+			auraType: "onsen",
+			toast: "Warm hot-spring steam wraps around you!"
+		},
+		{
+			id: "onsen_tea",
+			areaId: "onsen",
+			x: 773.0, y: 0, z: -64.5, radius: 2.3,
+			prompt: "🍵 Grab Hot Onsen Tea [F]",
+			toy: "boba",
+			sticker: "🍵",
+			tones: [523, 659, 784],
+			emote: "",
+			auraType: "onsen",
+			toast: "Fresh hot onsen tea! Enjoy while soaking."
+		},
+		// Area 2: Tavern / Izakaya
+		{
+			id: "tavern_counter",
+			areaId: "tavern",
+			x: 771.0, y: 0, z: -43.5, radius: 2.5,
+			prompt: "🍜 Order Warm Feast [F]",
+			toy: "boba",
+			sticker: "🍜",
+			tones: [587, 740, 880],
+			emote: "",
+			auraType: "tavern",
+			toast: "Steaming izakaya feast served! Stay cozy."
+		},
+		{
+			id: "tavern_stools",
+			areaId: "tavern",
+			x: 768.2, y: 0, z: -43.5, radius: 2.2,
+			prompt: "🪑 Sit at Tavern [F]",
+			toy: "",
+			sticker: "🍺",
+			tones: [440, 554],
+			emote: "sit",
+			auraType: "tavern",
+			toast: "Take a breather at the Werebeast Tavern!"
+		},
+		{
+			id: "tavern_hearth",
+			areaId: "tavern",
+			x: 767.5, y: 0, z: -46.5, radius: 2.2,
+			prompt: "🔥 Warm Up by Hearth [F]",
+			toy: "",
+			sticker: "🔥",
+			tones: [330, 440, 523],
+			emote: "",
+			auraType: "tavern",
+			toast: "Glowing hearth embers chase away the chill!"
+		},
+		// Area 3: Winter Market Corner
+		{
+			id: "market_hotteok",
+			areaId: "market",
+			x: 727.5, y: 0, z: -43.5, radius: 2.4,
+			prompt: "🥞 Grab Hotteok [F]",
+			toy: "lollipop",
+			sticker: "🥞",
+			tones: [523, 659],
+			emote: "",
+			auraType: "market",
+			toast: "Warm sweet hotteok straight off the griddle!"
+		},
+		{
+			id: "market_cake",
+			areaId: "market",
+			x: 731.5, y: 0, z: -46.2, radius: 2.4,
+			prompt: "🍰 Grab Winter Cake [F]",
+			toy: "lollipop",
+			sticker: "🍰",
+			tones: [659, 784, 988],
+			emote: "",
+			auraType: "market",
+			toast: "Frosted winter cake — sweet & sparkly!"
+		},
+		{
+			id: "market_gifts",
+			areaId: "market",
+			x: 735.5, y: 0, z: -46.2, radius: 2.4,
+			prompt: "🎁 Grab Festive Toy [F]",
+			toy: "glowstick",
+			sticker: "🎁",
+			tones: [587, 784, 1046],
+			emote: "",
+			auraType: "market",
+			toast: "Picked up a glowing festive market toy!"
+		},
+		{
+			id: "market_sparkler",
+			areaId: "market",
+			x: 733.8, y: 0, z: -44.2, radius: 2.3,
+			prompt: "🎇 Grab Hand Sparkler [F]",
+			toy: "sparkler",
+			sticker: "",
+			tones: [784, 988, 1318],
+			emote: "",
+			auraType: "market",
+			toast: "Lit a crackling hand sparkler!"
+		},
+		// Area 4: Werebeast Totem Shrine / Wishing Bell
+		{
+			id: "shrine_bell",
+			areaId: "shrine",
+			x: 729.5, y: 0, z: -56.5, radius: 2.6,
+			prompt: "🔔 Ring Wishing Bell [F]",
+			toy: "",
+			sticker: "🔔",
+			tones: [262, 392, 523, 784],
+			emote: "",
+			auraType: "shrine",
+			ringBurst: true,
+			toast: "DONG~! Golden blessings echo across the village!"
+		},
+		{
+			id: "shrine_wishing_board",
+			areaId: "shrine",
+			x: 726.8, y: 0, z: -54.0, radius: 2.3,
+			prompt: "🙏 Make a Wish [F]",
+			toy: "wand",
+			sticker: "⭐",
+			tones: [523, 659, 784, 1046],
+			emote: "",
+			auraType: "shrine",
+			fortune: true,
+			toast: ""
+		}
+	];
+
+	let villageGroup = null;
+	let villageScene = null;
+	let animRaf = 0;
+	let promptEl = null;
+	let activeInteractable = null;
+
+	// Temporary per-building buff state
+	// { areaId, heldToy, auraGroup, auraParticles, auraType }
+	let activeBuildingBuff = null;
+
+	// Ambient animated elements
+	let onsenWaterMat = null;
+	let onsenWaterMesh = null;
+	let steamPuffs = [];
+	let smokePuffs = [];
+	let plazaSparkles = [];
+	let hearthFlames = [];
+	let bellRingBursts = [];
+	let lastAmbientSpawn = 0;
+
+	const _glbCache = new Map();
+
+	function getGs() {
+		return typeof gameState !== "undefined" ? gameState : window.gameState;
+	}
+
+	function getThree() {
+		return (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE || null;
+	}
+
+	function isInWerebeastVillage() {
+		const gs = getGs();
+		return !!(gs && Number(gs.zoneId) === WEREBEAST_ZONE_ID && gs.scene);
+	}
+
+	function isPointInArea(x, z, areaId, margin = 0) {
+		const rects = AREA_BOUNDS[areaId];
+		if (!rects) return false;
+		for (const r of rects) {
+			if (x >= r.minX - margin && x <= r.maxX + margin && z >= r.minZ - margin && z <= r.maxZ + margin) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	function showToast(msg) {
+		if (!msg || !document.body) return;
+		const old = document.getElementById("spkmod-wb-toast");
+		if (old) old.remove();
+		const el = document.createElement("div");
+		el.id = "spkmod-wb-toast";
+		el.textContent = msg;
+		el.style.cssText = "position:fixed;bottom:146px;left:50%;transform:translateX(-50%);z-index:2147483640;background:rgba(15,23,42,0.92);color:#fef3c7;border:1px solid #fbbf24;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.45);pointer-events:none;white-space:nowrap;";
+		document.body.appendChild(el);
+		setTimeout(() => el.remove(), 2600);
+	}
+
+	function ensurePromptEl() {
+		if (promptEl && promptEl.isConnected) return promptEl;
+		if (!document.body) return null;
+		promptEl = document.createElement("button");
+		promptEl.id = "spkmod-wb-prompt";
+		promptEl.type = "button";
+		promptEl.style.cssText = "position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);color:#fde68a;border:1.5px solid #fbbf24;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.5);cursor:pointer;white-space:nowrap;";
+		promptEl.onclick = (e) => {
+			e.stopPropagation();
+			if (activeInteractable) triggerInteractable(activeInteractable);
+		};
+		document.body.appendChild(promptEl);
+		return promptEl;
+	}
+
+	function hidePrompt() {
+		if (promptEl) promptEl.style.display = "none";
+		activeInteractable = null;
+	}
+
+	async function loadGlb(url) {
+		if (_glbCache.has(url)) return _glbCache.get(url);
+		if (typeof spkmodLoadGlbScene !== "function") return null;
+		const p = spkmodLoadGlbScene(url).then(gltf => gltf?.scene || null).catch(() => {
+			_glbCache.delete(url);
+			return null;
+		});
+		_glbCache.set(url, p);
+		return p;
+	}
+
+	function attachGlb(THREE, parent, url, x, y, z, yaw = 0, scale = 1) {
+		loadGlb(url).then(scene => {
+			if (!scene || !villageGroup || !parent.parent && parent !== villageGroup) return;
+			const cloned = scene.clone(true);
+			cloned.traverse(node => {
+				if (!node) return;
+				node.visible = true;
+				if (node.isMesh || node.isSkinnedMesh) {
+					node.userData = Object.assign(node.userData || {}, { spkmodSharedGlb: true });
+					if (node.isSkinnedMesh) node.frustumCulled = false;
+				}
+			});
+			if (scale !== 1) cloned.scale.multiplyScalar(scale);
+			if (typeof cloned.updateMatrixWorld === "function") cloned.updateMatrixWorld(true);
+			const box = new THREE.Box3().setFromObject(cloned);
+			if (!box.isEmpty()) {
+				const c = new THREE.Vector3();
+				box.getCenter(c);
+				cloned.position.x -= c.x;
+				cloned.position.z -= c.z;
+				cloned.position.y -= box.min.y;
+			}
+			const holder = new THREE.Group();
+			holder.position.set(x, y, z);
+			holder.rotation.y = yaw;
+			holder.add(cloned);
+			parent.add(holder);
+		});
+	}
+
+	function addMesh(THREE, parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+		const m = new THREE.Mesh(geo, mat);
+		m.position.set(x, y, z);
+		if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+		parent.add(m);
+		return m;
+	}
+
+	function addLanternPost(THREE, parent, x, z, h = 2.6, bulbColor = 0xffb74d) {
+		const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+		const capMat = new THREE.MeshStandardMaterial({ color: 0x2f1e12, roughness: 0.85 });
+		const glowMat = new THREE.MeshBasicMaterial({ color: bulbColor });
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.06, 0.08, h, 8), woodMat, x, h * 0.5, z);
+		addMesh(THREE, parent, new THREE.BoxGeometry(0.32, 0.08, 0.32), capMat, x, h + 0.04, z);
+		addMesh(THREE, parent, new THREE.BoxGeometry(0.24, 0.34, 0.24), glowMat, x, h - 0.16, z);
+		addMesh(THREE, parent, new THREE.ConeGeometry(0.28, 0.2, 4), capMat, x, h + 0.18, z, 0, Math.PI / 4, 0);
+	}
+
+	function addStringLights(THREE, parent, x1, y1, z1, x2, y2, z2, count = 7, colorHex = 0xfef08a) {
+		const bulbMat = new THREE.MeshBasicMaterial({ color: colorHex });
+		const ropeMat = new THREE.MeshBasicMaterial({ color: 0x3f2e21 });
+		const sag = 0.42;
+		for (let i = 0; i <= count; i++) {
+			const t = i / count;
+			const x = x1 + (x2 - x1) * t;
+			const z = z1 + (z2 - z1) * t;
+			const y = y1 + (y2 - y1) * t - Math.sin(t * Math.PI) * sag;
+			if (i > 0 && i < count) {
+				const c = i % 2 === 0 ? colorHex : (colorHex === 0xfef08a ? 0xfda4af : 0x7dd3fc);
+				const bMat = i % 2 === 0 ? bulbMat : new THREE.MeshBasicMaterial({ color: c });
+				addMesh(THREE, parent, new THREE.SphereGeometry(0.08, 8, 8), bMat, x, y, z);
+			}
+			if (i < count) {
+				const tn = (i + 1) / count;
+				const nx = x1 + (x2 - x1) * tn;
+				const nz = z1 + (z2 - z1) * tn;
+				const ny = y1 + (y2 - y1) * tn - Math.sin(tn * Math.PI) * sag;
+				const seg = new THREE.Vector3(nx - x, ny - y, nz - z);
+				const len = seg.length();
+				const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 4), ropeMat);
+				wire.position.set((x + nx) * 0.5, (y + ny) * 0.5, (z + nz) * 0.5);
+				wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), seg.normalize());
+				parent.add(wire);
+			}
+		}
+	}
+
+	function buildOnsenArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_onsen";
+		root.add(g);
+
+		const deckMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.85 });
+		const bambooMat = new THREE.MeshStandardMaterial({ color: 0x9ab366, roughness: 0.8 });
+		const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
+		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+
+		// Wooden deck walkways (main west/south edge + north alcove)
+		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 8.0), deckMat, 770.0, 0.07, -56.0);
+		addMesh(THREE, g, new THREE.BoxGeometry(4.0, 0.14, 8.6), deckMat, 773.0, 0.07, -64.7);
+
+		// Glowing turquoise hot spring pool
+		onsenWaterMat = new THREE.MeshStandardMaterial({
+			color: 0x38bdf8,
+			emissive: 0x0ea5e9,
+			emissiveIntensity: 0.55,
+			roughness: 0.18,
+			metalness: 0.1,
+			transparent: true,
+			opacity: 0.86
+		});
+		onsenWaterMesh = addMesh(THREE, g, new THREE.BoxGeometry(6.8, 0.12, 5.4), onsenWaterMat, 770.4, 0.16, -56.0);
+
+		// Raised rock rim around the pool
+		const rimCoords = [
+			[766.8, -58.8, 0.65], [768.1, -59.0, 0.55], [769.4, -58.9, 0.7], [770.8, -59.0, 0.6],
+			[772.2, -58.9, 0.65], [773.7, -58.6, 0.7], [774.0, -57.2, 0.6], [774.1, -55.8, 0.7],
+			[774.0, -54.3, 0.65], [773.6, -53.1, 0.6], [772.2, -52.9, 0.7], [770.8, -53.0, 0.58],
+			[769.4, -52.9, 0.62], [768.0, -53.0, 0.55], [766.8, -53.2, 0.65]
+		];
+		for (const [rx, rz, rs] of rimCoords) {
+			addMesh(THREE, g, new THREE.DodecahedronGeometry(rs, 0), rockMat, rx, 0.25, rz);
+			addMesh(THREE, g, new THREE.SphereGeometry(rs * 0.65, 8, 6), snowMat, rx, 0.25 + rs * 0.55, rz);
+		}
+
+		// Rock waterfall feeding north edge of pool
+		addMesh(THREE, g, new THREE.DodecahedronGeometry(1.05, 0), rockMat, 772.6, 0.85, -59.8);
+		addMesh(THREE, g, new THREE.DodecahedronGeometry(0.85, 0), rockMat, 773.4, 1.35, -60.2);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.8, 1.45, 0.14), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78 }), 772.7, 0.85, -59.1);
+
+		// Bamboo privacy fence along east outer edge & north alcove outer edge (west side open to town!)
+		for (let z = -68.5; z <= -52.2; z += 0.48) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.2, 6), bambooMat, 774.85, 1.1, z);
+		}
+		for (let x = 771.2; x <= 774.8; x += 0.48) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.2, 6), bambooMat, x, 1.1, -68.85);
+		}
+		for (let z = -68.5; z <= -60.4; z += 0.48) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.12, 2.0, 6), bambooMat, 771.15, 1.0, z);
+		}
+
+		// Warm lanterns + alcove lounge GLB props
+		addLanternPost(THREE, g, 765.6, -52.6, 2.4, 0xfdba74);
+		addLanternPost(THREE, g, 765.6, -59.4, 2.4, 0xfdba74);
+		addLanternPost(THREE, g, 771.8, -62.0, 2.2, 0xfef08a);
+		addLanternPost(THREE, g, 774.2, -67.8, 2.2, 0xfef08a);
+		addStringLights(THREE, g, 765.6, 2.4, -52.6, 765.6, 2.4, -59.4, 6, 0xfde68a);
+
+		// Towel rack / tea station props in north alcove
+		attachGlb(THREE, g, "/models/hide-seek/cafe-table-round.glb", 773.0, 0.14, -64.5, 0, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 772.3, 0.14, -64.5, 0.4, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 773.7, 0.14, -64.5, -0.4, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/planter-winter.glb", 773.8, 0.14, -67.4, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/blanket-chest.glb", 772.8, 0.14, -67.2, 0, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/bench-winter.glb", 767.4, 0.14, -52.5, 0, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/holly-bush-small.glb", 766.0, 0.14, -59.0, 0.5, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/ice-swan.glb", 770.8, 0.18, -55.8, -0.6, 0.72);
+	}
+
+	function buildTavernArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_tavern";
+		root.add(g);
+
+		const floorMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+		const beamMat = new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.9 });
+		const roofMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 });
+		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+		const counterMat = new THREE.MeshStandardMaterial({ color: 0x9a6432, roughness: 0.78 });
+		const lanternRed = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+		// Timber platform
+		addMesh(THREE, g, new THREE.BoxGeometry(10.0, 0.14, 9.0), floorMat, 770.0, 0.07, -43.5);
+
+		// 4 corner timber posts + open-air sloped snow-capped roof
+		const posts = [[765.8, -47.4], [774.2, -47.4], [765.8, -39.6], [774.2, -39.6]];
+		for (const [px, pz] of posts) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.28, 3.4, 0.28), beamMat, px, 1.7, pz);
+		}
+		// Sloped roof panels + snow cap
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 3.85, -45.5, 0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.6, 0.22, 5.2), roofMat, 770.0, 3.85, -41.5, -0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 4.02, -45.5, 0.22, 0, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(9.4, 0.14, 4.9), snowMat, 770.0, 4.02, -41.5, -0.22, 0, 0);
+
+		// Back timber wall (east edge only — west/north/south stay open & inviting!)
+		addMesh(THREE, g, new THREE.BoxGeometry(0.25, 3.1, 8.2), beamMat, 774.35, 1.62, -43.5);
+
+		// Serving counter facing West
+		addMesh(THREE, g, new THREE.BoxGeometry(0.95, 1.0, 5.2), counterMat, 770.8, 0.64, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.18, 0.12, 5.4), snowMat, 770.8, 1.15, -43.5);
+
+		// Hanging red izakaya lanterns along front eave
+		for (let z = -46.8; z <= -40.2; z += 1.65) {
+			addMesh(THREE, g, new THREE.SphereGeometry(0.22, 10, 8), lanternRed, 765.8, 2.95, z);
+		}
+		addStringLights(THREE, g, 765.8, 3.1, -47.4, 765.8, 3.1, -39.6, 8, 0xfde047);
+
+		// Glowing hearth firepit on north-west side
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.68, 0.78, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }), 767.5, 0.31, -46.5);
+		const f1 = addMesh(THREE, g, new THREE.ConeGeometry(0.32, 0.75, 7), new THREE.MeshBasicMaterial({ color: 0xf97316 }), 767.5, 0.78, -46.5);
+		const f2 = addMesh(THREE, g, new THREE.ConeGeometry(0.18, 0.48, 7), new THREE.MeshBasicMaterial({ color: 0xfef08a }), 767.5, 0.72, -46.5);
+		hearthFlames.push(f1, f2);
+
+		// GLB Tavern props & chimney
+		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.8, 0.14, -46.6, 0, 0.8);
+		attachGlb(THREE, g, "/models/hide-seek/kettle-stove.glb", 772.6, 0.14, -45.4, -Math.PI / 2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/firewood-rack.glb", 773.6, 0.14, -40.8, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 772.4, 0.14, -40.5, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/barrel-winter.glb", 772.9, 0.14, -41.4, 0.7, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/dining-table-long.glb", 767.9, 0.14, -40.9, 0, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/bench-winter.glb", 767.9, 0.14, -39.9, 0, 0.88);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -42.2, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -43.5, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/stool.glb", 769.4, 0.14, -44.8, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 765.6, 0.14, -40.3, -Math.PI / 2, 0.95);
+	}
+
+	function buildMarketArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_market";
+		root.add(g);
+
+		const padMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.92 });
+		addMesh(THREE, g, new THREE.BoxGeometry(13.0, 0.08, 9.0), padMat, 731.5, 0.04, -43.5);
+
+		// 4 corner lamp posts + crisscrossing overhead warm string lights
+		const corners = [[725.5, -47.5], [737.5, -47.5], [725.5, -39.5], [737.5, -39.5]];
+		for (const [cx, cz] of corners) {
+			addLanternPost(THREE, g, cx, cz, 3.6, 0xfef08a);
+		}
+		addStringLights(THREE, g, 725.5, 3.55, -47.5, 737.5, 3.55, -39.5, 11, 0xfef08a);
+		addStringLights(THREE, g, 725.5, 3.55, -39.5, 737.5, 3.55, -47.5, 11, 0xfef08a);
+		addStringLights(THREE, g, 725.5, 3.55, -47.5, 737.5, 3.55, -47.5, 10, 0xfda4af);
+		addStringLights(THREE, g, 725.5, 3.55, -39.5, 737.5, 3.55, -39.5, 10, 0x7dd3fc);
+
+		// 3 festive stalls in U-shape
+		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.4, 0.08, -43.5, Math.PI / 2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/cake-stall.glb", 731.5, 0.08, -46.4, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/produce-stand.glb", 735.6, 0.08, -46.2, 0, 1.0);
+
+		// Center café seating + festive decor
+		attachGlb(THREE, g, "/models/hide-seek/city/parasol-table.glb", 732.2, 0.08, -42.2, 0, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 731.0, 0.08, -42.2, Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/cafe-chair.glb", 733.4, 0.08, -42.2, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/gift-box-stack.glb", 736.8, 0.08, -42.2, -0.3, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/apple-crate.glb", 728.6, 0.08, -46.4, 0.2, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/candy-pillar.glb", 726.0, 0.08, -40.3, 0, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/candy-pillar.glb", 737.0, 0.08, -40.3, 0, 0.9);
+		attachGlb(THREE, g, "/models/hide-seek/snowman-priest-lite.glb", 736.2, 0.08, -40.6, -Math.PI / 3, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/sign-board.glb", 734.5, 0.08, -39.9, Math.PI / 4, 0.95);
+	}
+
+	function buildTotemPole(THREE, parent, x, z, eyeColor = 0xfbbf24) {
+		const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.88 });
+		const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.9 });
+		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+		const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
+
+		addMesh(THREE, parent, new THREE.CylinderGeometry(0.32, 0.38, 3.1, 8), woodMat, x, 1.55, z);
+		addMesh(THREE, parent, new THREE.BoxGeometry(1.45, 0.16, 0.28), darkMat, x, 2.35, z);
+		addMesh(THREE, parent, new THREE.SphereGeometry(0.08, 8, 8), eyeMat, x - 0.16, 2.6, z + 0.3);
+		addMesh(THREE, parent, new THREE.SphereGeometry(0.08, 8, 8), eyeMat, x + 0.16, 2.6, z + 0.3);
+		addMesh(THREE, parent, new THREE.ConeGeometry(0.45, 0.38, 8), snowMat, x, 3.25, z);
+	}
+
+	function buildShrineArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_shrine";
+		root.add(g);
+
+		const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 });
+		const darkWood = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.82 });
+		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
+
+		// Flush stone shrine plaza
+		addMesh(THREE, g, new THREE.BoxGeometry(9.0, 0.08, 9.0), stoneMat, 729.5, 0.04, -56.5);
+
+		// Central timber belfry frame for the Great Wishing Bell
+		for (const [px, pz] of [[728.0, -58.0], [731.0, -58.0], [728.0, -55.0], [731.0, -55.0]]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.26, 3.4, 0.26), darkWood, px, 1.7, pz);
+		}
+		addMesh(THREE, g, new THREE.BoxGeometry(3.8, 0.28, 3.8), darkWood, 729.5, 3.5, -56.5);
+		addMesh(THREE, g, new THREE.ConeGeometry(3.0, 1.35, 4), darkWood, 729.5, 4.25, -56.5, 0, Math.PI / 4, 0);
+		addMesh(THREE, g, new THREE.ConeGeometry(2.65, 0.45, 4), snowMat, 729.5, 4.78, -56.5, 0, Math.PI / 4, 0);
+		addMesh(THREE, g, new THREE.SphereGeometry(0.22, 10, 10), goldMat, 729.5, 5.05, -56.5);
+
+		// Great Bell suspended in center
+		attachGlb(THREE, g, "/models/hide-seek/great-bell.glb", 729.5, 0.12, -56.5, 0, 1.05);
+
+		// Flanking Werebeast Totem Pillars
+		buildTotemPole(THREE, g, 726.3, -59.5, 0xfbbf24);
+		buildTotemPole(THREE, g, 732.7, -59.5, 0x38bdf8);
+
+		// Wishing Board (Ema Rack) with colorful hanging plaques
+		addMesh(THREE, g, new THREE.BoxGeometry(2.2, 1.6, 0.16), darkWood, 726.8, 1.25, -54.0, 0, 0.5, 0);
+		const emaColors = [0xfef08a, 0xfda4af, 0x7dd3fc, 0x86efac, 0xfdba74];
+		for (let i = 0; i < 10; i++) {
+			const row = Math.floor(i / 5);
+			const col = i % 5;
+			const lx = (col - 2) * 0.36;
+			const ly = 1.5 - row * 0.45;
+			const ema = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.04), new THREE.MeshBasicMaterial({ color: emaColors[i % emaColors.length] }));
+			ema.position.set(726.8 + Math.cos(0.5) * lx, ly, -54.0 - Math.sin(0.5) * lx + 0.1);
+			ema.rotation.y = 0.5;
+			g.add(ema);
+		}
+
+		// Lanterns & festive shrine props
+		addLanternPost(THREE, g, 733.0, -53.2, 2.3, 0xfde68a);
+		addLanternPost(THREE, g, 726.2, -53.0, 2.3, 0xfde68a);
+		addLanternPost(THREE, g, 733.0, -59.8, 2.3, 0xfde68a);
+		attachGlb(THREE, g, "/models/hide-seek/wreath-stand.glb", 732.4, 0.08, -54.6, -Math.PI / 2, 0.95);
+		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 727.8, 0.08, -53.0, 0, 1.0);
+		attachGlb(THREE, g, "/models/hide-seek/poinsettia-pot.glb", 731.2, 0.08, -53.0, 0, 1.0);
+	}
+
+	function buildPlazaArea(THREE, root) {
+		const g = new THREE.Group();
+		g.name = "wb_area_plaza_open";
+		root.add(g);
+
+		const cx = 748.5;
+		const cz = -48.5;
+
+		// Flush compass medallion (NO walls, NO collision obstacles!)
+		addMesh(THREE, g, new THREE.CylinderGeometry(2.9, 2.9, 0.03, 24), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 }), cx, 0.015, cz);
+		addMesh(THREE, g, new THREE.CylinderGeometry(2.1, 2.1, 0.035, 24), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }), cx, 0.018, cz);
+		addMesh(THREE, g, new THREE.RingGeometry(1.1, 1.35, 24), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide }), cx, 0.04, cz, -Math.PI / 2, 0, 0);
+
+		// 4 slim corner timber posts at the very outer corners holding high overhead string lights (y = 4.6m)
+		const corners = [[745.1, -51.9], [751.9, -51.9], [745.1, -45.1], [751.9, -45.1]];
+		const postMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+		for (const [px, pz] of corners) {
+			addMesh(THREE, g, new THREE.CylinderGeometry(0.08, 0.1, 4.6, 8), postMat, px, 2.3, pz);
+			addMesh(THREE, g, new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }), px, 4.68, pz);
+		}
+		addStringLights(THREE, g, 745.1, 4.55, -51.9, 751.9, 4.55, -45.1, 10, 0xfef08a);
+		addStringLights(THREE, g, 745.1, 4.55, -45.1, 751.9, 4.55, -51.9, 10, 0xfef08a);
+
+		// Gentle floating warm snow sparkles overhead
+		for (let i = 0; i < 16; i++) {
+			const sp = new THREE.Mesh(
+				new THREE.SphereGeometry(0.07, 6, 6),
+				new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0xe0f2fe, transparent: true, opacity: 0.78 })
+			);
+			const base = {
+				x: cx + (Math.random() - 0.5) * 6.0,
+				y: 2.6 + Math.random() * 2.1,
+				z: cz + (Math.random() - 0.5) * 6.0,
+				phase: Math.random() * Math.PI * 2
+			};
+			sp.position.set(base.x, base.y, base.z);
+			g.add(sp);
+			plazaSparkles.push({ mesh: sp, ...base });
+		}
+	}
+
+	function clearBuildingBuff(silent = false) {
+		if (!activeBuildingBuff) return;
+		const prev = activeBuildingBuff;
+		activeBuildingBuff = null;
+		if (prev.auraGroup) {
+			try {
+				prev.auraGroup.removeFromParent();
+				prev.auraGroup.traverse(o => {
+					if (o.geometry) o.geometry.dispose();
+					if (o.material) o.material.dispose();
+				});
+			} catch (_) {}
+		}
+		if (prev.heldToy) {
+			try { window.spkmodSetHeldToy?.(""); } catch (_) {}
+		}
+		if (!silent) {
+			showToast("Left the area — temporary item/effect faded.");
+		}
+	}
+
+	function createAuraGroup(THREE, auraType) {
+		const grp = new THREE.Group();
+		grp.name = "spkmod_wb_player_aura";
+		const particles = [];
+		const colors = auraType === "onsen"
+			? [0xe0f2fe, 0xffffff, 0x7dd3fc]
+			: auraType === "tavern"
+				? [0xf97316, 0xfbbf24, 0xfef08a]
+				: auraType === "market"
+					? [0xf472b6, 0xfde047, 0x4ade80, 0x38bdf8]
+					: [0xfde047, 0xfbbf24, 0xffffff];
+		const count = auraType === "onsen" ? 10 : 12;
+		for (let i = 0; i < count; i++) {
+			const c = colors[i % colors.length];
+			const r = auraType === "onsen" ? 0.14 : 0.065;
+			const m = new THREE.Mesh(
+				new THREE.SphereGeometry(r, 7, 7),
+				new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: auraType === "onsen" ? 0.45 : 0.85 })
+			);
+			const ang = (i / count) * Math.PI * 2;
+			grp.add(m);
+			particles.push({ mesh: m, ang, phase: Math.random() * Math.PI * 2, speed: 0.9 + Math.random() * 0.8 });
+		}
+		if (auraType === "shrine") {
+			const halo = new THREE.Mesh(
+				new THREE.TorusGeometry(0.55, 0.04, 8, 24),
+				new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.8 })
+			);
+			halo.rotation.x = Math.PI / 2;
+			halo.position.y = 0.12;
+			grp.add(halo);
+		}
+		return { group: grp, particles };
+	}
+
+	function triggerInteractable(def) {
+		const gs = getGs();
+		const THREE = getThree();
+		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
+
+		clearBuildingBuff(true);
+
+		if (def.toy) {
+			try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
+		}
+		if (def.emote) {
+			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
+		}
+		if (def.sticker) {
+			try { window.spkmodSendSticker?.(def.sticker); } catch (_) {}
+		}
+		if (def.tones) {
+			try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
+		}
+		if (def.ringBurst && villageGroup) {
+			const ring = new THREE.Mesh(
+				new THREE.TorusGeometry(0.5, 0.08, 8, 28),
+				new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+			);
+			ring.rotation.x = Math.PI / 2;
+			ring.position.set(def.x, 1.1, def.z);
+			villageGroup.add(ring);
+			bellRingBursts.push({ mesh: ring, age: 0 });
+		}
+
+		const aura = createAuraGroup(THREE, def.auraType);
+		const p = gs.playerContainer.position;
+		aura.group.position.set(p.x, p.y, p.z);
+		gs.scene.add(aura.group);
+
+		activeBuildingBuff = {
+			areaId: def.areaId,
+			heldToy: def.toy || "",
+			auraGroup: aura.group,
+			auraParticles: aura.particles,
+			auraType: def.auraType
+		};
+
+		const msg = def.fortune
+			? FORTUNES[Math.floor(Math.random() * FORTUNES.length)]
+			: def.toast;
+		showToast(msg);
+	}
+
+	function disposeVillage() {
+		clearBuildingBuff(true);
+		hidePrompt();
+		steamPuffs = [];
+		smokePuffs = [];
+		plazaSparkles = [];
+		hearthFlames = [];
+		bellRingBursts = [];
+		onsenWaterMat = null;
+		onsenWaterMesh = null;
+		if (villageGroup) {
+			try {
+				villageGroup.removeFromParent();
+				const disposed = new Set();
+				villageGroup.traverse(o => {
+					if (o.userData?.spkmodSharedGlb) return;
+					if (o.geometry && !o.geometry.userData?.__spkmodPooled && !disposed.has(o.geometry)) {
+						disposed.add(o.geometry);
+						o.geometry.dispose();
+					}
+					if (o.material) {
+						const mats = Array.isArray(o.material) ? o.material : [o.material];
+						for (const m of mats) {
+							if (!m || m.userData?.__spkmodPooled || disposed.has(m)) continue;
+							disposed.add(m);
+							if (m.map && !m.map.userData?.__spkmodPooled) m.map.dispose();
+							m.dispose();
+						}
+					}
+				});
+			} catch (_) {}
+			villageGroup = null;
+			villageScene = null;
+		}
+	}
+
+	function ensureBuilt() {
+		const gs = getGs();
+		const THREE = getThree();
+		if (!gs?.scene || !THREE) return false;
+		if (villageGroup && villageScene === gs.scene) return true;
+		disposeVillage();
+		villageGroup = new THREE.Group();
+		villageGroup.name = "spkmod_werebeast_village";
+		villageScene = gs.scene;
+		gs.scene.add(villageGroup);
+
+		buildOnsenArea(THREE, villageGroup);
+		buildTavernArea(THREE, villageGroup);
+		buildMarketArea(THREE, villageGroup);
+		buildShrineArea(THREE, villageGroup);
+		buildPlazaArea(THREE, villageGroup);
+		return true;
+	}
+
+	function spawnAmbientPuff(THREE, list, x, y, z, colorHex, size, maxLife) {
+		if (!villageGroup || list.length > 18) return;
+		const m = new THREE.Mesh(
+			new THREE.SphereGeometry(size, 6, 6),
+			new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.42 })
+		);
+		m.position.set(x + (Math.random() - 0.5) * 1.4, y, z + (Math.random() - 0.5) * 1.4);
+		villageGroup.add(m);
+		list.push({ mesh: m, age: 0, maxLife });
+	}
+
+	function tick(ts) {
+		animRaf = requestAnimationFrame(tick);
+		if (!isInWerebeastVillage()) {
+			if (villageGroup || activeBuildingBuff) disposeVillage();
+			return;
+		}
+		if (!ensureBuilt()) return;
+		const gs = getGs();
+		const THREE = getThree();
+		const t = ts * 0.001;
+
+		// Animate hot spring water shimmer
+		if (onsenWaterMat) {
+			onsenWaterMat.emissiveIntensity = 0.48 + Math.sin(t * 2.2) * 0.14;
+		}
+		// Animate tavern hearth flames
+		hearthFlames.forEach((f, idx) => {
+			f.scale.y = 0.9 + Math.sin(t * 11 + idx * 1.7) * 0.18;
+			f.scale.x = 0.94 + Math.cos(t * 9 + idx) * 0.08;
+		});
+		// Animate plaza sparkles
+		for (const sp of plazaSparkles) {
+			sp.mesh.position.y = sp.y + Math.sin(t * 1.4 + sp.phase) * 0.35;
+		}
+		// Spawn periodic onsen steam & tavern chimney smoke
+		if (ts - lastAmbientSpawn > 520) {
+			lastAmbientSpawn = ts;
+			spawnAmbientPuff(THREE, steamPuffs, 770.4, 0.35, -56.0, 0xe0f2fe, 0.35, 3.0);
+			spawnAmbientPuff(THREE, smokePuffs, 773.8, 4.3, -46.6, 0xcbd5e1, 0.28, 3.2);
+		}
+		for (let i = steamPuffs.length - 1; i >= 0; i--) {
+			const pf = steamPuffs[i];
+			pf.age += 0.016;
+			pf.mesh.position.y += 0.014;
+			pf.mesh.scale.addScalar(0.006);
+			pf.mesh.material.opacity = Math.max(0, 0.38 * (1 - pf.age / pf.maxLife));
+			if (pf.age >= pf.maxLife) {
+				pf.mesh.removeFromParent();
+				pf.mesh.geometry.dispose();
+				pf.mesh.material.dispose();
+				steamPuffs.splice(i, 1);
+			}
+		}
+		for (let i = smokePuffs.length - 1; i >= 0; i--) {
+			const pf = smokePuffs[i];
+			pf.age += 0.016;
+			pf.mesh.position.y += 0.018;
+			pf.mesh.position.x += 0.004;
+			pf.mesh.scale.addScalar(0.008);
+			pf.mesh.material.opacity = Math.max(0, 0.35 * (1 - pf.age / pf.maxLife));
+			if (pf.age >= pf.maxLife) {
+				pf.mesh.removeFromParent();
+				pf.mesh.geometry.dispose();
+				pf.mesh.material.dispose();
+				smokePuffs.splice(i, 1);
+			}
+		}
+		// Animate wishing bell golden ring burst
+		for (let i = bellRingBursts.length - 1; i >= 0; i--) {
+			const b = bellRingBursts[i];
+			b.age += 0.016;
+			const s = 1 + b.age * 7.5;
+			b.mesh.scale.set(s, s, 1);
+			b.mesh.material.opacity = Math.max(0, 0.9 * (1 - b.age / 1.1));
+			if (b.age >= 1.1) {
+				b.mesh.removeFromParent();
+				b.mesh.geometry.dispose();
+				b.mesh.material.dispose();
+				bellRingBursts.splice(i, 1);
+			}
+		}
+
+		// Update player buff & auto-clear when leaving that building
+		const p = gs.playerContainer?.position;
+		if (p) {
+			resolveWallCollisions(p);
+			if (activeBuildingBuff) {
+				if (!isPointInArea(p.x, p.z, activeBuildingBuff.areaId, GRACE_MARGIN_M)) {
+					clearBuildingBuff(false);
+				} else {
+					activeBuildingBuff.auraGroup.position.set(p.x, p.y, p.z);
+					const isOnsen = activeBuildingBuff.auraType === "onsen";
+					for (const pt of activeBuildingBuff.auraParticles) {
+						const ang = pt.ang + t * pt.speed;
+						const rad = isOnsen ? 0.52 + Math.sin(t + pt.phase) * 0.14 : 0.65;
+						pt.mesh.position.set(
+							Math.cos(ang) * rad,
+							isOnsen ? 0.3 + ((t * 0.6 + pt.phase) % 1.2) : 0.55 + Math.sin(t * 2.4 + pt.phase) * 0.35,
+							Math.sin(ang) * rad
+						);
+					}
+				}
+			}
+
+			// Find nearest interactable in range
+			let best = null;
+			let bestD = Infinity;
+			for (const def of INTERACTABLES) {
+				const d = Math.hypot(p.x - def.x, p.z - def.z);
+				if (d <= def.radius && d < bestD) {
+					bestD = d;
+					best = def;
+				}
+			}
+			if (best) {
+				activeInteractable = best;
+				const el = ensurePromptEl();
+				if (el) {
+					el.textContent = best.prompt;
+					el.style.display = "inline-flex";
+				}
+			} else {
+				hidePrompt();
+			}
+		}
+	}
+
+	window.addEventListener("keydown", (e) => {
+		if (e.code !== "KeyF" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+		const tag = document.activeElement?.tagName;
+		if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+		if (!isInWerebeastVillage() || !activeInteractable) return;
+		e.preventDefault();
+		triggerInteractable(activeInteractable);
+	});
+
+	if (!animRaf) animRaf = requestAnimationFrame(tick);
+
+	return {
+		isInWerebeastVillage,
+		clearBuildingBuff,
+		disposeVillage,
+		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
+	};
+})();
 
 

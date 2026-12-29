@@ -67,7 +67,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
 		{ id: "mic", icon: "🎤", label: "Microphone" },
 		{ id: "signboard", icon: "📌", label: "Signboard" },
-		{ id: "boba", icon: "🧋", label: "Boba Cup" }
+		{ id: "boba", icon: "🧋", label: "Boba Cup" },
+		{ id: "sparkler", icon: "🎇", label: "Sparkler" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -234,6 +235,10 @@ const spkmodSyncedSocialFx = (function () {
 	let toyBall = null; // { mesh, x, y, z, vx, vy, vz, lastKickBroadcast }
 	let heldToyId = lsGet("spkmod-held-toy", "");
 	const heldToyMeshes = new Map(); // ownerKey -> { group, toyId }
+	const sparklerSparks = []; // { mesh, vx, vy, vz, age, maxLife, scene }
+	let sparklerSparkGeo = null;
+	let sparklerSparkMats = null;
+	let sparklerTmpVec = null;
 	let activeGroupPhoto = null; // { photoId, x, y, z, yaw, endAt, joined: Set<string>, isLocalOwner }
 
 	const STAGE_HEIGHT = 0.48;
@@ -1487,6 +1492,48 @@ const spkmodSyncedSocialFx = (function () {
 				g.add(pearl);
 			}
 			g.add(cup, lid, straw);
+		} else if (toyId === "sparkler") {
+			// Handheld red stick sparkler (senko hanabi) with crackling white-gold star tip
+			const stick = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.012, 0.014, 0.54, 6),
+				new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+			);
+			stick.position.y = 0.27;
+			const charTip = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.015, 0.014, 0.09, 6),
+				new THREE.MeshBasicMaterial({ color: 0x475569 })
+			);
+			charTip.position.y = 0.55;
+			const tip = new THREE.Group();
+			tip.name = "spkmod_sparkler_tip";
+			tip.position.y = 0.60;
+			const core = new THREE.Mesh(
+				new THREE.SphereGeometry(0.055, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+			);
+			core.name = "spkmod_sparkler_core";
+			const halo = new THREE.Mesh(
+				new THREE.SphereGeometry(0.095, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.42 })
+			);
+			halo.name = "spkmod_sparkler_halo";
+			tip.add(core, halo);
+			const rayColors = [0xffffff, 0xfef08a, 0xfbbf24, 0xfb923c];
+			const rays = [];
+			for (let i = 0; i < 10; i++) {
+				const ray = new THREE.Mesh(
+					new THREE.BoxGeometry(0.01, 0.2, 0.01),
+					new THREE.MeshBasicMaterial({ color: rayColors[i % rayColors.length], transparent: true, opacity: 0.92 })
+				);
+				ray.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+				ray.position.set(0, 0, 0);
+				tip.add(ray);
+				rays.push(ray);
+			}
+			tip.userData.rays = rays;
+			tip.userData.core = core;
+			tip.userData.halo = halo;
+			g.add(stick, charTip, tip);
 		} else {
 			return null;
 		}
@@ -3018,6 +3065,83 @@ const spkmodSyncedSocialFx = (function () {
 			ht.group.visible = !isJamming && !isWota;
 			if (isJamming || isWota) continue;
 			if (!ht.attachedToBone) ht.group.rotation.z = ht.baseZ + Math.sin(t * 2.8) * 0.08;
+			if (ht.toyId === "sparkler") {
+				const tip = ht.group.getObjectByName?.("spkmod_sparkler_tip");
+				if (tip && tip.userData) {
+					const pulse = 0.8 + Math.random() * 0.55;
+					if (tip.userData.core) tip.userData.core.scale.setScalar(pulse);
+					if (tip.userData.halo) {
+						tip.userData.halo.scale.setScalar(0.85 + Math.random() * 0.6);
+						tip.userData.halo.material.opacity = 0.28 + Math.random() * 0.3;
+					}
+					const rays = tip.userData.rays;
+					if (rays) {
+						for (let ri = 0; ri < rays.length; ri++) {
+							const r = rays[ri];
+							r.rotation.x += 0.35 + (ri % 3) * 0.14;
+							r.rotation.y += 0.28 + (ri % 2) * 0.22;
+							r.scale.y = 0.4 + Math.random() * 1.15;
+							r.material.opacity = 0.5 + Math.random() * 0.5;
+						}
+					}
+					// Emit real 3D flying sparks from the sparkler tip into the scene
+					const _T = typeof getThree === "function" ? getThree() : window.THREE;
+					const _gs = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+					if (_T && _gs?.scene && sparklerSparks.length < 48) {
+						if (!sparklerSparkGeo) {
+							sparklerSparkGeo = new _T.SphereGeometry(0.018, 4, 4);
+							sparklerSparkMats = [
+								new _T.MeshBasicMaterial({ color: 0xffffff }),
+								new _T.MeshBasicMaterial({ color: 0xfef08a }),
+								new _T.MeshBasicMaterial({ color: 0xfbbf24 }),
+								new _T.MeshBasicMaterial({ color: 0xfb923c })
+							];
+							sparklerTmpVec = new _T.Vector3();
+						}
+						tip.getWorldPosition(sparklerTmpVec);
+						for (let si = 0; si < 2; si++) {
+							if (sparklerSparks.length >= 48) break;
+							const sm = new _T.Mesh(sparklerSparkGeo, sparklerSparkMats[(Math.random() * sparklerSparkMats.length) | 0]);
+							sm.position.copy(sparklerTmpVec);
+							sm.userData = { __spkmodFx: true, __spkmodShared: true };
+							_gs.scene.add(sm);
+							const theta = Math.random() * Math.PI * 2;
+							const spd = 0.9 + Math.random() * 1.65;
+							sparklerSparks.push({
+								mesh: sm,
+								scene: _gs.scene,
+								vx: Math.cos(theta) * spd,
+								vy: 0.6 + Math.random() * 1.7,
+								vz: Math.sin(theta) * spd,
+								age: 0,
+								maxLife: 0.22 + Math.random() * 0.2
+							});
+						}
+					}
+				}
+			}
+		}
+
+		// 3b. Update flying 3D sparkler sparks
+		if (sparklerSparks.length > 0) {
+			const _gsCur = typeof getGs === "function" ? getGs() : (typeof gameState !== "undefined" ? gameState : window.gameState);
+			const _curScene = _gsCur?.scene || null;
+			const _dt = 0.016;
+			for (let si = sparklerSparks.length - 1; si >= 0; si--) {
+				const sp = sparklerSparks[si];
+				sp.age += _dt;
+				if (sp.age >= sp.maxLife || sp.scene !== _curScene) {
+					sp.mesh.removeFromParent();
+					sparklerSparks.splice(si, 1);
+					continue;
+				}
+				sp.vy -= 4.2 * _dt;
+				sp.mesh.position.x += sp.vx * _dt;
+				sp.mesh.position.y += sp.vy * _dt;
+				sp.mesh.position.z += sp.vz * _dt;
+				const s = Math.max(0.15, 1 - sp.age / sp.maxLife);
+				sp.mesh.scale.setScalar(s);
+			}
 		}
 
 		// 4. Pet tricks (animate inner visual child so pet runtime doesn't overwrite)

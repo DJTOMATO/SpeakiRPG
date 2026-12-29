@@ -591,6 +591,258 @@ const SPKMOD_VEHICLE_CATALOG = [
 		code: 116, id: "darknet_hoverboard", level: 25, category: "hover", icon: "🛹", accent: "#f494d4",
 		defaultName: "DarkNet Cyber Hoverboard", paintable: true, pose: "stand", hidePlayer: false, milestone: true, sfxType: "magic",
 		spec: { kind: "procedural", builder: "darknetHoverboard" }
+	},
+	// --- HIDE & SEEK DRIVEABLE / RIDEABLE VEHICLES (CODES 117-127, SPREAD LV 6 -> 98) ---
+	{
+		code: 117, id: "hs_sled_small", level: 6, category: "fun", icon: "🛷", accent: "#ef4444",
+		defaultName: "Winter Wooden Sled", paintable: false, pose: "sit", sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/sled-small.glb", targetLength: 1.8, seatOffsetY: 0.38 }
+	},
+	{
+		code: 118, id: "hs_shopping_cart", level: 12, category: "fun", icon: "🛒", accent: "#94a3b8",
+		defaultName: "Hide & Seek Market Cart", paintable: false, pose: "sit", sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/shopping-cart.glb", targetLength: 1.7, seatOffsetY: 0.68 }
+	},
+	{
+		code: 119, id: "hs_handcart", level: 20, category: "fun", icon: "🛞", accent: "#b45309",
+		defaultName: "Wooden Handcart", paintable: false, pose: "sit", sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/handcart.glb", targetLength: 1.9, seatOffsetY: 0.52 }
+	},
+	{
+		code: 120, id: "hs_rocking_horse", level: 28, category: "fun", icon: "🐴", accent: "#d97706",
+		defaultName: "Festive Rocking Horse", paintable: false, pose: "sit", sfxType: "boing",
+		spec: { kind: "glb", url: "/models/hide-seek/rocking-horse.glb", targetLength: 1.6, seatOffsetY: 0.68, rockAmp: 0.08 }
+	},
+	{
+		code: 121, id: "hs_spinning_top", level: 36, category: "fun", icon: "🪀", accent: "#f43f5e",
+		defaultName: "Giant Spinning Top", paintable: false, pose: "stand", sfxType: "boing",
+		spec: { kind: "glb", url: "/models/hide-seek/spinning-top.glb", targetLength: 1.6, seatOffsetY: 0.55 }
+	},
+	{
+		code: 122, id: "hs_city_taxi", level: 46, category: "street", icon: "🚕", accent: "#facc15",
+		defaultName: "City Yellow Taxi", paintable: false, pose: "sit", sfxType: "car_horn",
+		spec: { kind: "glb", url: "/models/hide-seek/city/taxi.glb", targetLength: 2.6, seatOffsetY: 0.85 }
+	},
+	{
+		code: 123, id: "hs_toy_train", level: 56, category: "fun", icon: "🚂", accent: "#22c55e",
+		defaultName: "Mini Toy Train", paintable: false, pose: "sit", sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/toy-train.glb", targetLength: 2.0, seatOffsetY: 0.65, chugAmp: 0.04 }
+	},
+	{
+		code: 124, id: "hs_organ_cart", level: 66, category: "fun", icon: "🎹", accent: "#a855f7",
+		defaultName: "Street Organ Cart", paintable: false, pose: "stand", sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/organ-cart.glb", targetLength: 2.0, seatOffsetY: 0.72 }
+	},
+	{
+		code: 125, id: "hs_delivery_truck", level: 78, category: "street", icon: "🚚", accent: "#3b82f6",
+		defaultName: "City Delivery Truck", paintable: false, pose: "sit", sfxType: "car_horn",
+		spec: { kind: "glb", url: "/models/hide-seek/city/delivery-truck.glb", targetLength: 3.0, seatOffsetY: 1.05 }
+	},
+	{
+		code: 126, id: "hs_city_bus", level: 90, category: "street", icon: "🚌", accent: "#16a34a",
+		defaultName: "Monatium City Bus", paintable: false, pose: "sit", sfxType: "car_horn",
+		spec: { kind: "glb", url: "/models/hide-seek/city/city-bus.glb", targetLength: 3.4, seatOffsetY: 1.15 }
+	},
+	{
+		code: 127, id: "hs_ice_swan", level: 98, category: "fun", icon: "🦢", accent: "#7dd3fc",
+		defaultName: "Crystal Ice Swan", paintable: false, pose: "sit", sfxType: "magic",
+		spec: { kind: "glb", url: "/models/hide-seek/ice-swan.glb", targetLength: 2.0, seatOffsetY: 0.65, hoverY: 0.06, hoverAmp: 0.03 }
+	},
+	// --- HIDE & SEEK STEALTH / HIDING VEHICLES (CODES 128-166, SPREAD LV 2 -> 99) ---
+	{
+		code: 128, id: "hs_traffic_cone", level: 2, category: "stealth", icon: "🚧", accent: "#f97316",
+		defaultName: "Stealth Traffic Cone", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/traffic-cone.glb", targetHeight: 1.15 }
+	},
+	{
+		code: 129, id: "hs_sack", level: 4, category: "stealth", icon: "💰", accent: "#b45309",
+		defaultName: "Burlap Sack", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/sack.glb", targetHeight: 1.1 }
+	},
+	{
+		code: 130, id: "hs_gift_box_small", level: 7, category: "stealth", icon: "🎁", accent: "#ef4444",
+		defaultName: "Small Gift Box", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-box-small.glb", targetHeight: 1.0 }
+	},
+	{
+		code: 131, id: "hs_apple_crate", level: 9, category: "stealth", icon: "🍎", accent: "#dc2626",
+		defaultName: "Apple Crate", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/apple-crate.glb", targetHeight: 1.05 }
+	},
+	{
+		code: 132, id: "hs_holly_bush_small", level: 11, category: "stealth", icon: "🌿", accent: "#16a34a",
+		defaultName: "Small Holly Bush", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/holly-bush-small.glb", targetHeight: 1.1 }
+	},
+	{
+		code: 133, id: "hs_crate_winter", level: 14, category: "stealth", icon: "📦", accent: "#92400e",
+		defaultName: "Winter Wooden Crate", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/crate-winter.glb", targetHeight: 1.15 }
+	},
+	{
+		code: 134, id: "hs_barrel_winter", level: 16, category: "stealth", icon: "🛢️", accent: "#78350f",
+		defaultName: "Winter Barrel", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/barrel-winter.glb", targetHeight: 1.25 }
+	},
+	{
+		code: 135, id: "hs_cardboard_stack", level: 19, category: "stealth", icon: "📦", accent: "#d97706",
+		defaultName: "Cardboard Box Stack", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/cardboard-stack.glb", targetHeight: 1.3 }
+	},
+	{
+		code: 136, id: "hs_mailbox", level: 21, category: "stealth", icon: "📮", accent: "#dc2626",
+		defaultName: "Winter Post Mailbox", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/mailbox.glb", targetHeight: 1.45 }
+	},
+	{
+		code: 137, id: "hs_trash_can_winter", level: 24, category: "stealth", icon: "🗑️", accent: "#64748b",
+		defaultName: "Winter Trash Can", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/trash-can-winter.glb", targetHeight: 1.25 }
+	},
+	{
+		code: 138, id: "hs_rock_snow", level: 26, category: "stealth", icon: "🪨", accent: "#94a3b8",
+		defaultName: "Snowy Boulder", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/rock-snow.glb", targetLength: 1.6 }
+	},
+	{
+		code: 139, id: "hs_gift_box_medium", level: 29, category: "stealth", icon: "🎁", accent: "#f43f5e",
+		defaultName: "Medium Gift Box", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-box-medium.glb", targetHeight: 1.2 }
+	},
+	{
+		code: 140, id: "hs_sack_pile", level: 31, category: "stealth", icon: "🛍️", accent: "#a16207",
+		defaultName: "Sack Pile", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/sack-pile.glb", targetLength: 1.65 }
+	},
+	{
+		code: 141, id: "hs_candy_cane_barrel", level: 34, category: "stealth", icon: "🍬", accent: "#ef4444",
+		defaultName: "Candy Cane Barrel", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/candy-cane-barrel.glb", targetHeight: 1.35 }
+	},
+	{
+		code: 142, id: "hs_blanket_chest", level: 37, category: "stealth", icon: "🧳", accent: "#92400e",
+		defaultName: "Blanket Chest", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/blanket-chest.glb", targetLength: 1.55 }
+	},
+	{
+		code: 143, id: "hs_holly_bush_wide", level: 39, category: "stealth", icon: "🌲", accent: "#15803d",
+		defaultName: "Wide Holly Bush", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/holly-bush-wide.glb", targetLength: 1.9 }
+	},
+	{
+		code: 144, id: "hs_doghouse", level: 42, category: "stealth", icon: "🐶", accent: "#b45309",
+		defaultName: "Cozy Doghouse", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/doghouse.glb", targetHeight: 1.45 }
+	},
+	{
+		code: 145, id: "hs_tarp_pile", level: 44, category: "stealth", icon: "🏕️", accent: "#475569",
+		defaultName: "Tarp Cargo Pile", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/tarp-pile.glb", targetLength: 1.9 }
+	},
+	{
+		code: 146, id: "hs_penguin", level: 47, category: "stealth", icon: "🐧", accent: "#0ea5e9",
+		defaultName: "Disguise Penguin", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/penguin.glb", targetHeight: 1.25 }
+	},
+	{
+		code: 147, id: "hs_teddy_bear", level: 50, category: "stealth", icon: "🧸", accent: "#d97706",
+		defaultName: "Giant Teddy Bear", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/teddy-bear.glb", targetHeight: 1.35 }
+	},
+	{
+		code: 148, id: "hs_dumpster", level: 52, category: "stealth", icon: "♻️", accent: "#15803d",
+		defaultName: "Street Dumpster", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/dumpster.glb", targetLength: 2.0 }
+	},
+	{
+		code: 149, id: "hs_staff_locker", level: 55, category: "stealth", icon: "🗄️", accent: "#64748b",
+		defaultName: "Staff Locker", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/staff-locker.glb", targetHeight: 1.95 }
+	},
+	{
+		code: 150, id: "hs_gift_box_stack", level: 58, category: "stealth", icon: "🎁", accent: "#ec4899",
+		defaultName: "Gift Box Stack", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-box-stack.glb", targetHeight: 1.65 }
+	},
+	{
+		code: 151, id: "hs_fridge_cream", level: 60, category: "stealth", icon: "🧊", accent: "#fef3c7",
+		defaultName: "Retro Cream Fridge", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/fridge-cream.glb", targetHeight: 1.85 }
+	},
+	{
+		code: 152, id: "hs_wardrobe", level: 63, category: "stealth", icon: "🚪", accent: "#78350f",
+		defaultName: "Classic Wardrobe", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/wardrobe.glb", targetHeight: 2.0 }
+	},
+	{
+		code: 153, id: "hs_nutcracker", level: 65, category: "stealth", icon: "💂", accent: "#dc2626",
+		defaultName: "Nutcracker Statue", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/nutcracker.glb", targetHeight: 1.8 }
+	},
+	{
+		code: 154, id: "hs_vending_machine", level: 68, category: "stealth", icon: "🥤", accent: "#3b82f6",
+		defaultName: "Hide & Seek Vending", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/vending-machine.glb", targetHeight: 2.0 }
+	},
+	{
+		code: 155, id: "hs_snowman_priest", level: 71, category: "stealth", icon: "⛄", accent: "#f8fafc",
+		defaultName: "Priest Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-priest-lite.glb", targetHeight: 1.75 }
+	},
+	{
+		code: 156, id: "hs_snowman_pumpkin_hat", level: 73, category: "stealth", icon: "🎃", accent: "#f97316",
+		defaultName: "Pumpkin-Hat Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "squeak",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-pumpkin-hat-lite.glb", targetHeight: 1.75 }
+	},
+	{
+		code: 157, id: "hs_snowman_pumpkin_head", level: 75, category: "stealth", icon: "🎃", accent: "#ea580c",
+		defaultName: "Pumpkin-Head Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-pumpkin-head-lite.glb", targetHeight: 1.75 }
+	},
+	{
+		code: 158, id: "hs_phone_booth", level: 77, category: "stealth", icon: "☎️", accent: "#dc2626",
+		defaultName: "Classic Phone Booth", paintable: false, pose: "none", hidePlayer: true, sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/phone-booth.glb", targetHeight: 2.25 }
+	},
+	{
+		code: 159, id: "hs_igloo_small", level: 80, category: "stealth", icon: "🏔️", accent: "#bae6fd",
+		defaultName: "Small Snow Igloo", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/igloo-small.glb", targetLength: 2.2 }
+	},
+	{
+		code: 160, id: "hs_reindeer_statue", level: 82, category: "stealth", icon: "🦌", accent: "#b45309",
+		defaultName: "Reindeer Statue", paintable: false, pose: "none", hidePlayer: true, sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/reindeer-statue.glb", targetHeight: 1.9 }
+	},
+	{
+		code: 161, id: "hs_pine_snow", level: 85, category: "stealth", icon: "🌲", accent: "#166534",
+		defaultName: "Snowy Pine Tree", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/pine-snow.glb", targetHeight: 2.7 }
+	},
+	{
+		code: 162, id: "hs_gingerbread_house", level: 88, category: "stealth", icon: "🍪", accent: "#c2410c",
+		defaultName: "Gingerbread House", paintable: false, pose: "none", hidePlayer: true, sfxType: "chomp",
+		spec: { kind: "glb", url: "/models/hide-seek/gingerbread-house.glb", targetLength: 2.2 }
+	},
+	{
+		code: 163, id: "hs_great_bell", level: 91, category: "stealth", icon: "🔔", accent: "#eab308",
+		defaultName: "Great Holiday Bell", paintable: false, pose: "none", hidePlayer: true, sfxType: "gong",
+		spec: { kind: "glb", url: "/models/hide-seek/great-bell.glb", targetHeight: 2.2 }
+	},
+	{
+		code: 164, id: "hs_snowman_giant", level: 94, category: "stealth", icon: "⛄", accent: "#e2e8f0",
+		defaultName: "Giant Snowman", paintable: false, pose: "none", hidePlayer: true, sfxType: "mgs_alert",
+		spec: { kind: "glb", url: "/models/hide-seek/snowman-giant.glb", targetHeight: 2.6 }
+	},
+	{
+		code: 165, id: "hs_gift_mountain", level: 96, category: "stealth", icon: "🎄", accent: "#f43f5e",
+		defaultName: "Gift Mountain", paintable: false, pose: "none", hidePlayer: true, sfxType: "bell",
+		spec: { kind: "glb", url: "/models/hide-seek/gift-mountain.glb", targetLength: 2.3 }
+	},
+	{
+		code: 166, id: "hs_shipping_container", level: 99, category: "stealth", icon: "🚢", accent: "#0284c7",
+		defaultName: "Cargo Shipping Container", paintable: false, pose: "none", hidePlayer: true, sfxType: "clang",
+		spec: { kind: "glb", url: "/models/hide-seek/city/shipping-container.glb", targetLength: 3.1 }
 	}
 ];
 

@@ -4100,7 +4100,8 @@ const spkmodSocialHub = (() => {
 	const qbHandle = document.createElement("span");
 	qbHandle.className = "spk-qb-handle";
 	qbHandle.textContent = "⋮⋮";
-	qbHandle.title = "Drag Social Quick Bar (double-click to reset)";
+	if (typeof window.setSpkmodRichTooltip === "function") window.setSpkmodRichTooltip(qbHandle, "Drag Social Quick Bar (double-click to reset)");
+	else qbHandle.title = "Drag Social Quick Bar (double-click to reset)";
 
 	let qbDrag = false, qbStartX = 0, qbStartY = 0, qbOrigL = 0, qbOrigT = 0;
 	qbHandle.addEventListener("pointerdown", (e) => {
@@ -4213,12 +4214,17 @@ const spkmodSocialHub = (() => {
 		if (!document.hidden && window.spkmodSocialQuickBarEnabled) syncQuickBarLayer();
 	}, 400);
 
+	const setQbTip = (el, text) => {
+		if (!el) return;
+		if (typeof window.setSpkmodRichTooltip === "function") window.setSpkmodRichTooltip(el, text || "");
+		else el.title = text || "";
+	};
 	const mkQbBtn = (icon, tip, onClick) => {
 		const b = document.createElement("button");
 		b.type = "button";
 		b.className = "spk-qb-btn";
 		b.textContent = icon;
-		b.title = tip;
+		setQbTip(b, tip);
 		b.onclick = (e) => { e.stopPropagation(); onClick(b); };
 		return b;
 	};
@@ -4270,7 +4276,7 @@ const spkmodSocialHub = (() => {
 		qbBody.appendChild(tagSec(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)), "em"));
 	}
 	const qbTipRefs = [];
-	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); btn.title = tSocFmt(key, fb); return btn; };
+	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); setQbTip(btn, tSocFmt(key, fb)); return btn; };
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
 		const list = Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
 		const items = [["⏹ " + tSocFmt("socialQbStopEmote", "Stop Emote"), () => window.spkmodStopSyncedEmote?.()]];
@@ -4331,9 +4337,9 @@ const spkmodSocialHub = (() => {
 	qbBody.appendChild(tagSec(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"), "util"));
 	applyQbLayout();
 	function syncQuickBarI18n() {
-		for (const [btn, key, fb] of qbTipRefs) btn.title = tSocFmt(key, fb);
-		for (const [btn, key, fb] of qbFwRefs) btn.title = tSocFmt(key, fb);
-		qbFpsBtn.title = tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)");
+		for (const [btn, key, fb] of qbTipRefs) setQbTip(btn, tSocFmt(key, fb));
+		for (const [btn, key, fb] of qbFwRefs) setQbTip(btn, tSocFmt(key, fb));
+		setQbTip(qbFpsBtn, tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"));
 		if (typeof syncQbCollapse === "function") syncQbCollapse();
 	}
 
@@ -4344,9 +4350,9 @@ const spkmodSocialHub = (() => {
 	function syncQbCollapse() {
 		const collapsed = quickBar.classList.contains("is-collapsed");
 		qbCollapseBtn.textContent = collapsed ? "›" : "‹";
-		qbCollapseBtn.title = collapsed
+		setQbTip(qbCollapseBtn, collapsed
 			? tSocFmt("socialQbExpand", "Expand Social Quick Bar")
-			: tSocFmt("socialQbCollapse", "Collapse Social Quick Bar");
+			: tSocFmt("socialQbCollapse", "Collapse Social Quick Bar"));
 	};
 	syncQbCollapse();
 	qbCollapseBtn.onclick = (e) => {
