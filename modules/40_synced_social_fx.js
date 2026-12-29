@@ -70,7 +70,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "boba", icon: "🧋", label: "Boba Cup" },
 		{ id: "sparkler", icon: "🎇", label: "Sparkler" },
 		{ id: "hotteok", icon: "🥞", label: "Hotteok" },
-		{ id: "winter_cake", icon: "🍰", label: "Winter Cake" }
+		{ id: "winter_cake", icon: "🍰", label: "Winter Cake" },
+		{ id: "tea_cup", icon: "🍵", label: "Hot Tea Cup" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -1609,6 +1610,35 @@ const spkmodSyncedSocialFx = (function () {
 			);
 			leaf.position.set(0, 0.318, 0);
 			g.add(plate, cakeBase, berryLayer, cakeTop, cream, berry, leaf);
+		} else if (toyId === "tea_cup") {
+			// Authentic Japanese ceramic onsen teacup (yunomi) with warm matcha tea & soft steam
+			const cup = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.088, 0.068, 0.14, 12),
+				new THREE.MeshBasicMaterial({ color: 0x5c7c5c })
+			);
+			cup.position.y = 0.11;
+			const foot = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.056, 0.052, 0.024, 12),
+				new THREE.MeshBasicMaterial({ color: 0x3b2f2f })
+			);
+			foot.position.y = 0.032;
+			const rim = new THREE.Mesh(
+				new THREE.TorusGeometry(0.086, 0.01, 6, 14),
+				new THREE.MeshBasicMaterial({ color: 0x3b2f2f })
+			);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.y = 0.18;
+			const tea = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.078, 0.078, 0.012, 12),
+				new THREE.MeshBasicMaterial({ color: 0x84cc16 })
+			);
+			tea.position.y = 0.168;
+			const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
+			const st1 = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), steamMat);
+			st1.position.set(-0.02, 0.24, 0);
+			const st2 = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), steamMat);
+			st2.position.set(0.025, 0.28, 0.01);
+			g.add(foot, cup, rim, tea, st1, st2);
 		} else {
 			return null;
 		}
