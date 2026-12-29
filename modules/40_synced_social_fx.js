@@ -31,8 +31,24 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true },
 		{ id: "wave", icon: "👋", label: "Wave", loop: true },
 		{ id: "clap", icon: "👏", label: "Clap", loop: true },
+		{ id: "flex", icon: "💪", label: "Flex", loop: true },
+		{ id: "tantrum", icon: "💢", label: "Tantrum", loop: true },
+		{ id: "swim", icon: "🏊", label: "Swim", loop: true },
+		{ id: "karate", icon: "🥋", label: "Karate", loop: true },
+		{ id: "conductor", icon: "🎼", label: "Conduct", loop: true },
+		{ id: "jumpingjacks", icon: "🤸", label: "JumpJacks", loop: true },
+		{ id: "airguitar", icon: "🎸", label: "Air Guitar", loop: true },
 		{ id: "salute", icon: "🫡", label: "Salute", loop: true },
 		{ id: "shrug", icon: "🤷", label: "Shrug", loop: true },
+		{ id: "disco", icon: "🕺", label: "Disco", loop: true },
+		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
+		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
+		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
+		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true },
+		{ id: "shuffle", icon: "👟", label: "Shuffle", loop: true },
+		{ id: "rave", icon: "🎆", label: "Rave", loop: true },
+		{ id: "caramelldansen", icon: "🐱", label: "Caramell", loop: true },
+		{ id: "robot", icon: "🤖", label: "Robot", loop: true },
 		{ id: "crawl", icon: "🐛", label: "Crawl", loop: true }
 	];
 	window.spkmodGetSyncedEmoteLabel = (id) => {
@@ -360,6 +376,22 @@ const spkmodSyncedSocialFx = (function () {
 		if (!visualTrueBaseY.has(visual)) visualTrueBaseY.set(visual, visual.position.y);
 		return visualTrueBaseY.get(visual);
 	}
+	const visualTrueBaseTransform = new WeakMap(); // visual -> authoritative resting transform
+	function getTrueBaseTransform(visual) {
+		if (!visualTrueBaseTransform.has(visual)) {
+			visualTrueBaseTransform.set(visual, {
+				px: visual.position.x,
+				py: getTrueBaseY(visual),
+				rx: visual.rotation.x,
+				ry: visual.rotation.y,
+				rz: visual.rotation.z,
+				sx: visual.scale.x,
+				sy: visual.scale.y,
+				sz: visual.scale.z
+			});
+		}
+		return visualTrueBaseTransform.get(visual);
+	}
 	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
 	const stageLiftedVisuals = new Map(); // visual -> container
 	const liftedSpriteBaseY = new WeakMap();
@@ -449,6 +481,31 @@ const spkmodSyncedSocialFx = (function () {
 
 	let hookedBoneScene = null;
 
+	let _armV1 = null, _armV2 = null, _armQ1 = null, _armQ2 = null, _armQ3 = null, _armQ4 = null;
+	function aimArmBone(container, ab, out, up, fwd, THREE) {
+		if (!ab || !ab.bone || !ab.bone.parent || !ab.q0 || !ab.axis) return;
+		if (!_armV1) {
+			_armV1 = new THREE.Vector3();
+			_armV2 = new THREE.Vector3();
+			_armQ1 = new THREE.Quaternion();
+			_armQ2 = new THREE.Quaternion();
+			_armQ3 = new THREE.Quaternion();
+			_armQ4 = new THREE.Quaternion();
+		}
+		_armV1.set(out * (ab.outSign || ab.side || 1), up, fwd);
+		if (_armV1.lengthSq() < 1e-6) return;
+		_armV1.normalize();
+		container.getWorldQuaternion(_armQ1);
+		_armV1.applyQuaternion(_armQ1);
+		ab.bone.parent.getWorldQuaternion(_armQ2).invert();
+		_armV1.applyQuaternion(_armQ2).normalize();
+		_armQ3.set(ab.q0[0], ab.q0[1], ab.q0[2], ab.q0[3]);
+		_armV2.set(ab.axis[0], ab.axis[1], ab.axis[2]).applyQuaternion(_armQ3).normalize();
+		_armQ4.setFromUnitVectors(_armV2, _armV1);
+		ab.bone.quaternion.copy(_armQ4).multiply(_armQ3);
+		ab.bone.updateWorldMatrix(false, false);
+	}
+
 	function applyEmoteBonePoses(now) {
 		if (activeEmotes.size === 0) return;
 		for (const st of activeEmotes.values()) {
@@ -506,59 +563,57 @@ const spkmodSyncedSocialFx = (function () {
 					posed = true;
 				}
 			} else if (st.bodyBones) {
+				const THREE = getThree();
 				const bb = st.bodyBones;
 				const hd = bb.head;
 				const sp = bb.spine;
 				const pv = bb.pelvis;
 				const arms = st.armBases || bb.armBases || [];
 				const legs = bb.legBases || [];
-				if (st.id === "wave") {
-					const w = Math.sin(t * 9.5);
+				const aimRole = (sideMatch, role, out, up, fwd) => {
+					if (!THREE) return;
 					for (const ab of arms) {
-						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.16, ab.rz + ab.side * (1.48 + w * 0.24));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.28 + w * 0.35));
-							else ab.bone.rotation.set(ab.rx, ab.ry + ab.side * w * 0.2, ab.rz + ab.side * w * 0.32);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.22);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.12);
+						if (ab.role === role && (sideMatch === 0 || ab.side === sideMatch)) {
+							aimArmBone(st.container, ab, out, up, fwd, THREE);
 						}
 					}
+				};
+				const aimBoth = (uOut, uUp, uFwd, fOut, fUp, fFwd) => {
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					aimRole(0, "upper", uOut, uUp, uFwd);
+					aimRole(0, "forearm", fOut, fUp, fFwd);
+				};
+				const aimPair = (side, uOut, uUp, uFwd, fOut, fUp, fFwd) => {
+					aimRole(side, "upper", uOut, uUp, uFwd);
+					aimRole(side, "forearm", fOut, fUp, fFwd);
+				};
+				if (st.id === "wave") {
+					const w = Math.sin(t * 9.5);
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.06, hd.ry - 0.12, hd.rz + 0.16 + Math.sin(t * 4.5) * 0.06);
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry - 0.08, sp.rz + 0.08 + Math.sin(t * 4.5) * 0.04);
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(1, 0.72, 0.78, 0.18, 0.32 + w * 0.38, 0.90, 0.22);
+					aimPair(-1, 0.42, -0.82, 0.12, 0.32, -0.78, 0.22);
 					posed = true;
 				} else if (st.id === "clap") {
 					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry - ab.side * (0.18 + c * 0.34), ab.rz + ab.side * 0.34);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.22, ab.ry - ab.side * (0.15 + c * 0.22), ab.rz + ab.side * 0.08);
-						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.2), ab.rz);
-					}
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.2) * 0.14, hd.ry, hd.rz + Math.sin(t * 3.6) * 0.08);
 					if (sp) sp.bone.rotation.set(sp.rx + c * 0.1, sp.ry, sp.rz + Math.sin(t * 3.6) * 0.06);
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * Math.sin(t * 3.6)) * 0.18;
+					aimBoth(0.42 - c * 0.20, 0.08, 0.90, -0.22 * c + 0.14 * (1 - c), 0.16, 0.95);
 					posed = true;
 				} else if (st.id === "flex") {
 					const pulse = Math.sin(t * 4.2);
 					const show = Math.sin(t * 1.8);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.12, ab.rz + ab.side * (1.28 + pulse * 0.12));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz + ab.side * (1.22 + Math.abs(pulse) * 0.18));
-						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.25);
-					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.22 - Math.abs(pulse) * 0.08, sp.ry + show * 0.35, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + show * 0.38, hd.rz);
 					if (pv) pv.bone.rotation.y = pv.ry + show * 0.22;
 					for (const lb of legs) { lb.bone.rotation.z = lb.rz + lb.side * 0.22; lb.bone.rotation.x = lb.rx - 0.08; }
+					aimBoth(0.92, 0.14 + pulse * 0.06, 0.18, -0.08, 0.98, 0.20);
 					posed = true;
 				} else if (st.id === "tantrum") {
 					const f = t * 18;
-					for (const ab of arms) {
-						const p = Math.sin(f + (ab.side > 0 ? Math.PI : 0));
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.55 + p * 0.35), ab.ry + ab.side * 0.14, ab.rz + ab.side * (0.78 + Math.abs(p) * 0.38));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry + ab.side * 0.08, ab.rz + ab.side * (0.28 + p * 0.25));
-					}
 					for (const lb of legs) {
 						const stomp = Math.sin(f * 0.9 + (lb.side > 0 ? Math.PI : 0));
 						lb.bone.rotation.x = lb.rx + stomp * 0.65;
@@ -566,267 +621,209 @@ const spkmodSyncedSocialFx = (function () {
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.sin(f * 0.5) * 0.18, sp.ry + Math.sin(f * 0.6) * 0.32, sp.rz + Math.cos(f * 0.7) * 0.18);
 					if (hd) hd.bone.rotation.set(hd.rx + 0.1, hd.ry + Math.sin(f * 1.1) * 0.42, hd.rz + Math.cos(f * 0.9) * 0.2);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					for (const s of [-1, 1]) {
+						const p = Math.sin(f + (s > 0 ? Math.PI : 0));
+						aimPair(s, 0.68, 0.42 + p * 0.42, 0.48, 0.52, 0.65 + p * 0.32, 0.55);
+					}
 					posed = true;
 				} else if (st.id === "swim") {
 					const sw = t * 5.6;
-					for (const ab of arms) {
-						const ph = sw + (ab.side > 0 ? Math.PI : 0);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + Math.cos(ph) * 0.55), ab.ry + ab.side * 0.22, ab.rz + ab.side * (0.68 + Math.max(0, Math.sin(ph)) * 0.48));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.22);
-					}
 					for (const lb of legs) {
 						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + 0.55, sp.ry + Math.sin(sw) * 0.32, sp.rz + Math.cos(sw) * 0.15);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.38 + Math.sin(sw * 2) * 0.1, hd.ry + Math.sin(sw) * 0.28, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					for (const s of [-1, 1]) {
+						const ph = sw + (s > 0 ? Math.PI : 0);
+						aimPair(s, 0.52, Math.sin(ph) * 0.68 + 0.12, Math.cos(ph) * 0.72 + 0.35, 0.44, Math.sin(ph) * 0.55 + 0.15, Math.cos(ph) * 0.78 + 0.42);
+					}
 					posed = true;
 				} else if (st.id === "karate") {
 					const k = Math.sin(t * 6.5);
 					const leftActive = k < 0;
 					const snap = Math.pow(Math.abs(k), 0.45);
-					for (const ab of arms) {
-						const isAct = (ab.side < 0) === leftActive;
-						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.72 + 0.48 * snap), ab.ry + ab.side * 0.16, ab.rz + ab.side * (0.62 + 0.28 * snap));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz + ab.side * 0.12);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55, ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.58);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.3, ab.ry, ab.rz + ab.side * 0.35);
-						}
-					}
 					for (const lb of legs) {
 						lb.bone.rotation.x = lb.rx + ((lb.side < 0) === leftActive ? -0.35 : 0.35) * snap;
 						lb.bone.rotation.z = lb.rz + lb.side * 0.2;
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + 0.14 * snap, sp.ry + (leftActive ? 0.42 : -0.42) * snap, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry + (leftActive ? -0.25 : 0.25) * snap, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					const actS = leftActive ? -1 : 1;
+					const offS = -actS;
+					aimPair(actS, 0.26, 0.14, 0.95, 0.16, 0.14, 0.98);
+					aimPair(offS, 0.74, -0.05, 0.42, 0.45, 0.15, 0.85);
 					posed = true;
 				} else if (st.id === "conductor") {
 					const c = t * 3.8;
-					for (const ab of arms) {
-						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.62 + Math.sin(c) * 0.25), ab.ry + ab.side * 0.16, ab.rz + ab.side * (0.88 + Math.cos(c) * 0.3));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry + ab.side * 0.08, ab.rz + ab.side * (0.28 + Math.sin(c) * 0.2));
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.52 + Math.cos(c * 0.7) * 0.22), ab.ry + ab.side * 0.16, ab.rz + ab.side * (0.76 + Math.sin(c * 0.7) * 0.24));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz + ab.side * (0.24 + Math.sin(c * 0.7) * 0.18));
-						}
-					}
 					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(c) * 0.14, sp.ry + Math.sin(c * 0.5) * 0.25, sp.rz + Math.cos(c * 0.5) * 0.14);
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(c * 2) * 0.12, hd.ry + Math.sin(c * 0.5) * 0.2, hd.rz + Math.cos(c) * 0.1);
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.12;
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(1, 0.46 + Math.cos(c) * 0.28, 0.48 + Math.sin(c * 2) * 0.28, 0.72, 0.36 + Math.cos(c) * 0.32, 0.62 + Math.sin(c * 2) * 0.26, 0.68);
+					aimPair(-1, 0.62, 0.28 + Math.sin(c * 0.7) * 0.28, 0.68, 0.48, 0.42 + Math.sin(c * 0.7) * 0.30, 0.74);
 					posed = true;
 				} else if (st.id === "jumpingjacks") {
 					const j = Math.abs(Math.sin(t * 5.2));
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + ab.side * 0.12, ab.rz + ab.side * (0.28 + j * 1.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (j * 0.25));
-					}
 					for (const lb of legs) {
 						lb.bone.rotation.z = lb.rz + lb.side * (0.05 + j * 0.58);
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - j * 0.1, sp.ry, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - j * 0.12, hd.ry, hd.rz);
+					const uOut = 0.58 + (0.44 - 0.58) * j;
+					const uUp = -0.78 + (0.88 - -0.78) * j;
+					const uFwd = 0.12 + 0.02 * j;
+					aimBoth(uOut, uUp, uFwd, uOut * 0.9, uUp, uFwd);
 					posed = true;
 				} else if (st.id === "cheer") {
 					const p = Math.sin(t * 9.5);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.15, ab.rz + ab.side * (1.12 + p * 0.28));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.35 + p * 0.2));
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 9.5 + (lb.side > 0 ? Math.PI : 0)) * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + p * 0.08, sp.ry, sp.rz + Math.sin(t * 4.75) * 0.1);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz + Math.sin(t * 4.75) * 0.14);
+					aimBoth(0.56, 0.78 + p * 0.18, 0.22, 0.44, 0.88 + p * 0.14, 0.24);
 					posed = true;
 				} else if (st.id === "panic") {
 					const p = Math.sin(t * 16);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.35, ab.ry + ab.side * 0.14, ab.rz + ab.side * (1.05 + p * ab.side * 0.35));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.28 + p * 0.28));
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 18 + (lb.side > 0 ? Math.PI : 0)) * 0.32;
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(t * 14) * 0.35, hd.rz);
 					if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(t * 12) * 0.18, sp.rz);
-					posed = true;
-				} else if (st.id === "vibe") {
-					const groove = Math.sin(t * 9.5);
-					const sway = Math.sin(t * 4.75);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.36 + groove * 0.18), ab.ry + ab.side * 0.18, ab.rz + ab.side * (0.68 + sway * ab.side * 0.22));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.22);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					for (const s of [-1, 1]) {
+						aimPair(s, 0.62, 0.66 + p * s * 0.30, 0.38, 0.48, 0.78 + p * s * 0.26, 0.36);
 					}
-					if (hd) hd.bone.rotation.set(hd.rx + groove * 0.22, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
-					if (sp) sp.bone.rotation.set(sp.rx + groove * 0.14, sp.ry + sway * 0.18, sp.rz + sway * 0.1);
-					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.abs(groove) * 0.14;
 					posed = true;
 				} else if (st.id === "bow") {
 					const p = elapsed / st.dur;
 					const env = p < 0.3 ? p / 0.3 : (p > 0.7 ? (1 - p) / 0.3 : 1);
 					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
-					if (sp) sp.bone.rotation.set(sp.rx + env * 1.18, sp.ry, sp.rz);
-					if (hd) hd.bone.rotation.set(hd.rx + env * 0.22, hd.ry, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry, sp.rz + env * 1.48);
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry, hd.rz + env * 0.08);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.18, ab.ry, ab.rz + ab.side * (0.14 + env * 0.12));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (env * 0.08));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.14 + env * 0.10));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (env * 0.06));
 					}
 					posed = true;
 				} else if (st.id === "airguitar") {
 					const strum = Math.sin(t * 14);
 					const sway = Math.sin(t * 3.5);
-					for (const ab of arms) {
-						if (ab.side === -1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry + ab.side * 0.22, ab.rz + ab.side * 0.92);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.22, ab.ry, ab.rz + ab.side * 0.28);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry + ab.side * 0.12, ab.rz + ab.side * (0.72 + strum * 0.38));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry, ab.rz + ab.side * (0.28 + strum * 0.35));
-						}
-					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.22;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.12 + Math.abs(strum) * 0.08, sp.ry + sway * 0.28, sp.rz + sway * 0.12);
 					if (hd) hd.bone.rotation.set(hd.rx + strum * 0.18, hd.ry + sway * 0.22, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(-1, 0.86, 0.20, 0.46, 0.78, 0.32, 0.52);
+					aimPair(1, 0.52, -0.06 + strum * 0.28, 0.82, 0.34, 0.04 + strum * 0.38, 0.88);
 					posed = true;
 				} else if (st.id === "salute") {
 					const br = Math.sin(t * 2.2) * 0.04;
-					for (const ab of arms) {
-						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + ab.side * 0.08, ab.rz + ab.side * 1.12);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.18, ab.rz + ab.side * 0.55);
-							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.18);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.22);
-						}
-					}
 					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
 					if (sp) sp.bone.rotation.set(sp.rx - 0.12 + br, sp.ry, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08 + br, hd.ry, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(1, 0.72, 0.46, 0.46, 0.08, 0.86, 0.52);
+					aimPair(-1, 0.38, -0.86, 0.10, 0.28, -0.82, 0.16);
 					posed = true;
 				} else if (st.id === "shrug") {
 					const sh = Math.sin(t * 2.6) * 0.5 + 0.5;
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.22, ab.rz + ab.side * (0.72 + sh * 0.32));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.18, ab.rz + ab.side * (0.38 + sh * 0.2));
-						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz + ab.side * 0.22);
-					}
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry, hd.rz + 0.26 * (sh - 0.3));
 					if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry, sp.rz - 0.08 * (sh - 0.5));
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
+					aimBoth(0.84, -0.18 + sh * 0.32, 0.26, 0.76, 0.30 + sh * 0.26, 0.52);
 					posed = true;
 				} else if (st.id === "disco") {
 					const p = Math.sin(t * 5.6);
-					for (const ab of arms) {
-						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.28, ab.rz + ab.side * (1.08 + p * 0.36));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.06, ab.ry + ab.side * 0.1, ab.rz + ab.side * (0.16 + p * 0.12));
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.26, ab.rz + ab.side * (0.82 - p * 0.22));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.05, ab.ry + ab.side * 0.1, ab.rz + ab.side * 0.18);
-						}
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
 					if (pv) pv.bone.rotation.z = pv.rz + p * 0.2;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.06, sp.ry + p * 0.22, sp.rz - p * 0.14);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.2, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					const uR = 0.5 + 0.5 * p;
+					const dOut = 0.38 + (0.54 - 0.38) * uR;
+					const dUp = -0.18 + (0.80 - -0.18) * uR;
+					const dFwd = 0.86 + (0.26 - 0.86) * uR;
+					aimPair(1, dOut, dUp, dFwd, dOut, dUp, dFwd);
+					aimPair(-1, 0.76, -0.35, 0.28, 0.52, -0.25, 0.62);
 					posed = true;
 				} else if (st.id === "boxing") {
 					const jab = Math.sin(t * 10.5);
 					const leftPunch = jab < 0;
-					const ext = Math.pow(Math.abs(jab), 0.5);
-					for (const ab of arms) {
-						const isAct = (ab.side < 0) === leftPunch;
-						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + 0.55 * ext), ab.ry + ab.side * 0.06, ab.rz + ab.side * (0.38 + 0.25 * ext));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15 * ext, ab.ry, ab.rz);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.48);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35, ab.ry + ab.side * 0.1, ab.rz + ab.side * 0.25);
-						}
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
+					const ext = Math.pow(Math.abs(jab), 0.5);
 					if (sp) sp.bone.rotation.set(sp.rx + 0.15, sp.ry + (leftPunch ? 0.38 : -0.38) * ext, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + (leftPunch ? -0.2 : 0.2) * ext, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					const actS = leftPunch ? -1 : 1;
+					const offS = -actS;
+					aimPair(actS, 0.26, 0.12, 0.95, 0.14, 0.12, 0.98);
+					aimPair(offS, 0.50, 0.18, 0.84, 0.24, 0.76, 0.58);
 					posed = true;
 				} else if (st.id === "smooth") {
 					const sw = Math.sin(t * 4.2);
-					for (const ab of arms) {
-						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.48, ab.ry + ab.side * 0.08, ab.rz + ab.side * 1.05);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry + ab.side * 0.12, ab.rz + ab.side * 0.42);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + sw * 0.25), ab.ry + ab.side * 0.12, ab.rz + ab.side * (0.52 + sw * 0.15));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz + ab.side * 0.2);
-						}
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 4.2 + (lb.side > 0 ? Math.PI : 0)) * 0.22;
 					if (sp) sp.bone.rotation.set(sp.rx + 0.18, sp.ry + sw * 0.2, sp.rz + sw * 0.12);
 					if (hd) hd.bone.rotation.set(hd.rx + 0.12, hd.ry - sw * 0.15, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(1, 0.54, 0.66, 0.46, 0.14, 0.82, 0.54);
+					aimPair(-1, 0.66, -0.32 + sw * 0.22, 0.36 + sw * 0.34, 0.52, -0.18 + sw * 0.22, 0.65 + sw * 0.28);
 					posed = true;
 				} else if (st.id === "headbang") {
 					const hb = Math.sin(t * 11.5);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.78 + Math.abs(hb) * 0.32), ab.ry + ab.side * 0.1, ab.rz + ab.side * (0.72 + Math.abs(hb) * 0.25));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.3 + hb * 0.22), ab.ry, ab.rz + ab.side * 0.24);
-					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx + 0.22 + hb * 0.52, hd.ry, hd.rz);
+					aimBoth(0.56, 0.44 + Math.abs(hb) * 0.30, 0.70, 0.42, 0.66 + Math.abs(hb) * 0.22, 0.62);
 					posed = true;
 				} else if (st.id === "ballet") {
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.18, ab.rz + ab.side * 1.22);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry - ab.side * 0.18, ab.rz + ab.side * 0.38);
-					}
 					for (const lb of legs) {
 						if (lb.side === 1) lb.bone.rotation.z = lb.rz + 0.48;
 						else lb.bone.rotation.z = lb.rz;
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry, sp.rz + Math.sin(t * 3.5) * 0.1);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz - Math.sin(t * 3.5) * 0.12);
+					aimBoth(0.68, 0.72, 0.14, 0.14, 0.96, 0.20);
 					posed = true;
 				} else if (st.id === "shuffle") {
 					const sh = Math.sin(t * 10);
-					for (const ab of arms) {
-						const alt = Math.sin(t * 10 + ab.side * Math.PI);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + alt * 0.2), ab.ry + ab.side * 0.28, ab.rz + ab.side * (0.82 + alt * 0.26));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.1, ab.rz + ab.side * 0.18);
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 10 + lb.side * Math.PI) * 0.45;
 					if (sp) sp.bone.rotation.set(sp.rx + Math.abs(sh) * 0.08, sp.ry + sh * 0.22, sp.rz - sh * 0.1);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.06, hd.ry - sh * 0.16, hd.rz + sh * 0.1);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					for (const s of [-1, 1]) {
+						const alt = Math.sin(t * 10 + s * Math.PI);
+						aimPair(s, 0.60, -0.14 + alt * 0.30, 0.44 + alt * 0.46, 0.42, 0.24 + alt * 0.30, 0.76);
+					}
 					posed = true;
 				} else if (st.id === "rave") {
-					for (const ab of arms) {
-						const p = Math.sin(t * 11 + ab.side * 1.2);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.24, ab.rz + ab.side * (1.22 + p * 0.26));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.08, ab.ry + ab.side * 0.1, ab.rz + ab.side * (0.18 + p * 0.12));
-					}
 					const bnc = Math.sin(t * 11);
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 11 + (lb.side > 0 ? Math.PI : 0)) * 0.28;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + bnc * 0.08, sp.ry + Math.sin(t * 5.5) * 0.2, sp.rz + Math.sin(t * 5.5) * 0.12);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.12 + bnc * 0.14, hd.ry, hd.rz - Math.sin(t * 5.5) * 0.14);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					for (const s of [-1, 1]) {
+						const p = Math.sin(t * 11 + s * 1.2);
+						aimPair(s, 0.52, 0.76 + p * 0.20, 0.32, 0.44, 0.88, 0.26);
+					}
 					posed = true;
 				} else if (st.id === "caramelldansen") {
 					const sw = Math.sin(t * 9.5);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.24, ab.rz + ab.side * (1.36 + sw * 0.16));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.18);
-					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * (0.08 + Math.abs(sw) * 0.14);
 					if (pv) pv.bone.rotation.z = pv.rz + sw * 0.28;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.05, sp.ry + sw * 0.14, sp.rz + sw * 0.14);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.06, hd.ry, hd.rz - sw * 0.22);
+					aimBoth(0.76, 0.54 + sw * 0.12, 0.22, 0.26, 0.92, 0.28);
 					posed = true;
 				} else if (st.id === "robot") {
 					const q = Math.floor(t * 4.5);
 					const s = Math.sin(q * 1.7);
-					for (const ab of arms) {
-						const raised = (s * ab.side) > 0;
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (raised ? 0.34 : 0.18), ab.ry + ab.side * 0.3, ab.rz + ab.side * (0.94 + (raised ? 0.36 : 0)));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (raised ? 0.26 : 0.08), ab.ry + ab.side * 0.12, ab.rz + ab.side * 0.16);
-					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + ((q % 2 === 0 ? 1 : -1) * lb.side) * 0.22;
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(q * 1.3) * 0.26, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(q * 2.1) * 0.38, hd.rz);
+					try { st.container.updateMatrixWorld(true); } catch (_) {}
+					for (const side of [-1, 1]) {
+						const raised = (s * side) > 0;
+						aimPair(side, 0.92, raised ? 0.34 : -0.10, 0.22, 0.18, raised ? 0.94 : 0.06, raised ? 0.24 : 0.96);
+					}
 					posed = true;
 				}
 			}
@@ -872,11 +869,11 @@ const spkmodSyncedSocialFx = (function () {
 					const w = Math.sin(p * 7.5 + ph);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz - 0.52);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + w * 0.14), ab.rz - 0.36);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz + ab.side * 0.52);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + w * 0.14), ab.rz + ab.side * 0.36);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.92, ab.rz - (0.45 + w * 0.25));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz - (0.24 + w * 0.2));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.92, ab.rz + ab.side * (0.45 + w * 0.25));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz + ab.side * (0.24 + w * 0.2));
 						}
 					}
 					if (hd) hd.bone.rotation.set(hd.rx - 0.06 + Math.sin(p * 5 + ph) * 0.1, hd.ry + Math.sin(p * 2.5 + ph) * 0.12, hd.rz);
@@ -884,17 +881,17 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (cyc < 6.0) {
 					const sw = Math.sin(p * 5.2 + ph);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + sw * 0.22), ab.rz - (0.58 + sw * 0.22));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.32, ab.rz - (0.28 + sw * 0.2));
-						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - sw * 0.25);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + sw * 0.22), ab.rz + ab.side * (0.58 + sw * 0.22));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.32, ab.rz + ab.side * (0.28 + sw * 0.2));
+						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (sw * 0.25));
 					}
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + sw * 0.12, hd.rz + sw * 0.09);
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry, sp.rz + sw * 0.14);
 				} else {
 					const pump = Math.sin(p * 10.5 + ph);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.0 + pump * 0.38), ab.rz - (0.48 + pump * 0.28));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + pump * 0.2), ab.rz - (0.28 + pump * 0.18));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.0 + pump * 0.38), ab.rz + ab.side * (0.48 + pump * 0.28));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + pump * 0.2), ab.rz + ab.side * (0.28 + pump * 0.18));
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + pump * 0.12, hd.ry, hd.rz);
 					if (sp) sp.bone.rotation.set(sp.rx + 0.1 + pump * 0.12, sp.ry, sp.rz);
@@ -905,8 +902,8 @@ const spkmodSyncedSocialFx = (function () {
 				const rTap = Math.sin(p * 14 + ph + 1.7);
 				for (const ab of arms) {
 					const tap = ab.side < 0 ? lTap : rTap;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.18 + Math.sin(p * 2.4 + ph) * 0.14), ab.rz - 0.16);
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + tap * 0.18), ab.rz - (0.14 + Math.cos(p * 3 + ph) * 0.08));
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.18 + Math.sin(p * 2.4 + ph) * 0.14), ab.rz + ab.side * 0.16);
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + tap * 0.18), ab.rz + ab.side * (0.14 + Math.cos(p * 3 + ph) * 0.08));
 					else ab.bone.rotation.set(ab.rx + tap * 0.22, ab.ry, ab.rz);
 				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 5.2 + ph) * 0.11, hd.ry + Math.sin(p * 2.2 + ph) * 0.12, hd.rz + Math.sin(p * 2.6 + ph) * 0.06);
@@ -917,12 +914,12 @@ const spkmodSyncedSocialFx = (function () {
 				const fret = Math.sin(p * 4.5 + ph);
 				for (const ab of arms) {
 					if (ab.side === -1) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.08 + fret * 0.16), ab.rz - 0.22);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fret * 0.18), ab.rz - 0.16);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.08 + fret * 0.16), ab.rz + ab.side * 0.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fret * 0.18), ab.rz + ab.side * 0.16);
 						else ab.bone.rotation.set(ab.rx + Math.sin(p * 9 + ph) * 0.14, ab.ry, ab.rz);
 					} else {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + strum * 0.2), ab.rz - (0.24 + strum * 0.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + strum * 0.26), ab.rz - (0.18 + strum * 0.2));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + strum * 0.2), ab.rz + ab.side * (0.24 + strum * 0.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + strum * 0.26), ab.rz + ab.side * (0.18 + strum * 0.2));
 						else ab.bone.rotation.set(ab.rx + strum * 0.25, ab.ry, ab.rz);
 					}
 				}
@@ -933,11 +930,11 @@ const spkmodSyncedSocialFx = (function () {
 				const bow = Math.sin(p * 9 + ph);
 				for (const ab of arms) {
 					if (ab.side === -1) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz - 0.36);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + Math.sin(p * 6 + ph) * 0.08), ab.rz - 0.22);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz + ab.side * 0.36);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + Math.sin(p * 6 + ph) * 0.08), ab.rz + ab.side * 0.22);
 					} else {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.88 + bow * 0.28), ab.rz - (0.38 + bow * 0.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + bow * 0.24), ab.rz - (0.24 + bow * 0.18));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.88 + bow * 0.28), ab.rz + ab.side * (0.38 + bow * 0.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + bow * 0.24), ab.rz + ab.side * (0.24 + bow * 0.18));
 					}
 				}
 				if (hd) hd.bone.rotation.set(hd.rx + 0.08 + Math.sin(p * 3.2 + ph) * 0.07, hd.ry + 0.12, hd.rz - 0.14 + Math.sin(p * 2.5 + ph) * 0.07);
@@ -947,8 +944,8 @@ const spkmodSyncedSocialFx = (function () {
 				const fing = Math.sin(p * 11 + ph);
 				const sway = Math.sin(p * 3.4 + ph);
 				for (const ab of arms) {
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz - (inst === "flute" ? 0.36 : 0.28));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fing * 0.12), ab.rz - 0.24);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz + ab.side * (inst === "flute" ? 0.36 : 0.28));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fing * 0.12), ab.rz + ab.side * 0.24);
 					else ab.bone.rotation.set(ab.rx + fing * ab.side * 0.16, ab.ry, ab.rz);
 				}
 				if (hd) hd.bone.rotation.set(hd.rx - 0.08 + Math.abs(sway) * 0.08, hd.ry + sway * 0.12, hd.rz + sway * 0.1);
@@ -959,8 +956,8 @@ const spkmodSyncedSocialFx = (function () {
 				const sR = Math.max(0, Math.sin(p * 10 + ph + Math.PI));
 				for (const ab of arms) {
 					const hit = ab.side < 0 ? sL : sR;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + hit * 0.35), ab.rz - (0.38 - hit * 0.24));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.32 + hit * 0.22), ab.rz - (0.28 - hit * 0.18));
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + hit * 0.35), ab.rz + ab.side * (0.38 - hit * 0.24));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.32 + hit * 0.22), ab.rz + ab.side * (0.28 - hit * 0.18));
 					else ab.bone.rotation.set(ab.rx + hit * 0.28, ab.ry, ab.rz);
 				}
 				const twist = Math.sin(p * 5 + ph);
@@ -970,8 +967,8 @@ const spkmodSyncedSocialFx = (function () {
 			} else if (inst === "accordion") {
 				const pump = Math.sin(p * 7 + ph);
 				for (const ab of arms) {
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.92 + pump * 0.22), ab.rz - (0.22 + pump * 0.12));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 - pump * 0.18), ab.rz - 0.18);
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.92 + pump * 0.22), ab.rz + ab.side * (0.22 + pump * 0.12));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 - pump * 0.18), ab.rz + ab.side * 0.18);
 				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 3.5 + ph) * 0.08, hd.ry + pump * 0.12, hd.rz + pump * 0.08);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.08, sp.ry + pump * 0.16, sp.rz + pump * 0.12);
@@ -980,8 +977,8 @@ const spkmodSyncedSocialFx = (function () {
 				const pl = Math.sin(p * 6.5 + ph);
 				for (const ab of arms) {
 					const alt = ab.side < 0 ? pl : -pl;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.98 + alt * 0.2), ab.rz - (0.24 + alt * 0.16));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + alt * 0.2), ab.rz - (0.18 + (inst === "bell" ? pl * 0.25 : 0)));
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.98 + alt * 0.2), ab.rz + ab.side * (0.24 + alt * 0.16));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + alt * 0.2), ab.rz + ab.side * (0.18 + (inst === "bell" ? pl * 0.25 : 0)));
 					else ab.bone.rotation.set(ab.rx + alt * 0.22, ab.ry, ab.rz);
 				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 3.2 + ph) * 0.08, hd.ry + pl * 0.1, hd.rz + Math.sin(p * 2.5 + ph) * 0.06);
@@ -1316,6 +1313,7 @@ const spkmodSyncedSocialFx = (function () {
 	}
 
 	function findArmBones(container) {
+		const THREE = getThree();
 		const bones = (typeof spkmodSkinFindSkeletonBones === "function")
 			? spkmodSkinFindSkeletonBones(container)
 			: null;
@@ -1323,13 +1321,37 @@ const spkmodSyncedSocialFx = (function () {
 		const rightHand = bones?.rightHand || null;
 		const armBases = [];
 		const excludeRe = /spine|chest|clavicle|neck|head|pelvis|hip/i;
+		try { container?.updateMatrixWorld?.(true); } catch (_) {}
+		const tmpV = (THREE && typeof THREE.Vector3 === "function") ? new THREE.Vector3() : null;
+		const calcAxis = (childBone) => {
+			if (childBone && childBone.position && typeof childBone.position.lengthSq === "function" && childBone.position.lengthSq() > 1e-6) {
+				const len = Math.sqrt(childBone.position.lengthSq());
+				return [childBone.position.x / len, childBone.position.y / len, childBone.position.z / len];
+			}
+			return [1, 0, 0];
+		};
 		const pushArmChain = (handBone, side) => {
 			if (!handBone || !handBone.isBone) return;
 			const forearm = handBone.parent && handBone.parent.isBone && !excludeRe.test(String(handBone.parent.name || "")) ? handBone.parent : null;
 			const upper = forearm && forearm.parent && forearm.parent.isBone && !excludeRe.test(String(forearm.parent.name || "")) ? forearm.parent : null;
-			if (upper) armBases.push({ bone: upper, side, role: "upper", rx: upper.rotation.x, ry: upper.rotation.y, rz: upper.rotation.z });
-			if (forearm) armBases.push({ bone: forearm, side, role: "forearm", rx: forearm.rotation.x, ry: forearm.rotation.y, rz: forearm.rotation.z });
-			armBases.push({ bone: handBone, side, role: "hand", rx: handBone.rotation.x, ry: handBone.rotation.y, rz: handBone.rotation.z });
+			let outSign = side;
+			if (tmpV && container && typeof container.worldToLocal === "function") {
+				try {
+					const ref = upper || forearm || handBone;
+					ref.getWorldPosition(tmpV);
+					container.worldToLocal(tmpV);
+					outSign = tmpV.x >= 0 ? 1 : -1;
+				} catch (_) {}
+			}
+			const snapArm = (b, role, child) => ({
+				bone: b, side, outSign, role,
+				axis: calcAxis(child),
+				q0: [b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w],
+				rx: b.rotation.x, ry: b.rotation.y, rz: b.rotation.z
+			});
+			if (upper) armBases.push(snapArm(upper, "upper", forearm));
+			if (forearm) armBases.push(snapArm(forearm, "forearm", handBone));
+			armBases.push(snapArm(handBone, "hand", null));
 		};
 		pushArmChain(leftHand, -1);
 		pushArmChain(rightHand, 1);
@@ -1383,7 +1405,10 @@ const spkmodSyncedSocialFx = (function () {
 			}
 			if (bb.armBases && bb.armBases.length > 0) {
 				for (const ab of bb.armBases) {
-					try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {}
+					try {
+						if (ab.q0) ab.bone.quaternion.set(ab.q0[0], ab.q0[1], ab.q0[2], ab.q0[3]);
+						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz);
+					} catch (_) {}
 				}
 			}
 		}
@@ -1394,7 +1419,10 @@ const spkmodSyncedSocialFx = (function () {
 		}
 		if (st.armBases && st.armBases.length > 0) {
 			for (const ab of st.armBases) {
-				try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {}
+				try {
+					if (ab.q0) ab.bone.quaternion.set(ab.q0[0], ab.q0[1], ab.q0[2], ab.q0[3]);
+					else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz);
+				} catch (_) {}
 			}
 		}
 		if (st.sleepExprApplied && st.avatar && typeof setAvatarFacialExpression === "function") {
@@ -1441,15 +1469,16 @@ const spkmodSyncedSocialFx = (function () {
 		const visual = getPlayerVisual(container, avatar);
 		if (!visual) return;
 		const savedLift = stageLiftState.get(visual);
+		const trueBase = getTrueBaseTransform(visual);
 		const base = {
-			px: visual.position.x,
-			py: savedLift ? savedLift.baseY : getTrueBaseY(visual),
-			rx: visual.rotation.x,
-			ry: visual.rotation.y,
-			rz: visual.rotation.z,
-			sx: visual.scale.x,
-			sy: visual.scale.y,
-			sz: visual.scale.z
+			px: trueBase.px,
+			py: savedLift ? savedLift.baseY : trueBase.py,
+			rx: trueBase.rx,
+			ry: trueBase.ry,
+			rz: trueBase.rz,
+			sx: trueBase.sx,
+			sy: trueBase.sy,
+			sz: trueBase.sz
 		};
 		const armInfo = id === "wota" ? findArmBones(container) : null;
 		const fx = buildEmoteFx(THREE, id, container, armInfo);
@@ -2269,6 +2298,177 @@ const spkmodSyncedSocialFx = (function () {
 	// =========================================================================
 	// 6. Interactive Group Toys: Beach Ball, Bubbles/Snowball, Group Photo
 	// =========================================================================
+	const BALL_RADIUS = 0.42;
+	const BALL_BOUNCE_RESTITUTION = 0.74;
+	let ballRaycaster = null;
+	let _ballOrig = null;
+	let _ballDir = null;
+	let _ballNorm = null;
+	let _ballNormMat = null;
+
+	function getBallFloorY(gs, x, z, fallbackY = 0) {
+		let floorY = Number.isFinite(fallbackY) ? fallbackY : 0;
+		try {
+			const sampled = gs?.cameraController?.getFloorY?.(x, z);
+			if (Number.isFinite(sampled)) floorY = sampled;
+		} catch (_) {}
+		try {
+			const lift = getStageLiftForPos({ x, z });
+			if (Number.isFinite(lift) && lift > 0) floorY += lift;
+		} catch (_) {}
+		return floorY;
+	}
+
+	function resolveBallCollisions(THREE, gs, ball, prevX, prevY, prevZ) {
+		const dx = ball.x - prevX;
+		const dz = ball.z - prevZ;
+		const stepLen = Math.hypot(dx, dz);
+		let bounced = false;
+
+		// 1. World obstacles horizontal raycast bounce (buildings, trees, props, fences)
+		if (stepLen > 0.002 && THREE) {
+			try {
+				const getObs = gs?.cameraController?.__spkmodOrigGetObstacles || gs?.cameraController?.getObstacles;
+				const rawObs = typeof getObs === "function" ? getObs() : null;
+				if (Array.isArray(rawObs) && rawObs.length > 0) {
+					const isIgnored = (obj) => {
+						let cur = obj;
+						while (cur) {
+							if (cur === ball.mesh || cur === gs?.playerContainer || cur.userData?.__spkmodFx || cur.userData?.__spkmodToyBall) return true;
+							cur = cur.parent;
+						}
+						return false;
+					};
+					const obs = rawObs.filter(o => o && !isIgnored(o));
+					if (obs.length > 0) {
+						if (!ballRaycaster) {
+							ballRaycaster = new THREE.Raycaster();
+							_ballOrig = new THREE.Vector3();
+							_ballDir = new THREE.Vector3();
+							_ballNorm = new THREE.Vector3();
+							_ballNormMat = new THREE.Matrix3();
+						}
+						const invLen = 1 / stepLen;
+						const rayY = Math.max(prevY, ball.groundY + BALL_RADIUS);
+						_ballOrig.set(prevX, rayY, prevZ);
+						_ballDir.set(dx * invLen, 0, dz * invLen);
+						ballRaycaster.set(_ballOrig, _ballDir);
+						ballRaycaster.near = 0;
+						ballRaycaster.far = stepLen + BALL_RADIUS + 0.06;
+						const hits = ballRaycaster.intersectObjects(obs, true);
+						let hit = null;
+						for (let i = 0; i < hits.length; i++) {
+							const h = hits[i];
+							if (!h || !h.object || !h.object.isMesh || isIgnored(h.object)) continue;
+							hit = h;
+							break;
+						}
+						if (hit) {
+							let nx = -_ballDir.x;
+							let nz = -_ballDir.z;
+							if (hit.face && hit.face.normal && hit.object.matrixWorld) {
+								_ballNorm.copy(hit.face.normal);
+								_ballNormMat.getNormalMatrix(hit.object.matrixWorld);
+								_ballNorm.applyMatrix3(_ballNormMat);
+								_ballNorm.y = 0;
+								if (_ballNorm.lengthSq() > 1e-4) {
+									_ballNorm.normalize();
+									nx = _ballNorm.x;
+									nz = _ballNorm.z;
+								}
+							}
+							if (nx * dx + nz * dz > 0) { nx = -nx; nz = -nz; }
+							ball.x = hit.point.x + nx * (BALL_RADIUS + 0.03);
+							ball.z = hit.point.z + nz * (BALL_RADIUS + 0.03);
+							const vn = ball.vx * nx + ball.vz * nz;
+							if (vn < 0) {
+								ball.vx = (ball.vx - 2 * vn * nx) * BALL_BOUNCE_RESTITUTION;
+								ball.vz = (ball.vz - 2 * vn * nz) * BALL_BOUNCE_RESTITUTION;
+								bounced = true;
+							}
+						}
+					}
+				}
+			} catch (_) {}
+		}
+
+		// 2. Custom village SOLID_WALLS AABB bounce
+		try {
+			const wbWalls = window.spkmodWerebeastVillage?.getSolidWalls?.();
+			const gvWalls = window.spkmodGhostVillage?.getSolidWalls?.();
+			const allWalls = [
+				...(Array.isArray(wbWalls) ? wbWalls : []),
+				...(Array.isArray(gvWalls) ? gvWalls : [])
+			];
+			for (let i = 0; i < allWalls.length; i++) {
+				const w = allWalls[i];
+				if (!w) continue;
+				const minX = w.minX - BALL_RADIUS;
+				const maxX = w.maxX + BALL_RADIUS;
+				const minZ = w.minZ - BALL_RADIUS;
+				const maxZ = w.maxZ + BALL_RADIUS;
+				if (ball.x > minX && ball.x < maxX && ball.z > minZ && ball.z < maxZ) {
+					const dL = ball.x - minX;
+					const dR = maxX - ball.x;
+					const dT = ball.z - minZ;
+					const dB = maxZ - ball.z;
+					const m = Math.min(dL, dR, dT, dB);
+					if (m === dL) {
+						ball.x = minX;
+						if (ball.vx > 0) { ball.vx = -ball.vx * BALL_BOUNCE_RESTITUTION; bounced = true; }
+					} else if (m === dR) {
+						ball.x = maxX;
+						if (ball.vx < 0) { ball.vx = -ball.vx * BALL_BOUNCE_RESTITUTION; bounced = true; }
+					} else if (m === dT) {
+						ball.z = minZ;
+						if (ball.vz > 0) { ball.vz = -ball.vz * BALL_BOUNCE_RESTITUTION; bounced = true; }
+					} else {
+						ball.z = maxZ;
+						if (ball.vz < 0) { ball.vz = -ball.vz * BALL_BOUNCE_RESTITUTION; bounced = true; }
+					}
+				}
+			}
+		} catch (_) {}
+
+		// 3. Active zone boundary bounce (prevents ball flying off the map)
+		try {
+			const zones = window.WorldZones;
+			const zid = gs?.zoneId;
+			if (Array.isArray(zones) && zid !== undefined && zid !== null) {
+				const z = zones.find(zz => zz && zz.zoneId === zid);
+				if (z && Number.isFinite(z.minX) && Number.isFinite(z.maxX) && Number.isFinite(z.minZ) && Number.isFinite(z.maxZ)) {
+					const pad = BALL_RADIUS + 0.35;
+					const minX = z.minX + pad;
+					const maxX = z.maxX - pad;
+					const minZ = z.minZ + pad;
+					const maxZ = z.maxZ - pad;
+					if (minX < maxX) {
+						if (ball.x < minX) {
+							ball.x = minX;
+							if (ball.vx < 0) { ball.vx = -ball.vx * BALL_BOUNCE_RESTITUTION; bounced = true; }
+						} else if (ball.x > maxX) {
+							ball.x = maxX;
+							if (ball.vx > 0) { ball.vx = -ball.vx * BALL_BOUNCE_RESTITUTION; bounced = true; }
+						}
+					}
+					if (minZ < maxZ) {
+						if (ball.z < minZ) {
+							ball.z = minZ;
+							if (ball.vz < 0) { ball.vz = -ball.vz * BALL_BOUNCE_RESTITUTION; bounced = true; }
+						} else if (ball.z > maxZ) {
+							ball.z = maxZ;
+							if (ball.vz > 0) { ball.vz = -ball.vz * BALL_BOUNCE_RESTITUTION; bounced = true; }
+						}
+					}
+				}
+			}
+		} catch (_) {}
+
+		if (bounced && Math.hypot(ball.vx, ball.vz) > 1.5) {
+			ball.vy = Math.max(ball.vy, 1.3);
+		}
+	}
+
 	function createBeachBall(THREE, x, y, z, vx = 0, vy = 2.8, vz = 0, groundY = y) {
 		if (window.spkmodSocialFxEnabled === false) return;
 		const gs = getGS();
@@ -2284,12 +2484,16 @@ const spkmodSyncedSocialFx = (function () {
 		}
 		const tex = new THREE.CanvasTexture(canvas);
 		const mesh = new THREE.Mesh(
-			new THREE.SphereGeometry(0.42, 18, 14),
+			new THREE.SphereGeometry(BALL_RADIUS, 18, 14),
 			new THREE.MeshBasicMaterial({ map: tex })
 		);
-		mesh.position.set(x, y + 0.42, z);
+		mesh.frustumCulled = false;
+		mesh.userData = { __spkmodFx: true, __spkmodToyBall: true };
+		const realGround = getBallFloorY(gs, x, z, groundY);
+		const startY = Math.max(y, realGround) + BALL_RADIUS;
+		mesh.position.set(x, startY, z);
 		gs.scene.add(mesh);
-		toyBall = { mesh, x, y: y + 0.42, z, groundY, vx, vy, vz, lastKickAt: 0 };
+		toyBall = { mesh, x, y: startY, z, groundY: realGround, zoneId: gs.zoneId, vx, vy, vz, lastKickAt: 0 };
 		ensureAnimLoop();
 	}
 
@@ -3918,29 +4122,39 @@ const spkmodSyncedSocialFx = (function () {
 
 		// 8. Kickable beach ball
 		if (toyBall) {
-			toyBall.vy -= 14 * dt;
-			toyBall.x += toyBall.vx * dt;
-			toyBall.y += toyBall.vy * dt;
-			toyBall.z += toyBall.vz * dt;
-			if (toyBall.y < toyBall.groundY + 0.42) {
-				toyBall.y = toyBall.groundY + 0.42;
-				toyBall.vy = Math.abs(toyBall.vy) > 0.8 ? Math.abs(toyBall.vy) * 0.58 : 0;
-				toyBall.vx *= Math.pow(0.28, dt);
-				toyBall.vz *= Math.pow(0.28, dt);
-			}
-			toyBall.mesh.position.set(toyBall.x, toyBall.y, toyBall.z);
-			toyBall.mesh.rotation.x += toyBall.vz * dt * 1.4;
-			toyBall.mesh.rotation.z -= toyBall.vx * dt * 1.4;
-			if (myPos && now - toyBall.lastKickAt > 300) {
-				const dx = toyBall.x - myPos.x, dz = toyBall.z - myPos.z;
-				const d = Math.hypot(dx, dz);
-				if (d < 0.98 && d > 0.01) {
-					const nx = dx / d, nz = dz / d;
-					toyBall.vx = nx * 7.2;
-					toyBall.vz = nz * 7.2;
-					toyBall.vy = 4.6;
-					toyBall.lastKickAt = now;
-					broadcastSocial("toyBall", "kick", { x: toyBall.x, y: toyBall.y - 0.42, z: toyBall.z, vx: toyBall.vx, vy: toyBall.vy, vz: toyBall.vz });
+			if (gs?.zoneId !== undefined && toyBall.zoneId !== undefined && gs.zoneId !== toyBall.zoneId) {
+				removeBeachBall();
+			} else {
+				if (!toyBall.mesh.parent && gs?.scene) gs.scene.add(toyBall.mesh);
+				const prevX = toyBall.x;
+				const prevY = toyBall.y;
+				const prevZ = toyBall.z;
+				toyBall.vy -= 14 * dt;
+				toyBall.x += toyBall.vx * dt;
+				toyBall.y += toyBall.vy * dt;
+				toyBall.z += toyBall.vz * dt;
+				resolveBallCollisions(THREE, gs, toyBall, prevX, prevY, prevZ);
+				toyBall.groundY = getBallFloorY(gs, toyBall.x, toyBall.z, toyBall.groundY);
+				if (toyBall.y < toyBall.groundY + BALL_RADIUS) {
+					toyBall.y = toyBall.groundY + BALL_RADIUS;
+					toyBall.vy = Math.abs(toyBall.vy) > 0.8 ? Math.abs(toyBall.vy) * 0.58 : 0;
+					toyBall.vx *= Math.pow(0.28, dt);
+					toyBall.vz *= Math.pow(0.28, dt);
+				}
+				toyBall.mesh.position.set(toyBall.x, toyBall.y, toyBall.z);
+				toyBall.mesh.rotation.x += toyBall.vz * dt * 1.4;
+				toyBall.mesh.rotation.z -= toyBall.vx * dt * 1.4;
+				if (myPos && now - toyBall.lastKickAt > 300) {
+					const dx = toyBall.x - myPos.x, dz = toyBall.z - myPos.z;
+					const d = Math.hypot(dx, dz);
+					if (d < 0.98 && d > 0.01) {
+						const nx = dx / d, nz = dz / d;
+						toyBall.vx = nx * 7.2;
+						toyBall.vz = nz * 7.2;
+						toyBall.vy = 4.6;
+						toyBall.lastKickAt = now;
+						broadcastSocial("toyBall", "kick", { x: toyBall.x, y: toyBall.y - BALL_RADIUS, z: toyBall.z, vx: toyBall.vx, vy: toyBall.vy, vz: toyBall.vz });
+					}
 				}
 			}
 		}
@@ -4143,13 +4357,14 @@ const spkmodSyncedSocialFx = (function () {
 			if (isStageSecondary || jamInst) {
 				let rSt = jamRockState.get(visual);
 				if (!rSt) {
+					const trueBase = getTrueBaseTransform(visual);
 					rSt = {
-						baseRotX: visual.rotation.x,
-						baseRotY: visual.rotation.y,
-						baseRotZ: visual.rotation.z,
-						baseSx: visual.scale.x,
-						baseSy: visual.scale.y,
-						baseSz: visual.scale.z,
+						baseRotX: trueBase.rx,
+						baseRotY: trueBase.ry,
+						baseRotZ: trueBase.rz,
+						baseSx: trueBase.sx,
+						baseSy: trueBase.sy,
+						baseSz: trueBase.sz,
 						phase: Math.random() * Math.PI * 2,
 						speed: 0.88 + Math.random() * 0.26,
 						dir: Math.random() < 0.5 ? -1 : 1,
@@ -4378,11 +4593,14 @@ const spkmodSyncedSocialFx = (function () {
 				}
 				if (toyBall) {
 					toyBall.x = Number(s.x) || 0;
-					toyBall.y = (Number(s.y) || 0) + 0.42;
 					toyBall.z = Number(s.z) || 0;
+					const remoteFloor = getBallFloorY(gs, toyBall.x, toyBall.z, Number(s.y) || 0);
+					toyBall.groundY = remoteFloor;
+					toyBall.y = Math.max((Number(s.y) || 0) + BALL_RADIUS, remoteFloor + BALL_RADIUS);
 					toyBall.vx = Number(s.vx) || 0;
 					toyBall.vy = Number(s.vy) || 0;
 					toyBall.vz = Number(s.vz) || 0;
+					toyBall.zoneId = gs?.zoneId;
 				}
 			}
 		} else if (s.kind === "throw") {

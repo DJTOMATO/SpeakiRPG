@@ -2097,6 +2097,7 @@ const spkmodWerebeastVillage = (() => {
 		setVillageCam,
 		getSeatLiftForPos,
 		getPlatformLiftForPos,
+		getSolidWalls: () => isInWerebeastVillage() ? SOLID_WALLS : [],
 		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};

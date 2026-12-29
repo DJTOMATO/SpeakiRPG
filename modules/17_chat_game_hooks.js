@@ -257,6 +257,7 @@ function hookGameStateOnce() {
 
 	if (gameState.cameraController && typeof gameState.cameraController.getObstacles === "function" && !gameState.cameraController.__speakiObstaclesHooked) {
 		const origGetObstacles = gameState.cameraController.getObstacles.bind(gameState.cameraController);
+		gameState.cameraController.__spkmodOrigGetObstacles = origGetObstacles;
 		gameState.cameraController.getObstacles = () => lunViewClip ? [] : origGetObstacles();
 		gameState.cameraController.__speakiObstaclesHooked = true;
 	}

@@ -1882,6 +1882,7 @@ const spkmodGhostVillage = (() => {
 		disposeVillage,
 		setVillageCam,
 		getSeatLiftForPos,
+		getSolidWalls: () => isInGhostVillage() ? SOLID_WALLS : [],
 		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
