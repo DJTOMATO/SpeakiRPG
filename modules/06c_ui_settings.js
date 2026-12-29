@@ -1639,10 +1639,10 @@ function spkmodBuildSettingsTabs(modal) {
 	if (panels[1] && !document.getElementById("spkmod-auto-afk-sit-row")) {
 		const afkRow = document.createElement("div");
 		afkRow.id = "spkmod-auto-afk-sit-row";
-		afkRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;";
+		afkRow.className = "spkmod-panel-cat";
 		const afkLbl = document.createElement("span");
 		afkLbl.id = "spkmod-auto-afk-sit-lbl";
-		afkLbl.style.cssText = "font-size:12px;font-weight:700;color:#e2e8f0;";
+		afkLbl.style.cssText = "color:#fff;font-size:11px;font-weight:bold;user-select:none;flex:1;";
 		afkLbl.textContent = typeof tCustom === "function" ? tCustom("autoAfkSitLabel", "🪑 Smart AFK Auto-Sit (60s)") : "🪑 Smart AFK Auto-Sit (60s)";
 		const afkChk = document.createElement("input");
 		afkChk.id = "spkmod-auto-afk-sit-chk";
@@ -1661,10 +1661,10 @@ function spkmodBuildSettingsTabs(modal) {
 	if (panels[2] && !document.getElementById("spkmod-mini-stats-row")) {
 		const msRow = document.createElement("div");
 		msRow.id = "spkmod-mini-stats-row";
-		msRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;";
+		msRow.className = "spkmod-panel-cat";
 		const msLbl = document.createElement("span");
 		msLbl.id = "spkmod-mini-stats-lbl";
-		msLbl.style.cssText = "font-size:12px;font-weight:700;color:#e2e8f0;";
+		msLbl.style.cssText = "color:#fff;font-size:11px;font-weight:bold;user-select:none;flex:1;";
 		msLbl.textContent = typeof tCustom === "function" ? tCustom("miniStatsStripLabel", "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)") : "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)";
 		const msChk = document.createElement("input");
 		msChk.id = "spkmod-mini-stats-chk";
@@ -1672,7 +1672,9 @@ function spkmodBuildSettingsTabs(modal) {
 		msChk.checked = localStorage.getItem("spkmod-mini-stats-enabled") === "true";
 		msChk.onchange = () => window.spkmodSetMiniStatsEnabled?.(msChk.checked);
 		msRow.append(msLbl, msChk);
-		panels[2].appendChild(msRow);
+		const hudHdr = panels[2].firstElementChild;
+		if (hudHdr) panels[2].insertBefore(msRow, hudHdr.nextSibling);
+		else panels[2].appendChild(msRow);
 		if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
 			spkmodI18nRenderers.push(() => {
 				msLbl.textContent = typeof tCustom === "function" ? tCustom("miniStatsStripLabel", "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)") : "📊 Mini-Stats HUD Strip (FPS · Clock · Coords)";
@@ -1783,7 +1785,7 @@ if (!window.__spkmodGlobalWheelGuard) {
 	window.__spkmodGlobalWheelGuard = true;
 	document.addEventListener("wheel", e => {
 		const t = e.target;
-		if (t && typeof t.closest === "function" && t.closest('#spkmod-settings-modal, #spkmod-hud, .spkmod-settings-content, .spk-snow-gallery, [id^="spkmod-"][id$="-modal"]:not(#spkmod-map-modal)')) {
+		if (t && typeof t.closest === "function" && t.closest('#spkmod-settings-modal, #spkmod-hud, .spkmod-settings-content, .spk-snow-gallery, .spkmod-browse-window, .spk-qb-popover, #spk-stats, [id^="spkmod-"]:not(#spkmod-map-modal)')) {
 			e.stopPropagation();
 		}
 	}, false);
@@ -1849,7 +1851,7 @@ spkmodI18nRenderers.push(() => {
 		let on = true; try { on = localStorage.getItem("spkmod-emote-wheel") !== "false"; } catch (_) {}
 		lunPanelElements.emoteWheelToggleLabel = buildElement("span", {
 			style: "color: #fff; font-size: 11px; font-weight: bold; user-select: none; flex: 1;",
-			title: tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & 9 SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working)."),
+			title: tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & paginated SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working)."),
 			innerText: tCustom("emoteWheelToggleLabel", "Custom Emotes on T-Wheel (Snow Angel, Hot Cocoa & Mod Emotes)")
 		});
 		lunPanelElements.emoteWheelToggleInput = buildElement("input", {
@@ -1861,7 +1863,7 @@ spkmodI18nRenderers.push(() => {
 		page.appendChild(row);
 		spkmodI18nRenderers.push(() => {
 			setText(lunPanelElements.emoteWheelToggleLabel, tCustom("emoteWheelToggleLabel", "Custom Emotes on T-Wheel (Snow Angel, Hot Cocoa & Mod Emotes)"));
-			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & 9 SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working).");
+			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & paginated SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working).");
 		});
 	} catch (e) { console.warn("[emote] wheel toggle row failed", e); }
 })();
@@ -1880,7 +1882,9 @@ spkmodI18nRenderers.push(() => {
 		{ key: "S E J I L", actionKey: "kbActionRhythm5k", action: "Rhythm Game 5K Lanes", mod: "Rhythm Mode" },
 		{ key: "G", actionKey: "kbActionVehicle", action: "Vehicle Action / Horn", mod: "Vehicles" },
 		{ key: "Alt+Click", actionKey: "kbActionInspectAlt", action: "Inspect Player Profile Card", mod: "Profile Hub" },
-		{ key: "Right-Click", actionKey: "kbActionInspectRight", action: "Inspect Player (when no radial)", mod: "Profile Hub" }
+		{ key: "Right-Click", actionKey: "kbActionInspectRight", action: "Inspect Player (when no radial)", mod: "Profile Hub" },
+		{ key: "F", actionKey: "kbActionPropInteract", action: "Interact with nearby 3D Prop", mod: "3D Props" },
+		{ key: "Q / E / Enter / Esc", actionKey: "kbActionPropPreview", action: "Rotate, Place & Cancel Prop Preview", mod: "3D Props" }
 	];
 	let kbModal = null, kbHdrTitle = null, kbNoteEl = null, kbListEl = null, kbOpenBtn = null;
 	function renderKeybindsBody() {
@@ -1922,7 +1926,8 @@ spkmodI18nRenderers.push(() => {
 			hdr.append(kbHdrTitle, cls);
 			kbNoteEl = document.createElement("div");
 			kbListEl = document.createElement("div");
-			kbListEl.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+			kbListEl.style.cssText = "display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain;";
+			kbModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
 			kbModal.append(hdr, kbNoteEl, kbListEl);
 			document.body.appendChild(kbModal);
 			if (typeof makeDraggable === "function") makeDraggable(kbModal, [hdr]);

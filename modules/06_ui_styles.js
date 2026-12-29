@@ -1059,6 +1059,47 @@ document.head.appendChild(buildElement(
 		#spkmod-jukebox-drawer::-webkit-scrollbar {
 			width: 6px;
 		}
+		.spk-qb-popover, .spkmod-settings-content, .spkmod-settings-col, .spkmod-browse-window,
+		#spkmod-cmd-palette, #spkmod-keybinds-modal, #spkmod-props-modal, #spkmod-social-modal,
+		#spkmod-jam-modal, #spkmod-rhythm-modal,
+		.spk-qb-popover *, .spkmod-settings-content *, .spkmod-browse-window *,
+		#spkmod-cmd-palette *, #spkmod-keybinds-modal *, #spkmod-props-modal *,
+		#spkmod-social-modal *, #spkmod-jam-modal *, #spkmod-rhythm-modal * {
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			scrollbar-color: rgba(244, 148, 212, 0.55) rgba(15, 23, 42, 0.35);
+		}
+		.spk-qb-popover::-webkit-scrollbar, .spkmod-settings-content::-webkit-scrollbar,
+		.spkmod-settings-col::-webkit-scrollbar, .spkmod-browse-window ::-webkit-scrollbar,
+		#spkmod-cmd-palette ::-webkit-scrollbar, #spkmod-keybinds-modal::-webkit-scrollbar,
+		#spkmod-props-modal ::-webkit-scrollbar, #spkmod-social-modal::-webkit-scrollbar,
+		#spkmod-jam-modal ::-webkit-scrollbar, #spkmod-rhythm-modal ::-webkit-scrollbar {
+			width: 6px;
+			height: 6px;
+		}
+		.spk-qb-popover::-webkit-scrollbar-track, .spkmod-settings-content::-webkit-scrollbar-track,
+		.spkmod-settings-col::-webkit-scrollbar-track, .spkmod-browse-window ::-webkit-scrollbar-track,
+		#spkmod-cmd-palette ::-webkit-scrollbar-track, #spkmod-keybinds-modal::-webkit-scrollbar-track,
+		#spkmod-props-modal ::-webkit-scrollbar-track, #spkmod-social-modal::-webkit-scrollbar-track,
+		#spkmod-jam-modal ::-webkit-scrollbar-track, #spkmod-rhythm-modal ::-webkit-scrollbar-track {
+			background: rgba(15, 23, 42, 0.35);
+			border-radius: 999px;
+		}
+		.spk-qb-popover::-webkit-scrollbar-thumb, .spkmod-settings-content::-webkit-scrollbar-thumb,
+		.spkmod-settings-col::-webkit-scrollbar-thumb, .spkmod-browse-window ::-webkit-scrollbar-thumb,
+		#spkmod-cmd-palette ::-webkit-scrollbar-thumb, #spkmod-keybinds-modal::-webkit-scrollbar-thumb,
+		#spkmod-props-modal ::-webkit-scrollbar-thumb, #spkmod-social-modal::-webkit-scrollbar-thumb,
+		#spkmod-jam-modal ::-webkit-scrollbar-thumb, #spkmod-rhythm-modal ::-webkit-scrollbar-thumb {
+			background: rgba(244, 148, 212, 0.55);
+			border-radius: 999px;
+		}
+		.spk-qb-popover::-webkit-scrollbar-thumb:hover, .spkmod-settings-content::-webkit-scrollbar-thumb:hover,
+		.spkmod-settings-col::-webkit-scrollbar-thumb:hover, .spkmod-browse-window ::-webkit-scrollbar-thumb:hover,
+		#spkmod-cmd-palette ::-webkit-scrollbar-thumb:hover, #spkmod-keybinds-modal::-webkit-scrollbar-thumb:hover,
+		#spkmod-props-modal ::-webkit-scrollbar-thumb:hover, #spkmod-social-modal::-webkit-scrollbar-thumb:hover,
+		#spkmod-jam-modal ::-webkit-scrollbar-thumb:hover, #spkmod-rhythm-modal ::-webkit-scrollbar-thumb:hover {
+			background: rgba(244, 148, 212, 0.85);
+		}
 		#spkmod-jukebox-drawer::-webkit-scrollbar-track {
 			background: rgba(0, 0, 0, 0.25);
 			border-radius: 4px;

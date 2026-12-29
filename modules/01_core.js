@@ -1392,6 +1392,8 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 				if (el.dataset && el.dataset.userDragged) delete el.dataset.userDragged;
 				if (el.id === "spkmod-social-quickbar") {
 					el.style.left = "50%"; el.style.top = "auto"; el.style.bottom = "86px"; el.style.transform = "translateX(-50%)";
+				} else if (el.id === "spkmod-mini-stats-strip") {
+					el.style.left = "50%"; el.style.top = "8px"; el.style.transform = "translateX(-50%)";
 				} else if (el.id === "spkmod-jam-nearby-pill") {
 					el.style.left = "50%"; el.style.top = "66px"; el.style.transform = "translateX(-50%)";
 				} else if (el.style.position === "fixed" && el.id.endsWith("-modal")) {
