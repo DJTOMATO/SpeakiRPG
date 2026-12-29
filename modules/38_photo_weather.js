@@ -24,7 +24,9 @@ const spkmodPhotoWeather = (() => {
 		cool: { label: "Cool", css: "hue-rotate(185deg) saturate(0.85) brightness(1.02)" },
 		noir: { label: "Noir", css: "grayscale(1) contrast(1.18)" },
 		pastel: { label: "Pastel", css: "brightness(1.08) contrast(0.92) saturate(1.22)" },
-		retro: { label: "Retro", css: "sepia(0.45) contrast(1.08) brightness(0.96)" }
+		retro: { label: "Retro", css: "sepia(0.45) contrast(1.08) brightness(0.96)" },
+		vignette: { label: "Vignette", css: "contrast(1.08) saturate(1.1)", vignette: true },
+		bloom: { label: "Pastel Bloom", css: "brightness(1.12) contrast(0.95) saturate(1.28) drop-shadow(0 0 6px rgba(255,220,245,0.45))" }
 	};
 
 	const WEATHERS = {
@@ -47,8 +49,81 @@ const spkmodPhotoWeather = (() => {
 	let photoBar = null;
 	let weatherCanvas = null;
 	let weatherRaf = null;
+	function tPwFmt(k, fb) {
+		return typeof tCustom === "function" ? tCustom(k, fb) : fb;
+	}
+	const filterLabel = (id) => {
+		const k = "photoFilter" + id.charAt(0).toUpperCase() + id.slice(1);
+		return tPwFmt(k, FILTERS[id]?.label || id);
+	};
 	let particles = [];
 	let hiddenHudEls = [];
+	let vignetteEl = null;
+	let orbitActive = false;
+	let orbitRaf = 0;
+	let orbitBtn = null;
+	let cleanShotBtnRef = null;
+	let filterSelRef = null;
+	let capBtnRef = null;
+	let exitBtnRef = null;
+	let orbitAngle = 0;
+	let orbitRadius = 6;
+	let orbitHeight = 3.2;
+
+	function syncVignette(filterId) {
+		const need = !!(photoActive && FILTERS[filterId]?.vignette);
+		if (!need) {
+			if (vignetteEl) vignetteEl.style.display = "none";
+			return;
+		}
+		if (!vignetteEl) {
+			vignetteEl = document.createElement("div");
+			vignetteEl.id = "spkmod-photo-vignette";
+			vignetteEl.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:48;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 48%,rgba(0,0,0,0.68) 100%);";
+			document.body.appendChild(vignetteEl);
+		}
+		vignetteEl.style.display = "block";
+	}
+
+	function stopOrbit() {
+		orbitActive = false;
+		if (orbitRaf) { cancelAnimationFrame(orbitRaf); orbitRaf = 0; }
+		if (orbitBtn) {
+			orbitBtn.textContent = tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
+			orbitBtn.style.background = "#1e293b";
+		}
+	}
+
+	function startOrbit() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const cam = gs?.camera;
+		const tgt = gs?.playerContainer?.position;
+		if (!cam || !tgt) return;
+		orbitActive = true;
+		const dx = cam.position.x - tgt.x;
+		const dz = cam.position.z - tgt.z;
+		orbitRadius = Math.max(2.5, Math.min(20, Math.hypot(dx, dz) || 6));
+		orbitHeight = Math.max(1.2, Math.min(14, cam.position.y - tgt.y || 3.2));
+		orbitAngle = Math.atan2(dz, dx);
+		if (orbitBtn) {
+			orbitBtn.textContent = tPwFmt("photoOrbitStop", "⏹ Stop Orbit");
+			orbitBtn.style.background = "#0284c7";
+		}
+		let prevTs = performance.now();
+		const stepOrbit = (ts) => {
+			if (!orbitActive || !photoActive) { stopOrbit(); return; }
+			const dt = Math.min(0.05, Math.max(0.001, (ts - prevTs) / 1000));
+			prevTs = ts;
+			if (!document.hidden && gs?.camera && gs?.playerContainer?.position) {
+				orbitAngle += dt * 0.55;
+				const p = gs.playerContainer.position;
+				gs.camera.position.set(p.x + Math.cos(orbitAngle) * orbitRadius, p.y + orbitHeight, p.z + Math.sin(orbitAngle) * orbitRadius);
+				gs.camera.lookAt(p.x, p.y + 0.9, p.z);
+			}
+			orbitRaf = requestAnimationFrame(stepOrbit);
+		};
+		orbitRaf = requestAnimationFrame(stepOrbit);
+	}
 
 	function getKnownRenderer(gs) {
 		let shaderR = null;
@@ -91,6 +166,7 @@ const spkmodPhotoWeather = (() => {
 			gs.camera.fov = fovVal;
 			gs.camera.updateProjectionMatrix();
 		}
+		syncVignette(filterId);
 	}
 
 	async function saveBlobWithPrompt(blob, filename, dataUrlFallback) {
@@ -285,7 +361,10 @@ const spkmodPhotoWeather = (() => {
 			});
 			ensurePhotoBar();
 			photoBar.style.display = "flex";
+			syncVignette(activeFilter);
 		} else {
+			stopOrbit();
+			syncVignette("none");
 			hiddenHudEls.forEach(([el, prev]) => { el.style.visibility = prev; });
 			hiddenHudEls = [];
 			if (c) {
@@ -328,27 +407,57 @@ const spkmodPhotoWeather = (() => {
 		rollLabel.appendChild(rollSlider);
 
 		const filterSel = document.createElement("select");
+		filterSelRef = filterSel;
 		filterSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
-		for (const [id, f] of Object.entries(FILTERS)) {
+		for (const [id] of Object.entries(FILTERS)) {
 			const opt = document.createElement("option");
-			opt.value = id; opt.textContent = f.label;
+			opt.value = id; opt.textContent = filterLabel(id);
 			filterSel.appendChild(opt);
 		}
 		filterSel.onchange = () => { activeFilter = filterSel.value; applyPhotoTransform(curFov, curRoll, activeFilter); };
 
 		const capBtn = document.createElement("button");
+		capBtnRef = capBtn;
 		capBtn.type = "button";
 		capBtn.textContent = "📸 " + tPw("photoCapture");
 		capBtn.style.cssText = "background:#ec4899;color:#fff;border:none;border-radius:999px;padding:4px 12px;font-weight:800;cursor:pointer;font-size:11px;";
 		capBtn.onclick = capturePng;
 
+		const cleanShotBtn = document.createElement("button");
+		cleanShotBtnRef = cleanShotBtn;
+		cleanShotBtn.type = "button";
+		cleanShotBtn.textContent = tPwFmt("photoCleanShot", "🖼️ Clean Shot");
+		cleanShotBtn.title = tPwFmt("photoCleanShotTip", "Temporarily hides Photo Bar & Social Quick Bar for a clean screenshot");
+		cleanShotBtn.style.cssText = "background:#7c3aed;color:#fff;border:none;border-radius:999px;padding:4px 10px;font-weight:800;cursor:pointer;font-size:11px;";
+		cleanShotBtn.onclick = () => {
+			const qb = document.getElementById("spkmod-social-quickbar");
+			const prevBar = photoBar.style.display;
+			const prevQb = qb ? qb.style.display : "";
+			photoBar.style.display = "none";
+			if (qb) qb.style.display = "none";
+			requestAnimationFrame(() => {
+				capturePng();
+				setTimeout(() => {
+					if (photoActive) photoBar.style.display = prevBar;
+					if (qb) qb.style.display = prevQb;
+				}, 180);
+			});
+		};
+
+		orbitBtn = document.createElement("button");
+		orbitBtn.type = "button";
+		orbitBtn.textContent = tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
+		orbitBtn.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
+		orbitBtn.onclick = () => { if (orbitActive) stopOrbit(); else startOrbit(); };
+
 		const exitBtn = document.createElement("button");
+		exitBtnRef = exitBtn;
 		exitBtn.type = "button";
 		exitBtn.textContent = "✕ " + tPw("photoExit");
 		exitBtn.style.cssText = "background:#334155;color:#fff;border:1px solid #64748b;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
 		exitBtn.onclick = () => setPhotoMode(false);
 
-		photoBar.append(fovLabel, rollLabel, filterSel, capBtn, exitBtn);
+		photoBar.append(fovLabel, rollLabel, filterSel, orbitBtn, capBtn, cleanShotBtn, exitBtn);
 		document.body.appendChild(photoBar);
 	}
 
@@ -525,6 +634,16 @@ const spkmodPhotoWeather = (() => {
 			btn.style.borderColor = activeWeather === id ? "#38bdf8" : "#334155";
 			btn.style.background = activeWeather === id ? "#0c4a6e" : "#1e293b";
 		}
+		if (filterSelRef) {
+			for (const opt of filterSelRef.options) opt.textContent = filterLabel(opt.value);
+		}
+		if (orbitBtn) orbitBtn.textContent = orbitActive ? tPwFmt("photoOrbitStop", "⏹ Stop Orbit") : tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
+		if (cleanShotBtnRef) {
+			cleanShotBtnRef.textContent = tPwFmt("photoCleanShot", "🖼️ Clean Shot");
+			cleanShotBtnRef.title = tPwFmt("photoCleanShotTip", "Temporarily hides Photo Bar & Social Quick Bar for a clean screenshot");
+		}
+		if (capBtnRef) capBtnRef.textContent = "📸 " + tPw("photoCapture");
+		if (exitBtnRef) exitBtnRef.textContent = "✕ " + tPw("photoExit");
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.photoBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tPw("photoBtnTooltip"));
 			else lunPanelElements.photoBtn.title = tPw("photoBtnTooltip");

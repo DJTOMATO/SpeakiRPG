@@ -1180,6 +1180,227 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 	? localStorage.getItem("spkmod-snow-trail-enabled") !== "false"
 	: true;
 
+// Shared lightweight DOM cache & frame-time tracker (cuts redundant polling across modules)
+(function spkmodInitPerfAndDomCache() {
+	if (typeof window === "undefined") return;
+	let partyCacheAt = 0;
+	let partyCacheNames = [];
+	window.spkmodDomCache = {
+		getPartyNames(ttlMs = 250) {
+			if (typeof document === "undefined") return [];
+			const now = performance.now();
+			if (partyCacheAt && now - partyCacheAt < ttlMs) return partyCacheNames;
+			partyCacheAt = now;
+			const out = [];
+			const seen = new Set();
+			const els = document.querySelectorAll(".sr-party .sr-party__member .sr-party__name, .sr-party__name");
+			for (let i = 0; i < els.length; i++) {
+				const el = els[i];
+				if (!el) continue;
+				const n = String(el.textContent || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28);
+				if (!n) continue;
+				const k = n.toLowerCase();
+				if (seen.has(k)) continue;
+				seen.add(k);
+				out.push(n);
+				if (out.length >= 4) break;
+			}
+			partyCacheNames = out;
+			return out;
+		},
+		isInParty(ttlMs = 250) {
+			return this.getPartyNames(ttlMs).length > 0;
+		},
+		invalidateParty() {
+			partyCacheAt = 0;
+		}
+	};
+
+	let avgFrameMs = 16.7;
+	let lastTs = 0;
+	let rafRunning = false;
+	const tickPerf = (ts) => {
+		if (document.hidden) {
+			lastTs = 0;
+			rafRunning = false;
+			return;
+		}
+		if (lastTs > 0) {
+			const dt = Math.min(200, Math.max(1, ts - lastTs));
+			avgFrameMs = avgFrameMs * 0.88 + dt * 0.12;
+		}
+		lastTs = ts;
+		requestAnimationFrame(tickPerf);
+	};
+	const startPerf = () => {
+		if (rafRunning || (typeof document !== "undefined" && document.hidden)) return;
+		rafRunning = true;
+		requestAnimationFrame(tickPerf);
+	};
+	if (typeof document !== "undefined") {
+		document.addEventListener("visibilitychange", () => {
+			if (!document.hidden) startPerf();
+		});
+	}
+	startPerf();
+	window.spkmodPerfState = {
+		getAvgFrameMs: () => avgFrameMs,
+		getFps: () => Math.min(240, Math.round(1000 / Math.max(1, avgFrameMs))),
+		isHeavyFrame: () => (typeof document !== "undefined" && document.hidden) || avgFrameMs > 28
+	};
+	window.spkmodCrowdFpsBoost = (() => {
+		try { return localStorage.getItem("spkmod-crowd-fps-boost") === "true"; } catch (_) { return false; }
+	})();
+	window.spkmodSetCrowdFpsBoost = (on) => {
+		const next = !!on;
+		window.spkmodCrowdFpsBoost = next;
+		try { localStorage.setItem("spkmod-crowd-fps-boost", next ? "true" : "false"); } catch (_) {}
+		try {
+			if (typeof lunPanelElements !== "undefined" && lunPanelElements.crowdFpsBoostInput) {
+				lunPanelElements.crowdFpsBoostInput.checked = next;
+			}
+			const qbBtn = document.getElementById("spkmod-qb-fps-btn");
+			if (qbBtn) {
+				qbBtn.style.background = next ? "#854d0e" : "";
+				qbBtn.style.borderColor = next ? "#fde047" : "";
+				const fbTip = next ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)";
+				qbBtn.title = typeof tCustom === "function" ? tCustom(next ? "socialQbFpsOn" : "socialQbFpsOff", fbTip) : fbTip;
+			}
+			window.dispatchEvent(new CustomEvent("spkmod-crowd-fps-boost", { detail: { enabled: next } }));
+		} catch (_) {}
+	};
+
+	// Shared 3D Geometry / Material Pool (never dispose pooled resources!)
+	const _gPool = new Map();
+	const _mPool = new Map();
+	const _tagG = (g) => { if (g) { g.userData = g.userData || {}; g.userData.__spkmodPooled = true; } return g; };
+	const _tagM = (m) => { if (m) { m.userData = m.userData || {}; m.userData.__spkmodPooled = true; } return m; };
+	window.spkmod3dPool = {
+		box(T, w, h, d) {
+			const k = `box:${w}:${h}:${d}`;
+			let g = _gPool.get(k);
+			if (!g && T?.BoxGeometry) { g = _tagG(new T.BoxGeometry(w, h, d)); _gPool.set(k, g); }
+			return g;
+		},
+		cyl(T, rt, rb, h, seg = 10) {
+			const k = `cyl:${rt}:${rb}:${h}:${seg}`;
+			let g = _gPool.get(k);
+			if (!g && T?.CylinderGeometry) { g = _tagG(new T.CylinderGeometry(rt, rb, h, seg)); _gPool.set(k, g); }
+			return g;
+		},
+		sphere(T, r, ws = 10, hs = 8) {
+			const k = `sph:${r}:${ws}:${hs}`;
+			let g = _gPool.get(k);
+			if (!g && T?.SphereGeometry) { g = _tagG(new T.SphereGeometry(r, ws, hs)); _gPool.set(k, g); }
+			return g;
+		},
+		plane(T, w, h) {
+			const k = `pln:${w}:${h}`;
+			let g = _gPool.get(k);
+			if (!g && T?.PlaneGeometry) { g = _tagG(new T.PlaneGeometry(w, h)); _gPool.set(k, g); }
+			return g;
+		},
+		torus(T, r, tube, rs = 6, ts = 16) {
+			const k = `tor:${r}:${tube}:${rs}:${ts}`;
+			let g = _gPool.get(k);
+			if (!g && T?.TorusGeometry) { g = _tagG(new T.TorusGeometry(r, tube, rs, ts)); _gPool.set(k, g); }
+			return g;
+		},
+		cone(T, r, h, seg = 10) {
+			const k = `con:${r}:${h}:${seg}`;
+			let g = _gPool.get(k);
+			if (!g && T?.ConeGeometry) { g = _tagG(new T.ConeGeometry(r, h, seg)); _gPool.set(k, g); }
+			return g;
+		},
+		basicMat(T, color, optsKey = "", opts = null) {
+			const k = `bm:${color}:${optsKey}`;
+			let m = _mPool.get(k);
+			if (!m && T?.MeshBasicMaterial) { m = _tagM(new T.MeshBasicMaterial(Object.assign({ color }, opts || {}))); _mPool.set(k, m); }
+			return m;
+		},
+		lambertMat(T, color) {
+			const k = `lm:${color}`;
+			let m = _mPool.get(k);
+			if (!m && T?.MeshLambertMaterial) { m = _tagM(new T.MeshLambertMaterial({ color })); _mPool.set(k, m); }
+			return m;
+		},
+		stats: () => ({ geos: _gPool.size, mats: _mPool.size })
+	};
+
+	// Global UI Lock + Reset Window Positions + Backup/Restore JSON
+	window.spkmodUiLocked = (() => {
+		try { return localStorage.getItem("spkmod-ui-locked") === "true"; } catch (_) { return false; }
+	})();
+	window.spkmodSetUiLocked = (on) => {
+		const next = !!on;
+		window.spkmodUiLocked = next;
+		try { localStorage.setItem("spkmod-ui-locked", next ? "true" : "false"); } catch (_) {}
+		try {
+			if (typeof lunPanelElements !== "undefined" && lunPanelElements.uiLockInput) {
+				lunPanelElements.uiLockInput.checked = next;
+			}
+		} catch (_) {}
+	};
+	window.spkmodResetAllWindowPositions = () => {
+		try {
+			const toRemove = [];
+			for (let i = 0; i < localStorage.length; i++) {
+				const k = localStorage.key(i);
+				if (k && (k.startsWith("spkmod-pos-") || k === "spkmod-window-pos" || k === "spkmod-social-quickbar-pos" || k === "spkmod-jam-pill-pos" || k === "spkmod-stats-pos")) {
+					toRemove.push(k);
+				}
+			}
+			for (const k of toRemove) localStorage.removeItem(k);
+		} catch (_) {}
+		try {
+			document.querySelectorAll("[id^='spkmod-'], #spk-stats").forEach(el => {
+				if (el.dataset && el.dataset.userDragged) delete el.dataset.userDragged;
+				if (el.id === "spkmod-social-quickbar") {
+					el.style.left = "50%"; el.style.top = "auto"; el.style.bottom = "86px"; el.style.transform = "translateX(-50%)";
+				} else if (el.id === "spkmod-jam-nearby-pill") {
+					el.style.left = "50%"; el.style.top = "66px"; el.style.transform = "translateX(-50%)";
+				} else if (el.style.position === "fixed" && el.id.endsWith("-modal")) {
+					el.style.left = "50%"; el.style.top = "16%";
+				}
+			});
+			const msg = typeof tCustom === "function" ? tCustom("uiResetPosDone", "All mod window positions reset!") : "All mod window positions reset!";
+			if (typeof chatLog === "function") chatLog("🔄 " + msg);
+		} catch (_) {}
+	};
+	window.spkmodExportSettingsJson = () => {
+		try {
+			const data = {};
+			for (let i = 0; i < localStorage.length; i++) {
+				const k = localStorage.key(i);
+				if (k && k.startsWith("spkmod-")) data[k] = localStorage.getItem(k);
+			}
+			const blob = new Blob([JSON.stringify({ version: "v3.6.3", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			const ds = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+			a.href = url; a.download = `speakimod-backup-${ds}.json`;
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 1500);
+			return Object.keys(data).length;
+		} catch (_) { return 0; }
+	};
+	window.spkmodImportSettingsJson = (rawText) => {
+		try {
+			const parsed = JSON.parse(String(rawText || ""));
+			const src = (parsed && typeof parsed.data === "object" && parsed.data) ? parsed.data : parsed;
+			if (!src || typeof src !== "object" || Array.isArray(src)) return -1;
+			let count = 0;
+			for (const [k, v] of Object.entries(src)) {
+				if (typeof k === "string" && k.startsWith("spkmod-") && typeof v === "string") {
+					localStorage.setItem(k, v);
+					count++;
+				}
+			}
+			return count;
+		} catch (_) { return -1; }
+	};
+})();
+
 
 
 
@@ -5396,7 +5617,7 @@ function makeDraggable(element, handles) {
 	let hasMovedSignificant = false;
 
 	function onPointerDown(e) {
-		if (element.dataset.spkmodLocked === "true") return;
+		if (window.spkmodUiLocked || element.dataset.spkmodLocked === "true") return;
 		if (isDragging) return;
 		if (e.button !== undefined && e.button !== 0) return;
 
@@ -9991,6 +10212,13 @@ function updateDynamicStyles() {
 			--spkmod-bg: ${bgRule};
 			--spkmod-blur: ${blurRule};
 			--spkmod-accent: ${lunAccentColor};
+			--spkmod-z-world: 1;
+			--spkmod-z-hud: 60;
+			--spkmod-z-panel: 600000;
+			--spkmod-z-quickbar: 2147483580;
+			--spkmod-z-modal: 2147483585;
+			--spkmod-z-toast: 2147483645;
+			--spkmod-z-top: 2147483647;
 		}
 		${customFontRules}
 		${filterRule !== "none" ? `#app { filter: ${filterRule}; }` : ""}
@@ -10944,9 +11172,13 @@ document.head.appendChild(buildElement(
 		body.spkmod-ui-hidden #spkmod-info-modal,
 		body.spkmod-ui-hidden #spkmod-translate-picker,
 		body.spkmod-ui-hidden #spkmod-jam-modal,
+		body.spkmod-ui-hidden #spkmod-rhythm-modal,
 		body.spkmod-ui-hidden #spkmod-jam-nearby-pill,
 		body.spkmod-ui-hidden #spkmod-concert-party-toast,
+		body.spkmod-ui-hidden #spkmod-concert-cam-btn,
+		body.spkmod-ui-hidden #spkmod-keybinds-modal,
 		body.spkmod-ui-hidden #spkmod-social-modal,
+		body.spkmod-ui-hidden #spkmod-social-quickbar,
 		body.spkmod-ui-hidden #spkmod-social-wheel,
 		body.spkmod-ui-hidden #spkmod-social-events-modal,
 		body.spkmod-ui-hidden #spkmod-photo-modal,
@@ -13279,7 +13511,6 @@ document.body.appendChild(
 								window.spkmodMusicJamEnabled = !!e.target.checked;
 								if (window.localStorage) localStorage.setItem("spkmod-music-jam-enabled", e.target.checked ? "true" : "false");
 								if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", !e.target.checked);
-								if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", !e.target.checked);
 							}
 						}
 					})
@@ -13329,6 +13560,105 @@ document.body.appendChild(
 						}
 					})
 				]),
+
+				// Floating Social Quick Bar Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.socialQuickBarToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "⚡ " + tCustom("socialQuickBarToggleLabel", "Social Quick Bar (Floating)"),
+						title: tCustom("socialQuickBarToggleDesc", "Show or hide the small draggable floating bar for quick fireworks, emotes, stickers, held toys, and soccer ball")
+					}),
+					lunPanelElements.socialQuickBarToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodSocialQuickBarEnabled !== false),
+						title: tCustom("socialQuickBarToggleDesc", "Show or hide the small draggable floating bar for quick fireworks, emotes, stickers, held toys, and soccer ball"),
+						onchange: e => {
+							if (typeof window.spkmodSetSocialQuickBarEnabled === "function") {
+								window.spkmodSetSocialQuickBarEnabled(e.target.checked);
+							} else {
+								window.spkmodSocialQuickBarEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-social-quickbar-enabled", e.target.checked ? "true" : "false");
+								const qb = document.getElementById("spkmod-social-quickbar");
+								if (qb) qb.style.display = e.target.checked ? "flex" : "none";
+							}
+						}
+					})
+				]),
+
+				// Crowd / FPS Boost Mode Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.crowdFpsBoostLabel = buildElement("span", {
+						style: "color: #fde68a; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🚀 " + tCustom("crowdFpsBoostLabel", "Crowd / FPS Boost Mode"),
+						title: tCustom("crowdFpsBoostDesc", "Reduces particle/firework caps, pauses distant prop animations, and culls distant remote props during crowded raids or concerts")
+					}),
+					lunPanelElements.crowdFpsBoostInput = buildElement("input", {
+						type: "checkbox",
+						checked: !!window.spkmodCrowdFpsBoost,
+						title: tCustom("crowdFpsBoostDesc", "Reduces particle/firework caps, pauses distant prop animations, and culls distant remote props during crowded raids or concerts"),
+						onchange: e => {
+							if (typeof window.spkmodSetCrowdFpsBoost === "function") {
+								window.spkmodSetCrowdFpsBoost(e.target.checked);
+							} else {
+								window.spkmodCrowdFpsBoost = !!e.target.checked;
+							}
+						}
+					})
+				]),
+
+				// Lock Draggable Windows Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.uiLockLabel = buildElement("span", {
+						style: "color: #e2e8f0; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🔒 " + tCustom("uiLockLabel", "Lock Draggable Windows"),
+						title: tCustom("uiLockDesc", "Prevents accidentally dragging mod panels, Quick Bar, or Raid Meter during gameplay")
+					}),
+					lunPanelElements.uiLockInput = buildElement("input", {
+						type: "checkbox",
+						checked: !!window.spkmodUiLocked,
+						title: tCustom("uiLockDesc", "Prevents accidentally dragging mod panels, Quick Bar, or Raid Meter during gameplay"),
+						onchange: e => window.spkmodSetUiLocked?.(e.target.checked)
+					})
+				]),
+
+				// Reset Window Positions & Export/Import Settings Backup
+				(() => {
+					const fileIn = buildElement("input", {
+						type: "file", accept: ".json", style: "display:none;",
+						onchange: async (e) => {
+							const f = fileIn.files && fileIn.files[0];
+							fileIn.value = "";
+							if (!f) return;
+							const txt = await f.text();
+							const n = window.spkmodImportSettingsJson?.(txt);
+							if (typeof chatLog === "function") {
+								if (n >= 0) chatLog("✅ " + tCustom("settingsImportOk", "Imported {0} SpeakiMod+ setting(s). Reload recommended.").replace("{0}", String(n)));
+								else chatLog("⚠️ " + tCustom("settingsImportFail", "Invalid backup JSON file."));
+							}
+						}
+					});
+					lunPanelElements.uiResetPosBtn = buildElement("button", {
+						type: "button", className: "spkmod-panel-btn",
+						style: "flex:1;padding:4px 6px;font-size:10.5px;font-weight:700;cursor:pointer;",
+						innerText: tCustom("uiResetPosBtn", "🔄 Reset Positions"),
+						onclick: () => window.spkmodResetAllWindowPositions?.()
+					});
+					lunPanelElements.settingsExportBtn = buildElement("button", {
+						type: "button", className: "spkmod-panel-btn",
+						style: "flex:1;padding:4px 6px;font-size:10.5px;font-weight:700;cursor:pointer;",
+						innerText: tCustom("settingsExportBtn", "📤 Export"),
+						onclick: () => window.spkmodExportSettingsJson?.()
+					});
+					lunPanelElements.settingsImportBtn = buildElement("button", {
+						type: "button", className: "spkmod-panel-btn",
+						style: "flex:1;padding:4px 6px;font-size:10.5px;font-weight:700;cursor:pointer;",
+						innerText: tCustom("settingsImportBtn", "📥 Import"),
+						onclick: () => fileIn.click()
+					});
+					return buildElement("div", { style: "display:flex;gap:4px;margin-top:4px;" }, [
+						lunPanelElements.uiResetPosBtn, lunPanelElements.settingsExportBtn, lunPanelElements.settingsImportBtn, fileIn
+					]);
+				})(),
 
 				// Live Events Hub Toggle
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
@@ -13924,7 +14254,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "socialQuickBarToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];
@@ -14020,6 +14350,27 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.tutorialPopupsToggleInput) {
 		lunPanelElements.tutorialPopupsToggleInput.title = t("tutorialPopupsToggleDesc");
 	}
+	if (lunPanelElements.socialQuickBarToggleLabel) {
+		setText(lunPanelElements.socialQuickBarToggleLabel, "⚡ " + tCustom("socialQuickBarToggleLabel", "Social Quick Bar (Floating)"));
+		const qbDesc = tCustom("socialQuickBarToggleDesc", "Show or hide the small draggable floating bar for quick fireworks, emotes, stickers, held toys, and soccer ball");
+		lunPanelElements.socialQuickBarToggleLabel.title = qbDesc;
+		if (lunPanelElements.socialQuickBarToggleInput) lunPanelElements.socialQuickBarToggleInput.title = qbDesc;
+	}
+	if (lunPanelElements.crowdFpsBoostLabel) {
+		setText(lunPanelElements.crowdFpsBoostLabel, "🚀 " + tCustom("crowdFpsBoostLabel", "Crowd / FPS Boost Mode"));
+		const fpsDesc = tCustom("crowdFpsBoostDesc", "Reduces particle/firework caps, pauses distant prop animations, and culls distant remote props during crowded raids or concerts");
+		lunPanelElements.crowdFpsBoostLabel.title = fpsDesc;
+		if (lunPanelElements.crowdFpsBoostInput) lunPanelElements.crowdFpsBoostInput.title = fpsDesc;
+	}
+	if (lunPanelElements.uiLockLabel) {
+		setText(lunPanelElements.uiLockLabel, "🔒 " + tCustom("uiLockLabel", "Lock Draggable Windows"));
+		const lockDesc = tCustom("uiLockDesc", "Prevents accidentally dragging mod panels, Quick Bar, or Raid Meter during gameplay");
+		lunPanelElements.uiLockLabel.title = lockDesc;
+		if (lunPanelElements.uiLockInput) lunPanelElements.uiLockInput.title = lockDesc;
+	}
+	if (lunPanelElements.uiResetPosBtn) setText(lunPanelElements.uiResetPosBtn, tCustom("uiResetPosBtn", "🔄 Reset Positions"));
+	if (lunPanelElements.settingsExportBtn) setText(lunPanelElements.settingsExportBtn, tCustom("settingsExportBtn", "📤 Export"));
+	if (lunPanelElements.settingsImportBtn) setText(lunPanelElements.settingsImportBtn, tCustom("settingsImportBtn", "📥 Import"));
 });
 
 (function spkStatsToggleRow() {
@@ -14066,6 +14417,89 @@ spkmodI18nRenderers.push(() => {
 			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & 9 SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working).");
 		});
 	} catch (e) { console.warn("[emote] wheel toggle row failed", e); }
+})();
+
+// --- Unified Keybind Conflict Viewer ---
+(function spkmodInitKeybindViewer() {
+	const KEYBINDS = [
+		{ key: "Alt+K", actionKey: "kbActionCmdPalette", action: "Quick Command Palette", mod: "SpeakiMod+" },
+		{ key: "Alt+E", actionKey: "kbActionEmoteWheel", action: "Open 4-Page Emote Wheel", mod: "Social Hub" },
+		{ key: "Alt+H", actionKey: "kbActionChatHist", action: "Chat History & Search", mod: "Social Hub" },
+		{ key: "Alt+M", actionKey: "kbActionJukebox", action: "Monatium Radio Jukebox", mod: "Jukebox" },
+		{ key: "F4", actionKey: "kbActionFreecam", action: "Mining Free-Camera Mode", mod: "Mining" },
+		{ key: "Z–M / Q–I", actionKey: "kbActionPianoWhite", action: "Piano White Keys (PC Keys ON)", mod: "Music Jam" },
+		{ key: "S D G H J", actionKey: "kbActionPianoBlack", action: "Piano Black Keys (PC Keys ON)", mod: "Music Jam" },
+		{ key: "D F J K", actionKey: "kbActionRhythm4k", action: "Rhythm Game 4K Lanes", mod: "Rhythm Mode" },
+		{ key: "S E J I L", actionKey: "kbActionRhythm5k", action: "Rhythm Game 5K Lanes", mod: "Rhythm Mode" },
+		{ key: "G", actionKey: "kbActionVehicle", action: "Vehicle Action / Horn", mod: "Vehicles" },
+		{ key: "Alt+Click", actionKey: "kbActionInspectAlt", action: "Inspect Player Profile Card", mod: "Profile Hub" },
+		{ key: "Right-Click", actionKey: "kbActionInspectRight", action: "Inspect Player (when no radial)", mod: "Profile Hub" }
+	];
+	let kbModal = null, kbHdrTitle = null, kbNoteEl = null, kbListEl = null, kbOpenBtn = null;
+	function renderKeybindsBody() {
+		if (!kbModal || !kbHdrTitle || !kbNoteEl || !kbListEl) return;
+		kbHdrTitle.textContent = tCustom("keybindsTitle", "⌨️ Mod Hotkeys & Conflict Check");
+		const keyCounts = new Map();
+		for (const kb of KEYBINDS) {
+			const k = kb.key.toLowerCase();
+			keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+		}
+		kbListEl.innerHTML = "";
+		const conflicts = [];
+		for (const kb of KEYBINDS) {
+			const dup = (keyCounts.get(kb.key.toLowerCase()) || 0) > 1;
+			if (dup) conflicts.push(kb.key);
+			const row = document.createElement("div");
+			row.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;background:${dup ? "rgba(185,28,28,0.28)" : "rgba(30,41,59,0.75)"};border:1px solid ${dup ? "#f87171" : "#334155"};font-size:11px;`;
+			const actTxt = tCustom(kb.actionKey, kb.action);
+			row.innerHTML = `<span style="font-weight:800;color:#fde047;white-space:nowrap;">${kb.key}${dup ? " ⚠️" : ""}</span><span style="flex:1;min-width:0;color:#e2e8f0;">${actTxt}</span><span style="font-size:9.5px;color:#94a3b8;white-space:nowrap;">${kb.mod}</span>`;
+			kbListEl.appendChild(row);
+		}
+		kbNoteEl.style.cssText = `font-size:10.5px;padding:5px 8px;border-radius:6px;background:${conflicts.length ? "rgba(127,29,29,0.4)" : "rgba(6,78,59,0.35)"};color:${conflicts.length ? "#fecaca" : "#a7f3d0"};`;
+		kbNoteEl.textContent = conflicts.length
+			? tCustom("keybindsConflict", "⚠️ Detected duplicate bindings: {0}").replace("{0}", [...new Set(conflicts)].join(", "))
+			: tCustom("keybindsNoConflict", "✓ No global hotkey conflicts detected. (Piano/Rhythm keys only capture while active.)");
+	}
+	function openKeybindsViewer() {
+		if (!kbModal) {
+			kbModal = document.createElement("div");
+			kbModal.id = "spkmod-keybinds-modal";
+			kbModal.style.cssText = "display:none;position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:2147483595;width:400px;max-width:94vw;max-height:74vh;overflow-y:auto;background:rgba(18,22,34,0.97);border:2px solid var(--spkmod-accent,#e8b84b);border-radius:12px;padding:12px;color:#f8fafc;box-shadow:0 14px 36px rgba(0,0,0,0.8);flex-direction:column;gap:8px;";
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:800;font-size:13px;color:#fde68a;";
+			kbHdrTitle = document.createElement("span");
+			const cls = document.createElement("button");
+			cls.type = "button"; cls.textContent = "✕";
+			cls.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:1px 7px;cursor:pointer;";
+			cls.onclick = () => { kbModal.style.display = "none"; };
+			hdr.append(kbHdrTitle, cls);
+			kbNoteEl = document.createElement("div");
+			kbListEl = document.createElement("div");
+			kbListEl.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+			kbModal.append(hdr, kbNoteEl, kbListEl);
+			document.body.appendChild(kbModal);
+			if (typeof makeDraggable === "function") makeDraggable(kbModal, [hdr]);
+		}
+		renderKeybindsBody();
+		kbModal.style.display = kbModal.style.display === "none" ? "flex" : "none";
+	}
+	window.spkmodOpenKeybindsViewer = openKeybindsViewer;
+	spkmodI18nRenderers.push(() => {
+		if (kbOpenBtn) kbOpenBtn.textContent = tCustom("keybindsBtn", "⌨️ View Mod Hotkeys & Conflicts");
+		if (kbModal && kbModal.style.display !== "none") renderKeybindsBody();
+	});
+	setTimeout(() => {
+		const host = document.querySelector("#spkmod-settings-modal [data-spkmod-tab='3']") || document.querySelector("#spkmod-settings-modal .spkmod-panel-cat")?.parentElement;
+		if (!host || document.getElementById("spkmod-keybinds-open-btn")) return;
+		kbOpenBtn = document.createElement("button");
+		kbOpenBtn.id = "spkmod-keybinds-open-btn";
+		kbOpenBtn.type = "button";
+		kbOpenBtn.className = "spkmod-panel-btn";
+		kbOpenBtn.style.cssText = "width:100%;margin-top:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;";
+		kbOpenBtn.textContent = tCustom("keybindsBtn", "⌨️ View Mod Hotkeys & Conflicts");
+		kbOpenBtn.onclick = () => openKeybindsViewer();
+		host.appendChild(kbOpenBtn);
+	}, 700);
 })();
 
 if (lunPanelElements.settingsResizeHandle) {
@@ -19992,11 +20426,21 @@ for (let level = 1; level <= 100; level++) {
 		motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
 }
 SPKMOD_AURA_TIERS.push({
-	id: 101, level: 30, shape: 101, nameKey: "auraNameDarknet",
+	id: 101, level: 30, shape: 101, nameKey: "auraNameDarknet", fallbackName: "DarkNet Glitch",
 	family: 6, palette: 5, form: 4, motion: "darknet", colors: [0xf494d4, 0x67e8f9]
 });
+SPKMOD_AURA_TIERS.push(
+	{ id: 102, level: 15, shape: 102, nameKey: "auraNameCyberMatrix", fallbackName: "Cyber Matrix", family: 4, palette: 1, form: 4, motion: "thunder", colors: [0x22d3ee, 0x4ade80] },
+	{ id: 103, level: 20, shape: 103, nameKey: "auraNameSakuraStorm", fallbackName: "Sakura Storm", family: 5, palette: 5, form: 4, motion: "blossom", colors: [0xf9a8d4, 0xfff1f2] },
+	{ id: 104, level: 35, shape: 104, nameKey: "auraNameDragonFlame", fallbackName: "Dragon Flame", family: 2, palette: 2, form: 4, motion: "flame", colors: [0xef4444, 0xfbbf24] },
+	{ id: 105, level: 45, shape: 105, nameKey: "auraNameGalaxySpiral", fallbackName: "Galaxy Spiral", family: 8, palette: 6, form: 4, motion: "celestial", colors: [0x818cf8, 0x38bdf8] },
+	{ id: 106, level: 55, shape: 106, nameKey: "auraNameCrystalPrism", fallbackName: "Crystal Prism", family: 1, palette: 3, form: 4, motion: "frost", colors: [0x67e8f9, 0xc084fc] },
+	{ id: 107, level: 65, shape: 107, nameKey: "auraNameAbyssalVoid", fallbackName: "Abyssal Void", family: 6, palette: 6, form: 4, motion: "vortex", colors: [0x9333ea, 0xf472b6] },
+	{ id: 108, level: 75, shape: 108, nameKey: "auraNameAngelicHalo", fallbackName: "Angelic Halo", family: 7, palette: 7, form: 4, motion: "solar", colors: [0xfde047, 0xffffff] },
+	{ id: 109, level: 90, shape: 109, nameKey: "auraNameRainbowNova", fallbackName: "Rainbow Nova", family: 9, palette: 9, form: 4, motion: "prismatic", colors: [0xf472b6, 0x38bdf8] }
+);
 function spkmodAuraName(theme) {
-	return theme.nameKey ? (typeof tCustom === "function" ? tCustom(theme.nameKey, "DarkNet Glitch") : "DarkNet Glitch") : t("auraName" + theme.level);
+	return theme.nameKey ? (typeof tCustom === "function" ? tCustom(theme.nameKey, theme.fallbackName || theme.nameKey) : (theme.fallbackName || theme.nameKey)) : t("auraName" + theme.level);
 }
 // Each level has a separate silhouette and choreography. Coordinates are shared
 // by the 3D renderer and browser thumbnails; colors and density do not define identity.
@@ -20112,6 +20556,14 @@ function spkmodAuraParticlePosition(level, u, time, index = 0) {
 		case 99: return polar(0.8+0.25*c(a*10),1+0.9*s(a*6+time),a*4-time); // Infinite dominion
 		case 100: return [(0.65+0.35*c(a*7+time))*c(a*3),1.1+0.95*s(a*7), (0.65+0.35*c(a*7+time))*s(a*3)]; // Prismatic apotheosis
 		case 101: return polar(0.76+0.14*s(a*4+time*2),0.25+1.35*((u+time*0.25)%1),a*2+(index%2)*Math.PI+time*0.8); // DarkNet Glitch helix
+		case 102: return [0.72*c(a*2), 0.1+1.95*((u+time*0.55+(index%5)*0.2)%1), 0.72*s(a*2)]; // Cyber Matrix rain
+		case 103: return polar(0.55+0.42*s(a*3+time*0.8), 0.25+1.7*((u+time*0.22)%1), a+time*1.3+s(u*6)*0.5); // Sakura Storm
+		case 104: return polar(0.45+0.45*(1-v)+0.16*s(a*5+time*4), 0.15+1.9*v, a*3-time*2.6); // Dragon Flame tornado
+		case 105: return polar(0.22+0.88*u, 1.0+0.45*s(a*2+time)+(index%2?0.2:-0.2), a*4+u*6+time*1.4); // Galaxy Spiral
+		case 106: { const p=polygon(6,0.88,0,time*0.4); return [p[0], 0.35+1.35*(index%2?u:1-u), p[2]]; } // Crystal Prism hex
+		case 107: return polar(0.92*(1-0.65*v), 0.9+0.68*s(a*3-time*1.8), a*3-time*2.2); // Abyssal Void collapse
+		case 108: return index%3===0 ? polar(0.48, 1.98+0.06*s(time*2), a+time*1.2) : [0.85*s(a), 0.55+1.1*Math.abs(c(a)), 0.35*c(a*2+time)]; // Angelic Halo + wings
+		case 109: return polar(0.55+0.45*Math.abs(s(a*5+time*2)), 1.05+0.78*c(a*3+time), a*2+time*1.8); // Rainbow Nova
 		default: return [0,0,0];
 	}
 }
@@ -20338,13 +20790,9 @@ window.spkmodHandleIncomingAuraState = function (id, name, tier) {
 	void spkmodStartAuraLoop();
 };
 
-function spkmodCreateAuraInstance(T, container, tier) {
-	const theme = SPKMOD_AURA_TIERS[tier - 1];
-	const level = theme.level, power = level / 100;
-	const root = new T.Group();
-	root.name = "SpeakiMod aura tier " + tier;
-	let stopped = false, controllers = [], attackAt = -Infinity;
-	const patches = [];
+let spkmodSharedAuraGlowTex = null;
+function spkmodGetAuraGlowTex(T) {
+	if (spkmodSharedAuraGlowTex) return spkmodSharedAuraGlowTex;
 	const canvas = document.createElement("canvas");
 	canvas.width = canvas.height = 32;
 	const ctx = canvas.getContext("2d");
@@ -20353,7 +20801,17 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	gradient.addColorStop(0.3, "rgba(255,255,255,.6)");
 	gradient.addColorStop(1, "rgba(255,255,255,0)");
 	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
-	const glow = new T.CanvasTexture(canvas);
+	spkmodSharedAuraGlowTex = new T.CanvasTexture(canvas);
+	return spkmodSharedAuraGlowTex;
+}
+function spkmodCreateAuraInstance(T, container, tier) {
+	const theme = SPKMOD_AURA_TIERS[tier - 1];
+	const level = theme.level, power = level / 100;
+	const root = new T.Group();
+	root.name = "SpeakiMod aura tier " + tier;
+	let stopped = false, controllers = [], attackAt = -Infinity;
+	const patches = [];
+	const glow = spkmodGetAuraGlowTex(T);
 	const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
 	const count = 12 + level * 2;
 	const points = new Float32Array(count * 3), colors = new Float32Array(count * 3);
@@ -20383,6 +20841,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	}
 	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
 	halo.position.y = 0.9; root.add(halo);
+	// Orbiting wisp orbs for extra visual polish on Lv 10+ auras (auto-hidden in Crowd FPS Boost)
+	const orbitOrbs = level >= 10 ? [0, 1].map(oi => {
+		const orb = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[oi % 2], opacity: 0.72 }));
+		orb.scale.setScalar(0.26 + power * 0.2);
+		root.add(orb);
+		return orb;
+	}) : [];
 	container.add(root);
 	function restore() { patches.splice(0).reverse().forEach(fn => fn()); }
 	function bind(next) {
@@ -20408,8 +20873,10 @@ function spkmodCreateAuraInstance(T, container, tier) {
 		dispose() {
 			if (stopped) return;
 			stopped = true; restore(); root.removeFromParent();
-			root.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
-			glow.dispose();
+			root.traverse(node => {
+				if (node.geometry && !node.geometry.userData?.__spkmodPooled) node.geometry.dispose();
+				if (node.material && !node.material.userData?.__spkmodPooled) node.material.dispose();
+			});
 		},
 		draw(ms) {
 			if (stopped) return;
@@ -20424,6 +20891,20 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			if (wave.visible) { wave.scale.setScalar(1 + age * 3.8); wave.material.opacity = 0.7 * (1 - age / 0.65); }
 			halo.scale.setScalar(0.8 + power * 2 + flash * power * 0.5);
 			halo.material.opacity = 0.015 + power * 0.11 + flash * power * 0.12;
+			if (orbitOrbs.length) {
+				const showOrbs = !window.spkmodCrowdFpsBoost;
+				for (let oi = 0; oi < orbitOrbs.length; oi++) {
+					const orb = orbitOrbs[oi];
+					orb.visible = showOrbs;
+					if (!showOrbs) continue;
+					const oa = time * 1.9 + oi * Math.PI;
+					const or = 0.72 + power * 0.24 + Math.sin(time * 2.5 + oi) * 0.08;
+					orb.position.set(Math.cos(oa) * or, 0.95 + Math.sin(time * 2.8 + oi * Math.PI) * 0.35, Math.sin(oa) * or);
+					const os = 0.24 + power * 0.18 + flash * 0.24 + Math.sin(time * 4 + oi) * 0.04;
+					orb.scale.setScalar(os);
+					orb.material.opacity = 0.62 + flash * 0.35;
+				}
+			}
 			if (rays) {
 				for (let ray = 0; ray < rayCount; ray++) for (let segment = 0; segment < 8; segment++) for (let end = 0; end < 2; end++) {
 					const step = segment + end, u = step / 8;
@@ -20446,9 +20927,9 @@ function spkmodCreateAuraInstance(T, container, tier) {
 				points[j + 1] = position[1] * (level <= 5 ? 1 : 0.4 + power * 0.7);
 				points[j + 2] = position[2] * size;
 				const color = theme.colors[i % 2], energy = 0.4 + 0.6 * Math.sin(time * 3 + i) ** 2;
-				for (let c = 0; c < 3; c++) colors[j + c] = tier === 10
-					? energy * (0.55 + 0.45 * Math.sin(time + u * 6.28 + c * 2.094))
-					: energy * ((color >> (16 - c * 8)) & 255) / 255;
+				for (let c = 0; c < 3; c++) colors[j + c] = (tier === 10 || tier === 109)
+					? energy * (0.55 + 0.45 * Math.sin(time * 1.6 + u * 6.28 + c * 2.094))
+					: energy * ((color >> (16 - c * 8)) & 255) / 255 * (0.85 + 0.15 * Math.sin(time * 2.8 + u * 6.28));
 			}
 			positions.needsUpdate = shades.needsUpdate = true;
 		}
@@ -35535,6 +36016,37 @@ function hookGameStateOnce() {
 							chatLog("Failed to kick player from stage.");
 						}
 						break;
+					case "stagesolo":
+					case "stagedebug":
+					case "stagebypass": {
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const modeArg = String(cmd[1] || "").trim().toLowerCase();
+						let soloOn = false;
+						if (modeArg === "on" || modeArg === "1" || modeArg === "true") {
+							soloOn = !!window.spkmodConcertStage?.setGlasSoloDebug?.(true);
+						} else if (modeArg === "off" || modeArg === "0" || modeArg === "false") {
+							soloOn = !!window.spkmodConcertStage?.setGlasSoloDebug?.(false);
+						} else {
+							soloOn = !!window.spkmodConcertStage?.toggleGlasSoloDebug?.();
+						}
+						chatLog(soloOn
+							? "🎸 [Debug] Solo Concert Stage mode: ON (party, occupied-stage, and idle checks bypassed)."
+							: "🎸 [Debug] Solo Concert Stage mode: OFF.");
+						break;
+					}
+					case "glasdebug":
+					case "debugpanel": {
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const open = !!window.spkmodConcertStage?.toggleGlasDebugPanel?.();
+						chatLog(`🛠 Glas Debug Panel: ${open ? "ON" : "OFF"}`);
+						break;
+					}
 					case "uiscale":
 						const newScale = parseFloat(cmd[1]);
 						if (!isNaN(newScale) && newScale >= 0.5 && newScale <= 2) {
@@ -76747,6 +77259,7 @@ function spkStatsBoot(gs) {
 	const ON_KEY = "spkmod-stats-panel", X_KEY = "spkmod-stats-x-dismissed", OPEN_KEY = "spkmod-stats-heal-open";
 	const lc = s => String(s == null ? "" : s).trim().toLowerCase();
 	const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+	const tR = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
 
 	// ---- players, names, roles
 	const totals = new Map(), takenTotals = new Map(), healTotals = new Map(), nameCache = new Map(), seenSkillRole = new Map(), classSeen = new Map();
@@ -76852,15 +77365,63 @@ function spkStatsBoot(gs) {
 		#spk-stats .spk-row__dmg { flex: 0 0 auto; margin-left: 8px; font-variant-numeric: tabular-nums; overflow: visible; text-overflow: clip; }   /* the damage text is never cut */`;
 	document.head.appendChild(css);
 	const root = document.createElement("div"); root.id = "spk-stats";
-	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-copy" title="Copy raid damage summary to clipboard" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;white-space:nowrap;">Copy</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
+	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-cd" title="Start 3-2-1 pull countdown" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#fde047;border:0;white-space:nowrap;">⏱</button><button type="button" class="sr-btn spk-copy" title="Copy raid damage summary to clipboard" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;white-space:nowrap;">Copy</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
 	document.body.appendChild(root);
 	const titleEl = root.querySelector(".sr-party__title"), countEl = root.querySelector(".sr-party__count"), rowsEl = root.querySelector(".spk-stats__rows");
-	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy");
+	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy"), cdBtn = root.querySelector(".spk-cd");
 	const xBtn = root.querySelector(".spk-x"), healEl = root.querySelector(".spk-stats__heal"), healRowsEl = root.querySelector(".spk-stats__healrows"), takenRowsEl = root.querySelector(".spk-stats__takenrows"), ddBtn = root.querySelector(".spk-dd");
+	const PB_KEY = "spkmod-stats-pb-dps";
+	let pbDpsByZone = {};
+	try { const rawPb = JSON.parse(lsGet(PB_KEY) || "{}"); if (rawPb && typeof rawPb === "object") pbDpsByZone = rawPb; } catch (_) {}
+	let cdTimer = null, cdOverlay = null;
+	const stopCountdown = () => {
+		if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+		if (cdOverlay) { cdOverlay.remove(); cdOverlay = null; }
+	};
+	const beep = (freq, dur = 0.09) => {
+		try {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (!AC) return;
+			const ac = window.__spkStatsAc || (window.__spkStatsAc = new AC());
+			if (ac.state === "suspended") ac.resume().catch(() => {});
+			const osc = ac.createOscillator(), g = ac.createGain();
+			osc.frequency.value = freq; g.gain.value = 0.08;
+			osc.connect(g); g.connect(ac.destination);
+			osc.start(); osc.stop(ac.currentTime + dur);
+		} catch (_) {}
+	};
+	cdBtn.addEventListener("mousedown", e => e.stopPropagation());
+	cdBtn.addEventListener("click", e => {
+		e.stopPropagation();
+		if (cdTimer) { stopCountdown(); return; }
+		let step = 3;
+		cdOverlay = document.createElement("div");
+		cdOverlay.style.cssText = "position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);z-index:2147483645;font-size:64px;font-weight:900;color:#fde047;text-shadow:0 4px 18px rgba(0,0,0,0.9);pointer-events:none;transition:transform 0.15s ease-out;";
+		document.body.appendChild(cdOverlay);
+		const showStep = () => {
+			if (!cdOverlay) return;
+			if (step > 0) {
+				cdOverlay.textContent = String(step);
+				cdOverlay.style.color = step === 1 ? "#fb923c" : "#fde047";
+				beep(step === 1 ? 660 : 480, 0.1);
+			} else if (step === 0) {
+				cdOverlay.textContent = "GO!";
+				cdOverlay.style.color = "#4ade80";
+				beep(880, 0.18);
+			} else {
+				stopCountdown();
+				return;
+			}
+			step--;
+		};
+		showStep();
+		cdTimer = setInterval(showStep, 1000);
+	});
 	const POS_KEY = "spkmod-stats-pos";
 	let dragging = false, dOffX = 0, dOffY = 0;
 	headEl.addEventListener("mousedown", e => {
-		if (e.target === xBtn || e.target === copyBtn) return;
+		if (window.spkmodUiLocked) return;
+		if (e.target === xBtn || e.target === copyBtn || e.target === cdBtn) return;
 		const r = root.getBoundingClientRect();
 		dragging = true; dOffX = e.clientX - r.left; dOffY = e.clientY - r.top;
 		e.stopPropagation(); e.preventDefault();
@@ -76873,21 +77434,72 @@ function spkStatsBoot(gs) {
 		lsSet(POS_KEY, JSON.stringify({ left: Math.round(L), top: Math.round(T) }));
 	});
 	window.addEventListener("mouseup", () => { dragging = false; });
-	headEl.addEventListener("dblclick", e => { if (e.target === xBtn || e.target === copyBtn) return; try { localStorage.removeItem(POS_KEY); } catch (_) {} place(); });
+	headEl.addEventListener("dblclick", e => { if (e.target === xBtn || e.target === copyBtn || e.target === cdBtn) return; try { localStorage.removeItem(POS_KEY); } catch (_) {} place(); });
+	const pullHistory = []; // max 5 archived pull snapshots
+	let viewPullIdx = -1; // -1 = Live
+	let pullCounter = 0;
+	const histWrap = document.createElement("span");
+	histWrap.style.cssText = "display:none;align-items:center;gap:3px;margin-right:auto;pointer-events:auto;font-size:10px;opacity:.9;";
+	const prevPullBtn = document.createElement("button");
+	prevPullBtn.type = "button"; prevPullBtn.textContent = "‹"; prevPullBtn.title = "Previous pull";
+	prevPullBtn.style.cssText = "cursor:pointer;background:#3a3d44;color:#e5e7eb;border:0;border-radius:3px;width:14px;height:13px;padding:0;line-height:1;font-size:10px;";
+	const pullLbl = document.createElement("span");
+	pullLbl.textContent = "Live";
+	pullLbl.style.cssText = "font-weight:700;min-width:34px;text-align:center;";
+	const nextPullBtn = document.createElement("button");
+	nextPullBtn.type = "button"; nextPullBtn.textContent = "›"; nextPullBtn.title = "Next pull";
+	nextPullBtn.style.cssText = prevPullBtn.style.cssText;
+	histWrap.append(prevPullBtn, pullLbl, nextPullBtn);
+	const footEl = root.querySelector(".spk-stats__foot");
+	if (footEl) footEl.insertBefore(histWrap, ddBtn);
+	const syncPullUi = () => {
+		histWrap.style.display = pullHistory.length > 0 ? "inline-flex" : "none";
+		pullLbl.textContent = viewPullIdx < 0 ? tR("raidLive", "Live") : `P${pullHistory[viewPullIdx]?.num ?? viewPullIdx + 1}`;
+	};
+	prevPullBtn.onclick = e => {
+		e.stopPropagation();
+		if (!pullHistory.length) return;
+		viewPullIdx = viewPullIdx < 0 ? pullHistory.length - 1 : Math.max(0, viewPullIdx - 1);
+		syncPullUi(); dirty = true; try { update(); } catch (_) {}
+	};
+	nextPullBtn.onclick = e => {
+		e.stopPropagation();
+		if (viewPullIdx < 0) return;
+		viewPullIdx = viewPullIdx >= pullHistory.length - 1 ? -1 : viewPullIdx + 1;
+		syncPullUi(); dirty = true; try { update(); } catch (_) {}
+	};
+	function archiveCurrentPull() {
+		const totalDmg = [...totals.values()].reduce((a, b) => a + b, 0);
+		if (totalDmg <= 0) return;
+		pullCounter++;
+		const durationSec = raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 1;
+		const list = roster().map(n => {
+			const id = idOfName(n);
+			return { name: n, id, dmg: id != null ? totals.get(id) || 0 : 0, taken: id != null ? takenTotals.get(id) || 0 : 0, heal: id != null ? healTotals.get(id) || 0 : 0, role: roleOf(id) || "unknown" };
+		});
+		pullHistory.push({ num: pullCounter, durationSec, totalDmg, list });
+		if (pullHistory.length > 5) pullHistory.shift();
+		viewPullIdx = -1;
+		syncPullUi();
+	}
+
 	copyBtn.addEventListener("click", e => {
 		e.stopPropagation();
-		const elapsed = raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 0;
-		const lines = roster().map(n => {
-			const id = idOfName(n);
-			const d = id != null ? totals.get(id) || 0 : 0;
-			const dps = elapsed >= 1 ? ` (${fmtDps(d / elapsed)}/s)` : "";
-			return `${n}: ${fmt(d)}${dps}`;
-		});
-		const txt = `[Raid Damage] ` + lines.join(" | ");
+		const snap = (viewPullIdx >= 0 && pullHistory[viewPullIdx]) ? pullHistory[viewPullIdx] : null;
+		const elapsed = snap ? snap.durationSec : (raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 0);
+		const mmss = elapsed >= 1 ? `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, "0")}` : "0:00";
+		const listForCopy = snap
+			? snap.list
+			: roster().map(n => { const id = idOfName(n); return { name: n, dmg: id != null ? totals.get(id) || 0 : 0 }; });
+		const totalPartyDmg = listForCopy.reduce((a, b) => a + (b.dmg || 0), 0);
+		const lines = listForCopy.map(p => `${p.name}: ${fmt(p.dmg)}${elapsed >= 1 ? ` (${fmtDps(p.dmg / elapsed)}/s)` : ""}`);
+		const pbVal = pbDpsByZone[String(gs.zoneId ?? "0")] || 0;
+		const tag = snap ? `Pull #${snap.num}` : "Live";
+		const txt = `[Raid Damage - ${tag} | ${mmss} | Total: ${fmt(totalPartyDmg)}${pbVal > 0 ? ` | PB: ${fmtDps(pbVal)}/s` : ""}] ` + lines.join(" | ");
 		const onCopied = () => {
-			copyBtn.textContent = "✓ Copied";
-			if (typeof chatLog === "function") chatLog("📋 Copied raid damage summary to clipboard.");
-			setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+			copyBtn.textContent = tR("raidCopied", "✓ Copied");
+			if (typeof chatLog === "function") chatLog("📋 " + tR("raidCopied", "✓ Copied"));
+			setTimeout(() => { copyBtn.textContent = tR("raidCopyBtn", "Copy"); }, 1500);
 		};
 		const fallbackCopy = () => {
 			try {
@@ -76921,7 +77533,23 @@ function spkStatsBoot(gs) {
 	ddBtn.addEventListener("click", e => { e.stopPropagation(); healOpen = !healOpen; lsSet(OPEN_KEY, String(healOpen)); syncDD(); dirty = true; });
 	ddBtn.addEventListener("mousedown", e => e.stopPropagation());
 	const rows = new Map(), healRows = new Map(), takenRows = new Map();
-	const healNote = document.createElement("div"); healNote.textContent = "No healer in the party"; healNote.style.cssText = "font-size:11px;opacity:.6;padding:2px 2px"; healNote.hidden = true; healEl.appendChild(healNote);
+	const healNote = document.createElement("div"); healNote.textContent = tR("raidNoHealer", "No healer in the party"); healNote.style.cssText = "font-size:11px;opacity:.6;padding:2px 2px"; healNote.hidden = true; healEl.appendChild(healNote);
+	const applyRaidI18n = () => {
+		titleEl.textContent = tR("raidDamageTitle", CFG.title);
+		root.querySelector(".spk-heal-only").textContent = tR("raidHealTitle", CFG.healTitle);
+		root.querySelector(".spk-taken-title").textContent = tR("raidTakenTitle", CFG.takenTitle);
+		copyBtn.textContent = tR("raidCopyBtn", "Copy");
+		copyBtn.title = tR("raidCopyTip", "Copy raid damage summary to clipboard");
+		cdBtn.title = tR("raidCountdownTip", "Start 3-2-1 pull countdown");
+		prevPullBtn.title = tR("raidPrevPull", "Previous pull");
+		nextPullBtn.title = tR("raidNextPull", "Next pull");
+		healNote.textContent = tR("raidNoHealer", "No healer in the party");
+		syncPullUi();
+	};
+	applyRaidI18n();
+	if (typeof window.spkmodI18nRenderers !== "undefined" && Array.isArray(window.spkmodI18nRenderers)) {
+		window.spkmodI18nRenderers.push(applyRaidI18n);
+	}
 
 	function copyStyle() {          // look (background, radius, padding, font, bar track) is copied from the real Party window
 		const p = document.querySelector(".sr-party"), tr = document.querySelector(".sr-party__hp-track"), key = p ? "p" : "d";
@@ -76999,8 +77627,24 @@ function spkStatsBoot(gs) {
 	}
 	const sumOf = (list, f) => list.reduce((a, b) => a + f(b), 0), maxOf = (list, f) => list.reduce((a, b) => Math.max(a, f(b)), 0);
 	function update() {
-		dirty = false; copyStyle(); xLook(); place();
-		const list = roster().map(n => { const id = idOfName(n); return { name: n, id, dmg: id != null ? totals.get(id) || 0 : 0, taken: id != null ? takenTotals.get(id) || 0 : 0, heal: id != null ? healTotals.get(id) || 0 : 0, role: roleOf(id) || "unknown" }; });
+		dirty = false; copyStyle(); xLook(); place(); syncPullUi();
+		const snap = (viewPullIdx >= 0 && pullHistory[viewPullIdx]) ? pullHistory[viewPullIdx] : null;
+		const list = snap ? snap.list : roster().map(n => { const id = idOfName(n); return { name: n, id, dmg: id != null ? totals.get(id) || 0 : 0, taken: id != null ? takenTotals.get(id) || 0 : 0, heal: id != null ? healTotals.get(id) || 0 : 0, role: roleOf(id) || "unknown" }; });
+		if (!snap && raidStartMs && gs.myPlayerId != null) {
+			const elSec = (Date.now() - raidStartMs) / 1000;
+			if (elSec >= 5) {
+				const myDps = (totals.get(gs.myPlayerId) || 0) / elSec;
+				const zk = String(gs.zoneId ?? "0");
+				if (myDps > (pbDpsByZone[zk] || 0)) {
+					pbDpsByZone[zk] = Math.round(myDps);
+					lsSet(PB_KEY, JSON.stringify(pbDpsByZone));
+				}
+			}
+		}
+		const zkNow = String(gs.zoneId ?? "0");
+		const curPb = pbDpsByZone[zkNow] || 0;
+		countEl.textContent = curPb > 0 ? `${CFG.label} · 🏆 ${fmtDps(curPb)}/s` : CFG.label;
+		countEl.title = curPb > 0 ? `Personal Best DPS in zone ${zkNow}: ${fmt(curPb)}/s` : "";
 		const byName = (f) => (a, b) => f(b) - f(a) || a.name.localeCompare(b.name), col = p => CFG.colors[p.role] || CFG.colors.unknown;
 		const item = f => p => ({ key: lc(p.name), name: p.name, val: f(p), col: col(p), tip: p.name + " (" + p.role + ")" });
 		const dmg = p => p.dmg, taken = p => p.taken, heal = p => p.heal;
@@ -77019,9 +77663,10 @@ function spkStatsBoot(gs) {
 	const inRaidNow = () => { try { return (typeof gs.isInRaid === "function" && !!gs.isInRaid()) || RAID_ZONES.has(gs.zoneId); } catch (_) { return false; } };
 	wasIn = inRaidNow();
 	function tick() {
+		if (typeof document !== "undefined" && document.hidden) return;
 		const now = inRaidNow();
-		if (now && !wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); active = true; dirty = true; }
-		if (!now && wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
+		if (now && !wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); viewPullIdx = -1; active = true; dirty = true; }
+		if (!now && wasIn) { archiveCurrentPull(); raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
 		wasIn = now;
 		const show = CFG.enabled && (forced !== null ? forced : active);
 		root.style.display = show ? "flex" : "none";
@@ -77033,7 +77678,8 @@ function spkStatsBoot(gs) {
 		cfg: CFG,
 		setEnabled(on) { CFG.enabled = !!on; lsSet(ON_KEY, String(!!on)); if (on && inRaidNow()) active = true; announce(on); tick(); },     // used by the settings checkbox
 		show() { forced = true; tick(); }, hide() { forced = false; tick(); }, auto() { forced = null; tick(); },
-		reset() { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
+		reset() { archiveCurrentPull(); raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
+		history: pullHistory
 	};
 }
 
@@ -77169,7 +77815,13 @@ const spkmodMusicJam = (() => {
 		{ id: "sax", label: "🎷 Saxophone" },
 		{ id: "trumpet", label: "🎺 Trumpet" },
 		{ id: "flute", label: "🎶 Flute" },
-		{ id: "harp", label: "🎼 Harp" }
+		{ id: "harp", label: "🎼 Harp" },
+		{ id: "organ", label: "⛪ Organ" },
+		{ id: "accordion", label: "🪗 Accordion" },
+		{ id: "banjo", label: "🪕 Banjo" },
+		{ id: "marimba", label: "🪵 Marimba" },
+		{ id: "taiko", label: "🥁 Taiko" },
+		{ id: "ocarina", label: "🏺 Ocarina" }
 	];
 
 	// Notes: [midi, offsetMs, durMs]
@@ -77296,37 +77948,44 @@ const spkmodMusicJam = (() => {
 		trickcal_eternal_dreamer: { label: "💫 Eternal Dreamer", file: "Trickcal.mid" }
 	};
 	const STAGE_SPECIAL_SONGS = {
-		s_black_parade: { label: "🖤 Welcome to the Black Parade", file: "My Chemical Romance - Welcome To The Black Parade.mid" },
-		s_bohemian: { label: "👑 Bohemian Rhapsody", file: "Queen - Bohemian Rhapsody.mid" },
-		s_ttfatf: { label: "🔥 Through the Fire & Flames", file: "Dragonforce - Through the Fire and Flames.mid" },
-		s_emerald_sword: { label: "⚔️ Emerald Sword", file: "Rhapsody of Fire - Emerald Sword.mid" },
-		s_boulevard: { label: "🌃 Boulevard of Broken Dreams", file: "Boulevard of Broken Dreams - Green Day ¦ Ippantekina.mid" },
-		s_basket_case: { label: "🎸 Basket Case", file: "Green Day - Basket Case.mid" },
-		s_jesus_suburbia: { label: "⚡ Jesus of Suburbia", file: "Jesus of Suburbia - Green Day.mid" },
-		s_fiesta_pagana: { label: "🎻 Fiesta Pagana", file: "Mago de Oz - Fiesta Pagana.mid" },
-		s_hada_y_mago: { label: "🧙 La Leyenda del Hada y el Mago", file: "La Leyenda Del Hada Y El Mago - Rata Blanca.mid" },
-		s_mujer_amante: { label: "🔥 Mujer Amante", file: "Rata Blanca - Mujer Amante___WWW.MIDISFREE.COM.mid" },
-		s_canon_rock: { label: "🎸 Canon Rock", file: "s_canon_rock.mid" },
-		s_beethoven5_rock: { label: "⚡ Beethoven 5th", file: "s_beethoven5_rock.mid" },
-		s_mountain_king: { label: "🏔️ Mountain King", file: "s_mountain_king.mid" },
-		s_ride_valkyries: { label: "🦅 Valkyries", file: "s_ride_valkyries.mid" },
-		s_toccata_fugue: { label: "🎹 Toccata & Fugue", file: "s_toccata_fugue.mid" },
-		s_turkish_march: { label: "🎺 Turkish March", file: "s_turkish_march.mid" },
-		s_william_tell: { label: "🐎 William Tell", file: "s_william_tell.mid" },
-		s_carmen_toreador: { label: "🌹 Toreador", file: "s_carmen_toreador.mid" },
-		s_cancan: { label: "💃 Can-Can", file: "s_cancan.mid" },
-		s_swan_lake: { label: "🦢 Swan Lake", file: "s_swan_lake.mid" },
-		s_spring_vivaldi: { label: "🌸 Vivaldi Spring", file: "s_spring_vivaldi.mid" },
-		s_winter_vivaldi: { label: "❄️ Vivaldi Winter", file: "s_winter_vivaldi.mid" },
-		s_bumblebee: { label: "🐝 Bumblebee", file: "s_bumblebee.mid" },
-		s_symphony40: { label: "🎻 Symphony 40", file: "s_symphony40.mid" },
-		s_entertainer: { label: "🎩 Entertainer", file: "s_entertainer.mid" },
-		s_maple_leaf_rag: { label: "🍁 Maple Leaf Rag", file: "s_maple_leaf_rag.mid" },
-		s_ode_rock: { label: "🔥 Ode Rock", file: "s_ode_rock.mid" },
-		s_habanera: { label: "💃 Habanera", file: "s_habanera.mid" },
-		s_radetzky_march: { label: "🥁 Radetzky March", file: "s_radetzky_march.mid" },
-		s_korobeiniki: { label: "🕹️ Korobeiniki", file: "s_korobeiniki.mid" }
+		s_black_parade: { label: "🎵 Welcome to the Black Parade", file: "My Chemical Romance - Welcome To The Black Parade.mid" },
+		s_bohemian: { label: "🎵 Bohemian Rhapsody", file: "Queen - Bohemian Rhapsody.mid" },
+		s_ttfatf: { label: "🎵 Through the Fire & Flames", file: "Dragonforce - Through the Fire and Flames.mid" },
+		s_emerald_sword: { label: "🎵 Emerald Sword", file: "Rhapsody of Fire - Emerald Sword.mid" },
+		s_boulevard: { label: "🎵 Boulevard of Broken Dreams", file: "Boulevard of Broken Dreams - Green Day ¦ Ippantekina.mid" },
+		s_basket_case: { label: "🎵 Basket Case", file: "Green Day - Basket Case.mid" },
+		s_jesus_suburbia: { label: "🎵 Jesus of Suburbia", file: "Jesus of Suburbia - Green Day.mid" },
+		s_fiesta_pagana: { label: "🎵 Fiesta Pagana", file: "Mago de Oz - Fiesta Pagana.mid" },
+		s_hada_y_mago: { label: "🎵 La Leyenda del Hada y el Mago", file: "La Leyenda Del Hada Y El Mago - Rata Blanca.mid" },
+		s_mujer_amante: { label: "🎵 Mujer Amante", file: "Rata Blanca - Mujer Amante___WWW.MIDISFREE.COM.mid" },
+		s_canon_rock: { label: "🎵 Canon Rock", file: "s_canon_rock.mid" },
+		s_beethoven5_rock: { label: "🎵 Beethoven 5th", file: "s_beethoven5_rock.mid" },
+		s_mountain_king: { label: "🎵 Mountain King", file: "s_mountain_king.mid" },
+		s_ride_valkyries: { label: "🎵 Valkyries", file: "s_ride_valkyries.mid" },
+		s_toccata_fugue: { label: "🎵 Toccata & Fugue", file: "s_toccata_fugue.mid" },
+		s_turkish_march: { label: "🎵 Turkish March", file: "s_turkish_march.mid" },
+		s_william_tell: { label: "🎵 William Tell", file: "s_william_tell.mid" },
+		s_carmen_toreador: { label: "🎵 Toreador", file: "s_carmen_toreador.mid" },
+		s_cancan: { label: "🎵 Can-Can", file: "s_cancan.mid" },
+		s_swan_lake: { label: "🎵 Swan Lake", file: "s_swan_lake.mid" },
+		s_spring_vivaldi: { label: "🎵 Vivaldi Spring", file: "s_spring_vivaldi.mid" },
+		s_winter_vivaldi: { label: "🎵 Vivaldi Winter", file: "s_winter_vivaldi.mid" },
+		s_bumblebee: { label: "🎵 Bumblebee", file: "s_bumblebee.mid" },
+		s_symphony40: { label: "🎵 Symphony 40", file: "s_symphony40.mid" },
+		s_entertainer: { label: "🎵 Entertainer", file: "s_entertainer.mid" },
+		s_maple_leaf_rag: { label: "🎵 Maple Leaf Rag", file: "s_maple_leaf_rag.mid" },
+		s_ode_rock: { label: "🎵 Ode Rock", file: "s_ode_rock.mid" },
+		s_habanera: { label: "🎵 Habanera", file: "s_habanera.mid" },
+		s_radetzky_march: { label: "🎵 Radetzky March", file: "s_radetzky_march.mid" },
+		s_korobeiniki: { label: "🎵 Korobeiniki", file: "s_korobeiniki.mid" }
 	};
+	const CLASSICAL_STAGE_SONG_IDS = new Set([
+		"s_chopin", "s_canon_rock", "s_beethoven5_rock", "s_mountain_king", "s_ride_valkyries",
+		"s_toccata_fugue", "s_turkish_march", "s_william_tell", "s_carmen_toreador", "s_cancan",
+		"s_swan_lake", "s_spring_vivaldi", "s_winter_vivaldi", "s_bumblebee", "s_symphony40",
+		"s_entertainer", "s_maple_leaf_rag", "s_ode_rock", "s_habanera", "s_radetzky_march",
+		"s_korobeiniki", "s_bwv1043_two_violins_concerto_n3_1m", "s_bwv1041_violin_concerto_n1"
+	]);
 	const midiSongCache = new Map();
 	const midiInFlight = new Map();
 
@@ -77366,33 +78025,42 @@ const spkmodMusicJam = (() => {
 		try { return await p; } finally { midiInFlight.delete(songId); }
 	}
 
+	let stageManifestInFlight = null;
 	async function loadStageSongManifest() {
+		if (stageManifestInFlight) return stageManifestInFlight;
 		const urls = [
 			`${getMidiBaseUrl()}stage-songs.json?t=${Date.now()}`,
 			`https://cdn.jsdelivr.net/gh/DJTOMATO/SpeakiRPG@main/assets/midis/stage-songs.json`
 		];
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		for (const url of urls) {
-			try {
-				const res = await safeFetch(url, {}, 8000);
-				if (!res || !res.ok) continue;
-				const list = await res.json();
-				if (!Array.isArray(list)) continue;
-				let added = false;
-				for (const item of list) {
-					if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
-					if (!STAGE_SPECIAL_SONGS[item.id]) {
-						STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
-						added = true;
-					} else if (item.label) {
-						STAGE_SPECIAL_SONGS[item.id].label = item.label;
+		stageManifestInFlight = (async () => {
+			for (const url of urls) {
+				try {
+					const res = await safeFetch(url, {}, 8000);
+					if (!res || !res.ok) continue;
+					const list = await res.json();
+					if (!Array.isArray(list)) continue;
+					let added = false;
+					for (const item of list) {
+						if (!item || typeof item.id !== "string" || typeof item.file !== "string") continue;
+						if (!STAGE_SPECIAL_SONGS[item.id]) {
+							STAGE_SPECIAL_SONGS[item.id] = { label: item.label || item.id, file: item.file };
+							added = true;
+						} else if (item.label) {
+							STAGE_SPECIAL_SONGS[item.id].label = item.label;
+						}
 					}
-				}
-				if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
-				return true;
-			} catch (_) {}
+					if (added && typeof rebuildStageSpecialButtons === "function") rebuildStageSpecialButtons();
+					return true;
+				} catch (_) {}
+			}
+			return false;
+		})();
+		try {
+			return await stageManifestInFlight;
+		} finally {
+			stageManifestInFlight = null;
 		}
-		return false;
 	}
 	loadStageSongManifest();
 
@@ -77593,6 +78261,7 @@ const spkmodMusicJam = (() => {
 		const startOffsetMs = Math.max(0, Number(opts.startOffsetMs) || 0);
 		const startTime = typeof opts.exactStartTime === "number" ? opts.exactStartTime : (performance.now() - startOffsetMs);
 		if (!isRemote) {
+			state.loadingSongId = "";
 			state.localSongId = opts.songId || "";
 			state.localSongStartTime = startTime;
 			state.joinedSongId = opts.joinedLeaderKey ? (opts.songId || "") : "";
@@ -77706,19 +78375,26 @@ const spkmodMusicJam = (() => {
 				const delay = Math.max(0, offsetMs - elapsed);
 				const curInst = isRemote ? inst : state.instrument;
 				if (allowAudio) {
-					const notePos = isRemote ? curWorldPos : (typeof gameState !== "undefined" ? gameState : window.gameState)?.playerContainer?.position;
-					const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(notePos);
-					if (onConcertStage && !opts.isJoinedMember && !state.joinedLeaderKey) {
-						if (shifted < 52) {
-							playSynthNote(shifted, durMs, "bass", curGain * 0.95, curPan, delay);
-						} else if (shifted < 64) {
-							const midInst = (curInst === "piano" || curInst === "synth") ? curInst : "eguitar";
-							playSynthNote(shifted, durMs, midInst, curGain * 0.72, curPan, delay);
+					const role = isRemote ? "all" : (state.bandRole || "all");
+					const roleOk = role === "all"
+						|| (role === "lead" && shifted >= 64)
+						|| (role === "chords" && shifted >= 50 && shifted < 68)
+						|| (role === "bass" && shifted < 54);
+					if (roleOk) {
+						const notePos = isRemote ? curWorldPos : (typeof gameState !== "undefined" ? gameState : window.gameState)?.playerContainer?.position;
+						const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(notePos);
+						if (onConcertStage && !opts.isJoinedMember && !state.joinedLeaderKey) {
+							if (shifted < 52) {
+								playSynthNote(shifted, durMs, "bass", curGain * 0.95, curPan, delay);
+							} else if (shifted < 64) {
+								const midInst = (curInst === "piano" || curInst === "synth") ? curInst : "eguitar";
+								playSynthNote(shifted, durMs, midInst, curGain * 0.72, curPan, delay);
+							} else {
+								playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
+							}
 						} else {
 							playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
 						}
-					} else {
-						playSynthNote(shifted, durMs, curInst, curGain, curPan, delay);
 					}
 				}
 				if (!isRemote) {
@@ -77761,6 +78437,9 @@ const spkmodMusicJam = (() => {
 			if (idx >= notes.length && intervalId !== null) {
 				if (midiSession && elapsed < midiSession.end) return;
 				if (midiSession && midiBroadcast === midiSession) stopMidiBroadcast();
+				const finishedSongId = !isRemote ? state.localSongId : "";
+				const wasJoined = !isRemote && !!state.joinedLeaderKey;
+				const wasBroadcast = !isRemote && !!opts.isLeaderBroadcast;
 				clearInterval(intervalId);
 				targetSet.delete(intervalId);
 				if (isRemote && remoteKey && state.remoteSongByPlayer.get(remoteKey) === intervalId) {
@@ -77775,6 +78454,9 @@ const spkmodMusicJam = (() => {
 					state.joinedSongId = "";
 					if (typeof window.spkmodSuppressGameBgm === "function") window.spkmodSuppressGameBgm(false, "jam");
 					updateJoinedUi();
+					if (!wasJoined && finishedSongId && typeof handleSongEndedAutoPlay === "function") {
+						handleSongEndedAutoPlay(finishedSongId, wasBroadcast);
+					}
 				}
 			}
 		};
@@ -77817,6 +78499,7 @@ const spkmodMusicJam = (() => {
 		joinedSongId: "",
 		stageLocked: false,
 		loadingToken: 0,
+		loadingSongId: "",
 		heldKeys: new Map(), // code -> midi
 		activeKeyEls: new Map(), // midi -> Set<el>
 		sse: null,
@@ -77825,6 +78508,12 @@ const spkmodMusicJam = (() => {
 		sseRetries: 0,
 		audioCtx: null,
 		masterBus: null,
+		reverbWet: null,
+		reverbOn: lsGet("spkmod-jam-reverb", "false") === "true",
+		bandRole: (["all", "lead", "chords", "bass"].includes(lsGet("spkmod-jam-role", "all")) ? lsGet("spkmod-jam-role", "all") : "all"),
+		analyser: null,
+		analyserData: null,
+		waves: null,
 		floatingNotes: 0,
 		broadcastWarnShown: false
 	};
@@ -77870,6 +78559,16 @@ const spkmodMusicJam = (() => {
 				state.audioCtx = ac;
 				const bus = ac.createGain();
 				bus.gain.value = 0.85 * getGameSfxScale();
+				let analyser = null;
+				if (typeof ac.createAnalyser === "function") {
+					analyser = ac.createAnalyser();
+					analyser.fftSize = 64;
+					analyser.smoothingTimeConstant = 0.78;
+					state.analyser = analyser;
+					state.analyserData = new Uint8Array(analyser.frequencyBinCount);
+					bus.connect(analyser);
+				}
+				const busTail = analyser || bus;
 				if (typeof ac.createDynamicsCompressor === "function") {
 					const comp = ac.createDynamicsCompressor();
 					comp.threshold.value = -14;
@@ -77877,12 +78576,51 @@ const spkmodMusicJam = (() => {
 					comp.ratio.value = 6;
 					comp.attack.value = 0.004;
 					comp.release.value = 0.15;
-					bus.connect(comp);
+					busTail.connect(comp);
 					comp.connect(ac.destination);
 				} else {
-					bus.connect(ac.destination);
+					busTail.connect(ac.destination);
+				}
+				if (typeof ac.createPeriodicWave === "function") {
+					const mkWave = (harmonics) => {
+						const real = new Float32Array(harmonics.length + 1);
+						const imag = new Float32Array(harmonics.length + 1);
+						for (let i = 0; i < harmonics.length; i++) imag[i + 1] = harmonics[i];
+						return ac.createPeriodicWave(real, imag, { disableNormalization: false });
+					};
+					state.waves = {
+						piano: mkWave([1.0, 0.36, 0.18, 0.08, 0.04, 0.02]),
+						guitar: mkWave([1.0, 0.62, 0.38, 0.22, 0.12, 0.06, 0.03]),
+						violin: mkWave([1.0, 0.72, 0.45, 0.32, 0.22, 0.14, 0.09]),
+						brass: mkWave([1.0, 0.85, 0.7, 0.52, 0.35, 0.2, 0.1]),
+						bell: mkWave([1.0, 0.0, 0.42, 0.0, 0.18, 0.08])
+					};
 				}
 				state.masterBus = bus;
+				// Lightweight stereo feedback delay reverb (hall ambiance)
+				try {
+					if (typeof ac.createDelay === "function" && typeof ac.createBiquadFilter === "function") {
+						const dL = ac.createDelay(0.5);
+						const dR = ac.createDelay(0.5);
+						dL.delayTime.value = 0.085;
+						dR.delayTime.value = 0.125;
+						const fb = ac.createGain();
+						fb.gain.value = 0.28;
+						const lp = ac.createBiquadFilter();
+						lp.type = "lowpass";
+						lp.frequency.value = 2600;
+						const wet = ac.createGain();
+						wet.gain.value = state.reverbOn ? 0.24 : 0.0001;
+						bus.connect(dL);
+						dL.connect(dR);
+						dR.connect(lp);
+						lp.connect(fb);
+						fb.connect(dL);
+						lp.connect(wet);
+						wet.connect(ac.destination);
+						state.reverbWet = wet;
+					}
+				} catch (_) {}
 				syncMasterBusGain();
 			}
 			if (state.audioCtx.state === "suspended") {
@@ -77926,7 +78664,7 @@ const spkmodMusicJam = (() => {
 				}
 			}
 		}
-		if (!targetPos && isStageSpecial && Number(gs.zoneId) === 104) {
+		if (!targetPos && Number(gs.zoneId) === 104 && (isStageSpecial || window.spkmodConcertStage?.isConcertActive?.())) {
 			targetPos = { x: 728, y: 1.35, z: 271.2 };
 		}
 		if (!targetPos) return { gain: 0, pan: 0, worldPos: null, dist: Infinity };
@@ -78125,13 +78863,86 @@ const spkmodMusicJam = (() => {
 			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.8);
 			out.gain.linearRampToValueAtTime(finalVol * 0.28, start + 0.006);
 			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.85);
-		} else {
-			// piano
+		} else if (inst === "organ") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "triangle";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.32, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.frequency.setValueAtTime(Math.min(4200, freq * 4.5), start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.2, start + 0.015);
+			out.gain.setValueAtTime(finalVol * 0.19, start + Math.max(0.02, dur * 0.92));
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.15);
+		} else if (inst === "accordion") {
+			osc1.type = "sawtooth";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sawtooth";
+			osc2.frequency.setValueAtTime(freq * 1.007, start);
+			osc2Gain.gain.setValueAtTime(0.45, start);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.Q.setValueAtTime(1.8, start);
+			filter.frequency.setValueAtTime(Math.min(3600, freq * 3.6), start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.17, start + 0.03);
+			out.gain.setValueAtTime(finalVol * 0.15, start + Math.max(0.035, dur * 0.88));
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.15);
+		} else if (inst === "banjo") {
 			osc1.type = "triangle";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sawtooth";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.28, start);
+			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.35);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.Q.setValueAtTime(2.0, start);
+			filter.frequency.setValueAtTime(Math.min(6200, freq * 7), start);
+			filter.frequency.exponentialRampToValueAtTime(Math.max(500, freq * 1.8), start + dur * 0.65);
+			out.gain.linearRampToValueAtTime(finalVol * 0.3, start + 0.004);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.05);
+		} else if (inst === "marimba") {
+			osc1.type = "sine";
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sine";
+			osc2.frequency.setValueAtTime(freq * 4, start);
+			osc2Gain.gain.setValueAtTime(0.24, start);
+			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + Math.max(0.04, dur * 0.28));
+			out.gain.linearRampToValueAtTime(finalVol * 0.34, start + 0.005);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.1);
+		} else if (inst === "taiko") {
+			osc1.type = "sine";
+			osc1.frequency.setValueAtTime(Math.max(65, freq * 0.65), start);
+			osc1.frequency.exponentialRampToValueAtTime(Math.max(48, freq * 0.42), start + 0.11);
+			osc2.type = "triangle";
+			osc2.frequency.setValueAtTime(Math.max(55, freq * 0.5), start);
+			osc2Gain.gain.setValueAtTime(0.38, start);
+			osc2Gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.8);
+			filter = ac.createBiquadFilter();
+			filter.type = "lowpass";
+			filter.frequency.setValueAtTime(480, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.42, start + 0.006);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(0.22, dur * 1.35));
+		} else if (inst === "ocarina") {
+			osc1.type = "sine";
 			osc1.frequency.setValueAtTime(freq, start);
 			osc2.type = "sine";
 			osc2.frequency.setValueAtTime(freq * 2, start);
-			osc2Gain.gain.setValueAtTime(0.18, start);
+			osc2Gain.gain.setValueAtTime(0.06, start);
+			out.gain.linearRampToValueAtTime(finalVol * 0.28, start + 0.05);
+			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.25);
+		} else {
+			// piano
+			if (state.waves?.piano && typeof osc1.setPeriodicWave === "function") {
+				osc1.setPeriodicWave(state.waves.piano);
+			} else {
+				osc1.type = "triangle";
+			}
+			osc1.frequency.setValueAtTime(freq, start);
+			osc2.type = "sine";
+			osc2.frequency.setValueAtTime(freq * 2, start);
+			osc2Gain.gain.setValueAtTime(0.14, start);
 			out.gain.linearRampToValueAtTime(finalVol * 0.3, start + 0.01);
 			out.gain.exponentialRampToValueAtTime(finalVol * 0.12, start + 0.09);
 			out.gain.exponentialRampToValueAtTime(0.0001, start + dur * 1.25);
@@ -78168,10 +78979,38 @@ const spkmodMusicJam = (() => {
 		osc2.stop(stopAt);
 	}
 
-	// --- Floating musical note overlay (lightweight DOM, capped) ---
+	function getAudioSpectrum() {
+		if (!state.analyser || !state.analyserData || !state.audioCtx || state.audioCtx.state !== "running") {
+			return { bins: null, bass: 0, mid: 0, high: 0, energy: 0, active: false };
+		}
+		state.analyser.getByteFrequencyData(state.analyserData);
+		const d = state.analyserData;
+		const len = d.length;
+		let bass = 0, mid = 0, high = 0;
+		const bEnd = Math.max(1, Math.floor(len * 0.2));
+		const mEnd = Math.max(bEnd + 1, Math.floor(len * 0.6));
+		for (let i = 0; i < len; i++) {
+			const v = d[i] / 255;
+			if (i < bEnd) bass += v;
+			else if (i < mEnd) mid += v;
+			else high += v;
+		}
+		bass /= bEnd;
+		mid /= Math.max(1, mEnd - bEnd);
+		high /= Math.max(1, len - mEnd);
+		const energy = (bass * 0.5 + mid * 0.35 + high * 0.15);
+		return { bins: d, bass, mid, high, energy, active: energy > 0.015 };
+	}
+
+	// --- Floating musical note overlay (lightweight DOM, adaptive cap) ---
 	const NOTE_GLYPHS = ["♪", "♫", "♬"];
 	function spawnFloatingNote(worldPos, color = "#f9a8d4") {
-		if (state.floatingNotes >= 12 || !worldPos) return;
+		if (typeof document !== "undefined" && document.hidden) return;
+		if (window.spkmodPerfState?.isHeavyFrame?.()) return;
+		const noteCap = window.spkmodCrowdFpsBoost
+			? 3
+			: ((window.spkmodPerfState && window.spkmodPerfState.getAvgFrameMs() > 22) ? 6 : 12);
+		if (state.floatingNotes >= noteCap || !worldPos) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const cam = gs && gs.camera;
 		if (!cam || typeof worldPos.clone !== "function") return;
@@ -78317,6 +79156,7 @@ const spkmodMusicJam = (() => {
 	function stopLocalSongs(broadcastStop = false, skipUi = false) {
 		stopMidiBroadcast();
 		state.loadingToken++;
+		state.loadingSongId = "";
 		for (const id of state.songTimers) clearTimeout(id);
 		state.songTimers.clear();
 		for (const id of state.songIntervals) clearInterval(id);
@@ -78394,7 +79234,10 @@ const spkmodMusicJam = (() => {
 		if (typeof tabStage !== "undefined") {
 			tabStage.style.display = stageTabVisible ? "" : "none";
 		}
-		if (!stageTabVisible && typeof activeSongTab !== "undefined" && activeSongTab === "stage") {
+		if (typeof tabClassical !== "undefined") {
+			tabClassical.style.display = stageTabVisible ? "" : "none";
+		}
+		if (!stageTabVisible && typeof activeSongTab !== "undefined" && (activeSongTab === "stage" || activeSongTab === "classical")) {
 			activeSongTab = "trickcal";
 			if (typeof updateSongTabStyles === "function") updateSongTabStyles();
 			if (typeof renderSongGrid === "function") renderSongGrid();
@@ -78476,6 +79319,7 @@ const spkmodMusicJam = (() => {
 			window.spkmodSocialHub?.broadcastConcertPlaying?.();
 		}
 		if (SONGS[songId]) {
+			if (typeof recordSongDuration === "function") recordSongDuration(songId, SONGS[songId].notes);
 			playNoteSequence(SONGS[songId].notes, { isLeaderBroadcast: !!broadcast, songId });
 			if (broadcast) broadcastSong(songId);
 			return;
@@ -78483,13 +79327,19 @@ const spkmodMusicJam = (() => {
 		if (TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId]) {
 			const token = ++state.loadingToken;
 			const cached = midiSongCache.has(songId);
-			if (!cached && statusEl) {
-				statusEl.style.color = "#fbcfe8";
-				statusEl.textContent = "⏳ Loading...";
-				statusEl.style.display = "block";
+			if (!cached) {
+				state.loadingSongId = songId;
+				if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
+				if (statusEl) {
+					statusEl.style.color = "#fbcfe8";
+					statusEl.textContent = "⏳ Loading...";
+					statusEl.style.display = "block";
+				}
 			}
 			loadTrickcalSong(songId).then((notes) => {
 				if (token !== state.loadingToken) return;
+				state.loadingSongId = "";
+				if (typeof syncPlayingSongHighlight === "function") syncPlayingSongHighlight();
 				if (!cached && statusEl) statusEl.style.display = "none";
 				if (!notes.length) {
 					if (statusEl) {
@@ -78500,6 +79350,7 @@ const spkmodMusicJam = (() => {
 					}
 					return;
 				}
+				if (typeof recordSongDuration === "function") recordSongDuration(songId, notes);
 				playNoteSequence(notes, { isLeaderBroadcast: !!broadcast, songId });
 				if (broadcast) broadcastSong(songId);
 				if (TRICKCAL_MIDI_SONGS[songId]) window.spkmodUnlockAchievement?.("trickcal_fan");
@@ -78553,6 +79404,7 @@ const spkmodMusicJam = (() => {
 		lsSet("spkmod-jam-vol", String(v));
 		const pct = String(Math.round(v * 100));
 		if (typeof volSlider !== "undefined" && volSlider) volSlider.value = pct;
+		if (typeof rhythmVolSlider !== "undefined" && rhythmVolSlider) rhythmVolSlider.value = pct;
 		if (nearbyPillVolSlider) nearbyPillVolSlider.value = pct;
 		if (nearbyPillVolIcon) nearbyPillVolIcon.textContent = v <= 0.01 ? "🔇" : (v < 0.5 ? "🔉" : "🔊");
 	}
@@ -78848,6 +79700,13 @@ const spkmodMusicJam = (() => {
 		nearbyPillTimer = setTimeout(() => { if (nearbyPillEl) nearbyPillEl.style.display = "none"; }, 4500);
 	}
 
+	const remoteLoadSeq = new Map();
+	function bumpRemoteLoadSeq(key) {
+		const next = (remoteLoadSeq.get(key) || 0) + 1;
+		remoteLoadSeq.set(key, next);
+		return next;
+	}
+
 	function handleIncomingJam(evt) {
 		if (window.spkmodMusicJamEnabled === false) return;
 		if (!evt || !state.hearOthers || window.spkmodCinemaActive) return;
@@ -78861,6 +79720,7 @@ const spkmodMusicJam = (() => {
 			window.spkmodMarkKnownModUser(evt.playerId, evt.username);
 		}
 		if (evt.songId === "__stop__") {
+			bumpRemoteLoadSeq(key);
 			const prevId = state.remoteSongByPlayer.get(key);
 			if (prevId !== undefined) {
 				clearInterval(prevId);
@@ -78879,24 +79739,53 @@ const spkmodMusicJam = (() => {
 			if (typeof updateJoinPromptBanner === "function") updateJoinPromptBanner();
 			return;
 		}
+		const receivedAt = typeof evt._receivedAt === "number" ? evt._receivedAt : performance.now();
 		const syncMatch = typeof evt.songId === "string" ? evt.songId.match(/^sync_(\d+)_(.+)$/) : null;
 		const isJoinSync = !syncMatch && typeof evt.songId === "string" && evt.songId.startsWith("join_");
 		const syncOffsetMs = syncMatch ? (parseInt(syncMatch[1], 10) || 0) * 1000 : 0;
 		const realSongId = syncMatch ? syncMatch[2] : (isJoinSync ? evt.songId.slice(5) : evt.songId);
 		if (realSongId && realSongId.startsWith("s_") && !STAGE_SPECIAL_SONGS[realSongId] && !evt._manifestRetried) {
 			loadStageSongManifest().then(() => {
-				if (STAGE_SPECIAL_SONGS[realSongId]) handleIncomingJam({ ...evt, _manifestRetried: true });
+				if (STAGE_SPECIAL_SONGS[realSongId]) handleIncomingJam({ ...evt, _manifestRetried: true, _receivedAt: receivedAt });
 			});
 			return;
 		}
-		const receivedAt = performance.now();
 		const spatial = getSpatialGainAndPan(evt.playerId, evt.username, !!STAGE_SPECIAL_SONGS[realSongId]);
 		const isSong = !!(realSongId && (SONGS[realSongId] || TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId]));
 		if (!isSong && spatial.gain <= 0.01) return;
 		if (isSong && syncMatch) {
 			const existingRemote = state.activeRemoteSongs.get(key);
 			if (existingRemote && existingRemote.songId === realSongId) {
-				state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst: INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano", lastSeen: performance.now() });
+				const expectedStart = receivedAt - syncOffsetMs;
+				const driftMs = Math.abs((existingRemote.startedAt || 0) - expectedStart);
+				const instSync = INSTRUMENTS.some(i => i.id === evt.instrument) ? evt.instrument : "piano";
+				state.activeJammers.set(key, { key, name: evt.username || "Player", playerId: evt.playerId || "", inst: instSync, lastSeen: performance.now() });
+				if (driftMs > 1500 && Array.isArray(existingRemote.notes) && existingRemote.notes.length > 0) {
+					playNoteSequence(existingRemote.notes, {
+						isRemote: true,
+						key,
+						songId: realSongId,
+						isJoinedMember: existingRemote.isJoinedMember,
+						exactStartTime: expectedStart,
+						inst: instSync,
+						gain: spatial.gain * 0.85,
+						pan: spatial.pan,
+						worldPos: spatial.worldPos,
+						playerId: evt.playerId || "",
+						username: evt.username || ""
+					});
+					if (state.joinedLeaderKey === key && state.localSongId === realSongId) {
+						playNoteSequence(existingRemote.notes, {
+							isRemote: false,
+							exactStartTime: expectedStart,
+							broadcastNotes: false,
+							isLeaderBroadcast: true,
+							songId: realSongId,
+							gain: 1.0,
+							joinedLeaderKey: key
+						});
+					}
+				}
 				const primaryKey = getPrimaryRemoteSongKey();
 				if (spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
 					showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
@@ -78956,6 +79845,7 @@ const spkmodMusicJam = (() => {
 		};
 
 		if (realSongId && SONGS[realSongId]) {
+			bumpRemoteLoadSeq(key);
 			if (!isJoinSync && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
 				pruneMismatchedStageJoinedStreams(realSongId, key, !syncMatch);
 			}
@@ -78995,7 +79885,9 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		if (realSongId && (TRICKCAL_MIDI_SONGS[realSongId] || STAGE_SPECIAL_SONGS[realSongId])) {
+			const mySeq = bumpRemoteLoadSeq(key);
 			loadTrickcalSong(realSongId).then((notes) => {
+				if (remoteLoadSeq.get(key) !== mySeq) return;
 				if (!notes.length || !state.hearOthers || window.spkmodCinemaActive || state.mutedPlayers.has(key)) return;
 				if (!isJoinSync && spatial.worldPos && window.spkmodConcertStage?.isOnConcertStage?.(spatial.worldPos)) {
 					pruneMismatchedStageJoinedStreams(realSongId, key, !syncMatch);
@@ -79129,6 +80021,7 @@ const spkmodMusicJam = (() => {
 	}
 
 	setInterval(() => {
+		if (typeof document !== "undefined" && document.hidden) return;
 		syncSse();
 		autoJoinConcertStageJam();
 		const now = Date.now();
@@ -79172,22 +80065,65 @@ const spkmodMusicJam = (() => {
 				max-height: 90vh;
 			}
 			#spkmod-jam-modal.hidden { display: none !important; }
-			#spkmod-jam-rhythm.hidden { display: none !important; }
-			#spkmod-jam-modal.spkmod-jam-rhythm-full {
-				top: 0 !important;
-				height: 100vh !important;
-				max-height: 100vh !important;
-				width: 630px !important;
-				max-width: 98vw !important;
-				border-radius: 0 !important;
-				padding: 6px !important;
-				resize: none !important;
-				display: grid !important;
-				grid-template-columns: 204px 1fr !important;
-				grid-template-rows: auto auto 1fr !important;
-				gap: 6px !important;
+			#spkmod-rhythm-modal {
+				position: fixed;
+				top: 7vh;
+				left: 50%;
+				transform: translateX(-50%);
+				width: 640px;
+				max-width: 96vw;
+				height: min(86vh, 760px);
+				color: #f8fafc;
+				background: rgba(18, 22, 34, 0.97);
+				border: 2px solid #f472b6;
+				border-radius: 12px;
+				padding: 8px;
+				box-sizing: border-box;
+				box-shadow: 0 14px 36px rgba(0,0,0,0.8);
+				display: grid;
+				grid-template-columns: 210px 1fr;
+				grid-template-rows: auto 1fr;
+				gap: 8px;
+				user-select: none;
+				font-family: inherit;
+				z-index: 2147483585;
+				overflow: hidden;
 			}
-			#spkmod-jam-modal.spkmod-jam-rhythm-full.hidden { display: none !important; }
+			#spkmod-rhythm-modal.hidden { display: none !important; }
+			#spkmod-rhythm-modal .spkmod-rhythm-topbar {
+				grid-column: 1 / -1;
+				grid-row: 1;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				cursor: move;
+				padding-bottom: 4px;
+				border-bottom: 1px solid rgba(244,114,182,0.3);
+			}
+			#spkmod-rhythm-modal .spkmod-jam-rhythm-side {
+				grid-column: 1;
+				grid-row: 2;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				min-height: 0;
+				overflow-y: auto;
+			}
+			#spkmod-rhythm-modal .spkmod-jam-rhythm-lane {
+				grid-column: 2;
+				grid-row: 2;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				min-height: 0;
+				height: 100%;
+				background: #0b1020;
+				border: 1.5px solid #f472b6;
+				border-radius: 8px;
+				padding: 6px;
+				box-sizing: border-box;
+			}
 			#spkmod-jam-modal.spkmod-jam-joined { border-color: #38bdf8; box-shadow: 0 12px 32px rgba(0,0,0,0.75), 0 0 18px rgba(56,189,248,0.28); }
 			@keyframes spkmodJamJoinPulse {
 				0%, 100% { box-shadow: 0 0 10px rgba(16,185,129,0.55), 0 0 0 0 rgba(52,211,153,0.45); }
@@ -79209,55 +80145,6 @@ const spkmodMusicJam = (() => {
 			.spkmod-jam-join-cta:hover {
 				filter: brightness(1.12);
 				transform: scale(1.04);
-			}
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-head {
-				grid-column: 1;
-				grid-row: 1;
-				flex-wrap: wrap;
-			}
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-controls {
-				grid-column: 1;
-				grid-row: 2;
-				flex-direction: column;
-				align-items: stretch;
-				gap: 4px;
-			}
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-controls .spkmod-jam-ctrl {
-				width: 100%;
-				box-sizing: border-box;
-				justify-content: space-between;
-			}
-			#spkmod-jam-modal.spkmod-jam-rhythm-full #spkmod-jam-rhythm {
-				display: contents !important;
-			}
-			.spkmod-jam-rhythm-side {
-				grid-column: 1;
-				grid-row: 3;
-				display: flex;
-				flex-direction: column;
-				gap: 6px;
-				min-height: 0;
-				overflow-y: auto;
-			}
-			.spkmod-jam-rhythm-lane {
-				grid-column: 2;
-				grid-row: 1 / 4;
-				display: flex;
-				flex-direction: column;
-				gap: 6px;
-				min-height: 0;
-				height: 100%;
-				background: #0b1020;
-				border: 1.5px solid #f472b6;
-				border-radius: 8px;
-				padding: 6px;
-				box-sizing: border-box;
-			}
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano,
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-piano-only,
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-songs,
-			#spkmod-jam-modal.spkmod-jam-rhythm-full .spkmod-jam-players {
-				display: none !important;
 			}
 			.spkmod-jam-head { display: flex; align-items: center; justify-content: space-between; cursor: move; gap: 8px; }
 			.spkmod-jam-title { font-weight: 800; font-size: 13px; color: #fbcfe8; display: inline-flex; align-items: center; gap: 6px; }
@@ -79283,12 +80170,20 @@ const spkmodMusicJam = (() => {
 			.spkmod-jam-search:focus { border-color: #f494d4; }
 			.spkmod-jam-search::placeholder { color: #64748b; }
 			.spkmod-jam-lib-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-			.spkmod-jam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 4px; flex: 1 1 110px; min-height: 82px; max-height: 220px; overflow-y: auto; padding-right: 2px; align-content: start; }
+			.spkmod-jam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 5px; flex: 1 1 110px; min-height: 92px; max-height: min(320px, 42vh); overflow-y: auto; padding-right: 2px; align-content: start; }
 			.spkmod-jam-grid::-webkit-scrollbar { width: 6px; }
 			.spkmod-jam-grid::-webkit-scrollbar-track { background: rgba(15,23,42,0.45); border-radius: 3px; }
 			.spkmod-jam-grid::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 3px; }
 			.spkmod-jam-grid::-webkit-scrollbar-thumb:hover { background: rgba(244,148,212,0.55); }
-			.spkmod-jam-song-btn { background: #1e263b; border: 1px solid #3b4761; color: #e2e8f0; border-radius: 6px; padding: 0 8px; height: 24px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; transition: background 0.1s, border-color 0.1s, color 0.1s; }
+			.spkmod-jam-song-btn { display: flex; align-items: center; gap: 5px; background: #1e263b; border: 1px solid #3b4761; color: #e2e8f0; border-radius: 6px; padding: 0 7px; height: 28px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; box-sizing: border-box; min-width: 0; transition: background 0.1s, border-color 0.1s, color 0.1s; }
+			.spkmod-jam-song-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.spkmod-jam-song-fav { flex: 0 0 auto; font-size: 11px; line-height: 1; opacity: 0.42; cursor: pointer; padding: 2px; border-radius: 4px; }
+			.spkmod-jam-song-fav:hover { opacity: 0.9; background: rgba(255,255,255,0.08); }
+			.spkmod-jam-song-fav.is-fav { color: #fde047; opacity: 1; }
+			@keyframes spkmodJamLoadPulse { 0%, 100% { opacity: 1; border-color: #f472b6; } 50% { opacity: 0.6; border-color: #67e8f9; } }
+			.spkmod-jam-song-btn.is-loading { animation: spkmodJamLoadPulse 0.9s ease-in-out infinite; }
+			.spkmod-jam-now-playing { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 6px; background: rgba(244,114,182,0.14); border: 1px solid rgba(244,114,182,0.45); font-size: 11px; font-weight: 700; color: #fce7f3; }
+			.spkmod-jam-now-playing-txt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 			.spkmod-jam-song-btn:hover { background: #293552; border-color: #64748b; color: #ffffff; }
 			.spkmod-jam-song-btn.is-trickcal { border-color: rgba(244,148,212,0.42); }
 			.spkmod-jam-song-btn.is-trickcal:hover { border-color: #f472b6; background: rgba(244,114,182,0.16); }
@@ -79341,6 +80236,7 @@ const spkmodMusicJam = (() => {
 		state.instrument = instId;
 		lsSet("spkmod-jam-inst", state.instrument);
 		if (instSel.value !== state.instrument) instSel.value = state.instrument;
+		if (typeof rhythmInstSel !== "undefined" && rhythmInstSel && rhythmInstSel.value !== state.instrument) rhythmInstSel.value = state.instrument;
 		if (nearbyPillInstSel && nearbyPillInstSel.value !== state.instrument) nearbyPillInstSel.value = state.instrument;
 		if (typeof syncJoinedInstButtons === "function") syncJoinedInstButtons();
 		if (state.songIntervals.size > 0) {
@@ -79417,7 +80313,27 @@ const spkmodMusicJam = (() => {
 	rhythmToggleBtn.className = "spkmod-jam-ctrl";
 	rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
 
-	controls.append(instSel, octWrap, volWrap, keysBtn, syncWrap, rhythmToggleBtn);
+	const tJamFmt = (k, fb, ...args) => {
+		const raw = typeof tCustom === "function" ? tCustom(k, fb) : fb;
+		return args.reduce((acc, v, i) => acc.replace(`{${i}}`, String(v)), raw);
+	};
+	const roleSel = document.createElement("select");
+	roleSel.className = "spkmod-jam-ctrl";
+	const ROLE_OPTS = [["all", "jamRoleAll", "🎼 All Parts"], ["lead", "jamRoleLead", "🎵 Lead (High)"], ["chords", "jamRoleChords", "🎹 Chords (Mid)"], ["bass", "jamRoleBass", "🔊 Bass (Low)"]];
+	for (const [rv, rk, rfb] of ROLE_OPTS) {
+		const o = document.createElement("option");
+		o.value = rv; o.textContent = tJamFmt(rk, rfb);
+		roleSel.appendChild(o);
+	}
+	roleSel.title = tJamFmt("jamRoleTip", "Band Part Splitter (splits MIDI notes by pitch range for group jams)");
+	roleSel.value = state.bandRole || "all";
+	roleSel.onchange = (e) => {
+		e.stopPropagation();
+		state.bandRole = roleSel.value;
+		lsSet("spkmod-jam-role", state.bandRole);
+	};
+
+	controls.append(instSel, roleSel, octWrap, volWrap, keysBtn, syncWrap, rhythmToggleBtn);
 
 	// --- Piano Rhythm Minigame Panel (4K & 5K + Rankings) ---
 	const RHYTHM_MODES = {
@@ -79454,15 +80370,65 @@ const spkmodMusicJam = (() => {
 		lastJudge: "",
 		lastJudgeAt: 0,
 		lastJudgeColor: "#fff",
+		lastDeltaMs: null,
+		offsetMs: Math.max(-100, Math.min(100, parseInt(lsGet("spkmod-jam-rhythm-offset", "0"), 10) || 0)),
 		laneFlash: [0, 0, 0, 0, 0],
 		token: 0
+	};
+	let rhythmGrades = {};
+	try { const rg = JSON.parse(lsGet("spkmod-jam-rhythm-grades", "{}") || "{}"); if (rg && typeof rg === "object") rhythmGrades = rg; } catch (_) {}
+	const gradeRank = { S: 4, A: 3, B: 2, C: 1 };
+	const calcRhythmGrade = (acc) => acc >= 95 ? "S" : (acc >= 88 ? "A" : (acc >= 75 ? "B" : "C"));
+	const formatRhythmSongOption = (id) => {
+		const g = rhythmGrades[id];
+		return (g ? `[${g}] ` : "") + getSongLabel(id);
+	};
+	const refreshRhythmSongGrades = () => {
+		if (typeof rhythmSongSel === "undefined") return;
+		for (const o of rhythmSongSel.options) o.textContent = formatRhythmSongOption(o.value);
 	};
 	const getRhythmMode = () => RHYTHM_MODES[rhythmState.keyMode] || RHYTHM_MODES[4];
 	const getRhythmDiff = () => RHYTHM_DIFFS[rhythmState.diff] || RHYTHM_DIFFS.normal;
 
-	const rhythmPanel = document.createElement("div");
-	rhythmPanel.id = "spkmod-jam-rhythm";
-	rhythmPanel.className = "hidden";
+	const rhythmModal = document.createElement("div");
+	rhythmModal.id = "spkmod-rhythm-modal";
+	rhythmModal.className = "hidden";
+	rhythmModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+	const rhythmTopBar = document.createElement("div");
+	rhythmTopBar.className = "spkmod-rhythm-topbar";
+	const rhythmTitleEl = document.createElement("div");
+	rhythmTitleEl.className = "spkmod-jam-title";
+	rhythmTitleEl.textContent = "🎼 " + tJam("jamRhythm") + " (4K/5K)";
+	const rhythmTopCtrls = document.createElement("div");
+	rhythmTopCtrls.style.cssText = "display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;";
+	const rhythmInstSel = document.createElement("select");
+	rhythmInstSel.className = "spkmod-jam-ctrl";
+	for (const inst of INSTRUMENTS) {
+		const opt = document.createElement("option");
+		opt.value = inst.id;
+		opt.textContent = getInstrumentLabel(inst.id);
+		rhythmInstSel.appendChild(opt);
+	}
+	rhythmInstSel.value = state.instrument;
+	rhythmInstSel.onchange = (e) => { e.stopPropagation(); setInstrument(rhythmInstSel.value); };
+	const rhythmVolWrap = document.createElement("label");
+	rhythmVolWrap.className = "spkmod-jam-ctrl";
+	const rhythmVolIcon = document.createElement("span");
+	rhythmVolIcon.textContent = "🔊";
+	const rhythmVolSlider = document.createElement("input");
+	rhythmVolSlider.type = "range";
+	rhythmVolSlider.min = "0"; rhythmVolSlider.max = "100"; rhythmVolSlider.step = "5";
+	rhythmVolSlider.value = String(Math.round(state.volume * 100));
+	rhythmVolSlider.style.width = "64px";
+	rhythmVolSlider.oninput = () => { setJamVolume(rhythmVolSlider.value / 100); };
+	rhythmVolWrap.append(rhythmVolIcon, rhythmVolSlider);
+	const rhythmCloseBtn = document.createElement("button");
+	rhythmCloseBtn.type = "button";
+	rhythmCloseBtn.className = "spkmod-jam-ctrl";
+	rhythmCloseBtn.textContent = "✕";
+	rhythmCloseBtn.onclick = (e) => { e.stopPropagation(); toggleRhythmModal(false); };
+	rhythmTopCtrls.append(rhythmInstSel, rhythmVolWrap, rhythmCloseBtn);
+	rhythmTopBar.append(rhythmTitleEl, rhythmTopCtrls);
 
 	const rhythmSideWrap = document.createElement("div");
 	rhythmSideWrap.className = "spkmod-jam-rhythm-side";
@@ -79592,11 +80558,31 @@ const spkmodMusicJam = (() => {
 	const rOptsRow = document.createElement("div");
 	rOptsRow.style.cssText = "display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:4px;";
 	rOptsRow.append(rhythmKeysSel, rhythmDiffSel, rhythmSpeedSel);
+	const rOffsetRow = document.createElement("div");
+	rOffsetRow.style.cssText = "display:flex;align-items:center;gap:6px;font-size:10.5px;color:#cbd5e1;";
+	const rhythmOffsetLbl = document.createElement("span");
+	rhythmOffsetLbl.style.cssText = "white-space:nowrap;font-weight:700;";
+	const rhythmOffsetSlider = document.createElement("input");
+	rhythmOffsetSlider.type = "range"; rhythmOffsetSlider.min = "-100"; rhythmOffsetSlider.max = "100"; rhythmOffsetSlider.step = "5";
+	rhythmOffsetSlider.value = String(rhythmState.offsetMs);
+	rhythmOffsetSlider.style.cssText = "flex:1;min-width:0;";
+	const syncRhythmOffsetLbl = () => {
+		const s = rhythmState.offsetMs >= 0 ? `+${rhythmState.offsetMs}` : String(rhythmState.offsetMs);
+		rhythmOffsetLbl.textContent = `${tJamFmt("jamRhythmOffset", "Offset")}: ${s}ms`;
+	};
+	syncRhythmOffsetLbl();
+	rhythmOffsetSlider.oninput = () => {
+		rhythmState.offsetMs = parseInt(rhythmOffsetSlider.value, 10) || 0;
+		lsSet("spkmod-jam-rhythm-offset", String(rhythmState.offsetMs));
+		syncRhythmOffsetLbl();
+	};
+	rOffsetRow.append(rhythmOffsetLbl, rhythmOffsetSlider);
 	const rActRow = document.createElement("div");
 	rActRow.style.cssText = "display:flex;gap:4px;";
 	rhythmPlayBtn.style.flex = "1";
 	rActRow.append(rhythmPlayBtn, rhythmRankBtn);
-	rhythmHead.append(rhythmSongSel, rOptsRow, rActRow, rhythmHud, rhythmStatsBox);
+	rhythmHead.append(rhythmSongSel, rOptsRow, rOffsetRow, rActRow, rhythmHud, rhythmStatsBox);
+	refreshRhythmSongGrades();
 
 	const rCanvas = document.createElement("canvas");
 	rCanvas.width = 412;
@@ -79613,7 +80599,7 @@ const spkmodMusicJam = (() => {
 		}
 	}
 	window.addEventListener("resize", () => {
-		if (rhythmState.open && !modal.classList.contains("hidden")) {
+		if (rhythmState.open && !rhythmModal.classList.contains("hidden")) {
 			syncRhythmCanvasSize();
 			if (!rhythmState.playing) drawRhythmFrame(0);
 		}
@@ -79724,7 +80710,18 @@ const spkmodMusicJam = (() => {
 
 	rhythmSideWrap.append(rhythmHead, rhythmRanksEl);
 	rhythmLaneWrap.append(rCanvas, rPads);
-	rhythmPanel.append(rhythmSideWrap, rhythmLaneWrap);
+	rhythmModal.append(rhythmTopBar, rhythmSideWrap, rhythmLaneWrap);
+	document.body.appendChild(rhythmModal);
+	rhythmModal.addEventListener("change", (e) => {
+		if (e.target && e.target.tagName === "SELECT") e.target.blur();
+	});
+	rhythmModal.addEventListener("click", (e) => {
+		const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+		if (btn) btn.blur();
+	});
+	setTimeout(() => {
+		if (typeof makeDraggable === "function") makeDraggable(rhythmModal, [rhythmTopBar, rhythmTitleEl]);
+	}, 100);
 
 	function buildRhythmChart(notes, keyMode = 4, diffKey = "normal") {
 		if (!Array.isArray(notes) || notes.length === 0) return { chart: [], bgNotes: [] };
@@ -79953,6 +80950,15 @@ const spkmodMusicJam = (() => {
 			rCtx.fillStyle = "rgba(255,255,255,0.85)";
 			rCtx.fillText(`${calcRhythmAccFloat(100).toFixed(1)}%`, W / 2, H * 0.28 + 56);
 		}
+		if (judgeVisible && rhythmState.lastDeltaMs !== null && Math.abs(rhythmState.lastDeltaMs) > 22) {
+			const isLate = rhythmState.lastDeltaMs > 0;
+			const tag = isLate ? tJamFmt("jamRhythmLate", "LATE") : tJamFmt("jamRhythmEarly", "EARLY");
+			const sign = isLate ? "+" : "";
+			rCtx.font = "800 12px sans-serif";
+			rCtx.textAlign = "center";
+			rCtx.fillStyle = isLate ? "#fb923c" : "#38bdf8";
+			rCtx.fillText(`${tag} (${sign}${Math.round(rhythmState.lastDeltaMs)}ms)`, W / 2, H * 0.28 + 74);
+		}
 	}
 
 	function hitRhythmLane(lane) {
@@ -79968,7 +80974,7 @@ const spkmodMusicJam = (() => {
 		}, 110);
 
 		const diff = getRhythmDiff();
-		const elapsed = performance.now() - rhythmState.startTime;
+		const elapsed = (performance.now() - rhythmState.startTime) - (rhythmState.offsetMs || 0);
 		let best = null, bestAbs = 9999;
 		for (const n of rhythmState.chart) {
 			if (n.state !== "pending" || n.lane !== lane) continue;
@@ -79979,6 +80985,7 @@ const spkmodMusicJam = (() => {
 			}
 		}
 		if (!best) return;
+		rhythmState.lastDeltaMs = elapsed - best.t;
 		best.state = "hit";
 		if (!best.played) {
 			best.played = true;
@@ -80015,7 +81022,7 @@ const spkmodMusicJam = (() => {
 	}
 
 	async function startRhythm() {
-		stopSongs();
+		if (state.songIntervals.size > 0 && !state.localSongBroadcasting && !midiBroadcast) stopLocalSongs(false);
 		stopRhythm();
 		const token = ++rhythmState.token;
 		const songId = rhythmSongSel.value;
@@ -80084,10 +81091,18 @@ const spkmodMusicJam = (() => {
 			drawRhythmFrame(elapsed);
 			if (remaining === 0) {
 				const acc = calcRhythmAcc(0);
+				const grade = calcRhythmGrade(acc);
+				const prevGrade = rhythmGrades[songId];
+				if (!prevGrade || (gradeRank[grade] || 0) > (gradeRank[prevGrade] || 0)) {
+					rhythmGrades[songId] = grade;
+					lsSet("spkmod-jam-rhythm-grades", JSON.stringify(rhythmGrades));
+					refreshRhythmSongGrades();
+				}
 				updateRhythmHud();
 				stopRhythm();
-				rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${acc}% (P:${rhythmState.perfects} Gr:${rhythmState.greats} Go:${rhythmState.goods} M:${rhythmState.misses})`;
-				rhythmState.lastJudge = `FINISH! ${acc}%`;
+				rhythmHud.textContent = `${tJam("jamRhythmScore")}: ${rhythmState.score} · ${acc}% [${grade}] (P:${rhythmState.perfects} Gr:${rhythmState.greats} Go:${rhythmState.goods} M:${rhythmState.misses})`;
+				rhythmState.lastJudge = `FINISH! ${acc}% [${grade}]`;
+				rhythmState.lastDeltaMs = null;
 				rhythmState.lastJudgeColor = "#4ade80";
 				rhythmState.lastJudgeAt = performance.now();
 				drawRhythmFrame(elapsed);
@@ -80111,15 +81126,19 @@ const spkmodMusicJam = (() => {
 		else void startRhythm();
 	};
 	function setRhythmMode(open) {
-		if (open) stopMidiBroadcast();
 		rhythmState.open = !!open;
-		rhythmPanel.classList.toggle("hidden", !rhythmState.open);
+		rhythmModal.classList.toggle("hidden", !rhythmState.open);
 		rhythmToggleBtn.classList.toggle("active", rhythmState.open);
-		modal.classList.toggle("spkmod-jam-rhythm-full", rhythmState.open);
 		if (!rhythmState.open) {
 			stopRhythm();
 		} else {
-			modal.style.left = Math.max(8, Math.round((window.innerWidth - 610) / 2)) + "px";
+			if (typeof bringToFront === "function") bringToFront(rhythmModal);
+			if (!rhythmModal.dataset.userDragged) {
+				rhythmModal.style.transform = "none";
+				rhythmModal.style.left = Math.max(8, Math.round((window.innerWidth - 640) / 2)) + "px";
+				rhythmModal.style.top = Math.max(36, Math.round(window.innerHeight * 0.07)) + "px";
+			}
+			ensureAudioCtx();
 			requestAnimationFrame(() => {
 				syncRhythmCanvasSize();
 				drawRhythmFrame(0);
@@ -80129,7 +81148,7 @@ const spkmodMusicJam = (() => {
 
 	rhythmToggleBtn.onclick = (e) => {
 		e.stopPropagation();
-		setRhythmMode(!rhythmState.open);
+		toggleRhythmModal(true);
 	};
 
 	const pianoEl = document.createElement("div");
@@ -80207,8 +81226,9 @@ const spkmodMusicJam = (() => {
 		e.stopPropagation();
 		activeSongTab = "trickcal";
 		songSearchInput.value = "";
+		if (typeof searchClearBtn !== "undefined") searchClearBtn.style.display = "none";
 		updateSongTabStyles();
-		renderSongGrid();
+		renderSongGrid(true);
 	};
 
 	const tabMusicBox = document.createElement("button");
@@ -80219,8 +81239,9 @@ const spkmodMusicJam = (() => {
 		e.stopPropagation();
 		activeSongTab = "musicbox";
 		songSearchInput.value = "";
+		if (typeof searchClearBtn !== "undefined") searchClearBtn.style.display = "none";
 		updateSongTabStyles();
-		renderSongGrid();
+		renderSongGrid(true);
 	};
 
 	const tabStage = document.createElement("button");
@@ -80232,11 +81253,26 @@ const spkmodMusicJam = (() => {
 		e.stopPropagation();
 		activeSongTab = "stage";
 		songSearchInput.value = "";
+		if (typeof searchClearBtn !== "undefined") searchClearBtn.style.display = "none";
 		updateSongTabStyles();
-		renderSongGrid();
+		renderSongGrid(true);
 	};
 
-	tabsWrap.append(tabTrickcal, tabMusicBox, tabStage);
+	const tabClassical = document.createElement("button");
+	tabClassical.type = "button";
+	tabClassical.className = "spkmod-jam-tab";
+	tabClassical.dataset.tab = "classical";
+	tabClassical.style.display = "none";
+	tabClassical.onclick = (e) => {
+		e.stopPropagation();
+		activeSongTab = "classical";
+		songSearchInput.value = "";
+		if (typeof searchClearBtn !== "undefined") searchClearBtn.style.display = "none";
+		updateSongTabStyles();
+		renderSongGrid(true);
+	};
+
+	tabsWrap.append(tabTrickcal, tabMusicBox, tabStage, tabClassical);
 
 	const songSearchInput = document.createElement("input");
 	songSearchInput.type = "search";
@@ -80247,7 +81283,23 @@ const spkmodMusicJam = (() => {
 	for (const evtName of ["keydown", "keyup", "keypress"]) {
 		songSearchInput.addEventListener(evtName, (e) => e.stopPropagation());
 	}
-	songSearchInput.addEventListener("input", () => renderSongGrid());
+	const searchClearBtn = document.createElement("button");
+	searchClearBtn.type = "button";
+	searchClearBtn.className = "spkmod-jam-ctrl";
+	searchClearBtn.textContent = "×";
+	searchClearBtn.title = "Clear search";
+	searchClearBtn.style.cssText = "display:none;padding:0 5px;min-width:22px;justify-content:center;";
+	searchClearBtn.onclick = (e) => {
+		e.stopPropagation();
+		songSearchInput.value = "";
+		searchClearBtn.style.display = "none";
+		renderSongGrid(true);
+		songSearchInput.focus();
+	};
+	songSearchInput.addEventListener("input", () => {
+		searchClearBtn.style.display = songSearchInput.value ? "inline-flex" : "none";
+		renderSongGrid(true);
+	});
 
 	const libActions = document.createElement("div");
 	libActions.className = "spkmod-jam-lib-actions";
@@ -80282,7 +81334,7 @@ const spkmodMusicJam = (() => {
 
 	function canBroadcastMidi(origin) {
 		const info = getMyInfo();
-		return window.spkmodMusicJamEnabled !== false && !window.spkmodCinemaActive && !rhythmState.open
+		return window.spkmodMusicJamEnabled !== false && !window.spkmodCinemaActive
 			&& info.level >= 3 && info.username && info.username !== "Anonymous"
 			&& (!origin || (info.channel === origin.channel && info.zone === origin.zone
 				&& info.playerId === origin.playerId && info.username === origin.username));
@@ -80386,44 +81438,328 @@ const spkmodMusicJam = (() => {
 	stopBtn.textContent = "⏹ " + tJam("jamStop");
 	stopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(true); };
 
-	libActions.append(midiBtn, midiInput, stopBtn);
-	libHead.append(tabsWrap, songSearchInput, libActions);
+	const randomBtn = document.createElement("button");
+	randomBtn.type = "button";
+	randomBtn.className = "spkmod-jam-ctrl";
+	randomBtn.textContent = "🎲";
+	randomBtn.title = tJamFmt("jamRandomTip", "Play random song from list");
+	randomBtn.onclick = (e) => {
+		e.stopPropagation();
+		const ids = [...songBtnMap.keys()];
+		if (!ids.length) return;
+		const pool = ids.length > 1 ? ids.filter(id => id !== state.localSongId) : ids;
+		const pick = pool[Math.floor(Math.random() * pool.length)];
+		playSong(pick, true);
+	};
+
+	const songDurationCache = (() => {
+		try {
+			const raw = JSON.parse(lsGet("spkmod-jam-durations", "{}"));
+			return (raw && typeof raw === "object") ? raw : {};
+		} catch (_) { return {}; }
+	})();
+	function fmtSongDur(sec) {
+		const s = Math.max(0, Math.round(Number(sec) || 0));
+		if (!s) return "";
+		return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+	}
+	function recordSongDuration(songId, notes) {
+		if (!songId || !Array.isArray(notes) || !notes.length) return;
+		let maxEnd = 0;
+		for (let i = 0; i < notes.length; i++) {
+			const end = (notes[i][1] || 0) + (notes[i][2] || 0);
+			if (end > maxEnd) maxEnd = end;
+		}
+		const sec = Math.max(1, Math.round(maxEnd / 1000));
+		if (songDurationCache[songId] === sec) return;
+		songDurationCache[songId] = sec;
+		lsSet("spkmod-jam-durations", JSON.stringify(songDurationCache));
+		const btn = songBtnMap.get(songId);
+		const durEl = btn && btn.querySelector ? btn.querySelector(".spkmod-jam-song-dur") : null;
+		if (durEl) durEl.textContent = fmtSongDur(sec);
+	}
+
+	const songQueue = [];
+	let repeatMode = lsGet("spkmod-jam-repeat", "off");
+	if (!["off", "all", "one"].includes(repeatMode)) repeatMode = "off";
+	let shuffleMode = lsGet("spkmod-jam-shuffle", "false") === "true";
+
+	const repeatBtn = document.createElement("button");
+	repeatBtn.type = "button";
+	const syncRepeatBtn = () => {
+		repeatBtn.className = "spkmod-jam-ctrl" + (repeatMode !== "off" ? " active" : "");
+		repeatBtn.textContent = repeatMode === "one" ? "🔂" : "🔁";
+		repeatBtn.title = tJamFmt("jamRepeatTip", "Repeat: {0} (click to cycle)", repeatMode.toUpperCase());
+	};
+	syncRepeatBtn();
+	repeatBtn.onclick = (e) => {
+		e.stopPropagation();
+		repeatMode = repeatMode === "off" ? "all" : (repeatMode === "all" ? "one" : "off");
+		lsSet("spkmod-jam-repeat", repeatMode);
+		syncRepeatBtn();
+	};
+
+	const shuffleBtn = document.createElement("button");
+	shuffleBtn.type = "button";
+	const syncShuffleBtn = () => {
+		shuffleBtn.className = "spkmod-jam-ctrl" + (shuffleMode ? " active" : "");
+		shuffleBtn.textContent = "🔀";
+		shuffleBtn.title = tJamFmt("jamShuffleTip", "Shuffle: {0}", shuffleMode ? "ON" : "OFF");
+	};
+	syncShuffleBtn();
+	shuffleBtn.onclick = (e) => {
+		e.stopPropagation();
+		shuffleMode = !shuffleMode;
+		lsSet("spkmod-jam-shuffle", shuffleMode ? "true" : "false");
+		syncShuffleBtn();
+	};
+
+	const queueBtn = document.createElement("button");
+	queueBtn.type = "button";
+	queueBtn.className = "spkmod-jam-ctrl";
+	const queueBox = document.createElement("div");
+	queueBox.style.cssText = "display:none;flex-direction:column;gap:3px;max-height:110px;overflow-y:auto;background:rgba(15,23,42,0.92);border:1px solid #475569;border-radius:6px;padding:5px 7px;font-size:10.5px;color:#e2e8f0;";
+	const syncQueueUi = () => {
+		queueBtn.textContent = `📋 ${songQueue.length}`;
+		queueBtn.title = tJamFmt("jamQueueTip", "Queue ({0}) — click to toggle", songQueue.length);
+		queueBtn.classList.toggle("active", songQueue.length > 0);
+		queueBox.innerHTML = "";
+		if (songQueue.length === 0) {
+			queueBox.textContent = tJamFmt("jamQueueEmpty", "Queue is empty — click + on any song to queue it.");
+			return;
+		}
+		const hdr = document.createElement("div");
+		hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#fde68a;";
+		const ht = document.createElement("span");
+		ht.textContent = tJamFmt("jamUpNext", "Up Next ({0})", songQueue.length);
+		const clr = document.createElement("button");
+		clr.type = "button";
+		clr.textContent = tJamFmt("jamClear", "Clear");
+		clr.style.cssText = "background:#7f1d1d;border:0;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;";
+		clr.onclick = (ev) => { ev.stopPropagation(); songQueue.length = 0; syncQueueUi(); };
+		hdr.append(ht, clr);
+		queueBox.appendChild(hdr);
+		songQueue.forEach((qid, qi) => {
+			const row = document.createElement("div");
+			row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;";
+			const t = document.createElement("span");
+			t.textContent = `${qi + 1}. ${getSongLabel(qid)}`;
+			t.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+			const rm = document.createElement("button");
+			rm.type = "button";
+			rm.textContent = "×";
+			rm.style.cssText = "background:none;border:0;color:#fca5a5;cursor:pointer;font-weight:900;padding:0 3px;";
+			rm.onclick = (ev) => { ev.stopPropagation(); songQueue.splice(qi, 1); syncQueueUi(); };
+			row.append(t, rm);
+			queueBox.appendChild(row);
+		});
+		// Saved Setlists footer
+		let setlists = {};
+		try { setlists = JSON.parse(lsGet("spkmod-jam-setlists", "{}") || "{}") || {}; } catch (_) {}
+		const slRow = document.createElement("div");
+		slRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;border-top:1px solid rgba(148,163,184,0.25);padding-top:4px;margin-top:2px;";
+		const saveSlBtn = document.createElement("button");
+		saveSlBtn.type = "button";
+		saveSlBtn.textContent = tJamFmt("jamSaveSetlist", "💾 Save Setlist");
+		saveSlBtn.style.cssText = "background:#1e3a8a;border:0;color:#e0f2fe;border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;font-weight:700;";
+		saveSlBtn.onclick = (ev) => {
+			ev.stopPropagation();
+			if (!songQueue.length) { showMidiStatus(tJamFmt("jamQueueEmpty", "Queue is empty — click + on any song to queue it.")); return; }
+			const nm = (window.prompt(tJamFmt("jamSetlistPrompt", "Setlist name (e.g. Rock Night):")) || "").trim();
+			if (!nm) return;
+			setlists[nm] = [...songQueue];
+			lsSet("spkmod-jam-setlists", JSON.stringify(setlists));
+			syncQueueUi();
+		};
+		slRow.appendChild(saveSlBtn);
+		for (const slName of Object.keys(setlists)) {
+			const pill = document.createElement("span");
+			pill.style.cssText = "display:inline-flex;align-items:center;gap:2px;background:#334155;color:#fde68a;border-radius:4px;padding:1px 5px;font-size:10px;cursor:pointer;";
+			pill.textContent = `${slName} (${(setlists[slName] || []).length})`;
+			pill.title = "Click to load setlist into queue";
+			pill.onclick = (ev) => {
+				ev.stopPropagation();
+				if (Array.isArray(setlists[slName])) {
+					songQueue.length = 0;
+					songQueue.push(...setlists[slName]);
+					syncQueueUi();
+					showMidiStatus(tJamFmt("jamSetlistLoaded", "Loaded setlist: {0}", slName));
+				}
+			};
+			const delSl = document.createElement("button");
+			delSl.type = "button"; delSl.textContent = "×";
+			delSl.style.cssText = "background:none;border:0;color:#fca5a5;cursor:pointer;padding:0 1px;font-weight:900;";
+			delSl.onclick = (ev) => {
+				ev.stopPropagation();
+				delete setlists[slName];
+				lsSet("spkmod-jam-setlists", JSON.stringify(setlists));
+				syncQueueUi();
+			};
+			pill.appendChild(delSl);
+			slRow.appendChild(pill);
+		}
+		queueBox.appendChild(slRow);
+	};
+	syncQueueUi();
+	queueBtn.onclick = (e) => {
+		e.stopPropagation();
+		queueBox.style.display = queueBox.style.display === "none" ? "flex" : "none";
+		syncQueueUi();
+	};
+
+	function handleSongEndedAutoPlay(finishedSongId, wasBroadcast) {
+		if (repeatMode === "one" && finishedSongId) {
+			setTimeout(() => playSong(finishedSongId, wasBroadcast), 180);
+			return;
+		}
+		if (songQueue.length > 0) {
+			const nextId = songQueue.shift();
+			syncQueueUi();
+			if (nextId) setTimeout(() => playSong(nextId, wasBroadcast), 250);
+			return;
+		}
+		if (repeatMode === "all" || shuffleMode) {
+			const ids = [...songBtnMap.keys()];
+			if (!ids.length) return;
+			let nextId = "";
+			if (shuffleMode) {
+				const pool = ids.length > 1 ? ids.filter(id => id !== finishedSongId) : ids;
+				nextId = pool[Math.floor(Math.random() * pool.length)];
+			} else {
+				const curIdx = ids.indexOf(finishedSongId);
+				nextId = ids[(curIdx + 1) % ids.length];
+			}
+			if (nextId) setTimeout(() => playSong(nextId, wasBroadcast), 250);
+		}
+	}
+
+	const reverbBtn = document.createElement("button");
+	reverbBtn.type = "button";
+	const syncReverbBtn = () => {
+		reverbBtn.className = "spkmod-jam-ctrl" + (state.reverbOn ? " active" : "");
+		reverbBtn.textContent = "🌊";
+		reverbBtn.title = tJamFmt("jamReverbTip", "Concert Hall Reverb: {0}", state.reverbOn ? "ON" : "OFF");
+	};
+	syncReverbBtn();
+	reverbBtn.onclick = (e) => {
+		e.stopPropagation();
+		state.reverbOn = !state.reverbOn;
+		lsSet("spkmod-jam-reverb", state.reverbOn ? "true" : "false");
+		if (state.reverbWet && state.audioCtx) {
+			try { state.reverbWet.gain.setTargetAtTime(state.reverbOn ? 0.24 : 0.0001, state.audioCtx.currentTime, 0.04); }
+			catch (_) { state.reverbWet.gain.value = state.reverbOn ? 0.24 : 0.0001; }
+		}
+		syncReverbBtn();
+	};
+
+	libActions.append(reverbBtn, shuffleBtn, repeatBtn, queueBtn, randomBtn, midiBtn, midiInput, stopBtn);
+	libHead.append(tabsWrap, songSearchInput, searchClearBtn, libActions);
+
+	const nowPlayingBar = document.createElement("div");
+	nowPlayingBar.className = "spkmod-jam-now-playing";
+	nowPlayingBar.style.flexDirection = "column";
+	nowPlayingBar.style.alignItems = "stretch";
+	nowPlayingBar.style.gap = "4px";
+	const nowPlayingTop = document.createElement("div");
+	nowPlayingTop.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;";
+	const nowPlayingTxt = document.createElement("span");
+	nowPlayingTxt.className = "spkmod-jam-now-playing-txt";
+	const nowPlayingTimeTxt = document.createElement("span");
+	nowPlayingTimeTxt.style.cssText = "font-size:10px;opacity:0.8;font-variant-numeric:tabular-nums;flex-shrink:0;";
+	const nowPlayingStopBtn = document.createElement("button");
+	nowPlayingStopBtn.type = "button";
+	nowPlayingStopBtn.className = "spkmod-jam-ctrl";
+	nowPlayingStopBtn.style.cssText = "height:20px;padding:0 6px;border-color:#ef4444;color:#fca5a5;flex-shrink:0;";
+	nowPlayingStopBtn.textContent = "⏹";
+	nowPlayingStopBtn.title = tJam("jamStop");
+	nowPlayingStopBtn.onclick = (e) => { e.stopPropagation(); stopSongs(true); };
+	nowPlayingTop.append(nowPlayingTxt, nowPlayingTimeTxt, nowPlayingStopBtn);
+	const nowPlayingProgTrack = document.createElement("div");
+	nowPlayingProgTrack.style.cssText = "width:100%;height:4px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;";
+	const nowPlayingProgFill = document.createElement("div");
+	nowPlayingProgFill.style.cssText = "width:0%;height:100%;background:linear-gradient(90deg,#f472b6,#38bdf8);transition:width 0.35s linear;";
+	nowPlayingProgTrack.appendChild(nowPlayingProgFill);
+	nowPlayingBar.append(nowPlayingTop, nowPlayingProgTrack);
+	setInterval(() => {
+		if (document.hidden || !state.localSongId || !state.localSongStartTime) return;
+		const elapsedSec = Math.max(0, (performance.now() - state.localSongStartTime) / 1000);
+		const totalSec = songDurationCache[state.localSongId] || 0;
+		nowPlayingTimeTxt.textContent = totalSec > 0 ? `${fmtSongDur(elapsedSec)} / ${fmtSongDur(totalSec)}` : fmtSongDur(elapsedSec);
+		nowPlayingProgFill.style.width = totalSec > 0 ? `${Math.min(100, (elapsedSec / totalSec) * 100).toFixed(1)}%` : "0%";
+	}, 500);
 
 	const songGridEl = document.createElement("div");
 	songGridEl.className = "spkmod-jam-grid";
-	songLibraryPanel.append(libHead, songGridEl);
+	songLibraryPanel.append(libHead, queueBox, nowPlayingBar, songGridEl);
+
+	const favSongs = new Set();
+	try {
+		const savedFavs = JSON.parse(lsGet("spkmod-jam-favs", "[]"));
+		if (Array.isArray(savedFavs)) {
+			for (const fid of savedFavs) {
+				if (typeof fid === "string" && fid) favSongs.add(fid);
+			}
+		}
+	} catch (_) {}
+	function saveFavSongs() {
+		lsSet("spkmod-jam-favs", JSON.stringify([...favSongs]));
+	}
 
 	function updateSongTabLabels() {
 		const trickcalName = typeof tCustom === "function" ? tCustom("jamTrickcalLabel", "Trickcal OST") : "Trickcal OST";
 		const stageName = typeof tCustom === "function" ? tCustom("jamStageSpecialsLabel", "Stage Specials") : "Stage Specials";
+		const classicalName = typeof tCustom === "function" ? tCustom("jamClassicalLabel", "Classical") : "Classical";
+		let stageCount = 0;
+		let classicalCount = 0;
+		for (const id of Object.keys(STAGE_SPECIAL_SONGS)) {
+			if (CLASSICAL_STAGE_SONG_IDS.has(id)) classicalCount++;
+			else stageCount++;
+		}
 		tabTrickcal.textContent = `🎀 ${trickcalName} (${Object.keys(TRICKCAL_MIDI_SONGS).length})`;
 		tabMusicBox.textContent = `🎁 ${tJam("jamSongsLabel")} (${Object.keys(SONGS).length})`;
-		tabStage.textContent = `🎸 ${stageName} (${Object.keys(STAGE_SPECIAL_SONGS).length})`;
+		tabStage.textContent = `🎸 ${stageName} (${stageCount})`;
+		tabClassical.textContent = `🎻 ${classicalName} (${classicalCount})`;
 	}
 
 	function updateSongTabStyles() {
 		tabTrickcal.classList.toggle("active", activeSongTab === "trickcal");
 		tabMusicBox.classList.toggle("active", activeSongTab === "musicbox");
 		tabStage.classList.toggle("active", activeSongTab === "stage");
+		tabClassical.classList.toggle("active", activeSongTab === "classical");
 	}
 
 	function syncPlayingSongHighlight() {
 		for (const [id, btn] of songBtnMap) {
 			btn.classList.toggle("is-playing", !!state.localSongId && state.localSongId === id);
+			btn.classList.toggle("is-loading", !!state.loadingSongId && state.loadingSongId === id);
+		}
+		if (state.loadingSongId) {
+			nowPlayingTxt.textContent = `⏳ ${tJamFmt("jamLoading", "Loading")}: ${getSongLabel(state.loadingSongId)}`;
+			nowPlayingBar.style.display = "flex";
+		} else if (state.localSongId) {
+			nowPlayingTxt.textContent = `🎵 ${getSongLabel(state.localSongId)}`;
+			nowPlayingBar.style.display = "flex";
+		} else {
+			nowPlayingBar.style.display = "none";
 		}
 	}
 
-	function renderSongGrid() {
+	const cleanSortTitle = (lbl) => String(lbl || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+
+	function renderSongGrid(resetScroll = false) {
+		const prevScroll = songGridEl.scrollTop;
 		songGridEl.innerHTML = "";
 		songBtnMap.clear();
 		const q = songSearchInput.value.trim().toLowerCase();
 		const stageVisible = tabStage.style.display !== "none";
 		const items = [];
-		const pushCategory = (dict, cat) => {
+		const pushCategory = (dict, cat, filterFn = null) => {
 			for (const id of Object.keys(dict)) {
+				if (filterFn && !filterFn(id)) continue;
 				const label = getSongLabel(id);
 				if (q && !label.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) continue;
-				items.push({ id, label, cat });
+				const itemCat = (cat === "stage" && CLASSICAL_STAGE_SONG_IDS.has(id)) ? "classical" : cat;
+				items.push({ id, label, cat: itemCat, fav: favSongs.has(id), classical: CLASSICAL_STAGE_SONG_IDS.has(id) });
 			}
 		};
 		if (q) {
@@ -80435,30 +81771,74 @@ const spkmodMusicJam = (() => {
 		} else if (activeSongTab === "musicbox") {
 			pushCategory(SONGS, "musicbox");
 		} else if (activeSongTab === "stage" && stageVisible) {
-			pushCategory(STAGE_SPECIAL_SONGS, "stage");
+			pushCategory(STAGE_SPECIAL_SONGS, "stage", (id) => !CLASSICAL_STAGE_SONG_IDS.has(id));
+		} else if (activeSongTab === "classical" && stageVisible) {
+			pushCategory(STAGE_SPECIAL_SONGS, "classical", (id) => CLASSICAL_STAGE_SONG_IDS.has(id));
 		}
+		items.sort((a, b) => {
+			if (a.fav !== b.fav) return a.fav ? -1 : 1;
+			if (a.classical !== b.classical) return a.classical ? 1 : -1;
+			return cleanSortTitle(a.label).localeCompare(cleanSortTitle(b.label));
+		});
+		songSearchInput.title = q ? `${items.length} matching song(s)` : "";
 		if (items.length === 0) {
 			const empty = document.createElement("div");
 			empty.className = "spkmod-jam-grid-empty";
-			empty.textContent = "—";
+			empty.textContent = q ? tJamFmt("jamNoMatchingSongs", "No matching songs") : "—";
 			songGridEl.appendChild(empty);
+			songGridEl.scrollTop = 0;
+			syncPlayingSongHighlight();
 			return;
 		}
+		const catIcon = (c) => c === "trickcal" ? "🎀 " : (c === "classical" ? "🎻 " : (c === "stage" ? "🎸 " : "🎁 "));
 		for (const item of items) {
 			const btn = document.createElement("button");
 			btn.type = "button";
-			btn.className = "spkmod-jam-song-btn" + (item.cat === "trickcal" ? " is-trickcal" : (item.cat === "stage" ? " is-stage" : "")) + (state.localSongId === item.id ? " is-playing" : "");
-			btn.textContent = item.label;
+			btn.className = "spkmod-jam-song-btn"
+				+ (item.cat === "trickcal" ? " is-trickcal" : ((item.cat === "stage" || item.cat === "classical") ? " is-stage" : ""))
+				+ (state.localSongId === item.id ? " is-playing" : "")
+				+ (state.loadingSongId === item.id ? " is-loading" : "");
+			const titleSpan = document.createElement("span");
+			titleSpan.className = "spkmod-jam-song-title";
+			titleSpan.textContent = (q ? catIcon(item.cat) : "") + item.label;
+			const durSpan = document.createElement("span");
+			durSpan.className = "spkmod-jam-song-dur";
+			durSpan.style.cssText = "flex:0 0 auto;font-size:9.5px;opacity:0.62;font-variant-numeric:tabular-nums;";
+			durSpan.textContent = songDurationCache[item.id] ? fmtSongDur(songDurationCache[item.id]) : "";
+			const qAddSpan = document.createElement("span");
+			qAddSpan.className = "spkmod-jam-song-fav";
+			qAddSpan.textContent = "+";
+			qAddSpan.title = tJamFmt("jamAddToQueue", "Add to queue");
+			qAddSpan.onclick = (e) => {
+				e.stopPropagation();
+				songQueue.push(item.id);
+				syncQueueUi();
+				showMidiStatus(`Queued: ${item.label} (#${songQueue.length})`);
+			};
+			const favSpan = document.createElement("span");
+			favSpan.className = "spkmod-jam-song-fav" + (item.fav ? " is-fav" : "");
+			favSpan.textContent = item.fav ? "★" : "☆";
+			favSpan.title = item.fav ? tJamFmt("jamRemoveFav", "Remove favorite") : tJamFmt("jamPinFav", "Pin to top");
+			favSpan.onclick = (e) => {
+				e.stopPropagation();
+				if (favSongs.has(item.id)) favSongs.delete(item.id);
+				else favSongs.add(item.id);
+				saveFavSongs();
+				renderSongGrid(false);
+			};
 			btn.title = item.label;
 			btn.onclick = (e) => { e.stopPropagation(); playSong(item.id, true); };
+			btn.append(titleSpan, durSpan, qAddSpan, favSpan);
 			songBtnMap.set(item.id, btn);
 			songGridEl.appendChild(btn);
 		}
+		songGridEl.scrollTop = resetScroll ? 0 : prevScroll;
+		syncPlayingSongHighlight();
 	}
 
 	function rebuildStageSpecialButtons() {
 		updateSongTabLabels();
-		if (activeSongTab === "stage" || songSearchInput.value.trim()) {
+		if (activeSongTab === "stage" || activeSongTab === "classical" || songSearchInput.value.trim()) {
 			renderSongGrid();
 		}
 		if (typeof rhythmSongSel !== "undefined") {
@@ -80624,7 +82004,7 @@ const spkmodMusicJam = (() => {
 	midiReminderEl.style.cssText = "color:#94a3b8;font-size:10px;text-align:center;line-height:1.3;padding:2px 4px;";
 	midiReminderEl.textContent = tJam("jamMidiReminder");
 
-	modal.append(head, joinPromptBanner, joinedBanner, controls, rhythmPanel, pianoEl, songLibraryPanel, playersBar, statusEl, midiReminderEl);
+	modal.append(head, joinPromptBanner, joinedBanner, controls, pianoEl, songLibraryPanel, playersBar, statusEl, midiReminderEl);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -80640,35 +82020,37 @@ const spkmodMusicJam = (() => {
 		if (btn) btn.blur();
 	});
 
-	window.spkmodIsPianoCapturingKeys = () => !modal.classList.contains("hidden") && (rhythmState.playing || state.pcKeysEnabled);
+	window.spkmodIsPianoCapturingKeys = () => (!rhythmModal.classList.contains("hidden") && rhythmState.playing) || (!modal.classList.contains("hidden") && state.pcKeysEnabled);
 
-	// PC keyboard input when modal is open & not typing in an input
+	// PC keyboard input when Rhythm or Piano modal is open & not typing in an input
 	const capturedCodes = new Set();
 	const MOVE_CODES = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 
 	window.addEventListener("keydown", (e) => {
-		if (modal.classList.contains("hidden")) return;
+		const rhythmOpen = !rhythmModal.classList.contains("hidden");
+		const jamOpen = !modal.classList.contains("hidden");
+		if (!rhythmOpen && !jamOpen) return;
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
 		if (tag === "textarea" || e.target?.isContentEditable) return;
 		if (tag === "input") {
 			const inputType = (e.target.type || "").toLowerCase();
 			if (!["checkbox", "range", "button", "radio"].includes(inputType)) return;
-			if (modal.contains(e.target)) {
+			if (modal.contains(e.target) || rhythmModal.contains(e.target)) {
 				e.target.blur();
 			} else {
 				return;
 			}
 		}
 		if (tag === "select") {
-			if (modal.contains(e.target)) {
+			if (modal.contains(e.target) || rhythmModal.contains(e.target)) {
 				e.target.blur();
 			} else {
 				return;
 			}
 		}
 		const isAlphaNum = /^Key[A-Z]$|^Digit[0-9]$/.test(e.code);
-		if (rhythmState.playing) {
+		if (rhythmOpen && rhythmState.playing) {
 			if (getRhythmMode().codes[e.code] !== undefined) {
 				e.preventDefault();
 				e.stopImmediatePropagation();
@@ -80683,7 +82065,7 @@ const spkmodMusicJam = (() => {
 				return;
 			}
 		}
-		if (!state.pcKeysEnabled) return;
+		if (!jamOpen || !state.pcKeysEnabled) return;
 		if (state.songIntervals.size > 0 && MOVE_CODES.has(e.code)) return;
 		const off = CODE_TO_OFFSET[e.code];
 		if (off === undefined) {
@@ -80758,24 +82140,12 @@ const spkmodMusicJam = (() => {
 	}
 
 	function toggleModal(force) {
-		if (force === undefined && !modal.classList.contains("hidden") && rhythmState.open) {
-			setRhythmMode(false);
-			if (!modal.dataset.userDragged) {
-				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";
-				modal.style.top = Math.max(48, Math.round(window.innerHeight * 0.18)) + "px";
-			}
-			return;
-		}
 		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
 		if (!willShow && state.stageLocked) return;
-		if (willShow) setRhythmMode(false);
 		modal.classList.toggle("hidden", !willShow);
 		if (!willShow) {
-			if (rhythmState.open) setRhythmMode(false);
-			else if (rhythmState.playing) stopRhythm();
 			if ((state.songIntervals.size > 0 || state.localSongBroadcasting) && !(state.joinedLeaderKey && isLocalOnConcertStage())) stopLocalSongs(true);
-		}
-		if (willShow) {
+		} else {
 			updateStageSpecialsVisibility();
 			if (typeof bringToFront === "function") bringToFront(modal);
 			if (!modal.dataset.userDragged) {
@@ -80788,46 +82158,39 @@ const spkmodMusicJam = (() => {
 	}
 
 	function toggleRhythmModal(force) {
-		if (force === undefined && !modal.classList.contains("hidden") && !rhythmState.open) {
-			setRhythmMode(true);
-			if (typeof bringToFront === "function") bringToFront(modal);
-			ensureAudioCtx();
-			syncSse();
-			return;
-		}
-		const willShow = typeof force === "boolean" ? force : modal.classList.contains("hidden");
-		if (!willShow && state.stageLocked) {
-			setRhythmMode(false);
-			return;
-		}
-		modal.classList.toggle("hidden", !willShow);
-		if (willShow) {
-			setRhythmMode(true);
-			if (typeof bringToFront === "function") bringToFront(modal);
-			ensureAudioCtx();
-			syncSse();
-		} else {
-			if (rhythmState.open) setRhythmMode(false);
-			else if (rhythmState.playing) stopRhythm();
-		}
+		const willShow = typeof force === "boolean" ? force : rhythmModal.classList.contains("hidden");
+		setRhythmMode(willShow);
 	}
 
 	function updateI18n() {
 		titleEl.textContent = "🎹 " + tJam("jamTitle");
+		if (typeof rhythmTitleEl !== "undefined") rhythmTitleEl.textContent = "🎼 " + tJam("jamRhythm") + " (4K/5K)";
 		updateOctLabel();
 		updateKeysBtn();
 		syncLabel.textContent = tJam("jamLiveSync");
 		updateSongTabLabels();
 		songSearchInput.placeholder = tJam("jamSearchPlaceholder");
 		renderSongGrid();
-		for (const o of rhythmSongSel.options) o.textContent = getSongLabel(o.value);
+		for (const o of rhythmSongSel.options) o.textContent = formatRhythmSongOption(o.value);
+		if (typeof syncRhythmOffsetLbl === "function") syncRhythmOffsetLbl();
 		for (const o of instSel.options) o.textContent = getInstrumentLabel(o.value);
+		if (typeof rhythmInstSel !== "undefined") {
+			for (const o of rhythmInstSel.options) o.textContent = getInstrumentLabel(o.value);
+		}
 		if (nearbyPillInstSel) {
 			nearbyPillInstSel.title = tJam("jamInstrument");
 			for (const o of nearbyPillInstSel.options) o.textContent = getInstrumentLabel(o.value);
 		}
 		for (const item of joinedInstBtns) item.btn.textContent = getInstrumentLabel(item.id);
 		stopBtn.textContent = "⏹ " + tJam("jamStop");
+		ROLE_OPTS.forEach(([, rk, rfb], i) => { if (roleSel.options[i]) roleSel.options[i].textContent = tJamFmt(rk, rfb); });
+		roleSel.title = tJamFmt("jamRoleTip", "Band Part Splitter (splits MIDI notes by pitch range for group jams)");
+		randomBtn.title = tJamFmt("jamRandomTip", "Play random song from list");
+		syncReverbBtn();
+		syncShuffleBtn();
+		syncRepeatBtn();
+		syncQueueUi();
+		syncPlayingSongHighlight();
 		updateMidiButton();
 		rhythmToggleBtn.textContent = "🎮 " + tJam("jamRhythm");
 		rhythmPlayBtn.textContent = rhythmState.playing ? ("⏹ " + tJam("jamRhythmStop")) : ("▶ " + tJam("jamRhythmPlay"));
@@ -80872,7 +82235,6 @@ const spkmodMusicJam = (() => {
 		if (typeof lunPanelElements !== "undefined") {
 			if (lunPanelElements.musicJamToggleInput) lunPanelElements.musicJamToggleInput.checked = on;
 			if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", !on);
-			if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", !on);
 		}
 		if (!on) {
 			stopSongs(true);
@@ -80885,13 +82247,26 @@ const spkmodMusicJam = (() => {
 	setTimeout(() => {
 		if (window.spkmodMusicJamEnabled === false && typeof lunPanelElements !== "undefined") {
 			if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", true);
-			if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", true);
 		}
 	}, 400);
 
+	function getDebugInfo() {
+		return {
+			sseState: state.sse ? (["CONNECTING", "OPEN", "CLOSED"][state.sse.readyState] || String(state.sse.readyState)) : "NONE",
+			sseRoom: state.sseRoom || "—",
+			listeners: state.listeners || 0,
+			localSongId: state.localSongId || "—",
+			activeRemoteSongsCount: state.activeRemoteSongs.size,
+			remoteSongs: [...state.activeRemoteSongs.values()].map(s => `${s.name}:${s.songId}`),
+			queueLen: songQueue.length,
+			repeatMode,
+			shuffleMode
+		};
+	}
+
 	window.spkmodToggleMusicJamModal = toggleModal;
 	window.spkmodToggleRhythmModal = toggleRhythmModal;
-	return { toggleModal, toggleRhythmModal, setStageLock, syncStageUi, getSongLabel, playSong, stopSongs, state };
+	return { toggleModal, toggleRhythmModal, setStageLock, syncStageUi, getSongLabel, playSong, stopSongs, getAudioSpectrum, getDebugInfo, state };
 })();
 window.spkmodMusicJam = spkmodMusicJam;
 
@@ -81566,7 +82941,43 @@ const spkmodSocialHub = (() => {
 		// 34-36: Grand Finale Mega Shells
 		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "mega_finale" },
 		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "mega_finale" },
-		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "deep_taiko" }
+		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "deep_taiko" },
+		// 37-54: Fancy Next-Gen Multi-Stage Varieties
+		{ shape: "saturn", colors: [0xfde047, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.48, grav: 0.92, drag: 0.21, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "saturn", colors: [0xc084fc, 0xf472b6, 0xfef08a], tex: "star", innerTex: "diamond", size: 1.44, grav: 0.95, drag: 0.20, strobe: true, sound: "double_boom" },
+		{ shape: "saturn", colors: [0x2dd4bf, 0x60a5fa, 0xffffff], tex: "snowflake", innerTex: "ring", size: 1.4, grav: 0.88, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "butterfly", colors: [0xf472b6, 0x67e8f9, 0xfef08a], tex: "petal", innerTex: "spark", size: 1.42, grav: 0.78, drag: 0.19, strobe: true, sound: "chime_sparkle" },
+		{ shape: "butterfly", colors: [0xa855f7, 0x38bdf8, 0xf43f5e], tex: "heart", innerTex: "star", size: 1.46, grav: 0.82, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "butterfly", colors: [0xfacc15, 0xf472b6, 0x4ade80, 0x38bdf8], tex: "diamond", innerTex: "petal", size: 1.5, grav: 0.80, drag: 0.19, strobe: true, sound: "mega_finale" },
+		{ shape: "helix", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 0.95, drag: 0.21, strobe: true, sound: "laser_zinger" },
+		{ shape: "helix", colors: [0xfde047, 0xa855f7, 0x34d399], tex: "note", innerTex: "diamond", size: 1.36, grav: 0.92, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "galaxy", colors: [0x818cf8, 0xf0abfc, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.54, grav: 0.75, drag: 0.19, strobe: true, sound: "mega_finale" },
+		{ shape: "galaxy", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x22d3ee], tex: "diamond", innerTex: "star", size: 1.56, grav: 0.78, drag: 0.20, strobe: true, sound: "mega_finale" },
+		{ shape: "galaxy", colors: [0x10b981, 0x22d3ee, 0xfde047], tex: "snowflake", innerTex: "spark", size: 1.46, grav: 0.80, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "flower", colors: [0xfbcfe8, 0xf472b6, 0xfde047], tex: "petal", innerTex: "heart", size: 1.34, grav: 0.96, drag: 0.21, strobe: false, sound: "chime_sparkle" },
+		{ shape: "flower", colors: [0xfde047, 0xfb923c, 0xf43f5e], tex: "star", innerTex: "diamond", size: 1.38, grav: 1.05, drag: 0.22, strobe: true, sound: "rapid_salvo" },
+		{ shape: "comet_fan", colors: [0x38bdf8, 0xfde047, 0xf472b6], tex: "spark", innerTex: "diamond", size: 1.45, grav: 1.75, drag: 0.24, strobe: true, sound: "laser_zinger" },
+		{ shape: "cascade", colors: [0xfef08a, 0xfbbf24, 0xf59e0b, 0xffffff], tex: "spark", innerTex: "star", size: 1.52, grav: 2.65, drag: 0.34, strobe: true, sound: "sizzle_willow" },
+		{ shape: "cascade", colors: [0xe0f2fe, 0x38bdf8, 0xc084fc, 0xf472b6], tex: "snowflake", innerTex: "diamond", size: 1.48, grav: 2.45, drag: 0.32, strobe: true, sound: "chime_sparkle" },
+		{ shape: "mega_crackler", colors: [0xfde047, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.62, grav: 1.48, drag: 0.24, strobe: true, sound: "mega_finale" },
+		{ shape: "double_ring", colors: [0xfef08a, 0xf472b6, 0x67e8f9], tex: "crescent", innerTex: "note", size: 1.42, grav: 0.90, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		// 55-70: Exotic Aerial Showpieces
+		{ shape: "phoenix", colors: [0xf97316, 0xfde047, 0xef4444, 0xffffff], tex: "spark", innerTex: "star", size: 1.65, grav: 0.95, drag: 0.21, strobe: true, sound: "mega_finale" },
+		{ shape: "phoenix", colors: [0x22d3ee, 0xc084fc, 0xf472b6], tex: "diamond", innerTex: "lightning", size: 1.6, grav: 0.92, drag: 0.20, strobe: true, sound: "laser_zinger" },
+		{ shape: "dna_tornado", colors: [0x38bdf8, 0xf472b6, 0xfde047], tex: "star", innerTex: "diamond", size: 1.5, grav: 0.72, drag: 0.19, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "dna_tornado", colors: [0x4ade80, 0x22d3ee, 0xffffff], tex: "clover", innerTex: "spark", size: 1.46, grav: 0.74, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "crown", colors: [0xfde047, 0xfbbf24, 0xffffff], tex: "crown", innerTex: "diamond", size: 1.52, grav: 0.88, drag: 0.20, strobe: true, sound: "deep_taiko" },
+		{ shape: "crown", colors: [0xf472b6, 0xfde047, 0xc084fc], tex: "crown", innerTex: "star", size: 1.55, grav: 0.9, drag: 0.21, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "heart_ring", colors: [0xf43f5e, 0xf9a8d4, 0xfde047], tex: "heart", innerTex: "cherry", size: 1.48, grav: 0.85, drag: 0.19, strobe: true, sound: "chime_sparkle" },
+		{ shape: "heart_ring", colors: [0xfbcfe8, 0x38bdf8, 0xffffff], tex: "cherry", innerTex: "heart", size: 1.44, grav: 0.86, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "firefly_swarm", colors: [0xfef08a, 0x86efac, 0x67e8f9], tex: "spark", innerTex: "star", size: 1.42, grav: 0.45, drag: 0.16, strobe: true, sound: "chime_sparkle" },
+		{ shape: "firefly_swarm", colors: [0xf472b6, 0xfde047, 0xc084fc], tex: "note", innerTex: "spark", size: 1.46, grav: 0.48, drag: 0.16, strobe: true, sound: "strobe_buzz" },
+		{ shape: "dragon_spiral", colors: [0xef4444, 0xfbbf24, 0xfde047], tex: "lightning", innerTex: "spark", size: 1.58, grav: 0.85, drag: 0.20, strobe: true, sound: "thunder" },
+		{ shape: "dragon_spiral", colors: [0x10b981, 0x38bdf8, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.56, grav: 0.82, drag: 0.20, strobe: true, sound: "mega_finale" },
+		{ shape: "comet_fan", colors: [0xfde047, 0x38bdf8, 0xf43f5e], tex: "lightning", innerTex: "diamond", size: 1.54, grav: 1.65, drag: 0.24, strobe: true, sound: "rapid_salvo" },
+		{ shape: "galaxy", colors: [0xf472b6, 0xfde047, 0x4ade80, 0x38bdf8], tex: "clover", innerTex: "star", size: 1.6, grav: 0.72, drag: 0.18, strobe: true, sound: "mega_finale" },
+		{ shape: "cascade", colors: [0xfbcfe8, 0xf43f5e, 0xfde047, 0xffffff], tex: "cherry", innerTex: "petal", size: 1.58, grav: 2.55, drag: 0.33, strobe: true, sound: "sizzle_willow" },
+		{ shape: "saturn", colors: [0xfbbf24, 0x60a5fa, 0xf472b6], tex: "crown", innerTex: "ring", size: 1.56, grav: 0.9, drag: 0.20, strobe: true, sound: "mega_finale" }
 	];
 	let lastFwStyleIdx = -1;
 	const _fwTexCache = {};
@@ -81655,6 +83066,114 @@ const spkmodSocialHub = (() => {
 			ctx.beginPath();
 			ctx.arc(0, 0, 28, 0, Math.PI * 2);
 			ctx.fill();
+			ctx.restore();
+		} else if (kind === "note") {
+			ctx.save();
+			ctx.translate(32, 34);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.fillStyle = "#ffffff";
+			ctx.font = "900 44px sans-serif";
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.fillText("♪", 0, 0);
+			ctx.restore();
+		} else if (kind === "crescent") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			ctx.arc(0, 0, 20, 0.4, Math.PI * 2 - 0.4);
+			ctx.arc(8, -2, 16, Math.PI * 2 - 0.7, 0.7, true);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "snowflake") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.strokeStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			ctx.lineWidth = 3.2;
+			ctx.lineCap = "round";
+			for (let i = 0; i < 6; i++) {
+				ctx.save();
+				ctx.rotate((i * Math.PI) / 3);
+				ctx.beginPath();
+				ctx.moveTo(0, 0);
+				ctx.lineTo(0, -23);
+				ctx.moveTo(0, -14);
+				ctx.lineTo(-6, -19);
+				ctx.moveTo(0, -14);
+				ctx.lineTo(6, -19);
+				ctx.stroke();
+				ctx.restore();
+			}
+			ctx.restore();
+		} else if (kind === "clover") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			for (let i = 0; i < 4; i++) {
+				ctx.save();
+				ctx.rotate((i * Math.PI) / 2);
+				ctx.beginPath();
+				ctx.arc(0, -11, 10, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.restore();
+			}
+			ctx.restore();
+		} else if (kind === "crown") {
+			ctx.save();
+			ctx.translate(32, 34);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.beginPath();
+			ctx.moveTo(-22, 12);
+			ctx.lineTo(-24, -10);
+			ctx.lineTo(-10, 0);
+			ctx.lineTo(0, -18);
+			ctx.lineTo(10, 0);
+			ctx.lineTo(24, -10);
+			ctx.lineTo(22, 12);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "lightning") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.beginPath();
+			ctx.moveTo(4, -26);
+			ctx.lineTo(-12, 2);
+			ctx.lineTo(2, 2);
+			ctx.lineTo(-6, 26);
+			ctx.lineTo(14, -4);
+			ctx.lineTo(0, -4);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "cherry") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			for (let i = 0; i < 5; i++) {
+				ctx.save();
+				ctx.rotate((i * Math.PI * 2) / 5);
+				ctx.beginPath();
+				ctx.ellipse(0, -13, 7, 11, 0, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.restore();
+			}
 			ctx.restore();
 		}
 		const tex = new THREE.CanvasTexture(c);
@@ -81827,11 +83346,31 @@ const spkmodSocialHub = (() => {
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
-		if (activeFwBursts >= 10 || !worldPos) return;
+		if (!worldPos) return;
+		if (kind === "volley") {
+			const offsets = [[-1.6, 0.2], [0, -0.4], [1.6, 0.3]];
+			offsets.forEach(([ox, oz], i) => {
+				setTimeout(() => {
+					spawnFireworkBurst({ x: worldPos.x + ox, y: worldPos.y, z: worldPos.z + oz }, "firework");
+				}, i * 220);
+			});
+			return;
+		}
+		if (kind === "grand_finale") {
+			const offsets = [[-3.4, 0.4, "phoenix"], [-1.7, -0.3, "saturn"], [0, -0.6, "crown"], [1.7, -0.2, "dragon_spiral"], [3.4, 0.4, "galaxy"]];
+			offsets.forEach(([ox, oz, subKind], i) => {
+				setTimeout(() => {
+					spawnFireworkBurst({ x: worldPos.x + ox, y: worldPos.y, z: worldPos.z + oz }, subKind);
+				}, i * 160);
+			});
+			return;
+		}
+		if (activeFwBursts >= 14) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
-		if (kind !== "firework") playFwSound(kind, worldPos);
+		const isForcedShape = kind === "saturn" || kind === "butterfly" || kind === "galaxy" || kind === "mega_crackler" || kind === "phoenix" || kind === "crown" || kind === "dragon_spiral";
+		if (kind !== "firework" && !isForcedShape && kind !== "fountain") playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
 		const stageLift = typeof window.spkmodGetStageLiftForPos === "function" ? (window.spkmodGetStageLiftForPos(worldPos, false) || 0) : 0;
@@ -81847,13 +83386,85 @@ const spkmodSocialHub = (() => {
 			} catch (_) {}
 		};
 
+		if (kind === "fountain") {
+			playFwSound("firework", worldPos, "sizzle_willow");
+			const MAX_N = 140;
+			const pos = new Float32Array(MAX_N * 3);
+			const cols = new Float32Array(MAX_N * 3);
+			const vels = [];
+			const ages = new Float32Array(MAX_N);
+			const lifeMax = new Float32Array(MAX_N);
+			const fColors = [0xfef08a, 0xfbbf24, 0xf472b6, 0x38bdf8, 0xffffff];
+			const respawn = (i) => {
+				pos[i * 3] = baseX + (Math.random() - 0.5) * 0.25;
+				pos[i * 3 + 1] = baseY + 0.15;
+				pos[i * 3 + 2] = baseZ + (Math.random() - 0.5) * 0.25;
+				const ang = Math.random() * Math.PI * 2;
+				const spread = 0.6 + Math.random() * 1.45;
+				vels[i] = [Math.cos(ang) * spread, 5.2 + Math.random() * 3.8, Math.sin(ang) * spread];
+				ages[i] = 0;
+				lifeMax[i] = 0.75 + Math.random() * 0.65;
+				col.setHex(fColors[i % fColors.length]);
+				cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
+			};
+			for (let i = 0; i < MAX_N; i++) {
+				respawn(i);
+				ages[i] = Math.random() * 0.8;
+			}
+			const geo = new THREE.BufferGeometry();
+			geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+			geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+			const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+				map: getFwTexture(THREE, "spark"), size: 0.36, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+			}));
+			gs.scene.add(pts);
+			const DUR = 2600;
+			const start = performance.now();
+			let prev = start;
+			const stepF = () => {
+				const now = performance.now();
+				const dt = Math.min(0.05, (now - prev) / 1000);
+				prev = now;
+				const elapsed = now - start;
+				if (elapsed >= DUR) {
+					disposeObj(pts);
+					done();
+					return;
+				}
+				const emit = elapsed < DUR - 700;
+				for (let i = 0; i < MAX_N; i++) {
+					ages[i] += dt;
+					if (ages[i] >= lifeMax[i]) {
+						if (emit) respawn(i);
+						else { pos[i * 3 + 1] = -999; continue; }
+					}
+					vels[i][1] -= 9.2 * dt;
+					pos[i * 3] += vels[i][0] * dt;
+					pos[i * 3 + 1] += vels[i][1] * dt;
+					pos[i * 3 + 2] += vels[i][2] * dt;
+					if (pos[i * 3 + 1] < baseY) {
+						pos[i * 3 + 1] = baseY;
+						vels[i][1] *= -0.25;
+						vels[i][0] *= 0.6;
+						vels[i][2] *= 0.6;
+					}
+				}
+				geo.attributes.position.needsUpdate = true;
+				pts.material.opacity = emit ? 1 : Math.max(0, (DUR - elapsed) / 700);
+				requestAnimationFrame(stepF);
+			};
+			requestAnimationFrame(stepF);
+			return;
+		}
+
 		if (kind === "confetti") {
 			const group = new THREE.Group();
 			group.name = "spkmod_fw_confetti";
 			const pieces = [];
-			const geo = new THREE.PlaneGeometry(0.16, 0.08);
+			const geo = window.spkmod3dPool ? window.spkmod3dPool.plane(THREE, 0.16, 0.08) : new THREE.PlaneGeometry(0.16, 0.08);
 			const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(worldPos);
-			const count = onConcertStage ? 60 : 48;
+			const baseConfCount = onConcertStage ? 60 : 48;
+			const count = window.spkmodCrowdFpsBoost ? Math.round(baseConfCount * 0.55) : baseConfCount;
 			for (let i = 0; i < count; i++) {
 				const mat = new THREE.MeshBasicMaterial({
 					color: palette[i % palette.length],
@@ -81901,7 +83512,7 @@ const spkmodSocialHub = (() => {
 				if (t >= 1 || !group.parent) {
 					try {
 						group.removeFromParent();
-						geo.dispose();
+						if (!geo?.userData?.__spkmodPooled) geo.dispose();
 						for (const pc of pieces) pc.mesh.material.dispose();
 					} catch (_) {}
 					done();
@@ -82062,9 +83673,15 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 
-		// Default: Randomized New Year's 2-phase firework (36 styles, 12 3D shapes, 6 textures, 8 sounds)
+		// Default: Randomized New Year's 2-phase firework (54 styles, 20 3D shapes, 9 textures, 8 sounds)
 		let styleIdx = Math.floor(Math.random() * FW_SHOW_STYLES.length);
-		if (FW_SHOW_STYLES.length > 1 && styleIdx === lastFwStyleIdx) {
+		if (isForcedShape) {
+			const matches = [];
+			for (let i = 0; i < FW_SHOW_STYLES.length; i++) {
+				if (FW_SHOW_STYLES[i].shape === kind) matches.push(i);
+			}
+			if (matches.length) styleIdx = matches[Math.floor(Math.random() * matches.length)];
+		} else if (FW_SHOW_STYLES.length > 1 && styleIdx === lastFwStyleIdx) {
 			styleIdx = (styleIdx + 1 + Math.floor(Math.random() * (FW_SHOW_STYLES.length - 1))) % FW_SHOW_STYLES.length;
 		}
 		lastFwStyleIdx = styleIdx;
@@ -82205,6 +83822,132 @@ const spkmodSocialHub = (() => {
 					const spd = randSpd() * 0.88;
 					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd * 0.8 + 0.55 * scale, Math.sin(phi) * Math.sin(theta) * spd]);
 				}
+			} else if (shape === "saturn") {
+				const coreCount = Math.floor(count * 0.42);
+				for (let i = 0; i < coreCount; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = maxSpd * scale * (0.42 + Math.random() * 0.14);
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+				const ringCount = count - coreCount;
+				for (let i = 0; i < ringCount; i++) {
+					const a = (i / ringCount) * Math.PI * 2;
+					const spd = maxSpd * scale * (0.98 + (Math.random() - 0.5) * 0.14);
+					vels.push(orientVec(Math.cos(a) * spd, (Math.random() - 0.5) * 0.18 * scale, Math.sin(a) * spd));
+				}
+			} else if (shape === "butterfly") {
+				for (let i = 0; i < count; i++) {
+					const t = (i / count) * Math.PI * 12;
+					const r = (Math.exp(Math.cos(t)) - 2 * Math.cos(4 * t) + Math.pow(Math.sin(t / 12), 5)) * 0.34;
+					const spd = maxSpd * scale * r * (0.92 + Math.random() * 0.16);
+					vels.push(orientVec(Math.sin(t) * spd, Math.cos(t) * spd, (Math.random() - 0.5) * 0.35 * scale));
+				}
+			} else if (shape === "helix") {
+				const half = Math.floor(count / 2);
+				for (let i = 0; i < count; i++) {
+					const strand = i >= half ? Math.PI : 0;
+					const k = (i % half) / Math.max(1, half);
+					const a = k * Math.PI * 4 + strand;
+					const spd = maxSpd * scale * (0.55 + Math.abs(k - 0.5) * 0.9);
+					vels.push(orientVec(Math.cos(a) * spd * 0.65, (k - 0.5) * 2.1 * maxSpd * scale * 0.55, Math.sin(a) * spd * 0.65));
+				}
+			} else if (shape === "galaxy") {
+				const arms = 4;
+				for (let i = 0; i < count; i++) {
+					const arm = i % arms;
+					const k = Math.floor(i / arms) / Math.max(1, Math.floor(count / arms));
+					const a = arm * (Math.PI * 2 / arms) + k * Math.PI * 2.4;
+					const rad = (0.2 + Math.pow(k, 0.8) * 1.15) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * rad, (Math.random() - 0.5) * 0.32 * scale * (1 - k * 0.6), Math.sin(a) * rad));
+				}
+			} else if (shape === "flower") {
+				for (let i = 0; i < count; i++) {
+					const t = (i / count) * Math.PI * 2;
+					const r = 0.38 + 0.68 * Math.abs(Math.cos(3 * t));
+					const spd = maxSpd * scale * r * (0.94 + Math.random() * 0.12);
+					vels.push(orientVec(Math.cos(t) * spd, Math.sin(t) * spd, (Math.random() - 0.5) * 0.25 * scale));
+				}
+			} else if (shape === "comet_fan") {
+				const beams = 7;
+				for (let i = 0; i < count; i++) {
+					const b = i % beams;
+					const layer = Math.floor(i / beams) / Math.max(1, Math.floor(count / beams));
+					const ang = ((b / (beams - 1)) - 0.5) * 1.55;
+					const spd = (0.55 + layer * 0.72) * maxSpd * scale;
+					vels.push(orientVec(Math.sin(ang) * spd, Math.cos(ang) * spd * 0.95 + 0.6 * scale, (Math.random() - 0.5) * 0.4 * scale));
+				}
+			} else if (shape === "cascade") {
+				for (let i = 0; i < count; i++) {
+					const a = (i / count) * Math.PI * 2;
+					const spd = maxSpd * scale * (0.55 + Math.random() * 0.45);
+					vels.push([Math.cos(a) * spd * 1.15, (Math.random() * 0.55 + 0.2) * scale, Math.sin(a) * spd * 0.55]);
+				}
+			} else if (shape === "mega_crackler") {
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = maxSpd * scale * (0.65 + Math.random() * 0.5);
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			} else if (shape === "phoenix") {
+				for (let i = 0; i < count; i++) {
+					const f = i / count;
+					if (f < 0.72) {
+						const side = i % 2 === 0 ? 1 : -1;
+						const u = (f / 0.72);
+						const wx = side * (0.25 + u * 1.15) * maxSpd * scale;
+						const wy = (Math.sin(u * Math.PI) * 0.95 - 0.15 + (Math.random() - 0.5) * 0.16) * maxSpd * scale;
+						vels.push(orientVec(wx, wy, (Math.random() - 0.5) * 0.35 * scale));
+					} else {
+						const u = (f - 0.72) / 0.28;
+						vels.push(orientVec((Math.random() - 0.5) * 0.35 * maxSpd * scale, -(0.2 + u * 0.95) * maxSpd * scale, (Math.random() - 0.5) * 0.3 * scale));
+					}
+				}
+			} else if (shape === "dna_tornado") {
+				const half = Math.floor(count / 2);
+				for (let i = 0; i < count; i++) {
+					const k = (i % half) / Math.max(1, half);
+					const ang = k * Math.PI * 5 + (i >= half ? Math.PI : 0);
+					const r = (0.18 + k * 0.85) * maxSpd * scale;
+					vels.push([Math.cos(ang) * r, (k - 0.35) * 1.45 * maxSpd * scale, Math.sin(ang) * r]);
+				}
+			} else if (shape === "crown") {
+				for (let i = 0; i < count; i++) {
+					const a = (i / count) * Math.PI * 2;
+					const peak = Math.pow(Math.abs(Math.cos(a * 2.5)), 1.6);
+					const r = maxSpd * scale * 0.85;
+					const y = (peak * 0.65 - 0.1) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * r, y, Math.sin(a) * r * 0.35));
+				}
+			} else if (shape === "heart_ring") {
+				const half = Math.floor(count * 0.55);
+				for (let i = 0; i < count; i++) {
+					if (i < half) {
+						const t = (i / half) * Math.PI * 2;
+						const hx = 16 * Math.pow(Math.sin(t), 3) / 18;
+						const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 18;
+						vels.push(orientVec(hx * maxSpd * scale, hy * maxSpd * scale, (Math.random() - 0.5) * 0.2 * scale));
+					} else {
+						const a = ((i - half) / Math.max(1, count - half)) * Math.PI * 2;
+						const spd = maxSpd * scale * 1.15;
+						vels.push(orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 0.25 * scale));
+					}
+				}
+			} else if (shape === "firefly_swarm") {
+				for (let i = 0; i < count; i++) {
+					const th = Math.random() * Math.PI * 2;
+					const ph = Math.acos(2 * Math.random() - 1);
+					const spd = maxSpd * scale * (0.25 + Math.random() * 0.95);
+					vels.push([Math.sin(ph) * Math.cos(th) * spd, Math.cos(ph) * spd * 0.7 + 0.3 * scale, Math.sin(ph) * Math.sin(th) * spd]);
+				}
+			} else if (shape === "dragon_spiral") {
+				for (let i = 0; i < count; i++) {
+					const k = i / count;
+					const a = k * Math.PI * 6;
+					const r = (0.3 + Math.sin(k * Math.PI) * 0.85) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * r, (k - 0.5) * 1.8 * maxSpd * scale, Math.sin(a) * r));
+				}
 			} else {
 				// peony, chrysanthemum, double_shell
 				for (let i = 0; i < count; i++) {
@@ -82223,8 +83966,9 @@ const spkmodSocialHub = (() => {
 		let innerPts = null, innerGeo = null, innerVels = null;
 		let extraPts = null, extraGeo = null, extraVels = null;
 		let flashSp = null;
+		let shockSp = null;
 		const ROCKET_MS = 620;
-		const BURST_MS = style.shape === "willow" || style.shape === "brocade_crown" ? 2550 : 2180;
+		const BURST_MS = (style.shape === "willow" || style.shape === "brocade_crown" || style.shape === "cascade") ? 2750 : 2280;
 		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
 		let prev = start;
@@ -82259,6 +84003,7 @@ const spkmodSocialHub = (() => {
 				disposeObj(innerPts);
 				disposeObj(extraPts);
 				disposeObj(flashSp);
+				disposeObj(shockSp);
 				done();
 				return;
 			}
@@ -82289,8 +84034,16 @@ const spkmodSocialHub = (() => {
 					flashSp.position.set(apexX, apexY, apexZ);
 					flashSp.scale.set(2.9 * sizeScale, 2.9 * sizeScale, 1);
 					gs.scene.add(flashSp);
+					if (sizeScale >= 1.35 || style.shape === "saturn" || style.shape === "galaxy" || style.shape === "mega_crackler" || style.shape === "butterfly") {
+						shockSp = new THREE.Sprite(new THREE.SpriteMaterial({
+							map: getFwTexture(THREE, "ring"), color: styleColors[0], transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
+						}));
+						shockSp.position.set(apexX, apexY, apexZ);
+						shockSp.scale.set(1.4 * sizeScale, 1.4 * sizeScale, 1);
+						gs.scene.add(shockSp);
+					}
 
-					const outerCount = style.shape === "palm" ? 96 : (style.shape === "willow" || style.shape === "brocade_crown" ? 108 : 84);
+					const outerCount = (style.shape === "mega_crackler" || style.shape === "galaxy" || style.shape === "cascade") ? 120 : (style.shape === "palm" ? 96 : (style.shape === "willow" || style.shape === "brocade_crown" || style.shape === "saturn" || style.shape === "butterfly" ? 108 : 84));
 					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 38 : 52;
 					const outerV = buildShapeVelocities(style.shape, outerCount, 3.2, 5.6, sizeScale);
 					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.46 * Math.min(1.45, sizeScale), styleColors);
@@ -82311,24 +84064,25 @@ const spkmodSocialHub = (() => {
 					const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], styleColors[styleColors.length - 1], 0xffffff];
 					const ex = mkShellAt(apexX, apexY, apexZ, 44, innerTex, innerV, 0.46 * Math.min(1.25, sizeScale), innerPalette);
 					extraPts = ex.p; extraGeo = ex.g; extraVels = ex.vels;
-				} else if (!extraTriggered && style.shape === "crossette" && bt >= 0.34 && outerGeo) {
+				} else if (!extraTriggered && (style.shape === "crossette" || style.shape === "mega_crackler") && bt >= (style.shape === "mega_crackler" ? 0.30 : 0.34) && outerGeo) {
 					extraTriggered = true;
 					const arrSrc = outerGeo.attributes.position.array;
-					const seedCount = Math.min(6, Math.floor(arrSrc.length / 3));
-					const exPos = new Float32Array(seedCount * 8 * 3);
-					const exCols = new Float32Array(seedCount * 8 * 3);
+					const seedCount = Math.min(style.shape === "mega_crackler" ? 10 : 8, Math.floor(arrSrc.length / 3));
+					const perCluster = style.shape === "mega_crackler" ? 9 : 8;
+					const exPos = new Float32Array(seedCount * perCluster * 3);
+					const exCols = new Float32Array(seedCount * perCluster * 3);
 					const exVels = [];
 					for (let s = 0; s < seedCount; s++) {
 						const si = Math.floor((s / seedCount) * (arrSrc.length / 3));
 						const sx = arrSrc[si * 3], sy = arrSrc[si * 3 + 1], sz = arrSrc[si * 3 + 2];
-						for (let j = 0; j < 8; j++) {
-							const idx = s * 8 + j;
+						for (let j = 0; j < perCluster; j++) {
+							const idx = s * perCluster + j;
 							exPos[idx * 3] = sx; exPos[idx * 3 + 1] = sy; exPos[idx * 3 + 2] = sz;
 							col.setHex(styleColors[(s + j) % styleColors.length]);
 							exCols[idx * 3] = col.r; exCols[idx * 3 + 1] = col.g; exCols[idx * 3 + 2] = col.b;
 							const th = Math.random() * Math.PI * 2;
 							const ph = Math.acos(2 * Math.random() - 1);
-							const sp = (1.1 + Math.random() * 1.4) * sizeScale;
+							const sp = (1.1 + Math.random() * 1.55) * sizeScale;
 							exVels.push([Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp]);
 						}
 					}
@@ -82336,7 +84090,7 @@ const spkmodSocialHub = (() => {
 					g.setAttribute("position", new THREE.BufferAttribute(exPos, 3));
 					g.setAttribute("color", new THREE.BufferAttribute(exCols, 3));
 					extraPts = new THREE.Points(g, new THREE.PointsMaterial({
-						map: innerTex, size: 0.34 * Math.min(1.25, sizeScale), vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+						map: innerTex, size: 0.36 * Math.min(1.25, sizeScale), vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 					}));
 					extraGeo = g; extraVels = exVels;
 					gs.scene.add(extraPts);
@@ -82348,6 +84102,13 @@ const spkmodSocialHub = (() => {
 					flashSp.scale.set(fs, fs, 1);
 					flashSp.material.opacity = Math.max(0, 1 - fk);
 					if (fk >= 1) { disposeObj(flashSp); flashSp = null; }
+				}
+				if (shockSp && shockSp.parent) {
+					const sk = Math.min(1, bt / 0.38);
+					const ss = (1.4 + sk * 7.8) * sizeScale;
+					shockSp.scale.set(ss, ss, 1);
+					shockSp.material.opacity = Math.max(0, (1 - sk) * 0.72);
+					if (sk >= 1) { disposeObj(shockSp); shockSp = null; }
 				}
 				const drag = Math.pow(style.drag || 0.24, dt);
 				const updateShell = (pts, geo, vels, grav, twinkleBase, strobeMult = 1) => {
@@ -83227,55 +84988,154 @@ const spkmodSocialHub = (() => {
 		}
 	});
 
-	// --- Radial Emote Wheel ---
-	const WHEEL_ITEMS = [
-		{ label: "Dance", icon: "💃", key: "danceBtn" },
-		{ label: "Faint", icon: "😵", key: "faintBtn" },
-		{ label: "Hearts", icon: "💕", key: "heartsBtn" },
-		{ label: "Situps", icon: "🏋️", key: "situpsBtn" },
-		{ label: "Mop", icon: "🧹", key: "mopBtn" },
-		{ label: "Spin", icon: "🌀", key: "spinBtn" },
-		{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
-		{ label: "Ritual", icon: "✨", key: "ritualBtn" }
+	// --- 3-Page Radial Emote Wheel (Full-Body + Synced + Classic) ---
+	const tSocFmt = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
+	const WHEEL_PAGES = [
+		{
+			nameKey: "socialWheelPageFullBody",
+			name: "Full-Body",
+			items: [
+				{ label: "Wave", icon: "👋", syncedId: "wave" },
+				{ label: "Clap", icon: "👏", syncedId: "clap" },
+				{ label: "Flex", icon: "💪", syncedId: "flex" },
+				{ label: "Tantrum", icon: "💢", syncedId: "tantrum" },
+				{ label: "Swim", icon: "🏊", syncedId: "swim" },
+				{ label: "Karate", icon: "🥋", syncedId: "karate" },
+				{ label: "Conduct", icon: "🎼", syncedId: "conductor" },
+				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageSynced",
+			name: "Synced",
+			items: [
+				{ label: "Sit", icon: "🪑", syncedId: "sit" },
+				{ label: "Wota", icon: "🎇", syncedId: "wota" },
+				{ label: "Vibe", icon: "🎸", syncedId: "vibe" },
+				{ label: "Sleep", icon: "💤", syncedId: "sleep" },
+				{ label: "Cheer", icon: "🎉", syncedId: "cheer" },
+				{ label: "Panic", icon: "😱", syncedId: "panic" },
+				{ label: "Panic 2", icon: "😰", syncedId: "panic2" },
+				{ label: "Levitate", icon: "🧘", syncedId: "levitate" },
+				{ label: "Bow", icon: "🙇", syncedId: "bow" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageClassic",
+			name: "Classic",
+			items: [
+				{ label: "Dance", icon: "💃", key: "danceBtn" },
+				{ label: "Faint", icon: "😵", key: "faintBtn" },
+				{ label: "Hearts", icon: "💕", key: "heartsBtn" },
+				{ label: "Situps", icon: "🏋️", key: "situpsBtn" },
+				{ label: "Mop", icon: "🧹", key: "mopBtn" },
+				{ label: "Spin", icon: "🌀", key: "spinBtn" },
+				{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
+				{ label: "Ritual", icon: "✨", key: "ritualBtn" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageExtra",
+			name: "Extra",
+			items: [
+				{ label: "Guitar", icon: "🎸", syncedId: "airguitar" },
+				{ label: "Salute", icon: "🫡", syncedId: "salute" },
+				{ label: "Shrug", icon: "🤷", syncedId: "shrug" },
+				{ label: "Disco", icon: "🕺", syncedId: "disco" },
+				{ label: "Boxing", icon: "🥊", syncedId: "boxing" },
+				{ label: "Smooth", icon: "🎩", syncedId: "smooth" },
+				{ label: "Rock On", icon: "🤘", syncedId: "headbang" },
+				{ label: "Twirl", icon: "🩰", syncedId: "ballet" }
+			]
+		}
 	];
+	let wheelPageIdx = 0;
 
 	const wheel = document.createElement("div");
 	wheel.id = "spkmod-emote-wheel";
 	wheel.className = "hidden";
-	wheel.style.cssText = "position:fixed;inset:0;z-index:2147483642;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.28);";
+	wheel.style.cssText = "position:fixed;inset:0;z-index:2147483642;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,0.32);";
+
+	const wheelTabs = document.createElement("div");
+	wheelTabs.style.cssText = "display:inline-flex;gap:6px;background:rgba(18,20,32,0.92);border:1.5px solid rgba(244,148,212,0.55);border-radius:999px;padding:4px 6px;";
+	wheelTabs.onclick = (e) => e.stopPropagation();
+
 	const wheelRing = document.createElement("div");
-	wheelRing.style.cssText = "position:relative;width:270px;height:270px;border-radius:50%;background:rgba(18,20,32,0.82);border:2px solid #f494d4;box-shadow:0 0 28px rgba(244,148,212,0.35);";
-	WHEEL_ITEMS.forEach((item, i) => {
-		const angle = (i / WHEEL_ITEMS.length) * Math.PI * 2 - Math.PI / 2;
-		const rx = 135 + Math.cos(angle) * 95;
-		const ry = 135 + Math.sin(angle) * 95;
-		const b = document.createElement("button");
-		b.type = "button";
-		b.innerHTML = `<span style="font-size:20px;line-height:1;">${item.icon}</span><span style="font-size:9.5px;font-weight:700;">${item.label}</span>`;
-		b.style.cssText = `position:absolute;left:${rx}px;top:${ry}px;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#262b3d;border:1.5px solid rgba(244,148,212,0.5);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform 0.1s,background 0.15s;`;
-		b.onmouseenter = () => { b.style.transform = "translate(-50%,-50%) scale(1.12)"; b.style.background = "#9d174d"; };
-		b.onmouseleave = () => { b.style.transform = "translate(-50%,-50%) scale(1)"; b.style.background = "#262b3d"; };
-		b.onclick = (e) => {
-			e.stopPropagation();
-			const el = (typeof lunPanelElements !== "undefined" && lunPanelElements[item.key]) || null;
-			if (el && typeof el.click === "function") el.click();
-			else {
-				const allBtns = document.querySelectorAll("#spkmod-hud .spkmod-panel-btn");
-				for (const hb of allBtns) {
-					if ((hb.textContent || "").trim().toLowerCase().includes(item.label.toLowerCase())) { hb.click(); break; }
+	wheelRing.style.cssText = "position:relative;width:286px;height:286px;border-radius:50%;background:rgba(18,20,32,0.86);border:2px solid #f494d4;box-shadow:0 0 28px rgba(244,148,212,0.35);";
+
+	const renderWheelPage = () => {
+		wheelRing.innerHTML = "";
+		[...wheelTabs.children].forEach((tabBtn, ti) => {
+			const act = ti === wheelPageIdx;
+			const wp = WHEEL_PAGES[ti];
+			if (wp) tabBtn.textContent = tSocFmt(wp.nameKey, wp.name);
+			tabBtn.style.background = act ? "#9d174d" : "#1e293b";
+			tabBtn.style.borderColor = act ? "#f494d4" : "rgba(148,163,184,0.35)";
+			tabBtn.style.color = act ? "#ffffff" : "#cbd5e1";
+		});
+		const page = WHEEL_PAGES[wheelPageIdx] || WHEEL_PAGES[0];
+		page.items.forEach((item, i) => {
+			const angle = (i / page.items.length) * Math.PI * 2 - Math.PI / 2;
+			const rx = 143 + Math.cos(angle) * 100;
+			const ry = 143 + Math.sin(angle) * 100;
+			const b = document.createElement("button");
+			b.type = "button";
+			const dispLbl = item.syncedId
+				? (window.spkmodGetSyncedEmoteLabel?.(item.syncedId) || item.label)
+				: item.label;
+			b.innerHTML = `<span style="font-size:20px;line-height:1;">${item.icon}</span><span style="font-size:9.5px;font-weight:700;">${dispLbl}</span>`;
+			b.style.cssText = `position:absolute;left:${rx}px;top:${ry}px;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:#262b3d;border:1.5px solid rgba(244,148,212,0.5);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform 0.1s,background 0.15s;`;
+			b.onmouseenter = () => { b.style.transform = "translate(-50%,-50%) scale(1.12)"; b.style.background = "#9d174d"; };
+			b.onmouseleave = () => { b.style.transform = "translate(-50%,-50%) scale(1)"; b.style.background = "#262b3d"; };
+			b.onclick = (e) => {
+				e.stopPropagation();
+				if (item.syncedId) {
+					window.spkmodPlaySyncedEmote?.(item.syncedId);
+				} else {
+					const el = (typeof lunPanelElements !== "undefined" && lunPanelElements[item.key]) || null;
+					if (el && typeof el.click === "function") el.click();
+					else {
+						const allBtns = document.querySelectorAll("#spkmod-hud .spkmod-panel-btn");
+						for (const hb of allBtns) {
+							if ((hb.textContent || "").trim().toLowerCase().includes(item.label.toLowerCase())) { hb.click(); break; }
+						}
+					}
 				}
-			}
+				toggleWheel(false);
+			};
+			wheelRing.appendChild(b);
+		});
+		const wheelCenter = document.createElement("button");
+		wheelCenter.type = "button";
+		wheelCenter.textContent = "⏹";
+		wheelCenter.title = "Stop active emote & close";
+		wheelCenter.style.cssText = "position:absolute;left:143px;top:143px;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:#1e293b;border:1.5px solid #94a3b8;color:#fff;font-size:15px;font-weight:900;cursor:pointer;";
+		wheelCenter.onclick = (e) => {
+			e.stopPropagation();
+			window.spkmodStopSyncedEmote?.();
 			toggleWheel(false);
 		};
-		wheelRing.appendChild(b);
+		wheelRing.appendChild(wheelCenter);
+	};
+
+	WHEEL_PAGES.forEach((p, idx) => {
+		const tb = document.createElement("button");
+		tb.type = "button";
+		tb.textContent = p.name;
+		tb.style.cssText = "border:1.5px solid rgba(148,163,184,0.35);border-radius:999px;padding:3px 12px;font-size:11px;font-weight:800;cursor:pointer;";
+		tb.onclick = (e) => { e.stopPropagation(); wheelPageIdx = idx; renderWheelPage(); };
+		wheelTabs.appendChild(tb);
 	});
-	const wheelCenter = document.createElement("button");
-	wheelCenter.type = "button";
-	wheelCenter.textContent = "✕";
-	wheelCenter.style.cssText = "position:absolute;left:135px;top:135px;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#1e293b;border:1.5px solid #94a3b8;color:#fff;font-weight:900;cursor:pointer;";
-	wheelCenter.onclick = (e) => { e.stopPropagation(); toggleWheel(false); };
-	wheelRing.appendChild(wheelCenter);
-	wheel.appendChild(wheelRing);
+	renderWheelPage();
+
+	wheel.addEventListener("wheel", (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		wheelPageIdx = (wheelPageIdx + (e.deltaY > 0 ? 1 : -1) + WHEEL_PAGES.length) % WHEEL_PAGES.length;
+		renderWheelPage();
+	}, { passive: false });
+
+	wheel.append(wheelTabs, wheelRing);
 	wheel.onclick = () => toggleWheel(false);
 	document.body.appendChild(wheel);
 
@@ -83337,6 +85197,39 @@ const spkmodSocialHub = (() => {
 	chSearch.onkeydown = e => e.stopPropagation();
 	chSearch.oninput = () => renderChatHistory();
 
+	const chKeywordsInput = document.createElement("input");
+	chKeywordsInput.type = "text";
+	chKeywordsInput.placeholder = tSocFmt("socialChatKeywordsPlaceholder", "🔔 Alert keywords (comma-separated, e.g. concert, raid, party)");
+	chKeywordsInput.value = lsGet("spkmod-chat-keywords", "");
+	chKeywordsInput.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #475569;border-radius:6px;color:#fde68a;padding:4px 8px;font-size:10.5px;outline:none;";
+	chKeywordsInput.onkeydown = e => e.stopPropagation();
+	chKeywordsInput.oninput = () => lsSet("spkmod-chat-keywords", chKeywordsInput.value);
+	let lastChatAlertAt = 0;
+	const playChatAlertPing = (sender, text, matched) => {
+		const now = Date.now();
+		if (now - lastChatAlertAt < 3000) return;
+		lastChatAlertAt = now;
+		try {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (AC) {
+				const ac = window.__spkAlertAc || (window.__spkAlertAc = new AC());
+				if (ac.state === "suspended") ac.resume().catch(() => {});
+				const osc = ac.createOscillator(), g = ac.createGain();
+				osc.type = "sine"; osc.frequency.setValueAtTime(660, ac.currentTime);
+				osc.frequency.setValueAtTime(880, ac.currentTime + 0.08);
+				g.gain.value = 0.05;
+				osc.connect(g); g.connect(ac.destination);
+				osc.start(); osc.stop(ac.currentTime + 0.18);
+			}
+		} catch (_) {}
+		const toast = document.createElement("div");
+		toast.style.cssText = "position:fixed;top:64px;right:14px;z-index:2147483645;max-width:300px;background:rgba(15,23,42,0.95);border:1.5px solid #fbbf24;border-radius:10px;padding:7px 11px;color:#fef3c7;font-size:11px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.65);pointer-events:none;";
+		toast.textContent = `🔔 [${matched}] ${sender ? sender + ": " : ""}${String(text).slice(0, 80)}`;
+		document.body.appendChild(toast);
+		setTimeout(() => { toast.style.opacity = "0"; toast.style.transition = "opacity 0.35s"; }, 3200);
+		setTimeout(() => toast.remove(), 3600);
+	};
+
 	const chFilters = document.createElement("div");
 	chFilters.style.cssText = "display:flex;gap:5px;";
 	const chFilterBtns = {};
@@ -83350,7 +85243,7 @@ const spkmodSocialHub = (() => {
 	}
 	const chList = document.createElement("div");
 	chList.style.cssText = "flex:1;min-height:160px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;";
-	chatModal.append(chHead, chSearch, chFilters, chList);
+	chatModal.append(chHead, chSearch, chKeywordsInput, chFilters, chList);
 	document.body.appendChild(chatModal);
 	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(chatModal, [chHead, chTitle]); }, 120);
 
@@ -83369,7 +85262,7 @@ const spkmodSocialHub = (() => {
 			if (q && !m.text.toLowerCase().includes(q) && !m.sender.toLowerCase().includes(q)) continue;
 			shown++;
 			const row = document.createElement("div");
-			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-radius:6px;background:${m.isMention ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.04)"};border:1px solid ${m.isMention ? "rgba(251,191,36,0.5)" : "transparent"};`;
+			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-radius:6px;background:${(m.isMention || m.isAlert) ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.04)"};border:1px solid ${(m.isMention || m.isAlert) ? "rgba(251,191,36,0.6)" : "transparent"};`;
 			const txt = document.createElement("div");
 			txt.style.cssText = "flex:1;word-break:break-word;line-height:1.3;";
 			const tSpan = document.createElement("span");
@@ -83424,8 +85317,18 @@ const spkmodSocialHub = (() => {
 		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 		const isMine = !!(myName && sender && sender.toLowerCase() === myName);
 		const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
-		chatHistory.push({ time, sender, text, isMention, isMine });
+		let isAlert = false;
+		let matchedKw = "";
+		if (!isMine) {
+			const kws = String(chKeywordsInput?.value || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+			const lowerTxt = text.toLowerCase();
+			for (const kw of kws) {
+				if (lowerTxt.includes(kw)) { isAlert = true; matchedKw = kw; break; }
+			}
+		}
+		chatHistory.push({ time, sender, text, isMention, isAlert, isMine });
 		if (chatHistory.length > 400) chatHistory.shift();
+		if (isAlert || isMention) playChatAlertPing(sender, text, matchedKw || myName);
 		return true;
 	}
 
@@ -83604,7 +85507,7 @@ const spkmodSocialHub = (() => {
 	fwLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
 	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
 	const fwRow = document.createElement("div");
-	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(5,1fr);gap:4px;";
 	let fwCooldownUntil = 0;
 	let fwCooldownTimer = null;
 	const FW_COOLDOWN_MS = 4000;
@@ -83635,16 +85538,32 @@ const spkmodSocialHub = (() => {
 		update();
 		fwCooldownTimer = setInterval(update, 250);
 	};
-	for (const [fk, icon] of [["firework", "🎆"], ["confetti", "🎉"], ["sakura", "🌸"], ["hearts", "💖"]]) {
-		const fb = mkBtn(icon, "#3b273c", () => {
-			if (Date.now() < fwCooldownUntil) return;
-			spawnFireworkBurst(findWorldPos(null, null), fk);
-			broadcastSocial("firework", fk);
-			window.spkmodUnlockAchievement?.("firestarter");
-			startFwCooldown();
-		});
+	const launchSocialFirework = (fk) => {
+		if (Date.now() < fwCooldownUntil) return;
+		spawnFireworkBurst(findWorldPos(null, null), fk);
+		broadcastSocial("firework", fk);
+		window.spkmodUnlockAchievement?.("firestarter");
+		startFwCooldown();
+	};
+	const FW_VARIETY_BTNS = [
+		["firework", "🎆", "Random Fancy Firework"],
+		["volley", "🎇", "3-Shell Volley Show"],
+		["grand_finale", "👑", "5-Shell Grand Finale"],
+		["fountain", "⛲", "Sparkling Fountain"],
+		["phoenix", "🔥", "Phoenix Wings Shell"],
+		["saturn", "🪐", "Saturn Ring Shell"],
+		["butterfly", "🦋", "Butterfly Shell"],
+		["galaxy", "🌌", "Spiral Galaxy Shell"],
+		["crown", "♛", "Royal Crown Shell"],
+		["dragon_spiral", "🐉", "Dragon Spiral Shell"],
+		["mega_crackler", "💥", "Mega Crackler"],
+		["confetti", "🎉", "Confetti Burst"]
+	];
+	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:4px;";
+	for (const [fk, icon, tip] of FW_VARIETY_BTNS) {
+		const fb = mkBtn(icon, "#3b273c", () => launchSocialFirework(fk));
 		fb.id = "spkmod-soc-fw-" + fk;
-		fb.title = fk;
+		fb.title = tip;
 		fwBtns.push({ btn: fb, icon });
 		fwRow.appendChild(fb);
 	}
@@ -83673,11 +85592,13 @@ const spkmodSocialHub = (() => {
 	heldSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
 	const HELD_TOY_OPTS = [
 		["", "socialToyNone"], ["glowstick", "socialToyGlowstick"], ["lollipop", "socialToyLollipop"],
-		["wand", "socialToyWand"], ["umbrella", "socialToyUmbrella"], ["mic", "socialToyMic"], ["signboard", "socialToySignboard"]
+		["wand", "socialToyWand"], ["umbrella", "socialToyUmbrella"], ["mic", "socialToyMic"], ["signboard", "socialToySignboard"],
+		["boba", "socialToyBoba"]
 	];
 	for (const [tid, tkey] of HELD_TOY_OPTS) {
 		const o = document.createElement("option");
-		o.value = tid; o.textContent = tSoc(tkey);
+		const tr = tSoc(tkey);
+		o.value = tid; o.textContent = (tr && tr !== tkey) ? tr : (tid === "boba" ? "🧋 Boba Cup" : tid);
 		heldSel.appendChild(o);
 	}
 	try { heldSel.value = localStorage.getItem("spkmod-held-toy") || ""; } catch (_) {}
@@ -83791,7 +85712,170 @@ const spkmodSocialHub = (() => {
 	spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
 	spectateRow.append(spectateChk, spectateLbl);
 
-	modal.append(head, statusRow, wheelBtn, syncBtn, gamesLabel, gamesRow, fwLabel, fwRow, stickerLabel, stickerRow, heldRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, spectateRow);
+	// --- Synced Lightstick Wave ---
+	const waveBtn = mkBtn(tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), "#0f766e", () => {
+		window.spkmodSendSticker?.("🌈");
+		const cols = ["#f472b6", "#38bdf8", "#fde047", "#4ade80", "#c084fc"];
+		const color = cols[Math.floor(Math.random() * cols.length)];
+		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color } }));
+		showOverheadBubble({ isLocal: true }, "🌈 Wave!", color);
+	});
+	waveBtn.id = "spkmod-soc-wave-btn";
+
+	// --- Emote + FX Combos ---
+	const COMBOS_KEY = "spkmod-social-combos";
+	const BUILTIN_COMBOS = [
+		{ nameKey: "socialComboEntrance", name: "🌟 Entrance", emote: "wave", fw: "saturn", sticker: "✨" },
+		{ nameKey: "socialComboVictory", name: "🏆 Victory", emote: "cheer", fw: "grand_finale", sticker: "🔥" },
+		{ nameKey: "socialComboParty", name: "💖 Party", emote: "disco", fw: "heart_ring", sticker: "❤️" }
+	];
+	const loadCombos = () => {
+		try {
+			const c = JSON.parse(lsGet(COMBOS_KEY, "[]") || "[]");
+			return Array.isArray(c) ? [...BUILTIN_COMBOS, ...c] : [...BUILTIN_COMBOS];
+		} catch (_) { return [...BUILTIN_COMBOS]; }
+	};
+	const comboDisplayName = (cb) => cb.nameKey ? tSocFmt(cb.nameKey, cb.name) : cb.name;
+	const runCombo = (cb) => {
+		if (!cb) return;
+		if (cb.emote) window.spkmodPlaySyncedEmote?.(cb.emote);
+		if (cb.fw) launchSocialFirework(cb.fw);
+		if (cb.sticker) window.spkmodSendSticker?.(cb.sticker);
+	};
+	const comboLbl = document.createElement("div");
+	comboLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	comboLbl.textContent = tSocFmt("socialCombosLabel", "✨ Emote + FX Combos");
+	const comboRow = document.createElement("div");
+	comboRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+	const renderComboRow = () => {
+		comboRow.innerHTML = "";
+		for (const cb of loadCombos()) {
+			const b = mkBtn(comboDisplayName(cb), "#4c1d95", () => runCombo(cb));
+			b.style.cssText = "flex:1 1 auto;background:#4c1d95;border:1px solid #c084fc;color:#fff;border-radius:6px;padding:4px 7px;font-size:10.5px;font-weight:700;cursor:pointer;";
+			comboRow.appendChild(b);
+		}
+		const addB = mkBtn("➕", "#1e293b", () => {
+			const name = (window.prompt(tSocFmt("socialComboPromptName", "Combo name (e.g. Encore):")) || "").trim();
+			if (!name) return;
+			const emote = (window.prompt(tSocFmt("socialComboPromptEmote", "Emote ID (wave, cheer, disco, salute, flex...):"), "wave") || "").trim();
+			const fw = (window.prompt(tSocFmt("socialComboPromptFw", "Firework (firework, volley, grand_finale, saturn, phoenix...):"), "volley") || "").trim();
+			const sticker = (window.prompt(tSocFmt("socialComboPromptSticker", "Sticker emoji:"), "⭐") || "").trim();
+			let custom = [];
+			try { custom = JSON.parse(lsGet(COMBOS_KEY, "[]") || "[]"); if (!Array.isArray(custom)) custom = []; } catch (_) { custom = []; }
+			custom.push({ name, emote, fw, sticker });
+			lsSet(COMBOS_KEY, JSON.stringify(custom));
+			renderComboRow();
+		});
+		addB.title = tSocFmt("socialComboAddTip", "Save custom Emote + FX combo");
+		addB.style.cssText = "background:#1e293b;border:1px solid #64748b;color:#fff;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;";
+		comboRow.appendChild(addB);
+	};
+	renderComboRow();
+
+	// --- Wardrobe Outfit Loadouts ---
+	const LOADOUT_KEY = "spkmod-wardrobe-loadouts";
+	const loadOutfits = () => { try { return JSON.parse(lsGet(LOADOUT_KEY, "{}") || "{}") || {}; } catch (_) { return {}; } };
+	const outfitLbl = document.createElement("div");
+	outfitLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	outfitLbl.textContent = tSocFmt("socialWardrobeLabel", "👗 Wardrobe Outfit Loadouts");
+	const outfitRow = document.createElement("div");
+	outfitRow.style.cssText = "display:flex;gap:4px;align-items:center;";
+	const outfitSel = document.createElement("select");
+	outfitSel.style.cssText = "flex:1;min-width:0;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	const syncOutfitSel = () => {
+		const cur = outfitSel.value;
+		const map = loadOutfits();
+		outfitSel.innerHTML = "";
+		const names = Object.keys(map);
+		if (!names.length) {
+			const o = document.createElement("option"); o.value = ""; o.textContent = tSocFmt("socialWardrobeEmpty", "— No loadouts —");
+			outfitSel.appendChild(o);
+		} else {
+			for (const n of names) {
+				const o = document.createElement("option"); o.value = n; o.textContent = n;
+				outfitSel.appendChild(o);
+			}
+			if (names.includes(cur)) outfitSel.value = cur;
+		}
+	};
+	syncOutfitSel();
+	const saveOutfitBtn = mkBtn("💾", "#1e3a8a", () => {
+		const nm = (window.prompt(tSocFmt("socialWardrobePrompt", "Loadout name (saves Skin, Pet, Aura, Vehicle, Held Toy):")) || "").trim();
+		if (!nm) return;
+		const map = loadOutfits();
+		map[nm] = {
+			skin: window.spkmodSkinSettings?.equippedId || null,
+			pet: window.spkmodPetSettings?.equippedId || null,
+			vehicle: window.spkmodVehicleSettings?.equippedId || null,
+			aura: (typeof spkmodAuraState !== "undefined" ? (spkmodAuraState?.tier || 0) : 0),
+			toy: lsGet("spkmod-held-toy", "")
+		};
+		lsSet(LOADOUT_KEY, JSON.stringify(map));
+		syncOutfitSel(); outfitSel.value = nm;
+	});
+	saveOutfitBtn.title = tSocFmt("socialWardrobeSaveTip", "Save current outfit loadout");
+	saveOutfitBtn.style.cssText = "width:auto;background:#1e3a8a;border:1px solid #60a5fa;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;";
+	const applyOutfitBtn = mkBtn(tSocFmt("socialWardrobeApply", "Apply"), "#065f46", () => {
+		const nm = outfitSel.value;
+		const o = loadOutfits()[nm];
+		if (!o) return;
+		try { if (typeof spkmodEquipLocalSkin === "function") spkmodEquipLocalSkin(o.skin || null); } catch (_) {}
+		try { if (typeof spkmodEquipLocalPet === "function") spkmodEquipLocalPet(o.pet || null); } catch (_) {}
+		try { if (typeof spkmodEquipLocalVehicle === "function") spkmodEquipLocalVehicle(o.vehicle || null); } catch (_) {}
+		try { if (typeof spkmodEquipAura === "function") spkmodEquipAura(Number(o.aura) || 0); } catch (_) {}
+		try { window.spkmodSetHeldToy?.(o.toy || ""); } catch (_) {}
+	});
+	applyOutfitBtn.style.cssText = "width:auto;background:#065f46;border:1px solid #34d399;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+	const delOutfitBtn = mkBtn("×", "#7f1d1d", () => {
+		const nm = outfitSel.value;
+		if (!nm) return;
+		const map = loadOutfits(); delete map[nm];
+		lsSet(LOADOUT_KEY, JSON.stringify(map));
+		syncOutfitSel();
+	});
+	delOutfitBtn.style.cssText = "width:auto;background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:900;cursor:pointer;";
+	const randomizeOutfit = () => {
+		const pick = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+		try {
+			if (typeof SPKMOD_SKINS_BY_ID !== "undefined" && typeof spkmodIsSkinUnlocked === "function" && typeof spkmodEquipLocalSkin === "function") {
+				const okSkins = [...SPKMOD_SKINS_BY_ID.values()].filter(s => spkmodIsSkinUnlocked(s)).map(s => s.id);
+				const sId = pick(okSkins);
+				if (sId) spkmodEquipLocalSkin(sId, true, true);
+			}
+		} catch (_) {}
+		try {
+			if (typeof SPKMOD_PETS_BY_ID !== "undefined" && typeof spkmodIsPetUnlocked === "function" && typeof spkmodEquipLocalPet === "function") {
+				const okPets = [...SPKMOD_PETS_BY_ID.values()].filter(p => spkmodIsPetUnlocked(p)).map(p => p.id);
+				const pId = pick(okPets);
+				if (pId) spkmodEquipLocalPet(pId, true, true);
+			}
+		} catch (_) {}
+		try {
+			if (typeof SPKMOD_AURA_TIERS !== "undefined" && typeof spkmodAuraUnlocked === "function" && typeof spkmodEquipAura === "function") {
+				const okAuras = SPKMOD_AURA_TIERS.filter(a => spkmodAuraUnlocked(a.id)).map(a => a.id);
+				const aId = pick(okAuras);
+				if (aId) spkmodEquipAura(aId);
+			}
+		} catch (_) {}
+		try {
+			if (typeof SPKMOD_VEHICLES_BY_ID !== "undefined" && typeof spkmodIsVehicleUnlocked === "function" && typeof spkmodEquipLocalVehicle === "function") {
+				const okVeh = [...SPKMOD_VEHICLES_BY_ID.values()].filter(v => spkmodIsVehicleUnlocked(v)).map(v => v.id);
+				const vId = pick(okVeh);
+				if (vId) spkmodEquipLocalVehicle(vId, true, true);
+			}
+		} catch (_) {}
+		try {
+			const toyPick = pick(["", "glowstick", "lollipop", "wand", "umbrella", "mic", "signboard", "boba"]);
+			window.spkmodSetHeldToy?.(toyPick || "");
+		} catch (_) {}
+		if (typeof chatLog === "function") chatLog(tSocFmt("socialWardrobeRandomDone", "🎲 Rolled a random unlocked outfit!"));
+	};
+	const randOutfitBtn = mkBtn("🎲", "#6d28d9", randomizeOutfit);
+	randOutfitBtn.title = tSocFmt("socialWardrobeRandomTip", "Surprise Me! Roll random unlocked outfit/pet/aura/vehicle");
+	randOutfitBtn.style.cssText = "width:auto;background:#6d28d9;border:1px solid #c084fc;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;";
+	outfitRow.append(outfitSel, saveOutfitBtn, applyOutfitBtn, randOutfitBtn, delOutfitBtn);
+
+	modal.append(head, statusRow, wheelBtn, syncBtn, waveBtn, gamesLabel, gamesRow, fwLabel, fwRow, comboLbl, comboRow, stickerLabel, stickerRow, heldRow, outfitLbl, outfitRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, spectateRow);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -84027,6 +86111,19 @@ const spkmodSocialHub = (() => {
 		titleEl.textContent = "🎲 " + tSoc("socialTitle");
 		wheelBtn.textContent = "🎡 " + tSoc("socialEmoteWheel");
 		syncBtn.textContent = "💃 " + tSoc("socialSyncDance");
+		waveBtn.textContent = tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave");
+		comboLbl.textContent = tSocFmt("socialCombosLabel", "✨ Emote + FX Combos");
+		renderComboRow();
+		outfitLbl.textContent = tSocFmt("socialWardrobeLabel", "👗 Wardrobe Outfit Loadouts");
+		syncOutfitSel();
+		saveOutfitBtn.title = tSocFmt("socialWardrobeSaveTip", "Save current outfit loadout");
+		applyOutfitBtn.textContent = tSocFmt("socialWardrobeApply", "Apply");
+		randOutfitBtn.title = tSocFmt("socialWardrobeRandomTip", "Surprise Me! Roll random unlocked outfit/pet/aura/vehicle");
+		chKeywordsInput.placeholder = tSocFmt("socialChatKeywordsPlaceholder", "🔔 Alert keywords (comma-separated, e.g. concert, raid, party)");
+		renderWheelPage();
+		if (typeof syncQuickBarI18n === "function") syncQuickBarI18n();
+		if (typeof cmdInput !== "undefined" && cmdInput) cmdInput.placeholder = tSocFmt("cmdPalettePlaceholder", "⌘ Type an emote, firework, panel, preset, or action...");
+		if (typeof cmdHint !== "undefined" && cmdHint) cmdHint.textContent = tSocFmt("cmdPaletteHint", "↑↓ Navigate · Enter Run · Esc Close");
 		gamesLabel.textContent = tSoc("socialGames");
 		rpsBtn.textContent = "✊ " + tSoc("socialRps");
 		diceBtn.textContent = "🎲 " + tSoc("socialDice");
@@ -84126,6 +86223,460 @@ const spkmodSocialHub = (() => {
 		if (eventsBtn) eventsBtn.classList.add("hidden");
 	}
 
+	// --- Compact Draggable Floating Social Quick Bar ---
+	const QUICKBAR_POS_KEY = "spkmod-social-quickbar-pos";
+	const QUICKBAR_COLLAPSE_KEY = "spkmod-social-quickbar-collapsed";
+	const QUICKBAR_ON_KEY = "spkmod-social-quickbar-enabled";
+	window.spkmodSocialQuickBarEnabled = lsGet(QUICKBAR_ON_KEY, "true") !== "false";
+
+	if (!document.getElementById("spkmod-social-quickbar-style")) {
+		const qbs = document.createElement("style");
+		qbs.id = "spkmod-social-quickbar-style";
+		qbs.textContent = `
+			#spkmod-social-quickbar {
+				position: fixed;
+				bottom: 84px;
+				left: 50%;
+				transform: translateX(-50%);
+				z-index: 2147483580;
+				display: flex;
+				align-items: center;
+				gap: 3px;
+				padding: 3px 5px;
+				border-radius: 10px;
+				background: rgba(18, 22, 34, 0.90);
+				border: 1.5px solid rgba(244, 148, 212, 0.55);
+				box-shadow: 0 6px 20px rgba(0,0,0,0.58);
+				backdrop-filter: blur(6px);
+				user-select: none;
+				touch-action: none;
+			}
+			#spkmod-social-quickbar .spk-qb-handle {
+				cursor: grab;
+				color: rgba(203,213,225,0.72);
+				font-size: 11px;
+				padding: 0 3px;
+				letter-spacing: -1px;
+				line-height: 24px;
+			}
+			#spkmod-social-quickbar .spk-qb-handle:active { cursor: grabbing; }
+			#spkmod-social-quickbar .spk-qb-btn {
+				width: 26px;
+				height: 26px;
+				padding: 0;
+				border-radius: 7px;
+				border: 1px solid rgba(148,163,184,0.32);
+				background: rgba(30,41,59,0.88);
+				color: #f8fafc;
+				font-size: 13px;
+				line-height: 1;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition: transform 0.08s, border-color 0.1s, background 0.1s;
+			}
+			#spkmod-social-quickbar .spk-qb-btn:hover {
+				background: rgba(68, 42, 74, 0.92);
+				border-color: #f494d4;
+				transform: translateY(-1px);
+			}
+			#spkmod-social-quickbar .spk-qb-sep {
+				width: 1px;
+				height: 18px;
+				background: rgba(255,255,255,0.16);
+				margin: 0 2px;
+			}
+			#spkmod-social-quickbar .spk-qb-body {
+				display: inline-flex;
+				align-items: center;
+				gap: 3px;
+			}
+			#spkmod-social-quickbar.is-collapsed .spk-qb-body { display: none; }
+			.spk-qb-popover {
+				position: fixed;
+				z-index: 2147483584;
+				display: none;
+				flex-wrap: wrap;
+				gap: 4px;
+				max-width: 280px;
+				max-height: 220px;
+				overflow-y: auto;
+				padding: 6px;
+				border-radius: 9px;
+				background: rgba(18, 22, 34, 0.96);
+				border: 1.5px solid #f494d4;
+				box-shadow: 0 10px 26px rgba(0,0,0,0.75);
+			}
+			.spk-qb-popover button {
+				background: #1e293b;
+				border: 1px solid #475569;
+				color: #f8fafc;
+				border-radius: 6px;
+				padding: 4px 7px;
+				font-size: 12px;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			.spk-qb-popover button:hover {
+				background: #3b273c;
+				border-color: #f494d4;
+			}
+		`;
+		document.head.appendChild(qbs);
+	}
+
+	const quickBar = document.createElement("div");
+	quickBar.id = "spkmod-social-quickbar";
+	if (lsGet(QUICKBAR_COLLAPSE_KEY, "false") === "true") quickBar.classList.add("is-collapsed");
+	quickBar.style.display = window.spkmodSocialQuickBarEnabled ? "flex" : "none";
+
+	const applySavedQuickBarPos = () => {
+		try {
+			const saved = JSON.parse(lsGet(QUICKBAR_POS_KEY, "null"));
+			if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+				quickBar.style.transform = "none";
+				quickBar.style.bottom = "auto";
+				quickBar.style.left = Math.max(4, Math.min(window.innerWidth - 60, saved.left)) + "px";
+				quickBar.style.top = Math.max(4, Math.min(window.innerHeight - 36, saved.top)) + "px";
+				return;
+			}
+		} catch (_) {}
+		quickBar.style.transform = "translateX(-50%)";
+		quickBar.style.left = "50%";
+		quickBar.style.top = "auto";
+		quickBar.style.bottom = "84px";
+	};
+	applySavedQuickBarPos();
+
+	const qbHandle = document.createElement("span");
+	qbHandle.className = "spk-qb-handle";
+	qbHandle.textContent = "⋮⋮";
+	qbHandle.title = "Drag Social Quick Bar (double-click to reset)";
+
+	let qbDrag = false, qbStartX = 0, qbStartY = 0, qbOrigL = 0, qbOrigT = 0;
+	qbHandle.addEventListener("pointerdown", (e) => {
+		if (window.spkmodUiLocked) return;
+		if (e.button !== 0 && e.pointerType === "mouse") return;
+		const r = quickBar.getBoundingClientRect();
+		quickBar.style.transform = "none";
+		quickBar.style.bottom = "auto";
+		quickBar.style.left = `${r.left}px`;
+		quickBar.style.top = `${r.top}px`;
+		qbDrag = true; qbStartX = e.clientX; qbStartY = e.clientY; qbOrigL = r.left; qbOrigT = r.top;
+		try { qbHandle.setPointerCapture(e.pointerId); } catch (_) {}
+		e.stopPropagation();
+	});
+	qbHandle.addEventListener("pointermove", (e) => {
+		if (!qbDrag) return;
+		const r = quickBar.getBoundingClientRect();
+		const L = Math.max(4, Math.min(window.innerWidth - r.width - 4, qbOrigL + (e.clientX - qbStartX)));
+		const T = Math.max(4, Math.min(window.innerHeight - r.height - 4, qbOrigT + (e.clientY - qbStartY)));
+		quickBar.style.left = `${Math.round(L)}px`;
+		quickBar.style.top = `${Math.round(T)}px`;
+		e.stopPropagation();
+	});
+	const endQbDrag = (e) => {
+		if (!qbDrag) return;
+		qbDrag = false;
+		try { qbHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+		const r = quickBar.getBoundingClientRect();
+		lsSet(QUICKBAR_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) }));
+	};
+	qbHandle.addEventListener("pointerup", endQbDrag);
+	qbHandle.addEventListener("pointercancel", endQbDrag);
+	qbHandle.addEventListener("dblclick", (e) => {
+		e.stopPropagation();
+		try { localStorage.removeItem(QUICKBAR_POS_KEY); } catch (_) {}
+		applySavedQuickBarPos();
+	});
+
+	const qbPopover = document.createElement("div");
+	qbPopover.className = "spk-qb-popover";
+	document.body.appendChild(qbPopover);
+	let qbPopoverOwner = "";
+	const closeQbPopover = () => { qbPopover.style.display = "none"; qbPopoverOwner = ""; };
+	const openQbPopover = (anchorBtn, owner, items) => {
+		if (qbPopoverOwner === owner && qbPopover.style.display !== "none") {
+			closeQbPopover();
+			return;
+		}
+		qbPopover.innerHTML = "";
+		for (const [label, fn] of items) {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.textContent = label;
+			b.onclick = (e) => { e.stopPropagation(); fn(); closeQbPopover(); };
+			qbPopover.appendChild(b);
+		}
+		qbPopover.style.display = "flex";
+		qbPopoverOwner = owner;
+		const ar = anchorBtn.getBoundingClientRect();
+		const pr = qbPopover.getBoundingClientRect();
+		const left = Math.max(6, Math.min(window.innerWidth - pr.width - 6, ar.left + ar.width * 0.5 - pr.width * 0.5));
+		const top = ar.top > pr.height + 14 ? ar.top - pr.height - 6 : Math.min(window.innerHeight - pr.height - 6, ar.bottom + 6);
+		qbPopover.style.left = `${Math.round(left)}px`;
+		qbPopover.style.top = `${Math.round(top)}px`;
+	};
+	document.addEventListener("pointerdown", (e) => {
+		if (qbPopover.style.display === "none") return;
+		if (qbPopover.contains(e.target) || quickBar.contains(e.target)) return;
+		closeQbPopover();
+	});
+
+	const mkQbBtn = (icon, tip, onClick) => {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.className = "spk-qb-btn";
+		b.textContent = icon;
+		b.title = tip;
+		b.onclick = (e) => { e.stopPropagation(); onClick(b); };
+		return b;
+	};
+	const mkQbSep = () => {
+		const s = document.createElement("span");
+		s.className = "spk-qb-sep";
+		return s;
+	};
+
+	const qbBody = document.createElement("div");
+	qbBody.className = "spk-qb-body";
+
+	const qbFwRefs = [];
+	for (const [fk, icon, tipKey, tipFb] of [
+		["firework", "🎆", "socialFwTipFirework", "Random Fancy Firework"],
+		["volley", "🎇", "socialFwTipVolley", "3-Shell Volley Show"],
+		["grand_finale", "👑", "socialFwTipFinale", "5-Shell Grand Finale"],
+		["fountain", "⛲", "socialFwTipFountain", "Sparkling Ground Fountain"],
+		["confetti", "🎉", "socialFwTipConfetti", "Confetti Burst"]
+	]) {
+		const fb = mkQbBtn(icon, tSocFmt(tipKey, tipFb), () => launchSocialFirework(fk));
+		fwBtns.push({ btn: fb, icon });
+		qbFwRefs.push([fb, tipKey, tipFb]);
+		qbBody.appendChild(fb);
+	}
+	qbBody.appendChild(mkQbSep());
+	for (const [eid, icon, tip] of [
+		["wave", "👋", "Wave (Full-Body)"],
+		["clap", "👏", "Clap (Full-Body)"],
+		["sit", "🪑", "Sit Emote"],
+		["wota", "🎇", "Wota Dance"]
+	]) {
+		qbBody.appendChild(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)));
+	}
+	const qbTipRefs = [];
+	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); btn.title = tSocFmt(key, fb); return btn; };
+	qbBody.appendChild(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
+		const list = Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
+		const items = [["⏹ " + tSocFmt("socialQbStopEmote", "Stop Emote"), () => window.spkmodStopSyncedEmote?.()]];
+		for (const em of list) {
+			const lbl = typeof window.spkmodGetSyncedEmoteLabel === "function" ? window.spkmodGetSyncedEmoteLabel(em.id) : em.label;
+			items.push([`${em.icon} ${lbl}`, () => window.spkmodPlaySyncedEmote?.(em.id)]);
+		}
+		openQbPopover(b, "all_emotes", items);
+	}), "socialQbAllEmotes", "All Emotes"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🎡", "Open Emote Wheel (Alt+E)", () => toggleWheel(true)), "socialQbWheel", "Open Emote Wheel (Alt+E)"));
+	qbBody.appendChild(regQbTip(mkQbBtn("⏹", "Stop Emote", () => window.spkmodStopSyncedEmote?.()), "socialQbStopEmote", "Stop Emote"));
+	qbBody.appendChild(mkQbSep());
+	qbBody.appendChild(regQbTip(mkQbBtn("💬", "Quick Stickers", (b) => openQbPopover(b, "stickers",
+		["❤️", "😂", "👏", "🔥", "⭐", "🎵", "✨", "😭"].map(s => [s, () => window.spkmodSendSticker?.(s)])
+	)), "socialQbStickers", "Quick Stickers"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🙌", "Paired Emotes", (b) => openQbPopover(b, "paired", [
+		["🙌 " + tSoc("socialPairHighfive"), () => window.spkmodOfferPairedEmote?.("highfive")],
+		["🤗 " + tSoc("socialPairHug"), () => window.spkmodOfferPairedEmote?.("hug")],
+		["👋 " + tSoc("socialPairHeadpat"), () => window.spkmodOfferPairedEmote?.("headpat")]
+	])), "socialQbPaired", "Paired Emotes"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🎭", "Held Toy", (b) => openQbPopover(b, "toys", [
+		["✖ " + tSoc("socialToyNone"), () => window.spkmodSetHeldToy?.("")],
+		[tSoc("socialToyGlowstick"), () => window.spkmodSetHeldToy?.("glowstick")],
+		[tSoc("socialToyLollipop"), () => window.spkmodSetHeldToy?.("lollipop")],
+		[tSoc("socialToyWand"), () => window.spkmodSetHeldToy?.("wand")],
+		[tSoc("socialToyUmbrella"), () => window.spkmodSetHeldToy?.("umbrella")],
+		[tSoc("socialToyMic"), () => window.spkmodSetHeldToy?.("mic")],
+		[tSoc("socialToySignboard"), () => window.spkmodSetHeldToy?.("signboard")],
+		[tSocFmt("socialToyBoba", "🧋 Boba Cup"), () => window.spkmodSetHeldToy?.("boba")]
+	])), "socialQbHeldToy", "Held Toy"));
+	qbBody.appendChild(regQbTip(mkQbBtn("✨", "Emote + FX Combos", (b) => openQbPopover(b, "combos",
+		loadCombos().map(cb => [comboDisplayName(cb), () => runCombo(cb)])
+	)), "socialQbCombos", "Emote + FX Combos"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🌈", "Mini-Toys & Lightstick Wave", (b) => openQbPopover(b, "minitoys", [
+		["🎲 " + tSoc("socialDice"), () => playMinigame("dice")],
+		["💰 " + tSoc("socialCoin"), () => playMinigame("coin")],
+		["✊ " + tSoc("socialRps"), () => playMinigame("rps")],
+		[tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), () => {
+			window.spkmodSendSticker?.("🌈");
+			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8" } }));
+		}]
+	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"));
+	const qbFpsBtn = mkQbBtn("🚀", tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"), () => {
+		window.spkmodSetCrowdFpsBoost?.(!window.spkmodCrowdFpsBoost);
+	});
+	qbFpsBtn.id = "spkmod-qb-fps-btn";
+	if (window.spkmodCrowdFpsBoost) {
+		qbFpsBtn.style.background = "#854d0e";
+		qbFpsBtn.style.borderColor = "#fde047";
+	}
+	qbBody.appendChild(qbFpsBtn);
+	let qbBallActive = false;
+	qbBody.appendChild(regQbTip(mkQbBtn("⚽", "Toggle Soccer Ball", () => {
+		qbBallActive = !qbBallActive;
+		if (qbBallActive) window.spkmodSpawnToyBall?.();
+		else window.spkmodRemoveToyBall?.();
+	}), "socialQbBall", "Toggle Soccer Ball"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"));
+	function syncQuickBarI18n() {
+		for (const [btn, key, fb] of qbTipRefs) btn.title = tSocFmt(key, fb);
+		for (const [btn, key, fb] of qbFwRefs) btn.title = tSocFmt(key, fb);
+		qbFpsBtn.title = tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)");
+		if (typeof syncQbCollapse === "function") syncQbCollapse();
+	}
+
+	const qbCollapseBtn = document.createElement("button");
+	qbCollapseBtn.type = "button";
+	qbCollapseBtn.className = "spk-qb-btn";
+	qbCollapseBtn.style.cssText = "width:20px;font-size:12px;";
+	const syncQbCollapse = () => {
+		const collapsed = quickBar.classList.contains("is-collapsed");
+		qbCollapseBtn.textContent = collapsed ? "›" : "‹";
+		qbCollapseBtn.title = collapsed
+			? tSocFmt("socialQbExpand", "Expand Social Quick Bar")
+			: tSocFmt("socialQbCollapse", "Collapse Social Quick Bar");
+	};
+	syncQbCollapse();
+	qbCollapseBtn.onclick = (e) => {
+		e.stopPropagation();
+		closeQbPopover();
+		quickBar.classList.toggle("is-collapsed");
+		lsSet(QUICKBAR_COLLAPSE_KEY, quickBar.classList.contains("is-collapsed") ? "true" : "false");
+		syncQbCollapse();
+	};
+
+	quickBar.append(qbHandle, qbBody, qbCollapseBtn);
+	document.body.appendChild(quickBar);
+
+	// --- Quick Command Palette (Alt+K) ---
+	const cmdOverlay = document.createElement("div");
+	cmdOverlay.id = "spkmod-cmd-palette";
+	cmdOverlay.style.cssText = "display:none;position:fixed;inset:0;z-index:2147483644;background:rgba(0,0,0,0.45);align-items:flex-start;justify-content:center;padding-top:14vh;";
+	const cmdBox = document.createElement("div");
+	cmdBox.style.cssText = "width:min(480px,92vw);max-height:66vh;display:flex;flex-direction:column;background:rgba(15,23,42,0.97);border:2px solid #f472b6;border-radius:14px;padding:10px;box-shadow:0 18px 48px rgba(0,0,0,0.8);color:#f8fafc;gap:6px;";
+	const cmdInput = document.createElement("input");
+	cmdInput.type = "search";
+	cmdInput.placeholder = tSocFmt("cmdPalettePlaceholder", "⌘ Type an emote, firework, panel, preset, or action...");
+	cmdInput.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #475569;border-radius:8px;color:#fff;padding:8px 10px;font-size:13px;outline:none;";
+	const cmdList = document.createElement("div");
+	cmdList.style.cssText = "flex:1;min-height:80px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;";
+	const cmdHint = document.createElement("div");
+	cmdHint.style.cssText = "font-size:10px;color:#94a3b8;text-align:right;";
+	cmdHint.textContent = tSocFmt("cmdPaletteHint", "↑↓ Navigate · Enter Run · Esc Close");
+	cmdBox.append(cmdInput, cmdList, cmdHint);
+	cmdOverlay.appendChild(cmdBox);
+	document.body.appendChild(cmdOverlay);
+
+	let cmdItems = [];
+	let cmdSelIdx = 0;
+	const gatherCmdItems = () => {
+		const out = [];
+		const add = (label, cat, run) => out.push({ label, cat, run });
+		// Panels
+		add("🎲 " + tSoc("socialTitle"), "Panel", () => toggleModal(true));
+		add("🎡 " + tSoc("socialEmoteWheel"), "Panel", () => toggleWheel(true));
+		add("🔎 " + tSoc("socialChatTitle"), "Panel", () => toggleChatHistory(true));
+		add("🎹 " + (tCustom?.("jamTitle", "Music Jam") || "Music Jam"), "Panel", () => window.spkmodToggleMusicJamModal?.());
+		add("🎼 " + (tCustom?.("jamRhythm", "Rhythm Mode") || "Rhythm Mode"), "Panel", () => window.spkmodToggleRhythmModal?.());
+		add("🏕️ " + (tCustom?.("profPropsTitle", "Props") || "Props"), "Panel", () => window.spkmodTogglePropsModal?.());
+		add("📸 " + (tCustom?.("photoTitle", "Photo Mode") || "Photo Mode"), "Panel", () => window.spkmodTogglePhotoWeatherModal?.());
+		add("✨ " + (tCustom?.("auraBrowserTitle", "Auras") || "Auras"), "Panel", () => window.spkmodToggleAurasModal?.());
+		add("⌨️ " + tSocFmt("keybindsTitle", "Hotkeys & Conflicts"), "Panel", () => window.spkmodOpenKeybindsViewer?.());
+		// Utilities
+		add("🚀 " + tSocFmt("crowdFpsBoostLabel", "Crowd / FPS Boost"), "Util", () => window.spkmodSetCrowdFpsBoost?.(!window.spkmodCrowdFpsBoost));
+		add("🔒 " + tSocFmt("uiLockLabel", "Lock Draggable Windows"), "Util", () => window.spkmodSetUiLocked?.(!window.spkmodUiLocked));
+		add(tSocFmt("uiResetPosBtn", "🔄 Reset Positions"), "Util", () => window.spkmodResetAllWindowPositions?.());
+		add("🎲 " + tSocFmt("socialWardrobeRandomTip", "Surprise Me Outfit"), "Util", randomizeOutfit);
+		add(tSocFmt("settingsExportBtn", "📤 Export Settings"), "Util", () => window.spkmodExportSettingsJson?.());
+		// Emotes
+		for (const em of (window.spkmodSyncedEmotesList || [])) {
+			const lbl = window.spkmodGetSyncedEmoteLabel?.(em.id) || em.label;
+			add(`${em.icon} ${lbl}`, "Emote", () => window.spkmodPlaySyncedEmote?.(em.id));
+		}
+		// Fireworks
+		for (const [fk, icon, tip] of FW_VARIETY_BTNS) {
+			add(`${icon} ${tip}`, "Firework", () => launchSocialFirework(fk));
+		}
+		// Combos
+		for (const cb of loadCombos()) {
+			add(comboDisplayName(cb), "Combo", () => runCombo(cb));
+		}
+		// Wardrobe Loadouts
+		for (const nm of Object.keys(loadOutfits())) {
+			add(`👗 ${nm}`, "Loadout", () => { outfitSel.value = nm; applyOutfitBtn.click(); });
+		}
+		return out;
+	};
+	const renderCmdList = () => {
+		const q = cmdInput.value.trim().toLowerCase();
+		cmdItems = gatherCmdItems().filter(it => !q || it.label.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q));
+		if (cmdSelIdx >= cmdItems.length) cmdSelIdx = Math.max(0, cmdItems.length - 1);
+		cmdList.innerHTML = "";
+		if (!cmdItems.length) {
+			const emp = document.createElement("div");
+			emp.style.cssText = "padding:18px;text-align:center;color:#94a3b8;font-size:12px;";
+			emp.textContent = tSocFmt("cmdPaletteEmpty", "No matching commands");
+			cmdList.appendChild(emp);
+			return;
+		}
+		cmdItems.slice(0, 40).forEach((it, idx) => {
+			const row = document.createElement("button");
+			row.type = "button";
+			const sel = idx === cmdSelIdx;
+			row.style.cssText = `display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 10px;border-radius:7px;border:1px solid ${sel ? "#f472b6" : "transparent"};background:${sel ? "rgba(157,23,77,0.45)" : "rgba(30,41,59,0.55)"};color:#f8fafc;font-size:12px;cursor:pointer;`;
+			row.innerHTML = `<span>${it.label}</span><span style="font-size:10px;color:#94a3b8;">${it.cat}</span>`;
+			row.onmouseenter = () => { cmdSelIdx = idx; renderCmdList(); };
+			row.onclick = () => { toggleCmdPalette(false); it.run(); };
+			cmdList.appendChild(row);
+		});
+	};
+	const toggleCmdPalette = (force) => {
+		const show = typeof force === "boolean" ? force : cmdOverlay.style.display === "none";
+		cmdOverlay.style.display = show ? "flex" : "none";
+		if (show) {
+			cmdInput.value = "";
+			cmdSelIdx = 0;
+			renderCmdList();
+			setTimeout(() => cmdInput.focus(), 20);
+		}
+	};
+	cmdOverlay.onclick = (e) => { if (e.target === cmdOverlay) toggleCmdPalette(false); };
+	cmdInput.oninput = () => { cmdSelIdx = 0; renderCmdList(); };
+	cmdInput.onkeydown = (e) => {
+		e.stopPropagation();
+		if (e.key === "Escape") { e.preventDefault(); toggleCmdPalette(false); }
+		else if (e.key === "ArrowDown") { e.preventDefault(); cmdSelIdx = Math.min(Math.max(0, cmdItems.length - 1), cmdSelIdx + 1); renderCmdList(); }
+		else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelIdx = Math.max(0, cmdSelIdx - 1); renderCmdList(); }
+		else if (e.key === "Enter" && cmdItems[cmdSelIdx]) { e.preventDefault(); const fn = cmdItems[cmdSelIdx].run; toggleCmdPalette(false); fn(); }
+	};
+	window.addEventListener("keydown", (e) => {
+		if (e.altKey && (e.code === "KeyK" || (e.key || "").toLowerCase() === "k") && !e.repeat) {
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+			e.preventDefault(); e.stopImmediatePropagation();
+			toggleCmdPalette();
+		}
+	}, true);
+	window.spkmodToggleCmdPalette = toggleCmdPalette;
+
+	window.spkmodSetSocialQuickBarEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodSocialQuickBarEnabled = on;
+		lsSet(QUICKBAR_ON_KEY, on ? "true" : "false");
+		quickBar.style.display = on ? "flex" : "none";
+		if (!on) closeQbPopover();
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialQuickBarToggleInput) {
+			lunPanelElements.socialQuickBarToggleInput.checked = on;
+		}
+	};
+	window.spkmodToggleSocialQuickBar = () => window.spkmodSetSocialQuickBarEnabled(!window.spkmodSocialQuickBarEnabled);
+
 	window.spkmodToggleSocialHubModal = toggleModal;
 	window.spkmodToggleEmoteWheel = toggleWheel;
 	window.spkmodToggleChatHistory = toggleChatHistory;
@@ -84146,7 +86697,9 @@ const spkmodPhotoWeather = (() => {
 		cool: { label: "Cool", css: "hue-rotate(185deg) saturate(0.85) brightness(1.02)" },
 		noir: { label: "Noir", css: "grayscale(1) contrast(1.18)" },
 		pastel: { label: "Pastel", css: "brightness(1.08) contrast(0.92) saturate(1.22)" },
-		retro: { label: "Retro", css: "sepia(0.45) contrast(1.08) brightness(0.96)" }
+		retro: { label: "Retro", css: "sepia(0.45) contrast(1.08) brightness(0.96)" },
+		vignette: { label: "Vignette", css: "contrast(1.08) saturate(1.1)", vignette: true },
+		bloom: { label: "Pastel Bloom", css: "brightness(1.12) contrast(0.95) saturate(1.28) drop-shadow(0 0 6px rgba(255,220,245,0.45))" }
 	};
 
 	const WEATHERS = {
@@ -84169,8 +86722,81 @@ const spkmodPhotoWeather = (() => {
 	let photoBar = null;
 	let weatherCanvas = null;
 	let weatherRaf = null;
+	function tPwFmt(k, fb) {
+		return typeof tCustom === "function" ? tCustom(k, fb) : fb;
+	}
+	const filterLabel = (id) => {
+		const k = "photoFilter" + id.charAt(0).toUpperCase() + id.slice(1);
+		return tPwFmt(k, FILTERS[id]?.label || id);
+	};
 	let particles = [];
 	let hiddenHudEls = [];
+	let vignetteEl = null;
+	let orbitActive = false;
+	let orbitRaf = 0;
+	let orbitBtn = null;
+	let cleanShotBtnRef = null;
+	let filterSelRef = null;
+	let capBtnRef = null;
+	let exitBtnRef = null;
+	let orbitAngle = 0;
+	let orbitRadius = 6;
+	let orbitHeight = 3.2;
+
+	function syncVignette(filterId) {
+		const need = !!(photoActive && FILTERS[filterId]?.vignette);
+		if (!need) {
+			if (vignetteEl) vignetteEl.style.display = "none";
+			return;
+		}
+		if (!vignetteEl) {
+			vignetteEl = document.createElement("div");
+			vignetteEl.id = "spkmod-photo-vignette";
+			vignetteEl.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:48;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 48%,rgba(0,0,0,0.68) 100%);";
+			document.body.appendChild(vignetteEl);
+		}
+		vignetteEl.style.display = "block";
+	}
+
+	function stopOrbit() {
+		orbitActive = false;
+		if (orbitRaf) { cancelAnimationFrame(orbitRaf); orbitRaf = 0; }
+		if (orbitBtn) {
+			orbitBtn.textContent = tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
+			orbitBtn.style.background = "#1e293b";
+		}
+	}
+
+	function startOrbit() {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const cam = gs?.camera;
+		const tgt = gs?.playerContainer?.position;
+		if (!cam || !tgt) return;
+		orbitActive = true;
+		const dx = cam.position.x - tgt.x;
+		const dz = cam.position.z - tgt.z;
+		orbitRadius = Math.max(2.5, Math.min(20, Math.hypot(dx, dz) || 6));
+		orbitHeight = Math.max(1.2, Math.min(14, cam.position.y - tgt.y || 3.2));
+		orbitAngle = Math.atan2(dz, dx);
+		if (orbitBtn) {
+			orbitBtn.textContent = tPwFmt("photoOrbitStop", "⏹ Stop Orbit");
+			orbitBtn.style.background = "#0284c7";
+		}
+		let prevTs = performance.now();
+		const stepOrbit = (ts) => {
+			if (!orbitActive || !photoActive) { stopOrbit(); return; }
+			const dt = Math.min(0.05, Math.max(0.001, (ts - prevTs) / 1000));
+			prevTs = ts;
+			if (!document.hidden && gs?.camera && gs?.playerContainer?.position) {
+				orbitAngle += dt * 0.55;
+				const p = gs.playerContainer.position;
+				gs.camera.position.set(p.x + Math.cos(orbitAngle) * orbitRadius, p.y + orbitHeight, p.z + Math.sin(orbitAngle) * orbitRadius);
+				gs.camera.lookAt(p.x, p.y + 0.9, p.z);
+			}
+			orbitRaf = requestAnimationFrame(stepOrbit);
+		};
+		orbitRaf = requestAnimationFrame(stepOrbit);
+	}
 
 	function getKnownRenderer(gs) {
 		let shaderR = null;
@@ -84213,6 +86839,7 @@ const spkmodPhotoWeather = (() => {
 			gs.camera.fov = fovVal;
 			gs.camera.updateProjectionMatrix();
 		}
+		syncVignette(filterId);
 	}
 
 	async function saveBlobWithPrompt(blob, filename, dataUrlFallback) {
@@ -84407,7 +87034,10 @@ const spkmodPhotoWeather = (() => {
 			});
 			ensurePhotoBar();
 			photoBar.style.display = "flex";
+			syncVignette(activeFilter);
 		} else {
+			stopOrbit();
+			syncVignette("none");
 			hiddenHudEls.forEach(([el, prev]) => { el.style.visibility = prev; });
 			hiddenHudEls = [];
 			if (c) {
@@ -84450,27 +87080,57 @@ const spkmodPhotoWeather = (() => {
 		rollLabel.appendChild(rollSlider);
 
 		const filterSel = document.createElement("select");
+		filterSelRef = filterSel;
 		filterSel.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;";
-		for (const [id, f] of Object.entries(FILTERS)) {
+		for (const [id] of Object.entries(FILTERS)) {
 			const opt = document.createElement("option");
-			opt.value = id; opt.textContent = f.label;
+			opt.value = id; opt.textContent = filterLabel(id);
 			filterSel.appendChild(opt);
 		}
 		filterSel.onchange = () => { activeFilter = filterSel.value; applyPhotoTransform(curFov, curRoll, activeFilter); };
 
 		const capBtn = document.createElement("button");
+		capBtnRef = capBtn;
 		capBtn.type = "button";
 		capBtn.textContent = "📸 " + tPw("photoCapture");
 		capBtn.style.cssText = "background:#ec4899;color:#fff;border:none;border-radius:999px;padding:4px 12px;font-weight:800;cursor:pointer;font-size:11px;";
 		capBtn.onclick = capturePng;
 
+		const cleanShotBtn = document.createElement("button");
+		cleanShotBtnRef = cleanShotBtn;
+		cleanShotBtn.type = "button";
+		cleanShotBtn.textContent = tPwFmt("photoCleanShot", "🖼️ Clean Shot");
+		cleanShotBtn.title = tPwFmt("photoCleanShotTip", "Temporarily hides Photo Bar & Social Quick Bar for a clean screenshot");
+		cleanShotBtn.style.cssText = "background:#7c3aed;color:#fff;border:none;border-radius:999px;padding:4px 10px;font-weight:800;cursor:pointer;font-size:11px;";
+		cleanShotBtn.onclick = () => {
+			const qb = document.getElementById("spkmod-social-quickbar");
+			const prevBar = photoBar.style.display;
+			const prevQb = qb ? qb.style.display : "";
+			photoBar.style.display = "none";
+			if (qb) qb.style.display = "none";
+			requestAnimationFrame(() => {
+				capturePng();
+				setTimeout(() => {
+					if (photoActive) photoBar.style.display = prevBar;
+					if (qb) qb.style.display = prevQb;
+				}, 180);
+			});
+		};
+
+		orbitBtn = document.createElement("button");
+		orbitBtn.type = "button";
+		orbitBtn.textContent = tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
+		orbitBtn.style.cssText = "background:#1e293b;color:#fff;border:1px solid #475569;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
+		orbitBtn.onclick = () => { if (orbitActive) stopOrbit(); else startOrbit(); };
+
 		const exitBtn = document.createElement("button");
+		exitBtnRef = exitBtn;
 		exitBtn.type = "button";
 		exitBtn.textContent = "✕ " + tPw("photoExit");
 		exitBtn.style.cssText = "background:#334155;color:#fff;border:1px solid #64748b;border-radius:999px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:11px;";
 		exitBtn.onclick = () => setPhotoMode(false);
 
-		photoBar.append(fovLabel, rollLabel, filterSel, capBtn, exitBtn);
+		photoBar.append(fovLabel, rollLabel, filterSel, orbitBtn, capBtn, cleanShotBtn, exitBtn);
 		document.body.appendChild(photoBar);
 	}
 
@@ -84647,6 +87307,16 @@ const spkmodPhotoWeather = (() => {
 			btn.style.borderColor = activeWeather === id ? "#38bdf8" : "#334155";
 			btn.style.background = activeWeather === id ? "#0c4a6e" : "#1e293b";
 		}
+		if (filterSelRef) {
+			for (const opt of filterSelRef.options) opt.textContent = filterLabel(opt.value);
+		}
+		if (orbitBtn) orbitBtn.textContent = orbitActive ? tPwFmt("photoOrbitStop", "⏹ Stop Orbit") : tPwFmt("photoOrbitStart", "🔄 Orbit 360°");
+		if (cleanShotBtnRef) {
+			cleanShotBtnRef.textContent = tPwFmt("photoCleanShot", "🖼️ Clean Shot");
+			cleanShotBtnRef.title = tPwFmt("photoCleanShotTip", "Temporarily hides Photo Bar & Social Quick Bar for a clean screenshot");
+		}
+		if (capBtnRef) capBtnRef.textContent = "📸 " + tPw("photoCapture");
+		if (exitBtnRef) exitBtnRef.textContent = "✕ " + tPw("photoExit");
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.photoBtn) {
 			if (typeof setSpkmodRichTooltip === "function") setSpkmodRichTooltip(lunPanelElements.photoBtn, "📸 " + tPw("photoBtnTooltip"));
 			else lunPanelElements.photoBtn.title = tPw("photoBtnTooltip");
@@ -85668,6 +88338,7 @@ const spkmodProfileHub = (() => {
 		if (created.length > 0) {
 			remoteProps.set(pKey, created);
 			remotePropTimes.set(pKey, Date.now());
+			ensurePropAnimLoop();
 		}
 	}
 
@@ -86130,11 +88801,12 @@ const spkmodProfileHub = (() => {
 		try {
 			group.removeFromParent();
 			group.traverse(o => {
-				if (o.geometry) o.geometry.dispose();
+				if (o.geometry && !o.geometry.userData?.__spkmodPooled) o.geometry.dispose();
 				if (o.material) {
 					const mats = Array.isArray(o.material) ? o.material : [o.material];
 					for (const m of mats) {
-						if (m.map) m.map.dispose();
+						if (m.userData?.__spkmodPooled) continue;
+						if (m.map && !m.map.userData?.__spkmodPooled) m.map.dispose();
 						m.dispose();
 					}
 				}
@@ -87732,8 +90404,283 @@ const spkmodProfileHub = (() => {
 			flame.rotation.x = Math.PI;
 			flame.position.y = 0.14;
 			group.add(flame);
+		} else if (kind === "disco_ball") {
+			const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.9, 8), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+			stand.position.y = 0.95;
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.1, 12), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			base.position.y = 0.05;
+			const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: false }));
+			ball.position.y = 2.05;
+			const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 16), new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
+			halo.rotation.x = -Math.PI / 2;
+			halo.position.y = 0.04;
+			const spot1 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false }));
+			spot1.rotation.x = -Math.PI / 2; spot1.position.set(0.65, 0.05, 0);
+			const spot2 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65, depthWrite: false }));
+			spot2.rotation.x = -Math.PI / 2; spot2.position.set(-0.65, 0.05, 0);
+			group.add(base, stand, ball, halo, spot1, spot2);
+			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2 };
+		} else if (kind === "bubble_machine") {
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.52), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+			body.position.y = 0.28;
+			const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 8, 16), new THREE.MeshLambertMaterial({ color: 0xfef08a }));
+			nozzle.position.set(0, 0.55, 0.26);
+			group.add(body, nozzle);
+			const bubbles = [];
+			const bMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
+			const bGeo = new THREE.SphereGeometry(0.1, 8, 8);
+			for (let i = 0; i < 6; i++) {
+				const b = new THREE.Mesh(bGeo, bMat);
+				b.position.set(0, 0.6 + i * 0.28, 0.3);
+				group.add(b);
+				bubbles.push({ mesh: b, phase: i / 6 });
+			}
+			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.6 };
+		} else if (kind === "trampoline_pad") {
+			const frame = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.07, 8, 24), new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			frame.rotation.x = Math.PI / 2; frame.position.y = 0.28;
+			const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.06, 20), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			mat.position.y = 0.28;
+			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+			ring.rotation.x = Math.PI / 2; ring.position.y = 0.32;
+			group.add(frame, mat, ring);
+			for (let i = 0; i < 4; i++) {
+				const a = (i / 4) * Math.PI * 2;
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 6), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+				leg.position.set(Math.cos(a) * 0.78, 0.14, Math.sin(a) * 0.78);
+				group.add(leg);
+			}
+			group.userData.animProp = { kind: "trampoline", mat };
+		} else if (kind === "piano_grand") {
+			const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 1.3), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+			body.position.y = 0.86;
+			const keys = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.28), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+			keys.position.set(0, 0.78, 0.62);
+			const lid = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 1.24), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			lid.position.set(0, 1.24, -0.1); lid.rotation.x = -0.45;
+			group.add(body, keys, lid);
+			for (const [lx, lz] of [[-0.6, 0.5], [0.6, 0.5], [0, -0.55]]) {
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.75, 8), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+				leg.position.set(lx, 0.37, lz);
+				group.add(leg);
+			}
+		} else if (kind === "jacuzzi_tub") {
+			const tub = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.96, 0.64, 18), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+			tub.position.y = 0.32;
+			const water = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 18), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+			water.position.y = 0.6;
+			group.add(tub, water);
+			const bubbles = [];
+			const bMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
+			const bGeo = new THREE.SphereGeometry(0.08, 6, 6);
+			for (let i = 0; i < 6; i++) {
+				const b = new THREE.Mesh(bGeo, bMat);
+				const a = (i / 6) * Math.PI * 2;
+				b.position.set(Math.cos(a) * 0.45, 0.65, Math.sin(a) * 0.45);
+				group.add(b);
+				bubbles.push({ mesh: b, phase: i / 6, ox: Math.cos(a) * 0.45, oz: Math.sin(a) * 0.45 });
+			}
+			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.62, propKind: "jacuzzi_tub" };
+		} else if (kind === "plush_sofa") {
+			const pool = window.spkmod3dPool;
+			const seat = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.42, 0.78) : new THREE.BoxGeometry(1.75, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+			seat.position.y = 0.28;
+			const back = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.62, 0.24) : new THREE.BoxGeometry(1.75, 0.62, 0.24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			back.position.set(0, 0.62, -0.28);
+			const armGeo = pool ? pool.box(THREE, 0.22, 0.56, 0.8) : new THREE.BoxGeometry(0.22, 0.56, 0.8);
+			const armMat = pool ? pool.lambertMat(THREE, 0xf9a8d4) : new THREE.MeshLambertMaterial({ color: 0xf9a8d4 });
+			const armL = new THREE.Mesh(armGeo, armMat);
+			armL.position.set(-0.82, 0.42, 0);
+			const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(0.82, 0.42, 0);
+			group.add(seat, back, armL, armR);
+			group.userData.animProp = { kind: "interactive", propKind: "plush_sofa" };
+		} else if (kind === "star_projector") {
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.34, 12), new THREE.MeshLambertMaterial({ color: 0x312e81 }));
+			base.position.y = 0.17;
+			const dome = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			dome.position.y = 0.36;
+			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 6, 20), new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.75 }));
+			ring.rotation.x = Math.PI / 2; ring.position.y = 1.45;
+			const sSpot1 = new THREE.Mesh(new THREE.CircleGeometry(0.32, 10), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+			sSpot1.rotation.x = -Math.PI / 2; sSpot1.position.set(0.7, 0.05, 0);
+			const sSpot2 = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+			sSpot2.rotation.x = -Math.PI / 2; sSpot2.position.set(-0.7, 0.05, 0);
+			group.add(base, dome, ring, sSpot1, sSpot2);
+			group.userData.animProp = { kind: "star_projector", ring, sSpot1, sSpot2 };
+		} else if (kind === "boba_stand") {
+			const pool = window.spkmod3dPool;
+			const counter = new THREE.Mesh(pool ? pool.box(THREE, 1.4, 0.82, 0.68) : new THREE.BoxGeometry(1.4, 0.82, 0.68), pool ? pool.lambertMat(THREE, 0xfde68a) : new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+			counter.position.y = 0.41;
+			const roof = new THREE.Mesh(pool ? pool.box(THREE, 1.56, 0.16, 0.84) : new THREE.BoxGeometry(1.56, 0.16, 0.84), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+			roof.position.y = 1.68;
+			const cup = new THREE.Mesh(pool ? pool.cyl(THREE, 0.11, 0.08, 0.24, 10) : new THREE.CylinderGeometry(0.11, 0.08, 0.24, 10), pool ? pool.basicMat(THREE, 0xfef3c7) : new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+			cup.position.set(0, 0.94, 0);
+			const straw = new THREE.Mesh(pool ? pool.cyl(THREE, 0.02, 0.02, 0.2, 6) : new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), pool ? pool.basicMat(THREE, 0xec4899) : new THREE.MeshBasicMaterial({ color: 0xec4899 }));
+			straw.position.set(0, 1.1, 0);
+			group.add(counter, roof, cup, straw);
+			const poleGeo = pool ? pool.cyl(THREE, 0.04, 0.04, 1.64, 6) : new THREE.CylinderGeometry(0.04, 0.04, 1.64, 6);
+			const poleMat = pool ? pool.lambertMat(THREE, 0x78350f) : new THREE.MeshLambertMaterial({ color: 0x78350f });
+			for (const lx of [-0.62, 0.62]) {
+				const pole = new THREE.Mesh(poleGeo, poleMat);
+				pole.position.set(lx, 0.82, 0);
+				group.add(pole);
+			}
+			group.userData.animProp = { kind: "interactive", propKind: "boba_stand" };
 		}
 		return group;
+	}
+
+	let propAnimRaf = 0;
+	function collectAnimatedProps() {
+		const out = [];
+		for (const p of activeProps) {
+			if (p?.group?.userData?.animProp && p.group.parent) out.push(p.group);
+		}
+		for (const list of remoteProps.values()) {
+			if (!Array.isArray(list)) continue;
+			for (const g of list) {
+				if (g?.userData?.animProp && g.parent) out.push(g);
+			}
+		}
+		return out;
+	}
+	let propInteractPill = null;
+	let activePropInteractAction = null;
+	let trampBounceActive = false;
+	let trampBounceT0 = 0;
+	let trampBaseY = null;
+	function ensurePropInteractPill() {
+		if (propInteractPill) return propInteractPill;
+		propInteractPill = document.createElement("button");
+		propInteractPill.id = "spkmod-prop-interact-pill";
+		propInteractPill.type = "button";
+		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propInteractPill.onclick = (e) => {
+			e.stopPropagation();
+			if (typeof activePropInteractAction === "function") activePropInteractAction();
+		};
+		document.body.appendChild(propInteractPill);
+		return propInteractPill;
+	}
+	window.addEventListener("keydown", (e) => {
+		if (!activePropInteractAction || e.repeat) return;
+		const k = (e.key || "").toLowerCase();
+		if (k !== "f") return;
+		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+		activePropInteractAction();
+	});
+
+	function stepPropAnims(now) {
+		if (typeof document !== "undefined" && document.hidden) {
+			propAnimRaf = 0;
+			return;
+		}
+		const animated = collectAnimatedProps();
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myPos = gs?.playerContainer?.position;
+		const avRoot = gs?.localAvatar?.root;
+		if (animated.length === 0 && !trampBounceActive) {
+			if (propInteractPill) propInteractPill.style.display = "none";
+			activePropInteractAction = null;
+			propAnimRaf = 0;
+			return;
+		}
+		const t = now * 0.001;
+		const boost = !!window.spkmodCrowdFpsBoost;
+		if (boost && myPos) {
+			for (const list of remoteProps.values()) {
+				if (!Array.isArray(list)) continue;
+				for (const rg of list) {
+					if (rg && rg.position) rg.visible = Math.hypot(myPos.x - rg.position.x, myPos.z - rg.position.z) <= 22;
+				}
+			}
+		} else {
+			for (const list of remoteProps.values()) {
+				if (!Array.isArray(list)) continue;
+				for (const rg of list) { if (rg && !rg.visible) rg.visible = true; }
+			}
+		}
+		let promptText = "";
+		let promptAction = null;
+		let bestPromptDist = Infinity;
+		let onTrampoline = false;
+		for (const g of animated) {
+			const ap = g.userData.animProp;
+			const dist = (myPos && g.position) ? Math.hypot(myPos.x - g.position.x, myPos.z - g.position.z) : Infinity;
+			if (boost && dist > 18) continue;
+			if (ap.kind === "disco_ball") {
+				ap.ball.rotation.y = t * 1.4;
+				ap.spot1.position.set(Math.cos(t * 2.2) * 0.65, 0.05, Math.sin(t * 2.2) * 0.65);
+				ap.spot2.position.set(-Math.cos(t * 2.2) * 0.65, 0.05, -Math.sin(t * 2.2) * 0.65);
+			} else if (ap.kind === "bubbles") {
+				for (const b of ap.bubbles) {
+					const ph = (t * 0.55 + b.phase) % 1;
+					b.mesh.position.y = ap.originY + ph * 1.35;
+					b.mesh.position.x = (b.ox || 0) + Math.sin(t * 3 + b.phase * 6) * 0.14;
+					if (b.oz !== undefined) b.mesh.position.z = b.oz + Math.cos(t * 2.5 + b.phase * 6) * 0.1;
+					b.mesh.scale.setScalar(0.65 + ph * 0.65);
+				}
+			} else if (ap.kind === "star_projector") {
+				ap.ring.rotation.z = t * 0.9;
+				ap.ring.position.y = 1.45 + Math.sin(t * 1.8) * 0.12;
+				if (ap.sSpot1 && ap.sSpot2) {
+					ap.sSpot1.position.set(Math.cos(t * 1.4) * 0.82, 0.05, Math.sin(t * 1.4) * 0.82);
+					ap.sSpot2.position.set(-Math.cos(t * 1.4) * 0.82, 0.05, -Math.sin(t * 1.4) * 0.82);
+				}
+			} else if (ap.kind === "trampoline" && myPos && g.position) {
+				if (dist < 1.05 && avRoot) {
+					onTrampoline = true;
+					ap.mat.position.y = 0.28 + Math.sin(t * 12) * 0.04;
+					if (!trampBounceActive) {
+						trampBounceActive = true;
+						trampBounceT0 = now;
+						if (trampBaseY === null) trampBaseY = avRoot.position.y;
+					}
+				} else {
+					ap.mat.position.y = 0.28;
+				}
+			}
+			if ((ap.propKind === "plush_sofa" || ap.propKind === "jacuzzi_tub") && dist < 1.5 && dist < bestPromptDist) {
+				bestPromptDist = dist;
+				promptText = ap.propKind === "jacuzzi_tub"
+					? (typeof tCustom === "function" ? tCustom("propInteractRelax", "🛁 Relax [F]") : "🛁 Relax [F]")
+					: (typeof tCustom === "function" ? tCustom("propInteractSit", "🪑 Sit / Relax [F]") : "🪑 Sit / Relax [F]");
+				promptAction = () => window.spkmodPlaySyncedEmote?.("sit");
+			} else if (ap.propKind === "boba_stand" && dist < 1.65 && dist < bestPromptDist) {
+				bestPromptDist = dist;
+				promptText = typeof tCustom === "function" ? tCustom("propInteractBoba", "🧋 Grab Boba [F]") : "🧋 Grab Boba [F]";
+				promptAction = () => window.spkmodSetHeldToy?.("boba");
+			}
+		}
+		if (trampBounceActive && avRoot) {
+			const bt = (now - trampBounceT0) / 560;
+			if (bt >= 1) {
+				if (onTrampoline) {
+					trampBounceT0 = now;
+				} else {
+					if (trampBaseY !== null) avRoot.position.y = trampBaseY;
+					trampBaseY = null;
+					trampBounceActive = false;
+				}
+			} else if (trampBaseY !== null) {
+				avRoot.position.y = trampBaseY + Math.sin(bt * Math.PI) * 1.35;
+			}
+		}
+		if (promptText && promptAction) {
+			const pill = ensurePropInteractPill();
+			pill.textContent = promptText;
+			pill.style.display = "inline-flex";
+			activePropInteractAction = promptAction;
+		} else {
+			if (propInteractPill) propInteractPill.style.display = "none";
+			activePropInteractAction = null;
+		}
+		propAnimRaf = requestAnimationFrame(stepPropAnims);
+	}
+	function ensurePropAnimLoop() {
+		if (propAnimRaf || (typeof document !== "undefined" && document.hidden)) return;
+		if (collectAnimatedProps().length > 0) propAnimRaf = requestAnimationFrame(stepPropAnims);
 	}
 
 	function showPropWarnToast(msg) {
@@ -87780,6 +90727,7 @@ const spkmodProfileHub = (() => {
 		group.rotation.y = pyaw;
 		gs.scene.add(group);
 		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16), placedAt: Date.now() });
+		ensurePropAnimLoop();
 		activePropZone = gs.zoneId;
 		lastPropKeepaliveAt = Date.now();
 		broadcastMyProps();
@@ -88234,7 +91182,21 @@ const spkmodProfileHub = (() => {
 
 		const grid = document.createElement("div");
 		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));align-content:start;gap:6px;padding-right:2px;";
-		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket"];
+		const PROP_FALLBACK_LABELS = {
+			disco_ball: "🪩 Disco Ball",
+			bubble_machine: "🫧 Bubble Machine",
+			trampoline_pad: "🤸 Trampoline",
+			piano_grand: "🎹 Grand Piano",
+			jacuzzi_tub: "🛁 Jacuzzi Tub",
+			plush_sofa: "🛋️ Plush Sofa",
+			star_projector: "🌠 Star Projector",
+			boba_stand: "🧋 Boba Stand"
+		};
+		const propLabel = (id) => {
+			const tr = tPr("prop_" + id);
+			return (tr && tr !== "prop_" + id) ? tr : (PROP_FALLBACK_LABELS[id] || id);
+		};
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket", "disco_ball", "bubble_machine", "trampoline_pad", "piano_grand", "jacuzzi_tub", "plush_sofa", "star_projector", "boba_stand"];
 
 		const renderGrid = () => {
 			grid.innerHTML = "";
@@ -88242,7 +91204,7 @@ const spkmodProfileHub = (() => {
 			const filtered = PROP_IDS.filter(id => {
 				if (propFavOnly && !favProps.has(id)) return false;
 				if (!q) return true;
-				const label = String(tPr("prop_" + id) || "").toLowerCase();
+				const label = String(propLabel(id) || "").toLowerCase();
 				return label.includes(q) || id.replace(/_/g, " ").includes(q);
 			});
 			filtered.sort((a, b) => (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0));
@@ -88263,7 +91225,7 @@ const spkmodProfileHub = (() => {
 					: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
 				const lbl = document.createElement("span");
 				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-				lbl.textContent = tPr("prop_" + id);
+				lbl.textContent = propLabel(id);
 				const star = document.createElement("span");
 				star.textContent = isFav ? "★" : "☆";
 				star.title = "Favorite";
@@ -88298,7 +91260,93 @@ const spkmodProfileHub = (() => {
 		clr.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;";
 		clr.onclick = clearProp;
 		actions.append(undoBtn, clr);
-		pBody.append(countRow, signInput, filterRow, grid, actions);
+		// Prop Scene Presets bar
+		const PRESET_KEY = "spkmod-prop-presets";
+		const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PRESET_KEY) || "{}") || {}; } catch (_) { return {}; } };
+		const savePresets = (obj) => { try { localStorage.setItem(PRESET_KEY, JSON.stringify(obj)); } catch (_) {} };
+		const presetRow = document.createElement("div");
+		presetRow.style.cssText = "display:flex;align-items:center;gap:5px;border-top:1px solid rgba(148,163,184,0.2);padding-top:6px;";
+		const presetSel = document.createElement("select");
+		presetSel.style.cssText = "flex:1;min-width:0;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:4px 6px;font-size:11px;";
+		const syncPresetSel = () => {
+			const cur = presetSel.value;
+			const ps = loadPresets();
+			presetSel.innerHTML = "";
+			const names = Object.keys(ps);
+			if (!names.length) {
+				const o = document.createElement("option"); o.value = ""; o.textContent = typeof tCustom === "function" ? tCustom("propNoPresets", "— No presets —") : "— No presets —";
+				presetSel.appendChild(o);
+			} else {
+				for (const n of names) {
+					const o = document.createElement("option"); o.value = n; o.textContent = `${n} (${(ps[n] || []).length})`;
+					presetSel.appendChild(o);
+				}
+				if (names.includes(cur)) presetSel.value = cur;
+			}
+		};
+		syncPresetSel();
+		const savePresetBtn = document.createElement("button");
+		savePresetBtn.type = "button"; savePresetBtn.textContent = typeof tCustom === "function" ? tCustom("propPresetSave", "💾 Save") : "💾 Save";
+		savePresetBtn.style.cssText = "background:#1e3a8a;border:1px solid #60a5fa;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+		savePresetBtn.onclick = () => {
+			if (!activeProps.length) { showPropWarnToast(typeof tCustom === "function" ? tCustom("propPresetNeedOne", "Place at least 1 prop first!") : "Place at least 1 prop first!"); return; }
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const mp = gs?.playerContainer?.position;
+			if (!mp) return;
+			const nm = (window.prompt(typeof tCustom === "function" ? tCustom("propPresetPrompt", "Scene preset name (e.g. Cozy Camp):") : "Scene preset name (e.g. Cozy Camp):") || "").trim();
+			if (!nm) return;
+			const ps = loadPresets();
+			ps[nm] = activeProps.map(p => ({
+				kind: p.kind,
+				dx: Math.round((p.x - mp.x) * 100) / 100,
+				dz: Math.round((p.z - mp.z) * 100) / 100,
+				yaw: p.yaw || 0,
+				sign: p.sign || ""
+			}));
+			savePresets(ps);
+			syncPresetSel();
+			presetSel.value = nm;
+		};
+		const loadPresetBtn = document.createElement("button");
+		loadPresetBtn.type = "button"; loadPresetBtn.textContent = typeof tCustom === "function" ? tCustom("propPresetLoad", "Load") : "Load";
+		loadPresetBtn.style.cssText = "background:#065f46;border:1px solid #34d399;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+		loadPresetBtn.onclick = () => {
+			const nm = presetSel.value;
+			const list = loadPresets()[nm];
+			if (!Array.isArray(list) || !list.length) return;
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+			const mp = gs?.playerContainer?.position;
+			if (!gs?.scene || !mp || !THREE) return;
+			clearProp();
+			for (const item of list.slice(0, MAX_PROPS)) {
+				const px = Math.round((mp.x + (Number(item.dx) || 0)) * 100) / 100;
+				const pz = Math.round((mp.z + (Number(item.dz) || 0)) * 100) / 100;
+				const group = buildPropGroup(THREE, item.kind, item.sign || "");
+				group.position.set(px, mp.y, pz);
+				group.rotation.y = Number(item.yaw) || 0;
+				gs.scene.add(group);
+				activeProps.push({ group, kind: item.kind, x: px, y: mp.y, z: pz, yaw: Number(item.yaw) || 0, sign: item.sign || "", placedAt: Date.now() });
+			}
+			activePropZone = gs.zoneId;
+			ensurePropAnimLoop();
+			lastPropKeepaliveAt = Date.now();
+			broadcastMyProps();
+			renderPropsModal();
+		};
+		const delPresetBtn = document.createElement("button");
+		delPresetBtn.type = "button"; delPresetBtn.textContent = "×";
+		delPresetBtn.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:900;cursor:pointer;";
+		delPresetBtn.onclick = () => {
+			const nm = presetSel.value;
+			if (!nm) return;
+			const ps = loadPresets();
+			delete ps[nm];
+			savePresets(ps);
+			syncPresetSel();
+		};
+		presetRow.append(presetSel, savePresetBtn, loadPresetBtn, delPresetBtn);
+		pBody.append(countRow, signInput, filterRow, grid, presetRow, actions);
 	}
 
 	function togglePropsModal(force) {
@@ -88398,21 +91446,42 @@ const spkmodSyncedSocialFx = (function () {
 	function tFx(key, ...args) {
 		return typeof t === "function" ? t(key, ...args) : key;
 	}
-	window.spkmodGetSyncedEmoteLabel = (id) => tFx("emote_" + id);
-
 	const EMOTES = [
 		{ id: "sleep", icon: "💤", label: "Sleep", loop: true },
 		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
 		{ id: "cheer", icon: "🎉", label: "Cheer", loop: true },
 		{ id: "panic", icon: "😱", label: "Panic", loop: true },
+		{ id: "panic2", icon: "😰", label: "Panic 2", loop: true },
 		{ id: "levitate", icon: "🧘", label: "Levitate", loop: true },
 		{ id: "faint", icon: "💀", label: "Faint", loop: true },
 		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
 		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
 		{ id: "sit", icon: "🪑", label: "Sit", loop: true },
 		{ id: "squash", icon: "🍮", label: "Squash", loop: true },
-		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true }
+		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true },
+		{ id: "wave", icon: "👋", label: "Wave", loop: true },
+		{ id: "clap", icon: "👏", label: "Clap", loop: true },
+		{ id: "flex", icon: "💪", label: "Flex", loop: true },
+		{ id: "tantrum", icon: "💢", label: "Tantrum", loop: true },
+		{ id: "swim", icon: "🏊", label: "Swim", loop: true },
+		{ id: "karate", icon: "🥋", label: "Karate", loop: true },
+		{ id: "conductor", icon: "🎼", label: "Conduct", loop: true },
+		{ id: "jumpingjacks", icon: "🤸", label: "JumpJacks", loop: true },
+		{ id: "airguitar", icon: "🎸", label: "Air Guitar", loop: true },
+		{ id: "salute", icon: "🫡", label: "Salute", loop: true },
+		{ id: "shrug", icon: "🤷", label: "Shrug", loop: true },
+		{ id: "disco", icon: "🕺", label: "Disco", loop: true },
+		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
+		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
+		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
+		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true }
 	];
+	window.spkmodGetSyncedEmoteLabel = (id) => {
+		const tr = tFx("emote_" + id);
+		if (tr && tr !== "emote_" + id) return tr;
+		const found = EMOTES.find(e => e.id === id);
+		return found ? found.label : id;
+	};
 	const EMOTE_SET = new Set(EMOTES.map(e => e.id));
 	window.spkmodSyncedEmotesList = EMOTES;
 
@@ -88424,7 +91493,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "wand", icon: "✨", label: "Magic Wand" },
 		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
 		{ id: "mic", icon: "🎤", label: "Microphone" },
-		{ id: "signboard", icon: "📌", label: "Signboard" }
+		{ id: "signboard", icon: "📌", label: "Signboard" },
+		{ id: "boba", icon: "🧋", label: "Boba Cup" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -88600,9 +91670,10 @@ const spkmodSyncedSocialFx = (function () {
 	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
 	const stageLiftedVisuals = new Map(); // visual -> container
 	const liftedSpriteBaseY = new WeakMap();
-	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet"]);
-	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotY, baseRotZ, baseSx, baseSy, baseSz }
+	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet", "banjo", "taiko", "accordion"]);
+	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotY, baseRotZ, baseSx, baseSy, baseSz, bodyBones }
 	const jamRockedVisuals = new Set();
+	const jamContainerInfo = new Map(); // visual -> { container, inst, isStageSecondary, onConcertStage, phase }
 
 	function getStageLiftForPos(pos, isLocal = false) {
 		if (!pos) return 0;
@@ -88722,9 +91793,437 @@ const spkmodSyncedSocialFx = (function () {
 					lb.bone.rotation.z = lb.rz + lb.side * 0.18;
 				}
 				posed = true;
+			} else if (st.bodyBones) {
+				const bb = st.bodyBones;
+				const hd = bb.head;
+				const sp = bb.spine;
+				const pv = bb.pelvis;
+				const arms = st.armBases || bb.armBases || [];
+				const legs = bb.legBases || [];
+				if (st.id === "wave") {
+					const w = Math.sin(t * 9.5);
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz - (1.85 + w * 0.18));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.35 + w * 0.55));
+							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + w * 0.45);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.1, ab.ry + 0.25, ab.rz + 0.45);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry + 0.65, ab.rz + 0.2);
+						}
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.08, hd.ry + 0.15, hd.rz - 0.18 + Math.sin(t * 4.5) * 0.08);
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + 0.12, sp.rz - 0.12 + Math.sin(t * 4.5) * 0.05);
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
+					posed = true;
+				} else if (st.id === "clap") {
+					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.45 + c * 0.35), ab.rz + ab.side * 0.25);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * (0.35 + c * 0.45), ab.rz);
+						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.25), ab.rz);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.2) * 0.14, hd.ry, hd.rz + Math.sin(t * 3.6) * 0.08);
+					if (sp) sp.bone.rotation.set(sp.rx + c * 0.1, sp.ry, sp.rz + Math.sin(t * 3.6) * 0.06);
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * Math.sin(t * 3.6)) * 0.18;
+					posed = true;
+				} else if (st.id === "flex") {
+					const pulse = Math.sin(t * 4.2);
+					const show = Math.sin(t * 1.8);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.15, ab.rz - ab.side * (1.15 + pulse * 0.08));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.35 - Math.abs(pulse) * 0.15, ab.ry, ab.rz - ab.side * 0.95);
+						else ab.bone.rotation.set(ab.rx - 0.4, ab.ry, ab.rz);
+					}
+					if (sp) sp.bone.rotation.set(sp.rx - 0.22 - Math.abs(pulse) * 0.08, sp.ry + show * 0.35, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + show * 0.38, hd.rz);
+					if (pv) pv.bone.rotation.y = pv.ry + show * 0.22;
+					for (const lb of legs) { lb.bone.rotation.z = lb.rz + lb.side * 0.22; lb.bone.rotation.x = lb.rx - 0.08; }
+					posed = true;
+				} else if (st.id === "tantrum") {
+					const f = t * 18;
+					for (const ab of arms) {
+						const p = Math.sin(f + (ab.side > 0 ? Math.PI : 0));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.6 + p * 0.85, ab.ry, ab.rz - ab.side * (0.9 + Math.abs(p) * 0.65));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.4 + p * 0.65, ab.ry, ab.rz + p * 0.4);
+					}
+					for (const lb of legs) {
+						const stomp = Math.sin(f * 0.9 + (lb.side > 0 ? Math.PI : 0));
+						lb.bone.rotation.x = lb.rx + stomp * 0.65;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.18;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.sin(f * 0.5) * 0.18, sp.ry + Math.sin(f * 0.6) * 0.32, sp.rz + Math.cos(f * 0.7) * 0.18);
+					if (hd) hd.bone.rotation.set(hd.rx + 0.1, hd.ry + Math.sin(f * 1.1) * 0.42, hd.rz + Math.cos(f * 0.9) * 0.2);
+					posed = true;
+				} else if (st.id === "swim") {
+					const sw = t * 5.6;
+					for (const ab of arms) {
+						const ph = sw + (ab.side > 0 ? Math.PI : 0);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - Math.cos(ph) * 1.45, ab.ry + Math.sin(ph) * 0.35, ab.rz - ab.side * (0.45 + Math.max(0, Math.sin(ph)) * 0.65));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35 - Math.max(0, -Math.sin(ph)) * 0.6, ab.ry, ab.rz);
+					}
+					for (const lb of legs) {
+						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + 0.55, sp.ry + Math.sin(sw) * 0.32, sp.rz + Math.cos(sw) * 0.15);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.38 + Math.sin(sw * 2) * 0.1, hd.ry + Math.sin(sw) * 0.28, hd.rz);
+					posed = true;
+				} else if (st.id === "karate") {
+					const k = Math.sin(t * 6.5);
+					const leftActive = k < 0;
+					const snap = Math.pow(Math.abs(k), 0.45);
+					for (const ab of arms) {
+						const isAct = (ab.side < 0) === leftActive;
+						if (isAct) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.25 * snap, ab.ry - ab.side * 0.18, ab.rz);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.28, ab.ry, ab.rz + ab.side * 0.25);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.15, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) {
+						lb.bone.rotation.x = lb.rx + ((lb.side < 0) === leftActive ? -0.35 : 0.35) * snap;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.2;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + 0.14 * snap, sp.ry + (leftActive ? 0.42 : -0.42) * snap, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry + (leftActive ? -0.25 : 0.25) * snap, hd.rz);
+					posed = true;
+				} else if (st.id === "conductor") {
+					const c = t * 3.8;
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.95 + Math.sin(c) * 0.45, ab.ry + Math.sin(c * 2) * 0.35, ab.rz - 0.35 - Math.cos(c) * 0.45);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35 + Math.cos(c * 2) * 0.4, ab.ry, ab.rz + Math.sin(c) * 0.35);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.7 + Math.cos(c * 0.7) * 0.4, ab.ry, ab.rz + 0.35 + Math.sin(c * 0.7) * 0.25);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz + Math.sin(c * 0.7) * 0.3);
+						}
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(c) * 0.14, sp.ry + Math.sin(c * 0.5) * 0.25, sp.rz + Math.cos(c * 0.5) * 0.14);
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(c * 2) * 0.12, hd.ry + Math.sin(c * 0.5) * 0.2, hd.rz + Math.cos(c) * 0.1);
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.12;
+					posed = true;
+				} else if (st.id === "jumpingjacks") {
+					const j = Math.abs(Math.sin(t * 5.2));
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (0.2 + j * 2.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (j * 0.25));
+					}
+					for (const lb of legs) {
+						lb.bone.rotation.z = lb.rz + lb.side * (0.05 + j * 0.58);
+					}
+					if (sp) sp.bone.rotation.set(sp.rx - j * 0.1, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - j * 0.12, hd.ry, hd.rz);
+					posed = true;
+				} else if (st.id === "cheer") {
+					const p = Math.sin(t * 9.5);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.2 + p * 0.25, ab.ry, ab.rz - ab.side * (1.85 + p * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (0.25 + p * 0.2));
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 9.5 + (lb.side > 0 ? Math.PI : 0)) * 0.24;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + p * 0.08, sp.ry, sp.rz + Math.sin(t * 4.75) * 0.1);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz + Math.sin(t * 4.75) * 0.14);
+					posed = true;
+				} else if (st.id === "panic") {
+					const p = Math.sin(t * 16);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.4 + p * ab.side * 0.65, ab.ry, ab.rz - ab.side * (1.45 + Math.abs(p) * 0.4));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.5, ab.ry, ab.rz + p * 0.45);
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 18 + (lb.side > 0 ? Math.PI : 0)) * 0.32;
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(t * 14) * 0.35, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(t * 12) * 0.18, sp.rz);
+					posed = true;
+				} else if (st.id === "vibe") {
+					const groove = Math.sin(t * 9.5);
+					const sway = Math.sin(t * 4.75);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + groove * 0.25, ab.ry, ab.rz - ab.side * (0.45 + sway * ab.side * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + groove * 0.3, ab.ry, ab.rz);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + groove * 0.22, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
+					if (sp) sp.bone.rotation.set(sp.rx + groove * 0.14, sp.ry + sway * 0.18, sp.rz + sway * 0.1);
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.abs(groove) * 0.14;
+					posed = true;
+				} else if (st.id === "bow") {
+					const p = elapsed / st.dur;
+					const env = p < 0.3 ? p / 0.3 : (p > 0.7 ? (1 - p) / 0.3 : 1);
+					if (sp) sp.bone.rotation.set(sp.rx + env * 0.68, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx + env * 0.35, hd.ry, hd.rz);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.28, ab.ry, ab.rz + ab.side * 0.15);
+					}
+					posed = true;
+				} else if (st.id === "airguitar") {
+					const strum = Math.sin(t * 14);
+					const sway = Math.sin(t * 3.5);
+					for (const ab of arms) {
+						if (ab.side === -1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.75, ab.ry + 0.55, ab.rz + 0.45);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + 0.3, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + strum * 0.32, ab.ry - 0.35, ab.rz - 0.25 + strum * 0.2);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.85 + strum * 0.48, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.12 + Math.abs(strum) * 0.08, sp.ry + sway * 0.28, sp.rz + sway * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx + strum * 0.18, hd.ry + sway * 0.22, hd.rz);
+					posed = true;
+				} else if (st.id === "salute") {
+					const br = Math.sin(t * 2.2) * 0.04;
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.15, ab.ry - 0.1, ab.rz - 1.25);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.45, ab.ry - 0.25, ab.rz + 0.65);
+							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.2);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + 0.06);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
+					if (sp) sp.bone.rotation.set(sp.rx - 0.12 + br, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08 + br, hd.ry, hd.rz);
+					posed = true;
+				} else if (st.id === "shrug") {
+					const sh = Math.sin(t * 2.6) * 0.5 + 0.5;
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz - ab.side * (0.45 + sh * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.95, ab.ry - ab.side * 0.55, ab.rz - ab.side * 0.45);
+						else ab.bone.rotation.set(ab.rx - 0.4, ab.ry, ab.rz - ab.side * 0.4);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry, hd.rz + 0.26 * (sh - 0.3));
+					if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry, sp.rz - 0.08 * (sh - 0.5));
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
+					posed = true;
+				} else if (st.id === "disco") {
+					const p = Math.sin(t * 5.6);
+					const up = p >= 0 ? 1 : -1;
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + up * 0.95, ab.ry, ab.rz - (1.1 + up * 0.85));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + 0.2, ab.rz + 0.55);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + 0.55, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
+					if (pv) pv.bone.rotation.z = pv.rz + p * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry + p * 0.32, sp.rz - p * 0.16);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.24, hd.rz);
+					posed = true;
+				} else if (st.id === "boxing") {
+					const jab = Math.sin(t * 10.5);
+					const leftPunch = jab < 0;
+					const ext = Math.pow(Math.abs(jab), 0.5);
+					for (const ab of arms) {
+						const isAct = (ab.side < 0) === leftPunch;
+						if (isAct) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.38 * ext, ab.ry - ab.side * 0.15, ab.rz);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry, ab.rz + ab.side * 0.15);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.35, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
+					if (sp) sp.bone.rotation.set(sp.rx + 0.15, sp.ry + (leftPunch ? 0.38 : -0.38) * ext, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + (leftPunch ? -0.2 : 0.2) * ext, hd.rz);
+					posed = true;
+				} else if (st.id === "smooth") {
+					const sw = Math.sin(t * 4.2);
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry, ab.rz - 0.95);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.05, ab.ry, ab.rz + 0.3);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.25 * sw, ab.ry, ab.rz + 0.35);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.55, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 4.2 + (lb.side > 0 ? Math.PI : 0)) * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx + 0.18, sp.ry + sw * 0.2, sp.rz + sw * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx + 0.12, hd.ry - sw * 0.15, hd.rz);
+					posed = true;
+				} else if (st.id === "headbang") {
+					const hb = Math.sin(t * 11.5);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz - ab.side * (1.2 + Math.abs(hb) * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + hb * 0.25, ab.ry, ab.rz);
+					}
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
+					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx + 0.22 + hb * 0.52, hd.ry, hd.rz);
+					posed = true;
+				} else if (st.id === "ballet") {
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry, ab.rz - ab.side * 2.15);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.55);
+					}
+					for (const lb of legs) {
+						if (lb.side === 1) lb.bone.rotation.z = lb.rz + 0.48;
+						else lb.bone.rotation.z = lb.rz;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry, sp.rz + Math.sin(t * 3.5) * 0.1);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz - Math.sin(t * 3.5) * 0.12);
+					posed = true;
+				}
 			}
 			if (posed) {
 				try { st.container.updateMatrixWorld(true); } catch (_) {}
+			}
+		}
+	}
+
+	function applyJamBonePoses(now) {
+		if (jamRockedVisuals.size === 0) return;
+		const t = now * 0.001;
+		const spec = window.spkmodMusicJam?.getAudioSpectrum?.();
+		const beatBoost = spec?.active ? (1 + Math.min(0.6, spec.energy * 1.1)) : 1.0;
+		const emoteVisuals = new Set();
+		for (const st of activeEmotes.values()) if (st && st.visual) emoteVisuals.add(st.visual);
+		for (const vis of jamRockedVisuals) {
+			if (!vis || emoteVisuals.has(vis)) continue;
+			const info = jamContainerInfo.get(vis);
+			const rSt = jamRockState.get(vis);
+			if (!info || !rSt || !info.container) continue;
+			if (!rSt.bodyBones) rSt.bodyBones = findFullBodyBones(info.container, vis);
+			const bb = rSt.bodyBones;
+			if (!bb) continue;
+			const arms = bb.armBases || [];
+			const hd = bb.head;
+			const sp = bb.spine;
+			const ph = info.phase || 0;
+			const inst = info.inst || "";
+			let posed = false;
+			if (info.isStageSecondary && !info.inst) {
+				// Dynamic stage bandmate choreography (mic singing, crowd wave, fist pumps)
+				const cyc = ((t + ph) % 9.0);
+				if (cyc < 3.0) {
+					const w = Math.sin(t * 7.5 * beatBoost + ph);
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry, ab.rz - 0.35);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.95 + w * 0.14, ab.ry, ab.rz - 0.25);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz + 1.35 + w * 0.4);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + w * 0.45);
+						}
+					}
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08 + Math.sin(t * 5 + ph) * 0.12, hd.ry + Math.sin(t * 2.5 + ph) * 0.2, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(t * 5 + ph) * 0.08, sp.ry + Math.sin(t * 2.5 + ph) * 0.18, sp.rz);
+				} else if (cyc < 6.0) {
+					const sw = Math.sin(t * 5.2 * beatBoost + ph);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.2, ab.ry, ab.rz - ab.side * 1.95 + sw * 0.35);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sw * 0.4);
+						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sw * 0.35);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + sw * 0.18, hd.rz + sw * 0.12);
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry, sp.rz + sw * 0.14);
+				} else {
+					const pump = Math.sin(t * 10.5 * beatBoost + ph);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 - Math.abs(pump) * 0.35, ab.ry, ab.rz - ab.side * (1.25 + pump * 0.45));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz - ab.side * (0.3 + pump * 0.2));
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + pump * 0.22, hd.ry, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + 0.1 + pump * 0.12, sp.ry, sp.rz);
+				}
+				posed = true;
+			} else if (inst === "piano" || inst === "synth" || inst === "organ" || inst === "chiptune") {
+				const lTap = Math.sin(t * 12 * beatBoost + ph);
+				const rTap = Math.sin(t * 14 * beatBoost + ph + 1.7);
+				for (const ab of arms) {
+					const tap = ab.side < 0 ? lTap : rTap;
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.15 + Math.sin(t * 2.4 + ph) * 0.12), ab.rz + ab.side * 0.12);
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.55 + tap * 0.2, ab.ry, ab.rz + Math.cos(t * 3 + ph) * 0.08);
+					else ab.bone.rotation.set(ab.rx + tap * 0.32, ab.ry, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 5.2 * beatBoost + ph) * 0.15, hd.ry + Math.sin(t * 2.2 + ph) * 0.16, hd.rz + Math.sin(t * 2.6 + ph) * 0.08);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(t * 2.2 + ph) * 0.1, sp.rz + Math.sin(t * 2.6 + ph) * 0.08);
+				posed = true;
+			} else if (inst === "guitar" || inst === "eguitar" || inst === "bass" || inst === "banjo") {
+				const strum = Math.sin(t * 15 * beatBoost + ph);
+				const fret = Math.sin(t * 4.5 + ph);
+				for (const ab of arms) {
+					if (ab.side === -1) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.78, ab.ry + 0.35 + fret * 0.16, ab.rz + 0.28);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + fret * 0.22, ab.rz);
+						else ab.bone.rotation.set(ab.rx + Math.sin(t * 9 + ph) * 0.15, ab.ry, ab.rz);
+					} else {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.58 + strum * 0.18, ab.ry - 0.25, ab.rz - 0.32);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + strum * 0.42, ab.ry, ab.rz + strum * 0.2);
+						else ab.bone.rotation.set(ab.rx + strum * 0.35, ab.ry, ab.rz);
+					}
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.5 * beatBoost + ph) * 0.22, hd.ry + Math.sin(t * 3 + ph) * 0.18, hd.rz);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.14 + Math.sin(t * 3.8 + ph) * 0.08, sp.ry + Math.sin(t * 3 + ph) * 0.14, sp.rz + Math.sin(t * 2.5 + ph) * 0.08);
+				posed = true;
+			} else if (inst === "violin") {
+				const bow = Math.sin(t * 9 * beatBoost + ph);
+				for (const ab of arms) {
+					if (ab.side === -1) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry + 0.4, ab.rz + 0.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + Math.sin(t * 6 + ph) * 0.1, ab.rz);
+					} else {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry - 0.15 + bow * 0.35, ab.rz - 0.62 - bow * 0.2);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.52 + bow * 0.48, ab.ry, ab.rz + bow * 0.22);
+					}
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + 0.1 + Math.sin(t * 3.2 + ph) * 0.08, hd.ry + 0.2, hd.rz - 0.22 + Math.sin(t * 2.5 + ph) * 0.08);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.06, sp.ry + Math.sin(t * 2.5 + ph) * 0.16, sp.rz - 0.08);
+				posed = true;
+			} else if (inst === "sax" || inst === "trumpet" || inst === "flute" || inst === "ocarina") {
+				const fing = Math.sin(t * 11 * beatBoost + ph);
+				const sway = Math.sin(t * 3.4 + ph);
+				for (const ab of arms) {
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry - ab.side * 0.28, ab.rz + ab.side * (inst === "flute" ? -0.35 : 0.22));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.72 + fing * ab.side * 0.12, ab.ry, ab.rz);
+					else ab.bone.rotation.set(ab.rx + fing * ab.side * 0.22, ab.ry, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx - 0.12 + Math.abs(sway) * 0.1, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
+				if (sp) sp.bone.rotation.set(sp.rx - 0.08 + Math.abs(sway) * 0.08, sp.ry + sway * 0.18, sp.rz + sway * 0.12);
+				posed = true;
+			} else if (inst === "taiko" || inst === "marimba") {
+				const sL = Math.max(0, Math.sin(t * 10 * beatBoost + ph));
+				const sR = Math.max(0, Math.sin(t * 10 * beatBoost + ph + Math.PI));
+				for (const ab of arms) {
+					const hit = ab.side < 0 ? sL : sR;
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.95 + hit * 0.52, ab.ry - ab.side * 0.12, ab.rz - ab.side * (0.28 - hit * 0.1));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.8 + hit * 0.82, ab.ry, ab.rz);
+					else ab.bone.rotation.set(ab.rx + hit * 0.4, ab.ry, ab.rz);
+				}
+				const twist = Math.sin(t * 5 * beatBoost + ph);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.abs(twist) * 0.22, hd.ry + twist * 0.14, hd.rz);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.abs(twist) * 0.1, sp.ry + twist * 0.22, sp.rz);
+				posed = true;
+			} else if (inst === "accordion") {
+				const pump = Math.sin(t * 7 * beatBoost + ph);
+				for (const ab of arms) {
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry - ab.side * (0.18 + pump * 0.22), ab.rz - ab.side * (0.35 + pump * 0.18));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.88, ab.ry + ab.side * pump * 0.28, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 3.5 + ph) * 0.1, hd.ry + pump * 0.18, hd.rz + pump * 0.1);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.08, sp.ry + pump * 0.16, sp.rz + pump * 0.12);
+				posed = true;
+			} else if (inst === "harp" || inst === "bell" || inst === "musicbox") {
+				const pl = Math.sin(t * 6.5 * beatBoost + ph);
+				for (const ab of arms) {
+					const alt = ab.side < 0 ? pl : -pl;
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72 + alt * 0.22, ab.ry - ab.side * 0.2, ab.rz - ab.side * 0.18);
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.52 + alt * 0.32, ab.ry, ab.rz + (inst === "bell" ? pl * 0.4 : 0));
+					else ab.bone.rotation.set(ab.rx + alt * 0.28, ab.ry, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 3.2 + ph) * 0.1, hd.ry + pl * 0.12, hd.rz + Math.sin(t * 2.5 + ph) * 0.08);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry + pl * 0.1, sp.rz + Math.sin(t * 2.5 + ph) * 0.06);
+				posed = true;
+			}
+			if (posed) {
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
 			}
 		}
 	}
@@ -88737,7 +92236,9 @@ const spkmodSyncedSocialFx = (function () {
 		const prevBefore = scene.onBeforeRender;
 		scene.onBeforeRender = function (renderer, sc, camera, ...rest) {
 			if (typeof prevBefore === "function") prevBefore.call(this, renderer, sc, camera, ...rest);
-			if (activeEmotes.size > 0) applyEmoteBonePoses(performance.now());
+			const now = performance.now();
+			if (activeEmotes.size > 0) applyEmoteBonePoses(now);
+			if (jamRockedVisuals.size > 0) applyJamBonePoses(now);
 		};
 	}
 
@@ -88790,7 +92291,7 @@ const spkmodSyncedSocialFx = (function () {
 				sp.userData.phase = i * 2.1;
 				fx.add(sp);
 			}
-		} else if (id === "panic") {
+		} else if (id === "panic" || id === "panic2") {
 			const sp = makeTextSprite(THREE, "!", { size: 96, color: "#ef4444", scale: 0.42 });
 			sp.position.set(0.35, 1.35, 0);
 			fx.add(sp);
@@ -88925,6 +92426,89 @@ const spkmodSyncedSocialFx = (function () {
 			fx.userData.leftTrail = left.trailMat;
 			fx.userData.rightTrail = right.trailMat;
 			fx.userData.sparks = sparks;
+		} else if (id === "wave") {
+			const sp = makeTextSprite(THREE, "✨", { size: 64, color: "#fde047", scale: 0.28 });
+			sp.position.set(0.55, 1.35, 0.1);
+			fx.add(sp);
+		} else if (id === "clap") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 0 ? "#fde047" : "#67e8f9", scale: 0.24 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "flex") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "💥" : "✨", { size: 64, color: "#fbbf24", scale: 0.3 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "tantrum") {
+			const s1 = makeTextSprite(THREE, "💢", { size: 64, scale: 0.36 });
+			s1.position.set(0.32, 1.4, 0);
+			const s2 = makeTextSprite(THREE, "🔥", { size: 64, scale: 0.3 });
+			s2.position.set(-0.34, 1.25, 0);
+			fx.add(s1, s2);
+		} else if (id === "swim") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "💧", { size: 64, scale: 0.24 });
+				sp.userData.phase = i * 0.33;
+				fx.add(sp);
+			}
+		} else if (id === "karate") {
+			const sp = makeTextSprite(THREE, "💥", { size: 64, scale: 0.38 });
+			sp.position.set(0, 0.95, 0.55);
+			fx.add(sp);
+		} else if (id === "conductor") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "♪" : "♫", { size: 64, color: i === 0 ? "#fde047" : "#f472b6", scale: 0.28 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "jumpingjacks") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, "⭐", { size: 64, color: "#fde047", scale: 0.24 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "airguitar") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "⚡" : "♪", { size: 64, color: i === 0 ? "#fde047" : "#f472b6", scale: 0.28 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "salute") {
+			const sp = makeTextSprite(THREE, "⭐", { size: 64, color: "#fde047", scale: 0.26 });
+			sp.position.set(0.35, 1.45, 0.1);
+			fx.add(sp);
+		} else if (id === "shrug") {
+			const sp = makeTextSprite(THREE, "?", { size: 96, color: "#67e8f9", scale: 0.38 });
+			sp.position.set(0, 1.5, 0);
+			fx.add(sp);
+		} else if (id === "disco") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "✨" : (i === 1 ? "🪩" : "★"), { size: 64, color: i === 1 ? "#38bdf8" : "#f472b6", scale: 0.26 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "boxing") {
+			const sp = makeTextSprite(THREE, "💥", { size: 64, scale: 0.34 });
+			fx.add(sp);
+		} else if (id === "smooth") {
+			const sp = makeTextSprite(THREE, "✨", { size: 64, color: "#fde047", scale: 0.26 });
+			sp.position.set(0.38, 1.38, 0.12);
+			fx.add(sp);
+		} else if (id === "headbang") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "🔥" : "🤘", { size: 64, scale: 0.3 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "ballet") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 0 ? "#fbcfe8" : "#fde047", scale: 0.24 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
 		} else {
 			return null;
 		}
@@ -88974,6 +92558,19 @@ const spkmodSyncedSocialFx = (function () {
 		return { bones, leftHand, rightHand, armBases };
 	}
 
+	function findFullBodyBones(container, visual) {
+		const armInfo = findArmBones(container);
+		const skel = armInfo?.bones || ((typeof spkmodSkinFindSkeletonBones === "function") ? spkmodSkinFindSkeletonBones(container) : null);
+		const snap = (b) => b ? { bone: b, rx: b.rotation.x, ry: b.rotation.y, rz: b.rotation.z } : null;
+		return {
+			head: snap(skel?.head),
+			spine: snap(skel?.spine),
+			pelvis: snap(skel?.pelvis),
+			armBases: armInfo?.armBases || [],
+			legBases: findLegBones(visual)
+		};
+	}
+
 	function stopEmoteForKey(ownerKey) {
 		const st = activeEmotes.get(ownerKey);
 		if (!st) return;
@@ -88988,6 +92585,22 @@ const spkmodSyncedSocialFx = (function () {
 				} catch (_) {}
 			}
 		}
+		if (st.bodyBones) {
+			const bb = st.bodyBones;
+			if (bb.head) { try { bb.head.bone.rotation.set(bb.head.rx, bb.head.ry, bb.head.rz); } catch (_) {} }
+			if (bb.spine) { try { bb.spine.bone.rotation.set(bb.spine.rx, bb.spine.ry, bb.spine.rz); } catch (_) {} }
+			if (bb.pelvis) { try { bb.pelvis.bone.rotation.set(bb.pelvis.rx, bb.pelvis.ry, bb.pelvis.rz); } catch (_) {} }
+			if (bb.legBases && bb.legBases.length > 0) {
+				for (const lb of bb.legBases) {
+					try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
+				}
+			}
+			if (bb.armBases && bb.armBases.length > 0) {
+				for (const ab of bb.armBases) {
+					try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {}
+				}
+			}
+		}
 		if (st.legBases && st.legBases.length > 0) {
 			for (const lb of st.legBases) {
 				try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
@@ -89000,6 +92613,7 @@ const spkmodSyncedSocialFx = (function () {
 		}
 		if (st.visual && st.base) {
 			try {
+				if (st.base.px !== undefined) st.visual.position.x = st.base.px;
 				st.visual.position.y = st.base.py;
 				st.visual.rotation.set(st.base.rx, st.base.ry, st.base.rz);
 				st.visual.scale.set(st.base.sx, st.base.sy, st.base.sz);
@@ -89034,6 +92648,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!visual) return;
 		const savedLift = stageLiftState.get(visual);
 		const base = {
+			px: visual.position.x,
 			py: savedLift ? savedLift.baseY : visual.position.y,
 			rx: visual.rotation.x,
 			ry: visual.rotation.y,
@@ -89057,10 +92672,11 @@ const spkmodSyncedSocialFx = (function () {
 				} catch (_) {}
 			}
 		}
+		const bodyBones = id !== "sit" ? findFullBodyBones(container, visual) : null;
 		const legBases = (!usedMountSit && id === "sit") ? findLegBones(visual) : null;
-		const armBases = armInfo ? armInfo.armBases : null;
+		const armBases = armInfo ? armInfo.armBases : (bodyBones ? bodyBones.armBases : null);
 		activeEmotes.set(ownerKey, {
-			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases,
+			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases, bodyBones,
 			ctrl, wasMountSit, usedMountSit,
 			t0: performance.now(),
 			x0: container.position.x,
@@ -89260,6 +92876,31 @@ const spkmodSyncedSocialFx = (function () {
 			});
 			board.position.y = 0.84;
 			g.add(pole, board);
+		} else if (toyId === "boba") {
+			const cup = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.10, 0.075, 0.24, 12),
+				new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.92 })
+			);
+			cup.position.y = 0.14;
+			const lid = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.108, 0.108, 0.025, 12),
+				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+			);
+			lid.position.y = 0.265;
+			const straw = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.018, 0.018, 0.18, 8),
+				new THREE.MeshBasicMaterial({ color: 0xec4899 })
+			);
+			straw.position.set(0.01, 0.34, 0);
+			straw.rotation.z = -0.15;
+			const pearlMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b });
+			for (let i = 0; i < 4; i++) {
+				const a = (i / 4) * Math.PI * 2;
+				const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), pearlMat);
+				pearl.position.set(Math.cos(a) * 0.045, 0.055, Math.sin(a) * 0.045);
+				g.add(pearl);
+			}
+			g.add(cup, lid, straw);
 		} else {
 			return null;
 		}
@@ -90120,6 +93761,168 @@ const spkmodSyncedSocialFx = (function () {
 			harpBody.add(base, pillar, soundboard, neck);
 			g.add(harpBody);
 			g.position.set(0.26, 0.52, 0.60);
+		} else if (inst === "organ") {
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const darkWoodMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+			const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.42, 0.42), woodMat);
+			const upperKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.14), whiteMat);
+			upperKeys.position.set(0, 0.23, -0.06);
+			const lowerKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.14), whiteMat);
+			lowerKeys.position.set(0, 0.14, -0.14);
+			const pipeBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.10, 0.14), darkWoodMat);
+			pipeBase.position.set(0, 0.26, 0.14);
+			for (let i = 0; i < 7; i++) {
+				const h = 0.36 + (3 - Math.abs(i - 3)) * 0.15;
+				const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, h, 8), goldMat);
+				pipe.position.set(-0.36 + i * 0.12, 0.31 + h / 2, 0.14);
+				g.add(pipe);
+			}
+			g.add(consoleBox, upperKeys, lowerKeys, pipeBase);
+			g.position.set(0, 0.50, 0.66);
+		} else if (inst === "accordion") {
+			swayPivot = new THREE.Group();
+			const redMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const bellows = new THREE.Group();
+			for (let i = 0; i < 5; i++) {
+				const pleat = new THREE.Mesh(
+					new THREE.BoxGeometry(0.038, 0.28, 0.20),
+					i % 2 === 0 ? whiteMat : darkMat
+				);
+				pleat.position.set(-0.08 + i * 0.04, 0, 0);
+				bellows.add(pleat);
+			}
+			const leftBox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.22), redMat);
+			leftBox.position.set(-0.16, 0, 0);
+			const rightBox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.22), redMat);
+			rightBox.position.set(0.16, 0, 0);
+			const keyStrip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.14), whiteMat);
+			keyStrip.position.set(0.22, 0, 0.02);
+			swayPivot.add(bellows, leftBox, rightBox, keyStrip);
+			swayPivot.userData.bellows = bellows;
+			g.add(swayPivot);
+			g.position.set(0, 0.58, 0.52);
+		} else if (inst === "banjo") {
+			swayPivot = new THREE.Group();
+			const tilt = new THREE.Group();
+			tilt.rotation.z = 0.28;
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x92400e });
+			const headMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+			const silverMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+			const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 18), woodMat);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.set(-0.14, 0, 0);
+			const drumHead = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.086, 18), headMat);
+			drumHead.rotation.x = Math.PI / 2;
+			drumHead.position.set(-0.14, 0, 0.004);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.04), woodMat);
+			neck.position.set(0.32, 0, 0.01);
+			const peghead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.04), woodMat);
+			peghead.position.set(0.65, 0, 0.01);
+			for (let i = 0; i < 4; i++) {
+				const peg = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), silverMat);
+				peg.position.set(0.62 + (i % 2) * 0.06, i < 2 ? 0.06 : -0.06, 0.01);
+				tilt.add(peg);
+			}
+			tilt.add(rim, drumHead, neck, peghead);
+			swayPivot.add(tilt);
+			g.add(swayPivot);
+			g.position.set(0, 0.49, 0.55);
+		} else if (inst === "marimba") {
+			const frameMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const malletMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const barColors = [0x9a3412, 0xb45309, 0xc2410c, 0xd97706, 0xb45309, 0x9a3412, 0x7c2d12];
+			const railF = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.05), frameMat);
+			railF.position.set(0, -0.04, -0.14);
+			const railB = railF.clone();
+			railB.position.z = 0.14;
+			for (const lx of [-0.42, 0.42]) {
+				const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.34), frameMat);
+				leg.position.set(lx, -0.26, 0);
+				g.add(leg);
+			}
+			for (let i = 0; i < 7; i++) {
+				const len = 0.40 - i * 0.025;
+				const bar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, len), new THREE.MeshBasicMaterial({ color: barColors[i] }));
+				bar.position.set(-0.36 + i * 0.12, 0.015, 0);
+				g.add(bar);
+			}
+			const makeMallet = (x) => {
+				const p = new THREE.Group();
+				p.position.set(x, 0.16, -0.22);
+				const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 6), frameMat);
+				shaft.rotation.x = Math.PI / 2;
+				shaft.position.set(0, 0, 0.14);
+				const tip = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), malletMat);
+				tip.position.set(0, 0, 0.30);
+				p.add(shaft, tip);
+				g.add(p);
+				return p;
+			};
+			g.add(railF, railB);
+			g.userData.malletL = makeMallet(-0.18);
+			g.userData.malletR = makeMallet(0.18);
+			g.position.set(0, 0.50, 0.64);
+		} else if (inst === "taiko") {
+			const redMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+			const creamMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+			const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.42, 18), redMat);
+			shell.rotation.x = Math.PI / 2;
+			shell.position.set(0, 0.12, 0);
+			const headF = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.44, 18), creamMat);
+			headF.rotation.x = Math.PI / 2;
+			headF.position.set(0, 0.12, 0);
+			for (let i = 0; i < 8; i++) {
+				const a = (i / 8) * Math.PI * 2;
+				const stud = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), goldMat);
+				stud.position.set(Math.cos(a) * 0.315, 0.12 + Math.sin(a) * 0.315, 0.19);
+				g.add(stud);
+			}
+			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.58, 0.36), woodMat);
+			legL.position.set(-0.24, -0.14, 0);
+			legL.rotation.z = 0.28;
+			const legR = legL.clone();
+			legR.position.x = 0.24;
+			legR.rotation.z = -0.28;
+			const makeBachi = (x) => {
+				const p = new THREE.Group();
+				p.position.set(x, 0.34, -0.34);
+				const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.38, 6), creamMat);
+				stick.rotation.x = Math.PI / 2;
+				stick.position.set(0, 0, 0.18);
+				p.add(stick);
+				g.add(p);
+				return p;
+			};
+			g.add(shell, headF, legL, legR);
+			g.userData.malletL = makeBachi(-0.16);
+			g.userData.malletR = makeBachi(0.16);
+			g.position.set(0, 0.46, 0.66);
+		} else if (inst === "ocarina") {
+			swayPivot = new THREE.Group();
+			const blueMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+			const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), blueMat);
+			body.scale.set(1.4, 0.85, 0.9);
+			const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 0.14, 8), blueMat);
+			mouth.rotation.x = Math.PI / 2;
+			mouth.position.set(0, 0.01, -0.14);
+			const band = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.008, 6, 12), goldMat);
+			band.position.set(0, 0.01, -0.13);
+			for (const [hx, hy] of [[-0.08, 0.03], [-0.02, 0.04], [0.05, 0.03], [0.1, 0.0]]) {
+				const hole = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), darkMat);
+				hole.position.set(hx, hy, 0.12);
+				swayPivot.add(hole);
+			}
+			swayPivot.add(body, mouth, band);
+			g.add(swayPivot);
+			g.position.set(0.02, 0.68, 0.54);
 		} else {
 			// piano
 			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
@@ -90146,7 +93949,17 @@ const spkmodSyncedSocialFx = (function () {
 		beacon.position.set(0.78 - g.position.x, 1.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
-		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot };
+		return {
+			group: g,
+			baseY: g.position.y,
+			crank,
+			bellPivot,
+			bowPivot,
+			swayPivot,
+			bellows: swayPivot?.userData?.bellows || null,
+			malletL: g.userData?.malletL || null,
+			malletR: g.userData?.malletR || null
+		};
 	}
 
 	function buildJamAuraMesh(THREE) {
@@ -90186,7 +93999,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!THREE || !container) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const scene = gs?.scene;
-		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp"].includes(instId) ? instId : "piano";
+		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp", "organ", "accordion", "banjo", "marimba", "taiko", "ocarina"].includes(instId) ? instId : "piano";
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
 			existing.expiresAt = performance.now() + 3800;
@@ -90241,9 +94054,13 @@ const spkmodSyncedSocialFx = (function () {
 			bellPivot: built.bellPivot,
 			bowPivot: built.bowPivot,
 			swayPivot: built.swayPivot,
+			bellows: built.bellows,
+			malletL: built.malletL,
+			malletR: built.malletR,
 			jamAura,
 			auraOrigin
 		});
+		ensureBoneRenderHook();
 		ensureAnimLoop();
 	}
 
@@ -90319,6 +94136,10 @@ const spkmodSyncedSocialFx = (function () {
 					sp.position.set(Math.cos(a) * 0.55, 1.0 + Math.sin(t * 5 + i) * 0.25, Math.sin(a) * 0.55);
 				});
 			} else if (st.id === "panic") {
+				v.rotation.z = b.rz + Math.sin(t * 42) * 0.14;
+				v.rotation.x = b.rx + Math.cos(t * 36) * 0.08;
+				v.position.y = b.py + Math.abs(Math.sin(t * 18)) * 0.06;
+			} else if (st.id === "panic2") {
 				v.rotation.z = b.rz + Math.sin(t * 42) * 0.14;
 				v.rotation.x = b.rx + Math.cos(t * 36) * 0.08;
 				v.position.y = b.py + Math.abs(Math.sin(t * 18)) * 0.06;
@@ -90429,6 +94250,162 @@ const spkmodSyncedSocialFx = (function () {
 					sparks.forEach((sp, i) => {
 						const a = t * 5.2 + (sp.userData.phase || 0);
 						sp.position.set(Math.cos(a) * 0.72, 1.05 + hop + Math.sin(t * 7 + i * 1.4) * 0.32, Math.sin(a) * 0.48 + 0.15);
+					});
+				}
+			} else if (st.id === "wave") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 4.5)) * 0.04;
+				v.rotation.z = b.rz + Math.sin(t * 4.5) * 0.05;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					const sp = st.fx.children[0];
+					sp.position.set(0.55 + Math.sin(t * 9.5) * 0.12, 1.32 + Math.cos(t * 9.5) * 0.08, 0.1);
+					sp.material.opacity = 0.6 + 0.4 * Math.sin(t * 10);
+				}
+			} else if (st.id === "clap") {
+				const hop = Math.abs(Math.sin(t * 7.2)) * 0.09;
+				v.position.y = b.py + hop;
+				v.scale.set(b.sx * (1 + hop * 0.35), b.sy * (1 - hop * 0.25), b.sz * (1 + hop * 0.35));
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach((sp, i) => {
+						const ph = (t * 2.4 + i * 0.5) % 1;
+						sp.position.set((i === 0 ? -0.25 : 0.25) * (1 - ph * 0.4), 0.92 + hop + ph * 0.35, 0.35);
+						sp.material.opacity = Math.sin(ph * Math.PI);
+					});
+				}
+			} else if (st.id === "flex") {
+				const p = Math.sin(t * 4.2);
+				v.position.y = b.py + Math.max(0, p) * 0.05;
+				v.scale.set(b.sx * (1.06 + Math.abs(p) * 0.05), b.sy * (0.98 - Math.abs(p) * 0.02), b.sz * (1.06 + Math.abs(p) * 0.05));
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.62, 1.05 + Math.sin(t * 8) * 0.08, 0.12);
+						sp.material.opacity = 0.55 + 0.45 * Math.abs(Math.sin(t * 6 + side));
+					});
+				}
+			} else if (st.id === "tantrum") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 16)) * 0.18;
+				v.rotation.z = b.rz + Math.sin(t * 18) * 0.14;
+				v.position.x = (b.px || 0) + Math.sin(t * 24) * 0.05;
+				if (st.fx) {
+					st.fx.position.y = stageLift + Math.abs(Math.sin(t * 12)) * 0.1;
+				}
+			} else if (st.id === "swim") {
+				v.position.y = b.py + 0.12 + Math.sin(t * 5.6) * 0.1;
+				v.rotation.x = b.rx + 0.35;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const ph = (t * 1.1 + (sp.userData.phase || 0)) % 1;
+						sp.position.set(Math.sin(ph * 6 + (sp.userData.phase || 0) * 6) * 0.48, 0.55 + ph * 0.9, -0.2);
+						sp.material.opacity = 1 - ph;
+					});
+				}
+			} else if (st.id === "karate") {
+				const k = Math.sin(t * 6.5);
+				const snap = Math.abs(k);
+				v.position.y = b.py + snap * 0.08;
+				v.rotation.y = b.ry + (k < 0 ? 0.25 : -0.25) * snap;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					const sp = st.fx.children[0];
+					sp.position.set((k < 0 ? -0.28 : 0.28), 0.9 + Math.abs(k) * 0.15, 0.62);
+					sp.material.opacity = Math.max(0, snap - 0.55) * 2.2;
+				}
+			} else if (st.id === "conductor") {
+				const c = t * 3.8;
+				v.position.y = b.py + Math.abs(Math.sin(c)) * 0.08;
+				v.rotation.z = b.rz + Math.sin(c * 0.5) * 0.08;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const ph = (t * 0.95 + (sp.userData.phase || 0) / (Math.PI * 2)) % 1;
+						sp.position.set(Math.sin(ph * 6) * 0.48, 1.1 + ph * 0.85, 0.2);
+						sp.material.opacity = 1 - ph;
+					});
+				}
+			} else if (st.id === "jumpingjacks") {
+				const j = Math.abs(Math.sin(t * 5.2));
+				v.position.y = b.py + j * 0.36;
+				v.scale.set(b.sx * (1.08 - j * 0.12), b.sy * (0.9 + j * 0.18), b.sz * (1.08 - j * 0.12));
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * (0.45 + j * 0.25), 1.0 + j * 0.55, 0);
+						sp.material.opacity = 0.35 + j * 0.65;
+					});
+				}
+			} else if (st.id === "airguitar") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 7)) * 0.1;
+				v.rotation.z = b.rz + Math.sin(t * 3.5) * 0.12;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const ph = (t * 1.3 + (sp.userData.phase || 0) / (Math.PI * 2)) % 1;
+						sp.position.set(Math.sin(ph * 6) * 0.5, 0.9 + ph * 0.8, 0.3);
+						sp.material.opacity = 1 - ph;
+					});
+				}
+			} else if (st.id === "salute") {
+				v.position.y = b.py + Math.sin(t * 2.2) * 0.02;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					st.fx.children[0].material.opacity = 0.6 + 0.4 * Math.sin(t * 4);
+				}
+			} else if (st.id === "shrug") {
+				v.position.y = b.py + (Math.sin(t * 2.6) * 0.5 + 0.5) * 0.06;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					st.fx.children[0].position.y = 1.48 + Math.sin(t * 2.6) * 0.08;
+				}
+			} else if (st.id === "disco") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 5.6)) * 0.14;
+				v.rotation.y = b.ry + Math.sin(t * 2.8) * 0.35;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 3.2 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.65, 1.25 + Math.sin(t * 5 + a) * 0.25, Math.sin(a) * 0.5);
+					});
+				}
+			} else if (st.id === "boxing") {
+				const j = Math.sin(t * 10.5);
+				v.position.y = b.py + Math.abs(j) * 0.1;
+				v.rotation.y = b.ry + (j < 0 ? 0.2 : -0.2) * Math.abs(j);
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					const sp = st.fx.children[0];
+					sp.position.set(j < 0 ? -0.26 : 0.26, 0.92, 0.62);
+					sp.material.opacity = Math.max(0, Math.abs(j) - 0.62) * 2.5;
+				}
+			} else if (st.id === "smooth") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 4.2)) * 0.06;
+				v.rotation.x = b.rx + 0.12;
+				v.rotation.z = b.rz + Math.sin(t * 4.2) * 0.06;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					st.fx.children[0].material.opacity = 0.55 + 0.45 * Math.sin(t * 6);
+				}
+			} else if (st.id === "headbang") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 11.5)) * 0.1;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.55, 1.15 + Math.abs(Math.sin(t * 8 + side)) * 0.28, 0.15);
+					});
+				}
+			} else if (st.id === "ballet") {
+				v.position.y = b.py + 0.12 + Math.abs(Math.sin(t * 3.5)) * 0.14;
+				v.rotation.y = b.ry + t * 5.2;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 4.8 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.62, 0.85 + Math.sin(a * 2) * 0.35, Math.sin(a) * 0.62);
 					});
 				}
 			}
@@ -90793,6 +94770,9 @@ const spkmodSyncedSocialFx = (function () {
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14 + jiPh) * 0.45;
 			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9 + jiPh) * 0.14;
 			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7 + jiPh) * 0.10;
+			if (ji.bellows) ji.bellows.scale.x = 1 + Math.sin(t * 7 + jiPh) * 0.22;
+			if (ji.malletL) ji.malletL.rotation.x = -0.35 + Math.max(0, Math.sin(t * 10 + jiPh)) * 0.75;
+			if (ji.malletR) ji.malletR.rotation.x = -0.35 + Math.max(0, Math.sin(t * 10 + jiPh + Math.PI)) * 0.75;
 			if (ji.jamAura) {
 				const p = ji.group.parent.position;
 				if (ji.auraOrigin && p && Math.hypot(p.x - ji.auraOrigin.x, p.z - ji.auraOrigin.z) > 3.0) {
@@ -90837,17 +94817,28 @@ const spkmodSyncedSocialFx = (function () {
 		};
 		const restoreJamRock = (vis) => {
 			const rSt = jamRockState.get(vis);
-			if (rSt && vis.parent) {
-				try {
-					vis.rotation.x = rSt.baseRotX;
-					vis.rotation.y = rSt.baseRotY;
-					vis.rotation.z = rSt.baseRotZ;
-					vis.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
-					if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
-				} catch (_) {}
+			if (rSt) {
+				if (rSt.bodyBones) {
+					const bb = rSt.bodyBones;
+					if (bb.head) { try { bb.head.bone.rotation.set(bb.head.rx, bb.head.ry, bb.head.rz); } catch (_) {} }
+					if (bb.spine) { try { bb.spine.bone.rotation.set(bb.spine.rx, bb.spine.ry, bb.spine.rz); } catch (_) {} }
+					if (bb.pelvis) { try { bb.pelvis.bone.rotation.set(bb.pelvis.rx, bb.pelvis.ry, bb.pelvis.rz); } catch (_) {} }
+					if (bb.legBases) for (const lb of bb.legBases) { try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {} }
+					if (bb.armBases) for (const ab of bb.armBases) { try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {} }
+				}
+				if (vis.parent) {
+					try {
+						vis.rotation.x = rSt.baseRotX;
+						vis.rotation.y = rSt.baseRotY;
+						vis.rotation.z = rSt.baseRotZ;
+						vis.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
+						if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
+					} catch (_) {}
+				}
 			}
 			jamRockState.delete(vis);
 			jamRockedVisuals.delete(vis);
+			jamContainerInfo.delete(vis);
 		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
@@ -90894,7 +94885,15 @@ const spkmodSyncedSocialFx = (function () {
 					};
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
+					ensureBoneRenderHook();
 				}
+				jamContainerInfo.set(visual, {
+					container,
+					inst: jammingContainers.get(container) || (onConcertStage ? "" : jamInst),
+					isStageSecondary,
+					onConcertStage,
+					phase: rSt.phase
+				});
 				if (t >= rSt.nextStyleAt) {
 					const nextStyle = (rSt.style + 1 + Math.floor(Math.random() * 4)) % 5;
 					rSt.style = nextStyle;
@@ -91214,6 +95213,26 @@ const spkmodConcertStage = (() => {
 	let skyBeams = [];
 	let activeSparks = [];
 	let vipRopes = [];
+	let wooferCones = [];
+	let stageSpinners = [];
+	let activeStageFx = [];
+	let stageFxBar = null;
+	let audienceCheerPill = null;
+	let audienceGlowIdx = 0;
+	const AUDIENCE_GLOW_COLORS = [
+		{ icon: "🩷", hex: "#f472b6" },
+		{ icon: "💙", hex: "#38bdf8" },
+		{ icon: "💛", hex: "#fde047" },
+		{ icon: "💚", hex: "#4ade80" },
+		{ icon: "💜", hex: "#c084fc" }
+	];
+	let stageThemeIdx = 0;
+	const STAGE_THEMES = [
+		{ name: "Neon", colors: [0xf472b6, 0x38bdf8, 0xa855f7, 0x4ade80] },
+		{ name: "Gold", colors: [0xfbbf24, 0xfde047, 0xf59e0b, 0xfef3c7] },
+		{ name: "Ice", colors: [0x38bdf8, 0x67e8f9, 0xe0f2fe, 0x818cf8] },
+		{ name: "Rainbow", colors: [0xef4444, 0xfbbf24, 0x4ade80, 0x38bdf8] }
+	];
 	let mascotScreenMat = null;
 	let lastNoteSpawn = 0;
 	let lastSparkSpawn = 0;
@@ -91240,7 +95259,16 @@ const spkmodConcertStage = (() => {
 	let npcCrowdList = [];
 	let npcCrowdOwnedResources = [];
 	let lastNpcOccCheckAt = 0;
+	let glasSoloStageDebug = false;
 	const clampedAvatars = new Map();
+
+	function isLocalGlas() {
+		return String(getGS()?.myPlayerName || "").trim().toLowerCase() === "glas";
+	}
+
+	function isGlasSoloDebugActive() {
+		return glasSoloStageDebug && isLocalGlas();
+	}
 
 	function restoreClampedAvatarScale(avatar) {
 		const origPerm = clampedAvatars.get(avatar);
@@ -91303,8 +95331,20 @@ const spkmodConcertStage = (() => {
 		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID && getCurrentChannel() !== 1);
 	}
 
+	function isNearConcertVenue(alreadyLoaded = false) {
+		if (!isInConcertZone()) return false;
+		const pos = getGS()?.playerContainer?.position;
+		if (!pos) return true;
+		const maxDist = alreadyLoaded ? 85 : 70;
+		return Math.hypot(pos.x - STAGE_X, pos.z - STAGE_Z) <= maxDist;
+	}
+
 	function isLocalInParty() {
+		if (isGlasSoloDebugActive()) return true;
 		if (typeof document === "undefined") return false;
+		if (window.spkmodDomCache && typeof window.spkmodDomCache.isInParty === "function") {
+			return window.spkmodDomCache.isInParty(300);
+		}
 		const now = performance.now();
 		if (cachedInPartyAt && now - cachedInPartyAt < 300) return cachedInParty;
 		cachedInPartyAt = now;
@@ -91315,6 +95355,12 @@ const spkmodConcertStage = (() => {
 
 	function getLocalPartyMemberNames() {
 		if (typeof document === "undefined") return [];
+		if (window.spkmodDomCache && typeof window.spkmodDomCache.getPartyNames === "function") {
+			const cached = window.spkmodDomCache.getPartyNames(300);
+			if (cached.length > 0) return cached.slice();
+			const me = String(getGS()?.myPlayerName || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28);
+			return me ? [me] : [];
+		}
 		let els = document.querySelectorAll(".sr-party .sr-party__member .sr-party__name");
 		if (!els || els.length === 0) els = document.querySelectorAll(".sr-party__name");
 		const out = [];
@@ -91336,6 +95382,7 @@ const spkmodConcertStage = (() => {
 	}
 
 	function isLocalPartyLeader() {
+		if (isGlasSoloDebugActive()) return true;
 		if (!isLocalInParty()) return false;
 		let rows = document.querySelectorAll(".sr-party .sr-party__member");
 		if (!rows || rows.length === 0) rows = document.querySelectorAll(".sr-party__member");
@@ -91388,6 +95435,7 @@ const spkmodConcertStage = (() => {
 	}
 
 	function isStageOccupiedByOtherParty() {
+		if (isGlasSoloDebugActive()) return false;
 		const now = performance.now();
 		if (now < stageClearBypassUntil) return false;
 		if (cachedOtherPartyAt && now - cachedOtherPartyAt < 250) return cachedOtherPartyOnStage;
@@ -91632,6 +95680,9 @@ const spkmodConcertStage = (() => {
 		skyBeams = [];
 		activeSparks = [];
 		vipRopes = [];
+		wooferCones = [];
+		stageSpinners = [];
+		activeStageFx = [];
 		mascotScreenMat = null;
 
 		// Shared lightweight materials (avoid heavy PBR shaders across ~300 stage/plaza meshes)
@@ -92245,6 +96296,139 @@ const spkmodConcertStage = (() => {
 			g.add(cluster);
 		}
 
+		// --- Extra Concert Room Details (shared lightweight materials) ---
+		// 1. Glowing Side Floor Aisle Guide Strips & VIP Stanchion Posts
+		const stanchionPostGeo = new THREE.CylinderGeometry(0.05, 0.07, 0.85, 6);
+		const stanchionTopGeo = new THREE.SphereGeometry(0.08, 8, 6);
+		for (const side of [-1, 1]) {
+			const guideStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 15.0), trimPinkMat);
+			guideStrip.rotation.x = -Math.PI / 2; guideStrip.position.set(side * 7.8, 0.035, -10.8);
+			g.add(guideStrip);
+			for (const sz of [-4.2, -9.2, -14.2, -18.8]) {
+				const stPost = new THREE.Mesh(stanchionPostGeo, trimGoldMat);
+				stPost.position.set(side * 1.15, 0.425, sz);
+				const stCap = new THREE.Mesh(stanchionTopGeo, trimGoldMat);
+				stCap.position.set(side * 1.15, 0.88, sz);
+				g.add(stPost, stCap);
+			}
+		}
+
+		// 2. Side Merch / Glowstick Booths
+		const boothCounterGeo = new THREE.BoxGeometry(2.2, 0.88, 1.0);
+		const boothRoofGeo = new THREE.BoxGeometry(2.5, 0.16, 1.25);
+		const boothPoleGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.9, 6);
+		for (const side of [-1, 1]) {
+			const booth = new THREE.Group();
+			booth.position.set(side * 10.6, 0, -9.8);
+			booth.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+			const ctr = new THREE.Mesh(boothCounterGeo, side > 0 ? new StdOrLambert({ color: 0x3b0764 }) : new StdOrLambert({ color: 0x0c4a6e }));
+			ctr.position.y = 0.44;
+			const roof = new THREE.Mesh(boothRoofGeo, side > 0 ? trimPinkMat : new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+			roof.position.y = 1.92;
+			booth.add(ctr, roof);
+			for (const lx of [-0.95, 0.95]) {
+				const pl = new THREE.Mesh(boothPoleGeo, trussMat);
+				pl.position.set(lx, 0.95, 0);
+				booth.add(pl);
+			}
+			for (let gi = -2; gi <= 2; gi++) {
+				const gsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 6), new THREE.MeshBasicMaterial({ color: bColors[(gi + 5) % bColors.length] }));
+				gsMesh.position.set(gi * 0.32, 1.05, 0.25);
+				booth.add(gsMesh);
+			}
+			g.add(booth);
+		}
+
+		// 3. Rear Welcome Entrance Archway & Side Effect Towers
+		const archPillarGeo = new THREE.BoxGeometry(0.32, 3.8, 0.32);
+		for (const side of [-1, 1]) {
+			const aPil = new THREE.Mesh(archPillarGeo, darkMat);
+			aPil.position.set(side * 2.1, 1.9, -19.2);
+			const aGlow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.6, 0.1), trimPinkMat);
+			aGlow.position.set(side * 2.1, 1.9, -19.02);
+			const fxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.35, 10), darkMat);
+			fxTower.position.set(side * 6.2, 0.675, -3.6);
+			const fxCap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), trimGoldMat);
+			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 6.2, 1.36, -3.6);
+			g.add(aPil, aGlow, fxTower, fxCap);
+		}
+		const archBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.42, 0.36), darkMat);
+		archBeam.position.set(0, 3.85, -19.2);
+		const archNeon = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 0.4), trimGoldMat);
+		archNeon.position.set(0, 3.62, -19.2);
+		g.add(archBeam, archNeon);
+
+		// 4. Bass-Pulsing Side Woofer Cones
+		const wooferGeo = new THREE.CircleGeometry(0.38, 16);
+		const wooferMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+		for (const side of [-1, 1]) {
+			const wMesh = new THREE.Mesh(wooferGeo, wooferMat);
+			wMesh.rotation.y = Math.PI;
+			wMesh.position.set(side * 4.9, 1.05, -2.02);
+			g.add(wMesh);
+			wooferCones.push(wMesh);
+		}
+
+		// 5. Hanging Side Neon Concert Banners
+		const sideBanTexts = [
+			{ side: -1, text: "★ LIVE ★", c1: "#f472b6", c2: "#fde047", c3: "#38bdf8" },
+			{ side: 1, text: "♪ ENCORE ♪", c1: "#38bdf8", c2: "#fde047", c3: "#a78bfa" }
+		];
+		const sideBanFrameGeo = new THREE.BoxGeometry(1.18, 2.38, 0.09);
+		const sideBanPlaneGeo = new THREE.PlaneGeometry(1.1, 2.3);
+		for (const sb of sideBanTexts) {
+			const sideBanTex = makeTextBannerTexture(THREE, sb.text, 256, 512, "900 48px sans-serif", sb.c1, sb.c2, sb.c3);
+			const sideBanMat = new THREE.MeshBasicMaterial({ map: sideBanTex, side: THREE.DoubleSide });
+			const sbFrame = new THREE.Mesh(sideBanFrameGeo, darkMat);
+			sbFrame.position.set(sb.side * 6.2, 2.75, -3.8);
+			const sbFace = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
+			sbFace.position.set(sb.side * 6.2, 2.75, -3.855);
+			sbFace.rotation.y = Math.PI;
+			const sbBack = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
+			sbBack.position.set(sb.side * 6.2, 2.75, -3.745);
+			const sbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 6, 16), sb.side < 0 ? trimPinkMat : trimGoldMat);
+			sbRing.rotation.x = Math.PI / 2;
+			sbRing.position.set(sb.side * 6.2, 0.08, -3.6);
+			g.add(sbFrame, sbFace, sbBack, sbRing);
+		}
+
+		// 6. Overhead Fairy-Light Bunting Strings (filling mid-plaza gaps)
+		const buntingBulbGeo = new THREE.SphereGeometry(0.085, 6, 6);
+		for (const bz of [-6.5, -13.0]) {
+			const bSpan = 16.4;
+			const bSteps = 9;
+			for (let bi = 0; bi < bSteps; bi++) {
+				const u = bi / (bSteps - 1);
+				const bx = -bSpan * 0.5 + u * bSpan;
+				const sag = Math.sin(u * Math.PI) * 0.55;
+				const by = 4.4 - sag;
+				const bBulb = new THREE.Mesh(
+					buntingBulbGeo,
+					new THREE.MeshBasicMaterial({ color: bColors[(bi + (bz < -10 ? 2 : 0)) % bColors.length] })
+				);
+				bBulb.position.set(bx, by, bz);
+				g.add(bBulb);
+			}
+		}
+
+		// 7. Suspended Center Mirror-Halo Rig
+		const haloRig = new THREE.Group();
+		haloRig.position.set(0, 5.2, -7.8);
+		const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 8, 28), trimGoldMat);
+		haloRing.rotation.x = Math.PI / 2;
+		const haloInner = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 6, 20), trimPinkMat);
+		haloInner.rotation.x = Math.PI / 2;
+		haloRig.add(haloRing, haloInner);
+		const orbGeo = new THREE.OctahedronGeometry(0.18, 0);
+		for (let oi = 0; oi < 4; oi++) {
+			const oa = (oi / 4) * Math.PI * 2;
+			const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: bColors[oi % bColors.length] }));
+			orb.position.set(Math.cos(oa) * 1.15, 0, Math.sin(oa) * 1.15);
+			haloRig.add(orb);
+		}
+		g.add(haloRig);
+		stageSpinners.push(haloRig);
+
 		return g;
 	}
 
@@ -92584,6 +96768,11 @@ const spkmodConcertStage = (() => {
 		skyBeams = [];
 		activeSparks = [];
 		vipRopes = [];
+		wooferCones = [];
+		stageSpinners = [];
+		activeStageFx = [];
+		if (stageFxBar) stageFxBar.style.display = "none";
+		if (audienceCheerPill) audienceCheerPill.style.display = "none";
 		mascotScreenMat = null;
 		for (const av of [...clampedAvatars.keys()]) restoreClampedAvatarScale(av);
 		clampedAvatars.clear();
@@ -92600,9 +96789,15 @@ const spkmodConcertStage = (() => {
 			disposeConcertStage();
 			return;
 		}
+		if (typeof document !== "undefined" && document.hidden) {
+			animRaf = requestAnimationFrame(tickConcertStage);
+			return;
+		}
 		const now = performance.now();
 		const t = now * 0.001;
 		const active = now < bandActiveUntil;
+		const spec = active ? window.spkmodMusicJam?.getAudioSpectrum?.() : null;
+		const audioLive = !!(spec && spec.active && spec.energy > 0.02);
 		const inParty = isLocalInParty();
 
 		const prevOnStageDeck = wasOnStageDeck;
@@ -92648,7 +96843,7 @@ const spkmodConcertStage = (() => {
 				syncStageLeaderLock(cachedIsLeader);
 				if (active || !stageIdleSince) {
 					stageIdleSince = now;
-				} else if (now - stageIdleSince >= 90000) {
+				} else if (!isGlasSoloDebugActive() && now - stageIdleSince >= 90000) {
 					ejectLocalFromStage("concertStageIdleKickMsg", "🎸 Stepped off the Concert Stage (idle — no music playing)");
 				}
 			} else {
@@ -92661,6 +96856,12 @@ const spkmodConcertStage = (() => {
 		if (wasOnStageDeck !== prevOnStageDeck) {
 			window.spkmodMusicJam?.syncStageUi?.();
 		}
+		if (wasOnStageDeck) ensureStageFxBar();
+		if (stageFxBar) stageFxBar.style.display = wasOnStageDeck ? "flex" : "none";
+		const myPosAud = getGS()?.playerContainer?.position;
+		const showAudPill = active && !wasOnStageDeck && !!myPosAud && isInConcertHallArea(myPosAud);
+		if (showAudPill) ensureAudienceCheerPill();
+		if (audienceCheerPill) audienceCheerPill.style.display = showAudPill ? "flex" : "none";
 		const myPosForBgm = getGS()?.playerContainer?.position;
 		const inConcertAudioZone = wasOnStageDeck || (active && !!myPosForBgm && Math.hypot(myPosForBgm.x - STAGE_X, myPosForBgm.z - STAGE_Z) <= 32);
 		setConcertBgmMuted(inConcertAudioZone);
@@ -92677,16 +96878,17 @@ const spkmodConcertStage = (() => {
 			m.opacity = active ? (0.75 + Math.sin(t * 8 + i * 0.7) * 0.25) : (0.62 + Math.sin(t * 1.5 + i * 0.4) * 0.12);
 		}
 		if (mascotScreenMat) {
-			mascotScreenMat.opacity = active ? (0.94 + Math.sin(t * 4) * 0.06) : 0.78;
+			mascotScreenMat.opacity = active ? (audioLive ? (0.82 + spec.bass * 0.18) : (0.94 + Math.sin(t * 4) * 0.06)) : 0.78;
 		}
 
-		// Active spotlights & sweeping motion
+		// Active spotlights & sweeping motion (audio-reactive when live audio playing)
 		for (const sc of spotCones) {
 			sc.pivot.visible = active;
 			if (active) {
-				sc.pivot.rotation.z = Math.sin(t * 2.1 + sc.phase) * 0.34;
-				sc.pivot.rotation.x = Math.cos(t * 1.6 + sc.phase) * 0.22;
-				sc.mat.opacity = 0.13 + Math.sin(t * 5 + sc.phase) * 0.06;
+				const boost = audioLive ? (0.65 + spec.mid * 0.9) : 1;
+				sc.pivot.rotation.z = Math.sin(t * 2.1 + sc.phase) * 0.34 * boost;
+				sc.pivot.rotation.x = Math.cos(t * 1.6 + sc.phase) * 0.22 * boost;
+				sc.mat.opacity = audioLive ? (0.09 + spec.high * 0.18) : (0.13 + Math.sin(t * 5 + sc.phase) * 0.06);
 			}
 		}
 
@@ -92696,12 +96898,13 @@ const spkmodConcertStage = (() => {
 			if (active) {
 				sb.pivot.rotation.z = Math.sin(t * 0.9 + sb.phase) * 0.42;
 				sb.pivot.rotation.x = Math.cos(t * 0.7 + sb.phase) * 0.28;
-				sb.mat.opacity = 0.11 + Math.sin(t * 3.8 + sb.phase) * 0.04;
+				sb.mat.opacity = audioLive ? (0.07 + spec.bass * 0.16) : (0.11 + Math.sin(t * 3.8 + sb.phase) * 0.04);
 			}
 		}
 
 		// Pyrotechnic spark jets from front stage edge while active
-		if (active && now - lastSparkSpawn > 160) {
+		const fxCadenceMult = window.spkmodCrowdFpsBoost ? 2.0 : 1.0;
+		if (active && now - lastSparkSpawn > 160 * fxCadenceMult) {
 			lastSparkSpawn = now;
 			const THREE = getThree();
 			if (THREE && stageGroup) {
@@ -92731,15 +96934,67 @@ const spkmodConcertStage = (() => {
 			sk.sprite.scale.set(s, s, 1);
 		}
 
-		// Equalizer bars bounce strongly when active, rest low when idle
-		for (const eq of eqBars) {
-			const h = active ? (0.35 + Math.abs(Math.sin(t * 5.2 + eq.phase) * Math.cos(t * 2.7 + eq.phase * 0.5)) * 1.85) : 0.16;
+		// Equalizer bars driven by AnalyserNode when available, else sine fallback
+		for (let i = 0; i < eqBars.length; i++) {
+			const eq = eqBars[i];
+			let h = 0.16;
+			if (active) {
+				if (audioLive && spec.bins && spec.bins.length) {
+					const bi = i % spec.bins.length;
+					h = 0.22 + (spec.bins[bi] / 255) * 2.35;
+				} else {
+					h = 0.35 + Math.abs(Math.sin(t * 5.2 + eq.phase) * Math.cos(t * 2.7 + eq.phase * 0.5)) * 1.85;
+				}
+			}
 			eq.mesh.scale.y = h;
 			eq.mesh.position.y = eq.baseY + h * 0.5;
 		}
+		// Bass-pulsing side woofer cones
+		for (const wc of wooferCones) {
+			const s = active ? (audioLive ? (1 + spec.bass * 0.28) : (1 + Math.abs(Math.sin(t * 6)) * 0.15)) : 1;
+			wc.scale.set(s, s, 1);
+		}
+		// Gently rotate suspended center mirror-halo rig during active concerts
+		for (const spn of stageSpinners) {
+			spn.rotation.y += active ? (audioLive ? (0.025 + spec.energy * 0.05) : 0.03) : 0.004;
+		}
+		// Animate triggered Stage FX Board bursts (confetti, pyro, fog)
+		for (let i = activeStageFx.length - 1; i >= 0; i--) {
+			const fx = activeStageFx[i];
+			const age = now - fx.born;
+			if (age >= fx.life) {
+				if (fx.mesh.parent) fx.mesh.parent.remove(fx.mesh);
+				try { fx.mesh.material?.dispose?.(); } catch (_) {}
+				activeStageFx.splice(i, 1);
+				continue;
+			}
+			const p = age / fx.life;
+			const dt = 0.016;
+			if (fx.kind === "confetti") {
+				fx.vy -= 3.6 * dt;
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.z += fx.vz * dt;
+				fx.mesh.rotation.x += fx.rx;
+				fx.mesh.rotation.z += fx.rz;
+				fx.mesh.material.opacity = 1 - p * p;
+			} else if (fx.kind === "pyro") {
+				fx.vy -= 2.2 * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.scale.setScalar(1 + p * 1.4);
+				fx.mesh.material.opacity = 0.95 * (1 - p);
+			} else if (fx.kind === "fog") {
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.z += fx.vz * dt;
+				fx.mesh.scale.setScalar(0.8 + p * 2.4);
+				fx.mesh.material.opacity = 0.42 * (1 - p);
+			}
+		}
 
 		// Looping floating music notes & sparkles while band plays
-		if (active && now - lastNoteSpawn > 320) {
+		if (active && now - lastNoteSpawn > 320 * fxCadenceMult) {
 			lastNoteSpawn = now;
 			const THREE = getThree();
 			if (THREE && stageGroup) {
@@ -92988,7 +97243,7 @@ const spkmodConcertStage = (() => {
 			if (otherChannelSignGroup) disposeOtherChannelSign();
 			return;
 		}
-		if (isInConcertZone()) {
+		if (isNearConcertVenue(!!stageGroup)) {
 			if (otherChannelSignGroup) disposeOtherChannelSign();
 			if (stageGroup && stageScene === gs.scene && stageGroup.parent === gs.scene) {
 				if (!animRaf) animRaf = requestAnimationFrame(tickConcertStage);
@@ -93021,11 +97276,33 @@ const spkmodConcertStage = (() => {
 		if (otherChannelSignGroup) disposeOtherChannelSign();
 	}
 
+	const tCs = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
 	if (typeof spkmodI18nRenderers !== "undefined") {
 		spkmodI18nRenderers.push(() => {
 			if (otherChannelSignGroup) {
 				disposeOtherChannelSign();
 				ensureConcertStage();
+			}
+			if (frontRowCamBtn) {
+				frontRowCamBtn.textContent = frontRowCamActive
+					? tCs("concertFrontRowCamExit", "🎥 Exit Stage Cam")
+					: tCs("concertFrontRowCam", "🎥 Front-Row Cam");
+			}
+			if (stageFxBar) {
+				const q = (fx) => stageFxBar.querySelector(`[data-fx='${fx}']`);
+				const c = q("confetti"); if (c) c.textContent = tCs("stageFxConfetti", "🎉 Confetti");
+				const p = q("pyro"); if (p) p.textContent = tCs("stageFxPyro", "🔥 Pyro");
+				const f = q("fog"); if (f) f.textContent = tCs("stageFxFog", "💨 Fog");
+				const th = STAGE_THEMES[stageThemeIdx];
+				const tb = q("theme"); if (tb && th) tb.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
+			}
+			if (audienceCheerPill) {
+				const q = (a) => audienceCheerPill.querySelector(`[data-aud='${a}']`);
+				const cl = q("clap"); if (cl) cl.title = tCs("audienceCheerClap", "Clap cheer");
+				const fi = q("fire"); if (fi) fi.title = tCs("audienceCheerFire", "Fire cheer");
+				const en = q("encore"); if (en) en.textContent = "🎤 " + tCs("audienceCheerEncore", "ENCORE!");
+				const gl = q("glow"); if (gl) gl.title = tCs("audienceGlowColor", "Cycle glowstick color");
+				const cm = q("cam"); if (cm) cm.title = tCs("audienceCamToggle", "Toggle Front-Row Cam");
 			}
 		});
 	}
@@ -93045,6 +97322,270 @@ const spkmodConcertStage = (() => {
 	setInterval(ensureConcertStage, 1000);
 	ensureConcertStage();
 
+	function setGlasSoloDebug(enabled) {
+		if (!isLocalGlas()) return false;
+		glasSoloStageDebug = !!enabled;
+		cachedInPartyAt = 0;
+		cachedOtherPartyAt = 0;
+		lastLeaderCheckAt = 0;
+		cachedIsLeader = glasSoloStageDebug;
+		window.spkmodMusicJam?.syncStageUi?.();
+		return glasSoloStageDebug;
+	}
+
+	function toggleGlasSoloDebug() {
+		if (!isLocalGlas()) return false;
+		return setGlasSoloDebug(!glasSoloStageDebug);
+	}
+
+	// --- Front-Row Concert Stage Camera Preset ---
+	let frontRowCamActive = false;
+	let frontRowHookedScene = null;
+	const frontRowCamBtn = (typeof document !== "undefined") ? document.createElement("button") : null;
+	if (frontRowCamBtn) {
+		frontRowCamBtn.id = "spkmod-concert-cam-btn";
+		frontRowCamBtn.type = "button";
+		frontRowCamBtn.textContent = tCs("concertFrontRowCam", "🎥 Front-Row Cam");
+		frontRowCamBtn.title = "Toggle cinematic front-row Concert Stage camera";
+		frontRowCamBtn.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483582;padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #f472b6;color:#fce7f3;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);";
+		frontRowCamBtn.onclick = (e) => {
+			e.stopPropagation();
+			setFrontRowCam(!frontRowCamActive);
+		};
+		document.body.appendChild(frontRowCamBtn);
+	}
+	function ensureFrontRowCamHook() {
+		const gs = getGS();
+		const sc = gs?.scene;
+		if (!sc || frontRowHookedScene === sc) return;
+		frontRowHookedScene = sc;
+		const prev = sc.onBeforeRender;
+		sc.onBeforeRender = function (...args) {
+			if (typeof prev === "function") prev.apply(this, args);
+			if (frontRowCamActive && gs.camera) {
+				try {
+					gs.camera.position.set(STAGE_X, 3.6, 260.5);
+					gs.camera.lookAt(STAGE_X, 2.2, STAGE_Z);
+					gs.camera.updateMatrixWorld(true);
+				} catch (_) {}
+			}
+		};
+	}
+	function setFrontRowCam(on) {
+		frontRowCamActive = !!on;
+		if (frontRowCamActive) ensureFrontRowCamHook();
+		if (frontRowCamBtn) {
+			frontRowCamBtn.style.background = frontRowCamActive ? "rgba(157,23,77,0.95)" : "rgba(18,22,34,0.92)";
+			frontRowCamBtn.textContent = frontRowCamActive
+				? tCs("concertFrontRowCamExit", "🎥 Exit Stage Cam")
+				: tCs("concertFrontRowCam", "🎥 Front-Row Cam");
+		}
+		return frontRowCamActive;
+	}
+	setInterval(() => {
+		if (!frontRowCamBtn || (typeof document !== "undefined" && document.hidden)) return;
+		const inHall = isLocalInConcertHall();
+		frontRowCamBtn.style.display = inHall ? "inline-flex" : "none";
+		if (!inHall && frontRowCamActive) setFrontRowCam(false);
+	}, 600);
+
+	// --- Glas-Only Debug & Sync Telemetry Overlay ---
+	let glasDebugEl = null;
+	let glasDebugTimer = null;
+	let glasDebugReadout = null;
+	let glasDebugSoloBtn = null;
+	function renderGlasDebug() {
+		if (!glasDebugEl || glasDebugEl.style.display === "none") return;
+		const gs = getGS();
+		const fps = window.spkmodPerfState?.getFps?.() ?? "—";
+		const fms = window.spkmodPerfState?.getAvgFrameMs?.()?.toFixed(1) ?? "—";
+		const jam = window.spkmodMusicJam?.getDebugInfo?.() || {};
+		const ch = getCurrentChannel();
+		const modCnt = window.__spkmodTelemetryModUsers?.size ?? 0;
+		const pos = gs?.playerContainer?.position;
+		if (glasDebugSoloBtn) {
+			glasDebugSoloBtn.textContent = `Solo Stage: ${isGlasSoloDebugActive() ? "ON" : "OFF"}`;
+			glasDebugSoloBtn.style.background = isGlasSoloDebugActive() ? "#065f46" : "#334155";
+		}
+		if (glasDebugReadout) {
+			glasDebugReadout.textContent =
+				`FPS: ${fps} (${fms}ms)\n` +
+				`Room: ch${ch}:z${gs?.zoneId ?? "?"} | Pos: ${pos ? `${pos.x.toFixed(1)},${pos.z.toFixed(1)}` : "—"}\n` +
+				`SSE: ${jam.sseState || "—"} (${jam.sseRoom || "—"}) · 👥 ${jam.listeners ?? 0}\n` +
+				`Local: ${jam.localSongId || "—"} | Q:${jam.queueLen ?? 0} ${jam.repeatMode || "off"}${jam.shuffleMode ? " shuf" : ""}\n` +
+				`Remote (${jam.activeRemoteSongsCount ?? 0}): ${(jam.remoteSongs || []).slice(0, 3).join(", ") || "none"}\n` +
+				`Stage: active=${isConcertActive()} deck=${wasOnStageDeck} ldr=${cachedIsLeader} modUsers=${modCnt}`;
+		}
+	}
+	function toggleGlasDebugPanel(force) {
+		if (!isLocalGlas() || typeof document === "undefined") return false;
+		if (!glasDebugEl) {
+			glasDebugEl = document.createElement("div");
+			glasDebugEl.id = "spkmod-glas-debug";
+			glasDebugEl.style.cssText = "display:none;position:fixed;top:64px;left:12px;z-index:2147483640;width:290px;padding:8px 10px;border-radius:10px;background:rgba(10,14,26,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;font-family:monospace;font-size:10.5px;box-shadow:0 10px 24px rgba(0,0,0,0.75);flex-direction:column;gap:6px;";
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:800;color:#7dd3fc;";
+			hdr.innerHTML = '<span>🛠 Glas Debug Telemetry</span>';
+			const cls = document.createElement("button");
+			cls.type = "button"; cls.textContent = "✕";
+			cls.style.cssText = "background:#1e293b;border:1px solid #475569;color:#fff;border-radius:4px;padding:0 5px;cursor:pointer;";
+			cls.onclick = () => toggleGlasDebugPanel(false);
+			hdr.appendChild(cls);
+			const btnRow = document.createElement("div");
+			btnRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:4px;";
+			const mkDbgBtn = (txt, fn) => {
+				const b = document.createElement("button");
+				b.type = "button"; b.textContent = txt;
+				b.style.cssText = "background:#334155;border:1px solid #64748b;color:#fff;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:700;cursor:pointer;";
+				b.onclick = (ev) => { ev.stopPropagation(); fn(); renderGlasDebug(); };
+				return b;
+			};
+			glasDebugSoloBtn = mkDbgBtn("Solo Stage: OFF", () => toggleGlasSoloDebug());
+			btnRow.append(
+				glasDebugSoloBtn,
+				mkDbgBtn("Clear Stage", () => window.spkmodSocialHub?.broadcastGlasStageClear?.("*")),
+				mkDbgBtn("Sync Stage UI", () => window.spkmodMusicJam?.syncStageUi?.()),
+				mkDbgBtn("Front-Row Cam", () => setFrontRowCam(!frontRowCamActive))
+			);
+			glasDebugReadout = document.createElement("pre");
+			glasDebugReadout.style.cssText = "margin:0;white-space:pre-wrap;line-height:1.38;color:#cbd5e1;";
+			glasDebugEl.append(hdr, btnRow, glasDebugReadout);
+			document.body.appendChild(glasDebugEl);
+			if (typeof makeDraggable === "function") makeDraggable(glasDebugEl, [hdr]);
+		}
+		const willShow = typeof force === "boolean" ? force : glasDebugEl.style.display === "none";
+		glasDebugEl.style.display = willShow ? "flex" : "none";
+		if (glasDebugTimer) { clearInterval(glasDebugTimer); glasDebugTimer = null; }
+		if (willShow) {
+			renderGlasDebug();
+			glasDebugTimer = setInterval(renderGlasDebug, 500);
+		}
+		return willShow;
+	}
+
+	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null;
+	function triggerStageFx(type, themeName) {
+		const THREE = getThree();
+		if (!THREE || !stageGroup) return false;
+		if (type === "theme") {
+			if (themeName) {
+				const found = STAGE_THEMES.findIndex(th => th.name.toLowerCase() === String(themeName).toLowerCase());
+				stageThemeIdx = found >= 0 ? found : (stageThemeIdx + 1) % STAGE_THEMES.length;
+			} else {
+				stageThemeIdx = (stageThemeIdx + 1) % STAGE_THEMES.length;
+			}
+			const th = STAGE_THEMES[stageThemeIdx];
+			spotCones.forEach((sc, idx) => { try { sc.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			skyBeams.forEach((sb, idx) => { try { sb.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			const themeBtn = stageFxBar?.querySelector?.("[data-fx='theme']");
+			if (themeBtn) themeBtn.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
+			return true;
+		}
+		const now = performance.now();
+		if (activeStageFx.length > (window.spkmodCrowdFpsBoost ? 48 : 110)) return false;
+		if (type === "confetti") {
+			if (!fxConfGeo) fxConfGeo = new THREE.PlaneGeometry(0.18, 0.11);
+			const cols = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c];
+			const n = window.spkmodCrowdFpsBoost ? 18 : 34;
+			for (let i = 0; i < n; i++) {
+				const side = i % 2 === 0 ? -1 : 1;
+				const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
+				const mesh = new THREE.Mesh(fxConfGeo, mat);
+				mesh.position.set(side * 4.4, STAGE_H + 0.6, -1.2 + (Math.random() - 0.5) * 1.4);
+				stageGroup.add(mesh);
+				activeStageFx.push({
+					kind: "confetti", mesh, born: now, life: 2200 + Math.random() * 500,
+					vx: -side * (1.2 + Math.random() * 3.0), vy: 3.4 + Math.random() * 2.5, vz: (Math.random() - 0.5) * 2.8,
+					rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
+				});
+			}
+			return true;
+		}
+		if (type === "pyro") {
+			if (!fxPyroGeo) fxPyroGeo = new THREE.SphereGeometry(0.24, 8, 6);
+			const nozzles = [-3.8, -1.4, 1.4, 3.8];
+			for (const nx of nozzles) {
+				const n = window.spkmodCrowdFpsBoost ? 3 : 5;
+				for (let j = 0; j < n; j++) {
+					const mat = new THREE.MeshBasicMaterial({ color: j % 2 === 0 ? 0xfb923c : 0xfde047, transparent: true, opacity: 0.95 });
+					const mesh = new THREE.Mesh(fxPyroGeo, mat);
+					mesh.position.set(nx + (Math.random() - 0.5) * 0.22, STAGE_H + 0.15 + j * 0.15, -1.9);
+					stageGroup.add(mesh);
+					activeStageFx.push({
+						kind: "pyro", mesh, born: now, life: 850 + Math.random() * 450,
+						vx: (Math.random() - 0.5) * 0.45, vy: 4.5 + Math.random() * 2.4, vz: 0
+					});
+				}
+			}
+			return true;
+		}
+		if (type === "fog") {
+			if (!fxFogGeo) fxFogGeo = new THREE.SphereGeometry(0.55, 8, 6);
+			const n = window.spkmodCrowdFpsBoost ? 7 : 12;
+			for (let i = 0; i < n; i++) {
+				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.4, depthWrite: false });
+				const mesh = new THREE.Mesh(fxFogGeo, mat);
+				mesh.position.set((Math.random() - 0.5) * 8.4, STAGE_H + 0.28, -1.6 + Math.random() * 2.4);
+				stageGroup.add(mesh);
+				activeStageFx.push({
+					kind: "fog", mesh, born: now, life: 2400 + Math.random() * 600,
+					vx: (Math.random() - 0.5) * 0.7, vy: 0.15 + Math.random() * 0.2, vz: -0.45 - Math.random() * 0.4
+				});
+			}
+			return true;
+		}
+		return false;
+	}
+
+	function ensureStageFxBar() {
+		if (stageFxBar) return;
+		stageFxBar = document.createElement("div");
+		stageFxBar.id = "spkmod-stage-fx-bar";
+		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
+		const mkFxBtn = (fx, label) => {
+			const b = document.createElement("button");
+			b.type = "button"; b.dataset.fx = fx; b.textContent = label;
+			b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#f8fafc;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+			b.onclick = (e) => { e.stopPropagation(); triggerStageFx(fx); };
+			return b;
+		};
+		stageFxBar.append(
+			mkFxBtn("confetti", tCs("stageFxConfetti", "🎉 Confetti")),
+			mkFxBtn("pyro", tCs("stageFxPyro", "🔥 Pyro")),
+			mkFxBtn("fog", tCs("stageFxFog", "💨 Fog")),
+			mkFxBtn("theme", `🎨 ${tCs("stageTheme" + STAGE_THEMES[stageThemeIdx].name, STAGE_THEMES[stageThemeIdx].name)}`)
+		);
+		document.body.appendChild(stageFxBar);
+	}
+
+	function ensureAudienceCheerPill() {
+		if (audienceCheerPill) return;
+		audienceCheerPill = document.createElement("div");
+		audienceCheerPill.id = "spkmod-audience-cheer-pill";
+		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9190;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
+		const mkAud = (id, text, tip, fn) => {
+			const b = document.createElement("button");
+			b.type = "button"; b.dataset.aud = id; b.textContent = text; b.title = tip;
+			b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#f8fafc;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;";
+			b.onclick = (e) => { e.stopPropagation(); fn(b); };
+			return b;
+		};
+		audienceCheerPill.append(
+			mkAud("clap", "👏", tCs("audienceCheerClap", "Clap cheer"), () => window.spkmodSendSticker?.("👏")),
+			mkAud("fire", "🔥", tCs("audienceCheerFire", "Fire cheer"), () => window.spkmodSendSticker?.("🔥")),
+			mkAud("encore", "🎤 " + tCs("audienceCheerEncore", "ENCORE!"), tCs("audienceCheerEncore", "ENCORE!"), () => window.spkmodSendSticker?.("🎤")),
+			mkAud("glow", AUDIENCE_GLOW_COLORS[audienceGlowIdx].icon, tCs("audienceGlowColor", "Cycle glowstick color"), (b) => {
+				audienceGlowIdx = (audienceGlowIdx + 1) % AUDIENCE_GLOW_COLORS.length;
+				const g = AUDIENCE_GLOW_COLORS[audienceGlowIdx];
+				b.textContent = g.icon;
+				window.spkmodSetHeldToy?.("glowstick");
+				window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: g.hex } }));
+			}),
+			mkAud("cam", "🎥", tCs("audienceCamToggle", "Toggle Front-Row Cam"), () => setFrontRowCam(!frontRowCamActive))
+		);
+		document.body.appendChild(audienceCheerPill);
+	}
+
 	return {
 		isInConcertZone,
 		isOnConcertStage,
@@ -93062,6 +97603,12 @@ const spkmodConcertStage = (() => {
 		isConcertActive,
 		handleStageClearCommand,
 		onGlasStageClearIssued,
+		setGlasSoloDebug,
+		toggleGlasSoloDebug,
+		isGlasSoloDebugActive,
+		setFrontRowCam,
+		toggleGlasDebugPanel,
+		triggerStageFx,
 		syncVisibility: ensureConcertStage
 	};
 })();

@@ -35,6 +35,7 @@ function spkStatsBoot(gs) {
 	const ON_KEY = "spkmod-stats-panel", X_KEY = "spkmod-stats-x-dismissed", OPEN_KEY = "spkmod-stats-heal-open";
 	const lc = s => String(s == null ? "" : s).trim().toLowerCase();
 	const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+	const tR = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
 
 	// ---- players, names, roles
 	const totals = new Map(), takenTotals = new Map(), healTotals = new Map(), nameCache = new Map(), seenSkillRole = new Map(), classSeen = new Map();
@@ -140,15 +141,63 @@ function spkStatsBoot(gs) {
 		#spk-stats .spk-row__dmg { flex: 0 0 auto; margin-left: 8px; font-variant-numeric: tabular-nums; overflow: visible; text-overflow: clip; }   /* the damage text is never cut */`;
 	document.head.appendChild(css);
 	const root = document.createElement("div"); root.id = "spk-stats";
-	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-copy" title="Copy raid damage summary to clipboard" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;white-space:nowrap;">Copy</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
+	root.innerHTML = '<div class="sr-party__header spk-stats__head" style="cursor:move;pointer-events:auto;" title="Drag to move (double-click to reset)"><span class="spk-stats__left"><span class="sr-party__title"></span><span class="sr-party__count"></span></span><span style="display:inline-flex;align-items:center;gap:4px;"><button type="button" class="sr-btn spk-cd" title="Start 3-2-1 pull countdown" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#fde047;border:0;white-space:nowrap;">⏱</button><button type="button" class="sr-btn spk-copy" title="Copy raid damage summary to clipboard" style="pointer-events:auto;cursor:pointer;line-height:1;min-width:0;height:16px;padding:0 5px;font-size:9px;font-weight:700;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#3a3d44;color:#e5e7eb;border:0;white-space:nowrap;">Copy</button><button type="button" class="sr-btn sr-btn--danger spk-x" title="Hide (shows again at the next raid or with spkStats.show())">X</button></span></div><div class="spk-stats__rows"></div><div class="spk-stats__heal" hidden><div class="spk-stats__takenhead"><span class="sr-party__title spk-heal-title spk-taken-title"></span></div><div class="spk-stats__takenrows"></div><div class="spk-stats__healhead"><span class="sr-party__title spk-heal-title spk-heal-only"></span></div><div class="spk-stats__healrows"></div></div><div class="spk-stats__foot"><button type="button" class="sr-btn spk-dd" title="Healing">\u25BE</button></div>';
 	document.body.appendChild(root);
 	const titleEl = root.querySelector(".sr-party__title"), countEl = root.querySelector(".sr-party__count"), rowsEl = root.querySelector(".spk-stats__rows");
-	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy");
+	const headEl = root.querySelector(".spk-stats__head"), copyBtn = root.querySelector(".spk-copy"), cdBtn = root.querySelector(".spk-cd");
 	const xBtn = root.querySelector(".spk-x"), healEl = root.querySelector(".spk-stats__heal"), healRowsEl = root.querySelector(".spk-stats__healrows"), takenRowsEl = root.querySelector(".spk-stats__takenrows"), ddBtn = root.querySelector(".spk-dd");
+	const PB_KEY = "spkmod-stats-pb-dps";
+	let pbDpsByZone = {};
+	try { const rawPb = JSON.parse(lsGet(PB_KEY) || "{}"); if (rawPb && typeof rawPb === "object") pbDpsByZone = rawPb; } catch (_) {}
+	let cdTimer = null, cdOverlay = null;
+	const stopCountdown = () => {
+		if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+		if (cdOverlay) { cdOverlay.remove(); cdOverlay = null; }
+	};
+	const beep = (freq, dur = 0.09) => {
+		try {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (!AC) return;
+			const ac = window.__spkStatsAc || (window.__spkStatsAc = new AC());
+			if (ac.state === "suspended") ac.resume().catch(() => {});
+			const osc = ac.createOscillator(), g = ac.createGain();
+			osc.frequency.value = freq; g.gain.value = 0.08;
+			osc.connect(g); g.connect(ac.destination);
+			osc.start(); osc.stop(ac.currentTime + dur);
+		} catch (_) {}
+	};
+	cdBtn.addEventListener("mousedown", e => e.stopPropagation());
+	cdBtn.addEventListener("click", e => {
+		e.stopPropagation();
+		if (cdTimer) { stopCountdown(); return; }
+		let step = 3;
+		cdOverlay = document.createElement("div");
+		cdOverlay.style.cssText = "position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);z-index:2147483645;font-size:64px;font-weight:900;color:#fde047;text-shadow:0 4px 18px rgba(0,0,0,0.9);pointer-events:none;transition:transform 0.15s ease-out;";
+		document.body.appendChild(cdOverlay);
+		const showStep = () => {
+			if (!cdOverlay) return;
+			if (step > 0) {
+				cdOverlay.textContent = String(step);
+				cdOverlay.style.color = step === 1 ? "#fb923c" : "#fde047";
+				beep(step === 1 ? 660 : 480, 0.1);
+			} else if (step === 0) {
+				cdOverlay.textContent = "GO!";
+				cdOverlay.style.color = "#4ade80";
+				beep(880, 0.18);
+			} else {
+				stopCountdown();
+				return;
+			}
+			step--;
+		};
+		showStep();
+		cdTimer = setInterval(showStep, 1000);
+	});
 	const POS_KEY = "spkmod-stats-pos";
 	let dragging = false, dOffX = 0, dOffY = 0;
 	headEl.addEventListener("mousedown", e => {
-		if (e.target === xBtn || e.target === copyBtn) return;
+		if (window.spkmodUiLocked) return;
+		if (e.target === xBtn || e.target === copyBtn || e.target === cdBtn) return;
 		const r = root.getBoundingClientRect();
 		dragging = true; dOffX = e.clientX - r.left; dOffY = e.clientY - r.top;
 		e.stopPropagation(); e.preventDefault();
@@ -161,21 +210,72 @@ function spkStatsBoot(gs) {
 		lsSet(POS_KEY, JSON.stringify({ left: Math.round(L), top: Math.round(T) }));
 	});
 	window.addEventListener("mouseup", () => { dragging = false; });
-	headEl.addEventListener("dblclick", e => { if (e.target === xBtn || e.target === copyBtn) return; try { localStorage.removeItem(POS_KEY); } catch (_) {} place(); });
+	headEl.addEventListener("dblclick", e => { if (e.target === xBtn || e.target === copyBtn || e.target === cdBtn) return; try { localStorage.removeItem(POS_KEY); } catch (_) {} place(); });
+	const pullHistory = []; // max 5 archived pull snapshots
+	let viewPullIdx = -1; // -1 = Live
+	let pullCounter = 0;
+	const histWrap = document.createElement("span");
+	histWrap.style.cssText = "display:none;align-items:center;gap:3px;margin-right:auto;pointer-events:auto;font-size:10px;opacity:.9;";
+	const prevPullBtn = document.createElement("button");
+	prevPullBtn.type = "button"; prevPullBtn.textContent = "‹"; prevPullBtn.title = "Previous pull";
+	prevPullBtn.style.cssText = "cursor:pointer;background:#3a3d44;color:#e5e7eb;border:0;border-radius:3px;width:14px;height:13px;padding:0;line-height:1;font-size:10px;";
+	const pullLbl = document.createElement("span");
+	pullLbl.textContent = "Live";
+	pullLbl.style.cssText = "font-weight:700;min-width:34px;text-align:center;";
+	const nextPullBtn = document.createElement("button");
+	nextPullBtn.type = "button"; nextPullBtn.textContent = "›"; nextPullBtn.title = "Next pull";
+	nextPullBtn.style.cssText = prevPullBtn.style.cssText;
+	histWrap.append(prevPullBtn, pullLbl, nextPullBtn);
+	const footEl = root.querySelector(".spk-stats__foot");
+	if (footEl) footEl.insertBefore(histWrap, ddBtn);
+	const syncPullUi = () => {
+		histWrap.style.display = pullHistory.length > 0 ? "inline-flex" : "none";
+		pullLbl.textContent = viewPullIdx < 0 ? tR("raidLive", "Live") : `P${pullHistory[viewPullIdx]?.num ?? viewPullIdx + 1}`;
+	};
+	prevPullBtn.onclick = e => {
+		e.stopPropagation();
+		if (!pullHistory.length) return;
+		viewPullIdx = viewPullIdx < 0 ? pullHistory.length - 1 : Math.max(0, viewPullIdx - 1);
+		syncPullUi(); dirty = true; try { update(); } catch (_) {}
+	};
+	nextPullBtn.onclick = e => {
+		e.stopPropagation();
+		if (viewPullIdx < 0) return;
+		viewPullIdx = viewPullIdx >= pullHistory.length - 1 ? -1 : viewPullIdx + 1;
+		syncPullUi(); dirty = true; try { update(); } catch (_) {}
+	};
+	function archiveCurrentPull() {
+		const totalDmg = [...totals.values()].reduce((a, b) => a + b, 0);
+		if (totalDmg <= 0) return;
+		pullCounter++;
+		const durationSec = raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 1;
+		const list = roster().map(n => {
+			const id = idOfName(n);
+			return { name: n, id, dmg: id != null ? totals.get(id) || 0 : 0, taken: id != null ? takenTotals.get(id) || 0 : 0, heal: id != null ? healTotals.get(id) || 0 : 0, role: roleOf(id) || "unknown" };
+		});
+		pullHistory.push({ num: pullCounter, durationSec, totalDmg, list });
+		if (pullHistory.length > 5) pullHistory.shift();
+		viewPullIdx = -1;
+		syncPullUi();
+	}
+
 	copyBtn.addEventListener("click", e => {
 		e.stopPropagation();
-		const elapsed = raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 0;
-		const lines = roster().map(n => {
-			const id = idOfName(n);
-			const d = id != null ? totals.get(id) || 0 : 0;
-			const dps = elapsed >= 1 ? ` (${fmtDps(d / elapsed)}/s)` : "";
-			return `${n}: ${fmt(d)}${dps}`;
-		});
-		const txt = `[Raid Damage] ` + lines.join(" | ");
+		const snap = (viewPullIdx >= 0 && pullHistory[viewPullIdx]) ? pullHistory[viewPullIdx] : null;
+		const elapsed = snap ? snap.durationSec : (raidStartMs ? Math.max(1, (Date.now() - raidStartMs) / 1000) : 0);
+		const mmss = elapsed >= 1 ? `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, "0")}` : "0:00";
+		const listForCopy = snap
+			? snap.list
+			: roster().map(n => { const id = idOfName(n); return { name: n, dmg: id != null ? totals.get(id) || 0 : 0 }; });
+		const totalPartyDmg = listForCopy.reduce((a, b) => a + (b.dmg || 0), 0);
+		const lines = listForCopy.map(p => `${p.name}: ${fmt(p.dmg)}${elapsed >= 1 ? ` (${fmtDps(p.dmg / elapsed)}/s)` : ""}`);
+		const pbVal = pbDpsByZone[String(gs.zoneId ?? "0")] || 0;
+		const tag = snap ? `Pull #${snap.num}` : "Live";
+		const txt = `[Raid Damage - ${tag} | ${mmss} | Total: ${fmt(totalPartyDmg)}${pbVal > 0 ? ` | PB: ${fmtDps(pbVal)}/s` : ""}] ` + lines.join(" | ");
 		const onCopied = () => {
-			copyBtn.textContent = "✓ Copied";
-			if (typeof chatLog === "function") chatLog("📋 Copied raid damage summary to clipboard.");
-			setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+			copyBtn.textContent = tR("raidCopied", "✓ Copied");
+			if (typeof chatLog === "function") chatLog("📋 " + tR("raidCopied", "✓ Copied"));
+			setTimeout(() => { copyBtn.textContent = tR("raidCopyBtn", "Copy"); }, 1500);
 		};
 		const fallbackCopy = () => {
 			try {
@@ -209,7 +309,23 @@ function spkStatsBoot(gs) {
 	ddBtn.addEventListener("click", e => { e.stopPropagation(); healOpen = !healOpen; lsSet(OPEN_KEY, String(healOpen)); syncDD(); dirty = true; });
 	ddBtn.addEventListener("mousedown", e => e.stopPropagation());
 	const rows = new Map(), healRows = new Map(), takenRows = new Map();
-	const healNote = document.createElement("div"); healNote.textContent = "No healer in the party"; healNote.style.cssText = "font-size:11px;opacity:.6;padding:2px 2px"; healNote.hidden = true; healEl.appendChild(healNote);
+	const healNote = document.createElement("div"); healNote.textContent = tR("raidNoHealer", "No healer in the party"); healNote.style.cssText = "font-size:11px;opacity:.6;padding:2px 2px"; healNote.hidden = true; healEl.appendChild(healNote);
+	const applyRaidI18n = () => {
+		titleEl.textContent = tR("raidDamageTitle", CFG.title);
+		root.querySelector(".spk-heal-only").textContent = tR("raidHealTitle", CFG.healTitle);
+		root.querySelector(".spk-taken-title").textContent = tR("raidTakenTitle", CFG.takenTitle);
+		copyBtn.textContent = tR("raidCopyBtn", "Copy");
+		copyBtn.title = tR("raidCopyTip", "Copy raid damage summary to clipboard");
+		cdBtn.title = tR("raidCountdownTip", "Start 3-2-1 pull countdown");
+		prevPullBtn.title = tR("raidPrevPull", "Previous pull");
+		nextPullBtn.title = tR("raidNextPull", "Next pull");
+		healNote.textContent = tR("raidNoHealer", "No healer in the party");
+		syncPullUi();
+	};
+	applyRaidI18n();
+	if (typeof window.spkmodI18nRenderers !== "undefined" && Array.isArray(window.spkmodI18nRenderers)) {
+		window.spkmodI18nRenderers.push(applyRaidI18n);
+	}
 
 	function copyStyle() {          // look (background, radius, padding, font, bar track) is copied from the real Party window
 		const p = document.querySelector(".sr-party"), tr = document.querySelector(".sr-party__hp-track"), key = p ? "p" : "d";
@@ -287,8 +403,24 @@ function spkStatsBoot(gs) {
 	}
 	const sumOf = (list, f) => list.reduce((a, b) => a + f(b), 0), maxOf = (list, f) => list.reduce((a, b) => Math.max(a, f(b)), 0);
 	function update() {
-		dirty = false; copyStyle(); xLook(); place();
-		const list = roster().map(n => { const id = idOfName(n); return { name: n, id, dmg: id != null ? totals.get(id) || 0 : 0, taken: id != null ? takenTotals.get(id) || 0 : 0, heal: id != null ? healTotals.get(id) || 0 : 0, role: roleOf(id) || "unknown" }; });
+		dirty = false; copyStyle(); xLook(); place(); syncPullUi();
+		const snap = (viewPullIdx >= 0 && pullHistory[viewPullIdx]) ? pullHistory[viewPullIdx] : null;
+		const list = snap ? snap.list : roster().map(n => { const id = idOfName(n); return { name: n, id, dmg: id != null ? totals.get(id) || 0 : 0, taken: id != null ? takenTotals.get(id) || 0 : 0, heal: id != null ? healTotals.get(id) || 0 : 0, role: roleOf(id) || "unknown" }; });
+		if (!snap && raidStartMs && gs.myPlayerId != null) {
+			const elSec = (Date.now() - raidStartMs) / 1000;
+			if (elSec >= 5) {
+				const myDps = (totals.get(gs.myPlayerId) || 0) / elSec;
+				const zk = String(gs.zoneId ?? "0");
+				if (myDps > (pbDpsByZone[zk] || 0)) {
+					pbDpsByZone[zk] = Math.round(myDps);
+					lsSet(PB_KEY, JSON.stringify(pbDpsByZone));
+				}
+			}
+		}
+		const zkNow = String(gs.zoneId ?? "0");
+		const curPb = pbDpsByZone[zkNow] || 0;
+		countEl.textContent = curPb > 0 ? `${CFG.label} · 🏆 ${fmtDps(curPb)}/s` : CFG.label;
+		countEl.title = curPb > 0 ? `Personal Best DPS in zone ${zkNow}: ${fmt(curPb)}/s` : "";
 		const byName = (f) => (a, b) => f(b) - f(a) || a.name.localeCompare(b.name), col = p => CFG.colors[p.role] || CFG.colors.unknown;
 		const item = f => p => ({ key: lc(p.name), name: p.name, val: f(p), col: col(p), tip: p.name + " (" + p.role + ")" });
 		const dmg = p => p.dmg, taken = p => p.taken, heal = p => p.heal;
@@ -307,9 +439,10 @@ function spkStatsBoot(gs) {
 	const inRaidNow = () => { try { return (typeof gs.isInRaid === "function" && !!gs.isInRaid()) || RAID_ZONES.has(gs.zoneId); } catch (_) { return false; } };
 	wasIn = inRaidNow();
 	function tick() {
+		if (typeof document !== "undefined" && document.hidden) return;
 		const now = inRaidNow();
-		if (now && !wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); active = true; dirty = true; }
-		if (!now && wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
+		if (now && !wasIn) { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); viewPullIdx = -1; active = true; dirty = true; }
+		if (!now && wasIn) { archiveCurrentPull(); raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); [rows, takenRows, healRows].forEach(m => { m.forEach(r => r.el.remove()); m.clear(); }); forced = null; active = false; dirty = true; }
 		wasIn = now;
 		const show = CFG.enabled && (forced !== null ? forced : active);
 		root.style.display = show ? "flex" : "none";
@@ -321,6 +454,7 @@ function spkStatsBoot(gs) {
 		cfg: CFG,
 		setEnabled(on) { CFG.enabled = !!on; lsSet(ON_KEY, String(!!on)); if (on && inRaidNow()) active = true; announce(on); tick(); },     // used by the settings checkbox
 		show() { forced = true; tick(); }, hide() { forced = false; tick(); }, auto() { forced = null; tick(); },
-		reset() { raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
+		reset() { archiveCurrentPull(); raidStartMs = 0; totals.clear(); healTotals.clear(); takenTotals.clear(); dirty = true; tick(); },
+		history: pullHistory
 	};
 }

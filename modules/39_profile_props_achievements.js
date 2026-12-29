@@ -1021,6 +1021,7 @@ const spkmodProfileHub = (() => {
 		if (created.length > 0) {
 			remoteProps.set(pKey, created);
 			remotePropTimes.set(pKey, Date.now());
+			ensurePropAnimLoop();
 		}
 	}
 
@@ -1483,11 +1484,12 @@ const spkmodProfileHub = (() => {
 		try {
 			group.removeFromParent();
 			group.traverse(o => {
-				if (o.geometry) o.geometry.dispose();
+				if (o.geometry && !o.geometry.userData?.__spkmodPooled) o.geometry.dispose();
 				if (o.material) {
 					const mats = Array.isArray(o.material) ? o.material : [o.material];
 					for (const m of mats) {
-						if (m.map) m.map.dispose();
+						if (m.userData?.__spkmodPooled) continue;
+						if (m.map && !m.map.userData?.__spkmodPooled) m.map.dispose();
 						m.dispose();
 					}
 				}
@@ -3085,8 +3087,283 @@ const spkmodProfileHub = (() => {
 			flame.rotation.x = Math.PI;
 			flame.position.y = 0.14;
 			group.add(flame);
+		} else if (kind === "disco_ball") {
+			const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.9, 8), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+			stand.position.y = 0.95;
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.1, 12), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			base.position.y = 0.05;
+			const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: false }));
+			ball.position.y = 2.05;
+			const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 16), new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
+			halo.rotation.x = -Math.PI / 2;
+			halo.position.y = 0.04;
+			const spot1 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false }));
+			spot1.rotation.x = -Math.PI / 2; spot1.position.set(0.65, 0.05, 0);
+			const spot2 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65, depthWrite: false }));
+			spot2.rotation.x = -Math.PI / 2; spot2.position.set(-0.65, 0.05, 0);
+			group.add(base, stand, ball, halo, spot1, spot2);
+			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2 };
+		} else if (kind === "bubble_machine") {
+			const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.52), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+			body.position.y = 0.28;
+			const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 8, 16), new THREE.MeshLambertMaterial({ color: 0xfef08a }));
+			nozzle.position.set(0, 0.55, 0.26);
+			group.add(body, nozzle);
+			const bubbles = [];
+			const bMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
+			const bGeo = new THREE.SphereGeometry(0.1, 8, 8);
+			for (let i = 0; i < 6; i++) {
+				const b = new THREE.Mesh(bGeo, bMat);
+				b.position.set(0, 0.6 + i * 0.28, 0.3);
+				group.add(b);
+				bubbles.push({ mesh: b, phase: i / 6 });
+			}
+			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.6 };
+		} else if (kind === "trampoline_pad") {
+			const frame = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.07, 8, 24), new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			frame.rotation.x = Math.PI / 2; frame.position.y = 0.28;
+			const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.06, 20), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			mat.position.y = 0.28;
+			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+			ring.rotation.x = Math.PI / 2; ring.position.y = 0.32;
+			group.add(frame, mat, ring);
+			for (let i = 0; i < 4; i++) {
+				const a = (i / 4) * Math.PI * 2;
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 6), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+				leg.position.set(Math.cos(a) * 0.78, 0.14, Math.sin(a) * 0.78);
+				group.add(leg);
+			}
+			group.userData.animProp = { kind: "trampoline", mat };
+		} else if (kind === "piano_grand") {
+			const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 1.3), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+			body.position.y = 0.86;
+			const keys = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.28), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+			keys.position.set(0, 0.78, 0.62);
+			const lid = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 1.24), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			lid.position.set(0, 1.24, -0.1); lid.rotation.x = -0.45;
+			group.add(body, keys, lid);
+			for (const [lx, lz] of [[-0.6, 0.5], [0.6, 0.5], [0, -0.55]]) {
+				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.75, 8), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+				leg.position.set(lx, 0.37, lz);
+				group.add(leg);
+			}
+		} else if (kind === "jacuzzi_tub") {
+			const tub = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.96, 0.64, 18), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+			tub.position.y = 0.32;
+			const water = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 18), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+			water.position.y = 0.6;
+			group.add(tub, water);
+			const bubbles = [];
+			const bMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
+			const bGeo = new THREE.SphereGeometry(0.08, 6, 6);
+			for (let i = 0; i < 6; i++) {
+				const b = new THREE.Mesh(bGeo, bMat);
+				const a = (i / 6) * Math.PI * 2;
+				b.position.set(Math.cos(a) * 0.45, 0.65, Math.sin(a) * 0.45);
+				group.add(b);
+				bubbles.push({ mesh: b, phase: i / 6, ox: Math.cos(a) * 0.45, oz: Math.sin(a) * 0.45 });
+			}
+			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.62, propKind: "jacuzzi_tub" };
+		} else if (kind === "plush_sofa") {
+			const pool = window.spkmod3dPool;
+			const seat = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.42, 0.78) : new THREE.BoxGeometry(1.75, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+			seat.position.y = 0.28;
+			const back = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.62, 0.24) : new THREE.BoxGeometry(1.75, 0.62, 0.24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			back.position.set(0, 0.62, -0.28);
+			const armGeo = pool ? pool.box(THREE, 0.22, 0.56, 0.8) : new THREE.BoxGeometry(0.22, 0.56, 0.8);
+			const armMat = pool ? pool.lambertMat(THREE, 0xf9a8d4) : new THREE.MeshLambertMaterial({ color: 0xf9a8d4 });
+			const armL = new THREE.Mesh(armGeo, armMat);
+			armL.position.set(-0.82, 0.42, 0);
+			const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(0.82, 0.42, 0);
+			group.add(seat, back, armL, armR);
+			group.userData.animProp = { kind: "interactive", propKind: "plush_sofa" };
+		} else if (kind === "star_projector") {
+			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.34, 12), new THREE.MeshLambertMaterial({ color: 0x312e81 }));
+			base.position.y = 0.17;
+			const dome = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			dome.position.y = 0.36;
+			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 6, 20), new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.75 }));
+			ring.rotation.x = Math.PI / 2; ring.position.y = 1.45;
+			const sSpot1 = new THREE.Mesh(new THREE.CircleGeometry(0.32, 10), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+			sSpot1.rotation.x = -Math.PI / 2; sSpot1.position.set(0.7, 0.05, 0);
+			const sSpot2 = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+			sSpot2.rotation.x = -Math.PI / 2; sSpot2.position.set(-0.7, 0.05, 0);
+			group.add(base, dome, ring, sSpot1, sSpot2);
+			group.userData.animProp = { kind: "star_projector", ring, sSpot1, sSpot2 };
+		} else if (kind === "boba_stand") {
+			const pool = window.spkmod3dPool;
+			const counter = new THREE.Mesh(pool ? pool.box(THREE, 1.4, 0.82, 0.68) : new THREE.BoxGeometry(1.4, 0.82, 0.68), pool ? pool.lambertMat(THREE, 0xfde68a) : new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+			counter.position.y = 0.41;
+			const roof = new THREE.Mesh(pool ? pool.box(THREE, 1.56, 0.16, 0.84) : new THREE.BoxGeometry(1.56, 0.16, 0.84), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+			roof.position.y = 1.68;
+			const cup = new THREE.Mesh(pool ? pool.cyl(THREE, 0.11, 0.08, 0.24, 10) : new THREE.CylinderGeometry(0.11, 0.08, 0.24, 10), pool ? pool.basicMat(THREE, 0xfef3c7) : new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+			cup.position.set(0, 0.94, 0);
+			const straw = new THREE.Mesh(pool ? pool.cyl(THREE, 0.02, 0.02, 0.2, 6) : new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), pool ? pool.basicMat(THREE, 0xec4899) : new THREE.MeshBasicMaterial({ color: 0xec4899 }));
+			straw.position.set(0, 1.1, 0);
+			group.add(counter, roof, cup, straw);
+			const poleGeo = pool ? pool.cyl(THREE, 0.04, 0.04, 1.64, 6) : new THREE.CylinderGeometry(0.04, 0.04, 1.64, 6);
+			const poleMat = pool ? pool.lambertMat(THREE, 0x78350f) : new THREE.MeshLambertMaterial({ color: 0x78350f });
+			for (const lx of [-0.62, 0.62]) {
+				const pole = new THREE.Mesh(poleGeo, poleMat);
+				pole.position.set(lx, 0.82, 0);
+				group.add(pole);
+			}
+			group.userData.animProp = { kind: "interactive", propKind: "boba_stand" };
 		}
 		return group;
+	}
+
+	let propAnimRaf = 0;
+	function collectAnimatedProps() {
+		const out = [];
+		for (const p of activeProps) {
+			if (p?.group?.userData?.animProp && p.group.parent) out.push(p.group);
+		}
+		for (const list of remoteProps.values()) {
+			if (!Array.isArray(list)) continue;
+			for (const g of list) {
+				if (g?.userData?.animProp && g.parent) out.push(g);
+			}
+		}
+		return out;
+	}
+	let propInteractPill = null;
+	let activePropInteractAction = null;
+	let trampBounceActive = false;
+	let trampBounceT0 = 0;
+	let trampBaseY = null;
+	function ensurePropInteractPill() {
+		if (propInteractPill) return propInteractPill;
+		propInteractPill = document.createElement("button");
+		propInteractPill.id = "spkmod-prop-interact-pill";
+		propInteractPill.type = "button";
+		propInteractPill.style.cssText = "position:fixed;bottom:118px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.94);border:1.5px solid #34d399;color:#ecfdf5;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.65);";
+		propInteractPill.onclick = (e) => {
+			e.stopPropagation();
+			if (typeof activePropInteractAction === "function") activePropInteractAction();
+		};
+		document.body.appendChild(propInteractPill);
+		return propInteractPill;
+	}
+	window.addEventListener("keydown", (e) => {
+		if (!activePropInteractAction || e.repeat) return;
+		const k = (e.key || "").toLowerCase();
+		if (k !== "f") return;
+		const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+		if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+		activePropInteractAction();
+	});
+
+	function stepPropAnims(now) {
+		if (typeof document !== "undefined" && document.hidden) {
+			propAnimRaf = 0;
+			return;
+		}
+		const animated = collectAnimatedProps();
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const myPos = gs?.playerContainer?.position;
+		const avRoot = gs?.localAvatar?.root;
+		if (animated.length === 0 && !trampBounceActive) {
+			if (propInteractPill) propInteractPill.style.display = "none";
+			activePropInteractAction = null;
+			propAnimRaf = 0;
+			return;
+		}
+		const t = now * 0.001;
+		const boost = !!window.spkmodCrowdFpsBoost;
+		if (boost && myPos) {
+			for (const list of remoteProps.values()) {
+				if (!Array.isArray(list)) continue;
+				for (const rg of list) {
+					if (rg && rg.position) rg.visible = Math.hypot(myPos.x - rg.position.x, myPos.z - rg.position.z) <= 22;
+				}
+			}
+		} else {
+			for (const list of remoteProps.values()) {
+				if (!Array.isArray(list)) continue;
+				for (const rg of list) { if (rg && !rg.visible) rg.visible = true; }
+			}
+		}
+		let promptText = "";
+		let promptAction = null;
+		let bestPromptDist = Infinity;
+		let onTrampoline = false;
+		for (const g of animated) {
+			const ap = g.userData.animProp;
+			const dist = (myPos && g.position) ? Math.hypot(myPos.x - g.position.x, myPos.z - g.position.z) : Infinity;
+			if (boost && dist > 18) continue;
+			if (ap.kind === "disco_ball") {
+				ap.ball.rotation.y = t * 1.4;
+				ap.spot1.position.set(Math.cos(t * 2.2) * 0.65, 0.05, Math.sin(t * 2.2) * 0.65);
+				ap.spot2.position.set(-Math.cos(t * 2.2) * 0.65, 0.05, -Math.sin(t * 2.2) * 0.65);
+			} else if (ap.kind === "bubbles") {
+				for (const b of ap.bubbles) {
+					const ph = (t * 0.55 + b.phase) % 1;
+					b.mesh.position.y = ap.originY + ph * 1.35;
+					b.mesh.position.x = (b.ox || 0) + Math.sin(t * 3 + b.phase * 6) * 0.14;
+					if (b.oz !== undefined) b.mesh.position.z = b.oz + Math.cos(t * 2.5 + b.phase * 6) * 0.1;
+					b.mesh.scale.setScalar(0.65 + ph * 0.65);
+				}
+			} else if (ap.kind === "star_projector") {
+				ap.ring.rotation.z = t * 0.9;
+				ap.ring.position.y = 1.45 + Math.sin(t * 1.8) * 0.12;
+				if (ap.sSpot1 && ap.sSpot2) {
+					ap.sSpot1.position.set(Math.cos(t * 1.4) * 0.82, 0.05, Math.sin(t * 1.4) * 0.82);
+					ap.sSpot2.position.set(-Math.cos(t * 1.4) * 0.82, 0.05, -Math.sin(t * 1.4) * 0.82);
+				}
+			} else if (ap.kind === "trampoline" && myPos && g.position) {
+				if (dist < 1.05 && avRoot) {
+					onTrampoline = true;
+					ap.mat.position.y = 0.28 + Math.sin(t * 12) * 0.04;
+					if (!trampBounceActive) {
+						trampBounceActive = true;
+						trampBounceT0 = now;
+						if (trampBaseY === null) trampBaseY = avRoot.position.y;
+					}
+				} else {
+					ap.mat.position.y = 0.28;
+				}
+			}
+			if ((ap.propKind === "plush_sofa" || ap.propKind === "jacuzzi_tub") && dist < 1.5 && dist < bestPromptDist) {
+				bestPromptDist = dist;
+				promptText = ap.propKind === "jacuzzi_tub"
+					? (typeof tCustom === "function" ? tCustom("propInteractRelax", "🛁 Relax [F]") : "🛁 Relax [F]")
+					: (typeof tCustom === "function" ? tCustom("propInteractSit", "🪑 Sit / Relax [F]") : "🪑 Sit / Relax [F]");
+				promptAction = () => window.spkmodPlaySyncedEmote?.("sit");
+			} else if (ap.propKind === "boba_stand" && dist < 1.65 && dist < bestPromptDist) {
+				bestPromptDist = dist;
+				promptText = typeof tCustom === "function" ? tCustom("propInteractBoba", "🧋 Grab Boba [F]") : "🧋 Grab Boba [F]";
+				promptAction = () => window.spkmodSetHeldToy?.("boba");
+			}
+		}
+		if (trampBounceActive && avRoot) {
+			const bt = (now - trampBounceT0) / 560;
+			if (bt >= 1) {
+				if (onTrampoline) {
+					trampBounceT0 = now;
+				} else {
+					if (trampBaseY !== null) avRoot.position.y = trampBaseY;
+					trampBaseY = null;
+					trampBounceActive = false;
+				}
+			} else if (trampBaseY !== null) {
+				avRoot.position.y = trampBaseY + Math.sin(bt * Math.PI) * 1.35;
+			}
+		}
+		if (promptText && promptAction) {
+			const pill = ensurePropInteractPill();
+			pill.textContent = promptText;
+			pill.style.display = "inline-flex";
+			activePropInteractAction = promptAction;
+		} else {
+			if (propInteractPill) propInteractPill.style.display = "none";
+			activePropInteractAction = null;
+		}
+		propAnimRaf = requestAnimationFrame(stepPropAnims);
+	}
+	function ensurePropAnimLoop() {
+		if (propAnimRaf || (typeof document !== "undefined" && document.hidden)) return;
+		if (collectAnimatedProps().length > 0) propAnimRaf = requestAnimationFrame(stepPropAnims);
 	}
 
 	function showPropWarnToast(msg) {
@@ -3133,6 +3410,7 @@ const spkmodProfileHub = (() => {
 		group.rotation.y = pyaw;
 		gs.scene.add(group);
 		activeProps.push({ group, kind, x: px, y: py, z: pz, yaw: pyaw, sign: String(signText || "").slice(0, 16), placedAt: Date.now() });
+		ensurePropAnimLoop();
 		activePropZone = gs.zoneId;
 		lastPropKeepaliveAt = Date.now();
 		broadcastMyProps();
@@ -3587,7 +3865,21 @@ const spkmodProfileHub = (() => {
 
 		const grid = document.createElement("div");
 		grid.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));align-content:start;gap:6px;padding-right:2px;";
-		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket"];
+		const PROP_FALLBACK_LABELS = {
+			disco_ball: "🪩 Disco Ball",
+			bubble_machine: "🫧 Bubble Machine",
+			trampoline_pad: "🤸 Trampoline",
+			piano_grand: "🎹 Grand Piano",
+			jacuzzi_tub: "🛁 Jacuzzi Tub",
+			plush_sofa: "🛋️ Plush Sofa",
+			star_projector: "🌠 Star Projector",
+			boba_stand: "🧋 Boba Stand"
+		};
+		const propLabel = (id) => {
+			const tr = tPr("prop_" + id);
+			return (tr && tr !== "prop_" + id) ? tr : (PROP_FALLBACK_LABELS[id] || id);
+		};
+		const PROP_IDS = ["campfire", "chair", "picnic", "sign", "tent", "sakura", "lantern", "bench", "arcade", "stage", "snowman", "cake", "fountain", "torii", "vending", "parasol", "crystal", "mailbox", "piano", "balloon", "kotatsu", "neon_heart", "telescope", "plush_pile", "ramen_stand", "swing", "xmas_tree", "gift_pile", "dj_booth", "bookshelf", "hammock", "street_lamp", "hot_spring", "gacha_machine", "coffee_cart", "photo_booth", "cherry_arch", "cat_tree", "fireworks_crate", "moon_chair", "ice_cream_cart", "shrine_bell", "gaming_desk", "campfire_pot", "jukebox", "bamboo_grove", "ferris_mini", "treasure_chest", "picnic_blanket", "neon_arch", "mini_castle", "flower_bed", "sushi_bar", "neon_sign", "giant_donut", "harp_stand", "drink_cooler", "wizard_table", "skate_ramp", "toy_rocket", "disco_ball", "bubble_machine", "trampoline_pad", "piano_grand", "jacuzzi_tub", "plush_sofa", "star_projector", "boba_stand"];
 
 		const renderGrid = () => {
 			grid.innerHTML = "";
@@ -3595,7 +3887,7 @@ const spkmodProfileHub = (() => {
 			const filtered = PROP_IDS.filter(id => {
 				if (propFavOnly && !favProps.has(id)) return false;
 				if (!q) return true;
-				const label = String(tPr("prop_" + id) || "").toLowerCase();
+				const label = String(propLabel(id) || "").toLowerCase();
 				return label.includes(q) || id.replace(/_/g, " ").includes(q);
 			});
 			filtered.sort((a, b) => (favProps.has(b) ? 1 : 0) - (favProps.has(a) ? 1 : 0));
@@ -3616,7 +3908,7 @@ const spkmodProfileHub = (() => {
 					: "display:flex;align-items:center;justify-content:space-between;gap:4px;background:#1e3a34;border:1px solid #34d399;color:#fff;border-radius:8px;padding:6px 7px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;";
 				const lbl = document.createElement("span");
 				lbl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-				lbl.textContent = tPr("prop_" + id);
+				lbl.textContent = propLabel(id);
 				const star = document.createElement("span");
 				star.textContent = isFav ? "★" : "☆";
 				star.title = "Favorite";
@@ -3651,7 +3943,93 @@ const spkmodProfileHub = (() => {
 		clr.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:8px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;";
 		clr.onclick = clearProp;
 		actions.append(undoBtn, clr);
-		pBody.append(countRow, signInput, filterRow, grid, actions);
+		// Prop Scene Presets bar
+		const PRESET_KEY = "spkmod-prop-presets";
+		const loadPresets = () => { try { return JSON.parse(localStorage.getItem(PRESET_KEY) || "{}") || {}; } catch (_) { return {}; } };
+		const savePresets = (obj) => { try { localStorage.setItem(PRESET_KEY, JSON.stringify(obj)); } catch (_) {} };
+		const presetRow = document.createElement("div");
+		presetRow.style.cssText = "display:flex;align-items:center;gap:5px;border-top:1px solid rgba(148,163,184,0.2);padding-top:6px;";
+		const presetSel = document.createElement("select");
+		presetSel.style.cssText = "flex:1;min-width:0;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:4px 6px;font-size:11px;";
+		const syncPresetSel = () => {
+			const cur = presetSel.value;
+			const ps = loadPresets();
+			presetSel.innerHTML = "";
+			const names = Object.keys(ps);
+			if (!names.length) {
+				const o = document.createElement("option"); o.value = ""; o.textContent = typeof tCustom === "function" ? tCustom("propNoPresets", "— No presets —") : "— No presets —";
+				presetSel.appendChild(o);
+			} else {
+				for (const n of names) {
+					const o = document.createElement("option"); o.value = n; o.textContent = `${n} (${(ps[n] || []).length})`;
+					presetSel.appendChild(o);
+				}
+				if (names.includes(cur)) presetSel.value = cur;
+			}
+		};
+		syncPresetSel();
+		const savePresetBtn = document.createElement("button");
+		savePresetBtn.type = "button"; savePresetBtn.textContent = typeof tCustom === "function" ? tCustom("propPresetSave", "💾 Save") : "💾 Save";
+		savePresetBtn.style.cssText = "background:#1e3a8a;border:1px solid #60a5fa;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+		savePresetBtn.onclick = () => {
+			if (!activeProps.length) { showPropWarnToast(typeof tCustom === "function" ? tCustom("propPresetNeedOne", "Place at least 1 prop first!") : "Place at least 1 prop first!"); return; }
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const mp = gs?.playerContainer?.position;
+			if (!mp) return;
+			const nm = (window.prompt(typeof tCustom === "function" ? tCustom("propPresetPrompt", "Scene preset name (e.g. Cozy Camp):") : "Scene preset name (e.g. Cozy Camp):") || "").trim();
+			if (!nm) return;
+			const ps = loadPresets();
+			ps[nm] = activeProps.map(p => ({
+				kind: p.kind,
+				dx: Math.round((p.x - mp.x) * 100) / 100,
+				dz: Math.round((p.z - mp.z) * 100) / 100,
+				yaw: p.yaw || 0,
+				sign: p.sign || ""
+			}));
+			savePresets(ps);
+			syncPresetSel();
+			presetSel.value = nm;
+		};
+		const loadPresetBtn = document.createElement("button");
+		loadPresetBtn.type = "button"; loadPresetBtn.textContent = typeof tCustom === "function" ? tCustom("propPresetLoad", "Load") : "Load";
+		loadPresetBtn.style.cssText = "background:#065f46;border:1px solid #34d399;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+		loadPresetBtn.onclick = () => {
+			const nm = presetSel.value;
+			const list = loadPresets()[nm];
+			if (!Array.isArray(list) || !list.length) return;
+			const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+			const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+			const mp = gs?.playerContainer?.position;
+			if (!gs?.scene || !mp || !THREE) return;
+			clearProp();
+			for (const item of list.slice(0, MAX_PROPS)) {
+				const px = Math.round((mp.x + (Number(item.dx) || 0)) * 100) / 100;
+				const pz = Math.round((mp.z + (Number(item.dz) || 0)) * 100) / 100;
+				const group = buildPropGroup(THREE, item.kind, item.sign || "");
+				group.position.set(px, mp.y, pz);
+				group.rotation.y = Number(item.yaw) || 0;
+				gs.scene.add(group);
+				activeProps.push({ group, kind: item.kind, x: px, y: mp.y, z: pz, yaw: Number(item.yaw) || 0, sign: item.sign || "", placedAt: Date.now() });
+			}
+			activePropZone = gs.zoneId;
+			ensurePropAnimLoop();
+			lastPropKeepaliveAt = Date.now();
+			broadcastMyProps();
+			renderPropsModal();
+		};
+		const delPresetBtn = document.createElement("button");
+		delPresetBtn.type = "button"; delPresetBtn.textContent = "×";
+		delPresetBtn.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:900;cursor:pointer;";
+		delPresetBtn.onclick = () => {
+			const nm = presetSel.value;
+			if (!nm) return;
+			const ps = loadPresets();
+			delete ps[nm];
+			savePresets(ps);
+			syncPresetSel();
+		};
+		presetRow.append(presetSel, savePresetBtn, loadPresetBtn, delPresetBtn);
+		pBody.append(countRow, signInput, filterRow, grid, presetRow, actions);
 	}
 
 	function togglePropsModal(force) {

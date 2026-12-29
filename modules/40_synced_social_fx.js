@@ -19,21 +19,42 @@ const spkmodSyncedSocialFx = (function () {
 	function tFx(key, ...args) {
 		return typeof t === "function" ? t(key, ...args) : key;
 	}
-	window.spkmodGetSyncedEmoteLabel = (id) => tFx("emote_" + id);
-
 	const EMOTES = [
 		{ id: "sleep", icon: "💤", label: "Sleep", loop: true },
 		{ id: "spin", icon: "🌀", label: "Spin", loop: true },
 		{ id: "cheer", icon: "🎉", label: "Cheer", loop: true },
 		{ id: "panic", icon: "😱", label: "Panic", loop: true },
+		{ id: "panic2", icon: "😰", label: "Panic 2", loop: true },
 		{ id: "levitate", icon: "🧘", label: "Levitate", loop: true },
 		{ id: "faint", icon: "💀", label: "Faint", loop: true },
 		{ id: "bow", icon: "🙇", label: "Bow", loop: false },
 		{ id: "vibe", icon: "🎸", label: "Vibe", loop: true },
 		{ id: "sit", icon: "🪑", label: "Sit", loop: true },
 		{ id: "squash", icon: "🍮", label: "Squash", loop: true },
-		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true }
+		{ id: "wota", icon: "🎇", label: "Wota Dance", loop: true },
+		{ id: "wave", icon: "👋", label: "Wave", loop: true },
+		{ id: "clap", icon: "👏", label: "Clap", loop: true },
+		{ id: "flex", icon: "💪", label: "Flex", loop: true },
+		{ id: "tantrum", icon: "💢", label: "Tantrum", loop: true },
+		{ id: "swim", icon: "🏊", label: "Swim", loop: true },
+		{ id: "karate", icon: "🥋", label: "Karate", loop: true },
+		{ id: "conductor", icon: "🎼", label: "Conduct", loop: true },
+		{ id: "jumpingjacks", icon: "🤸", label: "JumpJacks", loop: true },
+		{ id: "airguitar", icon: "🎸", label: "Air Guitar", loop: true },
+		{ id: "salute", icon: "🫡", label: "Salute", loop: true },
+		{ id: "shrug", icon: "🤷", label: "Shrug", loop: true },
+		{ id: "disco", icon: "🕺", label: "Disco", loop: true },
+		{ id: "boxing", icon: "🥊", label: "Boxing", loop: true },
+		{ id: "smooth", icon: "🎩", label: "Smooth", loop: true },
+		{ id: "headbang", icon: "🤘", label: "Rock On", loop: true },
+		{ id: "ballet", icon: "🩰", label: "Twirl", loop: true }
 	];
+	window.spkmodGetSyncedEmoteLabel = (id) => {
+		const tr = tFx("emote_" + id);
+		if (tr && tr !== "emote_" + id) return tr;
+		const found = EMOTES.find(e => e.id === id);
+		return found ? found.label : id;
+	};
 	const EMOTE_SET = new Set(EMOTES.map(e => e.id));
 	window.spkmodSyncedEmotesList = EMOTES;
 
@@ -45,7 +66,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "wand", icon: "✨", label: "Magic Wand" },
 		{ id: "umbrella", icon: "☂️", label: "Umbrella" },
 		{ id: "mic", icon: "🎤", label: "Microphone" },
-		{ id: "signboard", icon: "📌", label: "Signboard" }
+		{ id: "signboard", icon: "📌", label: "Signboard" },
+		{ id: "boba", icon: "🧋", label: "Boba Cup" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -221,9 +243,10 @@ const spkmodSyncedSocialFx = (function () {
 	const stageLiftState = new WeakMap(); // visual -> { baseY, curLift }
 	const stageLiftedVisuals = new Map(); // visual -> container
 	const liftedSpriteBaseY = new WeakMap();
-	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet"]);
-	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotY, baseRotZ, baseSx, baseSy, baseSz }
+	const ROCK_INSTRUMENTS = new Set(["guitar", "eguitar", "bass", "sax", "trumpet", "banjo", "taiko", "accordion"]);
+	const jamRockState = new WeakMap(); // visual -> { baseRotX, baseRotY, baseRotZ, baseSx, baseSy, baseSz, bodyBones }
 	const jamRockedVisuals = new Set();
+	const jamContainerInfo = new Map(); // visual -> { container, inst, isStageSecondary, onConcertStage, phase }
 
 	function getStageLiftForPos(pos, isLocal = false) {
 		if (!pos) return 0;
@@ -343,9 +366,437 @@ const spkmodSyncedSocialFx = (function () {
 					lb.bone.rotation.z = lb.rz + lb.side * 0.18;
 				}
 				posed = true;
+			} else if (st.bodyBones) {
+				const bb = st.bodyBones;
+				const hd = bb.head;
+				const sp = bb.spine;
+				const pv = bb.pelvis;
+				const arms = st.armBases || bb.armBases || [];
+				const legs = bb.legBases || [];
+				if (st.id === "wave") {
+					const w = Math.sin(t * 9.5);
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz - (1.85 + w * 0.18));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.35 + w * 0.55));
+							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + w * 0.45);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.1, ab.ry + 0.25, ab.rz + 0.45);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry + 0.65, ab.rz + 0.2);
+						}
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.08, hd.ry + 0.15, hd.rz - 0.18 + Math.sin(t * 4.5) * 0.08);
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + 0.12, sp.rz - 0.12 + Math.sin(t * 4.5) * 0.05);
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
+					posed = true;
+				} else if (st.id === "clap") {
+					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.45 + c * 0.35), ab.rz + ab.side * 0.25);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * (0.35 + c * 0.45), ab.rz);
+						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.25), ab.rz);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.2) * 0.14, hd.ry, hd.rz + Math.sin(t * 3.6) * 0.08);
+					if (sp) sp.bone.rotation.set(sp.rx + c * 0.1, sp.ry, sp.rz + Math.sin(t * 3.6) * 0.06);
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * Math.sin(t * 3.6)) * 0.18;
+					posed = true;
+				} else if (st.id === "flex") {
+					const pulse = Math.sin(t * 4.2);
+					const show = Math.sin(t * 1.8);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.15, ab.rz - ab.side * (1.15 + pulse * 0.08));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.35 - Math.abs(pulse) * 0.15, ab.ry, ab.rz - ab.side * 0.95);
+						else ab.bone.rotation.set(ab.rx - 0.4, ab.ry, ab.rz);
+					}
+					if (sp) sp.bone.rotation.set(sp.rx - 0.22 - Math.abs(pulse) * 0.08, sp.ry + show * 0.35, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + show * 0.38, hd.rz);
+					if (pv) pv.bone.rotation.y = pv.ry + show * 0.22;
+					for (const lb of legs) { lb.bone.rotation.z = lb.rz + lb.side * 0.22; lb.bone.rotation.x = lb.rx - 0.08; }
+					posed = true;
+				} else if (st.id === "tantrum") {
+					const f = t * 18;
+					for (const ab of arms) {
+						const p = Math.sin(f + (ab.side > 0 ? Math.PI : 0));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.6 + p * 0.85, ab.ry, ab.rz - ab.side * (0.9 + Math.abs(p) * 0.65));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.4 + p * 0.65, ab.ry, ab.rz + p * 0.4);
+					}
+					for (const lb of legs) {
+						const stomp = Math.sin(f * 0.9 + (lb.side > 0 ? Math.PI : 0));
+						lb.bone.rotation.x = lb.rx + stomp * 0.65;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.18;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.sin(f * 0.5) * 0.18, sp.ry + Math.sin(f * 0.6) * 0.32, sp.rz + Math.cos(f * 0.7) * 0.18);
+					if (hd) hd.bone.rotation.set(hd.rx + 0.1, hd.ry + Math.sin(f * 1.1) * 0.42, hd.rz + Math.cos(f * 0.9) * 0.2);
+					posed = true;
+				} else if (st.id === "swim") {
+					const sw = t * 5.6;
+					for (const ab of arms) {
+						const ph = sw + (ab.side > 0 ? Math.PI : 0);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - Math.cos(ph) * 1.45, ab.ry + Math.sin(ph) * 0.35, ab.rz - ab.side * (0.45 + Math.max(0, Math.sin(ph)) * 0.65));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35 - Math.max(0, -Math.sin(ph)) * 0.6, ab.ry, ab.rz);
+					}
+					for (const lb of legs) {
+						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + 0.55, sp.ry + Math.sin(sw) * 0.32, sp.rz + Math.cos(sw) * 0.15);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.38 + Math.sin(sw * 2) * 0.1, hd.ry + Math.sin(sw) * 0.28, hd.rz);
+					posed = true;
+				} else if (st.id === "karate") {
+					const k = Math.sin(t * 6.5);
+					const leftActive = k < 0;
+					const snap = Math.pow(Math.abs(k), 0.45);
+					for (const ab of arms) {
+						const isAct = (ab.side < 0) === leftActive;
+						if (isAct) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.25 * snap, ab.ry - ab.side * 0.18, ab.rz);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.28, ab.ry, ab.rz + ab.side * 0.25);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.15, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) {
+						lb.bone.rotation.x = lb.rx + ((lb.side < 0) === leftActive ? -0.35 : 0.35) * snap;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.2;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + 0.14 * snap, sp.ry + (leftActive ? 0.42 : -0.42) * snap, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry + (leftActive ? -0.25 : 0.25) * snap, hd.rz);
+					posed = true;
+				} else if (st.id === "conductor") {
+					const c = t * 3.8;
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.95 + Math.sin(c) * 0.45, ab.ry + Math.sin(c * 2) * 0.35, ab.rz - 0.35 - Math.cos(c) * 0.45);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35 + Math.cos(c * 2) * 0.4, ab.ry, ab.rz + Math.sin(c) * 0.35);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.7 + Math.cos(c * 0.7) * 0.4, ab.ry, ab.rz + 0.35 + Math.sin(c * 0.7) * 0.25);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz + Math.sin(c * 0.7) * 0.3);
+						}
+					}
+					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(c) * 0.14, sp.ry + Math.sin(c * 0.5) * 0.25, sp.rz + Math.cos(c * 0.5) * 0.14);
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(c * 2) * 0.12, hd.ry + Math.sin(c * 0.5) * 0.2, hd.rz + Math.cos(c) * 0.1);
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.12;
+					posed = true;
+				} else if (st.id === "jumpingjacks") {
+					const j = Math.abs(Math.sin(t * 5.2));
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (0.2 + j * 2.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (j * 0.25));
+					}
+					for (const lb of legs) {
+						lb.bone.rotation.z = lb.rz + lb.side * (0.05 + j * 0.58);
+					}
+					if (sp) sp.bone.rotation.set(sp.rx - j * 0.1, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - j * 0.12, hd.ry, hd.rz);
+					posed = true;
+				} else if (st.id === "cheer") {
+					const p = Math.sin(t * 9.5);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.2 + p * 0.25, ab.ry, ab.rz - ab.side * (1.85 + p * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - ab.side * (0.25 + p * 0.2));
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 9.5 + (lb.side > 0 ? Math.PI : 0)) * 0.24;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + p * 0.08, sp.ry, sp.rz + Math.sin(t * 4.75) * 0.1);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz + Math.sin(t * 4.75) * 0.14);
+					posed = true;
+				} else if (st.id === "panic") {
+					const p = Math.sin(t * 16);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.4 + p * ab.side * 0.65, ab.ry, ab.rz - ab.side * (1.45 + Math.abs(p) * 0.4));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.5, ab.ry, ab.rz + p * 0.45);
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 18 + (lb.side > 0 ? Math.PI : 0)) * 0.32;
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(t * 14) * 0.35, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(t * 12) * 0.18, sp.rz);
+					posed = true;
+				} else if (st.id === "vibe") {
+					const groove = Math.sin(t * 9.5);
+					const sway = Math.sin(t * 4.75);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + groove * 0.25, ab.ry, ab.rz - ab.side * (0.45 + sway * ab.side * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + groove * 0.3, ab.ry, ab.rz);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + groove * 0.22, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
+					if (sp) sp.bone.rotation.set(sp.rx + groove * 0.14, sp.ry + sway * 0.18, sp.rz + sway * 0.1);
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.abs(groove) * 0.14;
+					posed = true;
+				} else if (st.id === "bow") {
+					const p = elapsed / st.dur;
+					const env = p < 0.3 ? p / 0.3 : (p > 0.7 ? (1 - p) / 0.3 : 1);
+					if (sp) sp.bone.rotation.set(sp.rx + env * 0.68, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx + env * 0.35, hd.ry, hd.rz);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.28, ab.ry, ab.rz + ab.side * 0.15);
+					}
+					posed = true;
+				} else if (st.id === "airguitar") {
+					const strum = Math.sin(t * 14);
+					const sway = Math.sin(t * 3.5);
+					for (const ab of arms) {
+						if (ab.side === -1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.75, ab.ry + 0.55, ab.rz + 0.45);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + 0.3, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + strum * 0.32, ab.ry - 0.35, ab.rz - 0.25 + strum * 0.2);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.85 + strum * 0.48, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.12 + Math.abs(strum) * 0.08, sp.ry + sway * 0.28, sp.rz + sway * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx + strum * 0.18, hd.ry + sway * 0.22, hd.rz);
+					posed = true;
+				} else if (st.id === "salute") {
+					const br = Math.sin(t * 2.2) * 0.04;
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.15, ab.ry - 0.1, ab.rz - 1.25);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.45, ab.ry - 0.25, ab.rz + 0.65);
+							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.2);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + 0.06);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
+					if (sp) sp.bone.rotation.set(sp.rx - 0.12 + br, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08 + br, hd.ry, hd.rz);
+					posed = true;
+				} else if (st.id === "shrug") {
+					const sh = Math.sin(t * 2.6) * 0.5 + 0.5;
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz - ab.side * (0.45 + sh * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.95, ab.ry - ab.side * 0.55, ab.rz - ab.side * 0.45);
+						else ab.bone.rotation.set(ab.rx - 0.4, ab.ry, ab.rz - ab.side * 0.4);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry, hd.rz + 0.26 * (sh - 0.3));
+					if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry, sp.rz - 0.08 * (sh - 0.5));
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
+					posed = true;
+				} else if (st.id === "disco") {
+					const p = Math.sin(t * 5.6);
+					const up = p >= 0 ? 1 : -1;
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 + up * 0.95, ab.ry, ab.rz - (1.1 + up * 0.85));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + 0.2, ab.rz + 0.55);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + 0.55, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
+					if (pv) pv.bone.rotation.z = pv.rz + p * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry + p * 0.32, sp.rz - p * 0.16);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry - p * 0.24, hd.rz);
+					posed = true;
+				} else if (st.id === "boxing") {
+					const jab = Math.sin(t * 10.5);
+					const leftPunch = jab < 0;
+					const ext = Math.pow(Math.abs(jab), 0.5);
+					for (const ab of arms) {
+						const isAct = (ab.side < 0) === leftPunch;
+						if (isAct) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.38 * ext, ab.ry - ab.side * 0.15, ab.rz);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry, ab.rz + ab.side * 0.15);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.35, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
+					if (sp) sp.bone.rotation.set(sp.rx + 0.15, sp.ry + (leftPunch ? 0.38 : -0.38) * ext, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + (leftPunch ? -0.2 : 0.2) * ext, hd.rz);
+					posed = true;
+				} else if (st.id === "smooth") {
+					const sw = Math.sin(t * 4.2);
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry, ab.rz - 0.95);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 1.05, ab.ry, ab.rz + 0.3);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx + 0.25 * sw, ab.ry, ab.rz + 0.35);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.55, ab.ry, ab.rz);
+						}
+					}
+					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 4.2 + (lb.side > 0 ? Math.PI : 0)) * 0.22;
+					if (sp) sp.bone.rotation.set(sp.rx + 0.18, sp.ry + sw * 0.2, sp.rz + sw * 0.12);
+					if (hd) hd.bone.rotation.set(hd.rx + 0.12, hd.ry - sw * 0.15, hd.rz);
+					posed = true;
+				} else if (st.id === "headbang") {
+					const hb = Math.sin(t * 11.5);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz - ab.side * (1.2 + Math.abs(hb) * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + hb * 0.25, ab.ry, ab.rz);
+					}
+					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
+					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx + 0.22 + hb * 0.52, hd.ry, hd.rz);
+					posed = true;
+				} else if (st.id === "ballet") {
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry, ab.rz - ab.side * 2.15);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.55);
+					}
+					for (const lb of legs) {
+						if (lb.side === 1) lb.bone.rotation.z = lb.rz + 0.48;
+						else lb.bone.rotation.z = lb.rz;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx - 0.08, sp.ry, sp.rz + Math.sin(t * 3.5) * 0.1);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry, hd.rz - Math.sin(t * 3.5) * 0.12);
+					posed = true;
+				}
 			}
 			if (posed) {
 				try { st.container.updateMatrixWorld(true); } catch (_) {}
+			}
+		}
+	}
+
+	function applyJamBonePoses(now) {
+		if (jamRockedVisuals.size === 0) return;
+		const t = now * 0.001;
+		const spec = window.spkmodMusicJam?.getAudioSpectrum?.();
+		const beatBoost = spec?.active ? (1 + Math.min(0.6, spec.energy * 1.1)) : 1.0;
+		const emoteVisuals = new Set();
+		for (const st of activeEmotes.values()) if (st && st.visual) emoteVisuals.add(st.visual);
+		for (const vis of jamRockedVisuals) {
+			if (!vis || emoteVisuals.has(vis)) continue;
+			const info = jamContainerInfo.get(vis);
+			const rSt = jamRockState.get(vis);
+			if (!info || !rSt || !info.container) continue;
+			if (!rSt.bodyBones) rSt.bodyBones = findFullBodyBones(info.container, vis);
+			const bb = rSt.bodyBones;
+			if (!bb) continue;
+			const arms = bb.armBases || [];
+			const hd = bb.head;
+			const sp = bb.spine;
+			const ph = info.phase || 0;
+			const inst = info.inst || "";
+			let posed = false;
+			if (info.isStageSecondary && !info.inst) {
+				// Dynamic stage bandmate choreography (mic singing, crowd wave, fist pumps)
+				const cyc = ((t + ph) % 9.0);
+				if (cyc < 3.0) {
+					const w = Math.sin(t * 7.5 * beatBoost + ph);
+					for (const ab of arms) {
+						if (ab.side === 1) {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry, ab.rz - 0.35);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.95 + w * 0.14, ab.ry, ab.rz - 0.25);
+						} else {
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.15, ab.ry, ab.rz + 1.35 + w * 0.4);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + w * 0.45);
+						}
+					}
+					if (hd) hd.bone.rotation.set(hd.rx - 0.08 + Math.sin(t * 5 + ph) * 0.12, hd.ry + Math.sin(t * 2.5 + ph) * 0.2, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(t * 5 + ph) * 0.08, sp.ry + Math.sin(t * 2.5 + ph) * 0.18, sp.rz);
+				} else if (cyc < 6.0) {
+					const sw = Math.sin(t * 5.2 * beatBoost + ph);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.2, ab.ry, ab.rz - ab.side * 1.95 + sw * 0.35);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sw * 0.4);
+						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + sw * 0.35);
+					}
+					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + sw * 0.18, hd.rz + sw * 0.12);
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry, sp.rz + sw * 0.14);
+				} else {
+					const pump = Math.sin(t * 10.5 * beatBoost + ph);
+					for (const ab of arms) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55 - Math.abs(pump) * 0.35, ab.ry, ab.rz - ab.side * (1.25 + pump * 0.45));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry, ab.rz - ab.side * (0.3 + pump * 0.2));
+					}
+					if (hd) hd.bone.rotation.set(hd.rx + pump * 0.22, hd.ry, hd.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + 0.1 + pump * 0.12, sp.ry, sp.rz);
+				}
+				posed = true;
+			} else if (inst === "piano" || inst === "synth" || inst === "organ" || inst === "chiptune") {
+				const lTap = Math.sin(t * 12 * beatBoost + ph);
+				const rTap = Math.sin(t * 14 * beatBoost + ph + 1.7);
+				for (const ab of arms) {
+					const tap = ab.side < 0 ? lTap : rTap;
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.15 + Math.sin(t * 2.4 + ph) * 0.12), ab.rz + ab.side * 0.12);
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.55 + tap * 0.2, ab.ry, ab.rz + Math.cos(t * 3 + ph) * 0.08);
+					else ab.bone.rotation.set(ab.rx + tap * 0.32, ab.ry, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 5.2 * beatBoost + ph) * 0.15, hd.ry + Math.sin(t * 2.2 + ph) * 0.16, hd.rz + Math.sin(t * 2.6 + ph) * 0.08);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(t * 2.2 + ph) * 0.1, sp.rz + Math.sin(t * 2.6 + ph) * 0.08);
+				posed = true;
+			} else if (inst === "guitar" || inst === "eguitar" || inst === "bass" || inst === "banjo") {
+				const strum = Math.sin(t * 15 * beatBoost + ph);
+				const fret = Math.sin(t * 4.5 + ph);
+				for (const ab of arms) {
+					if (ab.side === -1) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.78, ab.ry + 0.35 + fret * 0.16, ab.rz + 0.28);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + fret * 0.22, ab.rz);
+						else ab.bone.rotation.set(ab.rx + Math.sin(t * 9 + ph) * 0.15, ab.ry, ab.rz);
+					} else {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.58 + strum * 0.18, ab.ry - 0.25, ab.rz - 0.32);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65 + strum * 0.42, ab.ry, ab.rz + strum * 0.2);
+						else ab.bone.rotation.set(ab.rx + strum * 0.35, ab.ry, ab.rz);
+					}
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.5 * beatBoost + ph) * 0.22, hd.ry + Math.sin(t * 3 + ph) * 0.18, hd.rz);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.14 + Math.sin(t * 3.8 + ph) * 0.08, sp.ry + Math.sin(t * 3 + ph) * 0.14, sp.rz + Math.sin(t * 2.5 + ph) * 0.08);
+				posed = true;
+			} else if (inst === "violin") {
+				const bow = Math.sin(t * 9 * beatBoost + ph);
+				for (const ab of arms) {
+					if (ab.side === -1) {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry + 0.4, ab.rz + 0.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + Math.sin(t * 6 + ph) * 0.1, ab.rz);
+					} else {
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry - 0.15 + bow * 0.35, ab.rz - 0.62 - bow * 0.2);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.52 + bow * 0.48, ab.ry, ab.rz + bow * 0.22);
+					}
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + 0.1 + Math.sin(t * 3.2 + ph) * 0.08, hd.ry + 0.2, hd.rz - 0.22 + Math.sin(t * 2.5 + ph) * 0.08);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.06, sp.ry + Math.sin(t * 2.5 + ph) * 0.16, sp.rz - 0.08);
+				posed = true;
+			} else if (inst === "sax" || inst === "trumpet" || inst === "flute" || inst === "ocarina") {
+				const fing = Math.sin(t * 11 * beatBoost + ph);
+				const sway = Math.sin(t * 3.4 + ph);
+				for (const ab of arms) {
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry - ab.side * 0.28, ab.rz + ab.side * (inst === "flute" ? -0.35 : 0.22));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.72 + fing * ab.side * 0.12, ab.ry, ab.rz);
+					else ab.bone.rotation.set(ab.rx + fing * ab.side * 0.22, ab.ry, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx - 0.12 + Math.abs(sway) * 0.1, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
+				if (sp) sp.bone.rotation.set(sp.rx - 0.08 + Math.abs(sway) * 0.08, sp.ry + sway * 0.18, sp.rz + sway * 0.12);
+				posed = true;
+			} else if (inst === "taiko" || inst === "marimba") {
+				const sL = Math.max(0, Math.sin(t * 10 * beatBoost + ph));
+				const sR = Math.max(0, Math.sin(t * 10 * beatBoost + ph + Math.PI));
+				for (const ab of arms) {
+					const hit = ab.side < 0 ? sL : sR;
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.95 + hit * 0.52, ab.ry - ab.side * 0.12, ab.rz - ab.side * (0.28 - hit * 0.1));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.8 + hit * 0.82, ab.ry, ab.rz);
+					else ab.bone.rotation.set(ab.rx + hit * 0.4, ab.ry, ab.rz);
+				}
+				const twist = Math.sin(t * 5 * beatBoost + ph);
+				if (hd) hd.bone.rotation.set(hd.rx + Math.abs(twist) * 0.22, hd.ry + twist * 0.14, hd.rz);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.abs(twist) * 0.1, sp.ry + twist * 0.22, sp.rz);
+				posed = true;
+			} else if (inst === "accordion") {
+				const pump = Math.sin(t * 7 * beatBoost + ph);
+				for (const ab of arms) {
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry - ab.side * (0.18 + pump * 0.22), ab.rz - ab.side * (0.35 + pump * 0.18));
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.88, ab.ry + ab.side * pump * 0.28, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 3.5 + ph) * 0.1, hd.ry + pump * 0.18, hd.rz + pump * 0.1);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.08, sp.ry + pump * 0.16, sp.rz + pump * 0.12);
+				posed = true;
+			} else if (inst === "harp" || inst === "bell" || inst === "musicbox") {
+				const pl = Math.sin(t * 6.5 * beatBoost + ph);
+				for (const ab of arms) {
+					const alt = ab.side < 0 ? pl : -pl;
+					if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72 + alt * 0.22, ab.ry - ab.side * 0.2, ab.rz - ab.side * 0.18);
+					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.52 + alt * 0.32, ab.ry, ab.rz + (inst === "bell" ? pl * 0.4 : 0));
+					else ab.bone.rotation.set(ab.rx + alt * 0.28, ab.ry, ab.rz);
+				}
+				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 3.2 + ph) * 0.1, hd.ry + pl * 0.12, hd.rz + Math.sin(t * 2.5 + ph) * 0.08);
+				if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry + pl * 0.1, sp.rz + Math.sin(t * 2.5 + ph) * 0.06);
+				posed = true;
+			}
+			if (posed) {
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
 			}
 		}
 	}
@@ -358,7 +809,9 @@ const spkmodSyncedSocialFx = (function () {
 		const prevBefore = scene.onBeforeRender;
 		scene.onBeforeRender = function (renderer, sc, camera, ...rest) {
 			if (typeof prevBefore === "function") prevBefore.call(this, renderer, sc, camera, ...rest);
-			if (activeEmotes.size > 0) applyEmoteBonePoses(performance.now());
+			const now = performance.now();
+			if (activeEmotes.size > 0) applyEmoteBonePoses(now);
+			if (jamRockedVisuals.size > 0) applyJamBonePoses(now);
 		};
 	}
 
@@ -411,7 +864,7 @@ const spkmodSyncedSocialFx = (function () {
 				sp.userData.phase = i * 2.1;
 				fx.add(sp);
 			}
-		} else if (id === "panic") {
+		} else if (id === "panic" || id === "panic2") {
 			const sp = makeTextSprite(THREE, "!", { size: 96, color: "#ef4444", scale: 0.42 });
 			sp.position.set(0.35, 1.35, 0);
 			fx.add(sp);
@@ -546,6 +999,89 @@ const spkmodSyncedSocialFx = (function () {
 			fx.userData.leftTrail = left.trailMat;
 			fx.userData.rightTrail = right.trailMat;
 			fx.userData.sparks = sparks;
+		} else if (id === "wave") {
+			const sp = makeTextSprite(THREE, "✨", { size: 64, color: "#fde047", scale: 0.28 });
+			sp.position.set(0.55, 1.35, 0.1);
+			fx.add(sp);
+		} else if (id === "clap") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 0 ? "#fde047" : "#67e8f9", scale: 0.24 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "flex") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "💥" : "✨", { size: 64, color: "#fbbf24", scale: 0.3 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "tantrum") {
+			const s1 = makeTextSprite(THREE, "💢", { size: 64, scale: 0.36 });
+			s1.position.set(0.32, 1.4, 0);
+			const s2 = makeTextSprite(THREE, "🔥", { size: 64, scale: 0.3 });
+			s2.position.set(-0.34, 1.25, 0);
+			fx.add(s1, s2);
+		} else if (id === "swim") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "💧", { size: 64, scale: 0.24 });
+				sp.userData.phase = i * 0.33;
+				fx.add(sp);
+			}
+		} else if (id === "karate") {
+			const sp = makeTextSprite(THREE, "💥", { size: 64, scale: 0.38 });
+			sp.position.set(0, 0.95, 0.55);
+			fx.add(sp);
+		} else if (id === "conductor") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "♪" : "♫", { size: 64, color: i === 0 ? "#fde047" : "#f472b6", scale: 0.28 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "jumpingjacks") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, "⭐", { size: 64, color: "#fde047", scale: 0.24 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "airguitar") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "⚡" : "♪", { size: 64, color: i === 0 ? "#fde047" : "#f472b6", scale: 0.28 });
+				sp.userData.phase = i * Math.PI;
+				fx.add(sp);
+			}
+		} else if (id === "salute") {
+			const sp = makeTextSprite(THREE, "⭐", { size: 64, color: "#fde047", scale: 0.26 });
+			sp.position.set(0.35, 1.45, 0.1);
+			fx.add(sp);
+		} else if (id === "shrug") {
+			const sp = makeTextSprite(THREE, "?", { size: 96, color: "#67e8f9", scale: 0.38 });
+			sp.position.set(0, 1.5, 0);
+			fx.add(sp);
+		} else if (id === "disco") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "✨" : (i === 1 ? "🪩" : "★"), { size: 64, color: i === 1 ? "#38bdf8" : "#f472b6", scale: 0.26 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
+		} else if (id === "boxing") {
+			const sp = makeTextSprite(THREE, "💥", { size: 64, scale: 0.34 });
+			fx.add(sp);
+		} else if (id === "smooth") {
+			const sp = makeTextSprite(THREE, "✨", { size: 64, color: "#fde047", scale: 0.26 });
+			sp.position.set(0.38, 1.38, 0.12);
+			fx.add(sp);
+		} else if (id === "headbang") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, i === 0 ? "🔥" : "🤘", { size: 64, scale: 0.3 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
+		} else if (id === "ballet") {
+			for (let i = 0; i < 3; i++) {
+				const sp = makeTextSprite(THREE, "✨", { size: 64, color: i === 0 ? "#fbcfe8" : "#fde047", scale: 0.24 });
+				sp.userData.phase = (i / 3) * Math.PI * 2;
+				fx.add(sp);
+			}
 		} else {
 			return null;
 		}
@@ -595,6 +1131,19 @@ const spkmodSyncedSocialFx = (function () {
 		return { bones, leftHand, rightHand, armBases };
 	}
 
+	function findFullBodyBones(container, visual) {
+		const armInfo = findArmBones(container);
+		const skel = armInfo?.bones || ((typeof spkmodSkinFindSkeletonBones === "function") ? spkmodSkinFindSkeletonBones(container) : null);
+		const snap = (b) => b ? { bone: b, rx: b.rotation.x, ry: b.rotation.y, rz: b.rotation.z } : null;
+		return {
+			head: snap(skel?.head),
+			spine: snap(skel?.spine),
+			pelvis: snap(skel?.pelvis),
+			armBases: armInfo?.armBases || [],
+			legBases: findLegBones(visual)
+		};
+	}
+
 	function stopEmoteForKey(ownerKey) {
 		const st = activeEmotes.get(ownerKey);
 		if (!st) return;
@@ -609,6 +1158,22 @@ const spkmodSyncedSocialFx = (function () {
 				} catch (_) {}
 			}
 		}
+		if (st.bodyBones) {
+			const bb = st.bodyBones;
+			if (bb.head) { try { bb.head.bone.rotation.set(bb.head.rx, bb.head.ry, bb.head.rz); } catch (_) {} }
+			if (bb.spine) { try { bb.spine.bone.rotation.set(bb.spine.rx, bb.spine.ry, bb.spine.rz); } catch (_) {} }
+			if (bb.pelvis) { try { bb.pelvis.bone.rotation.set(bb.pelvis.rx, bb.pelvis.ry, bb.pelvis.rz); } catch (_) {} }
+			if (bb.legBases && bb.legBases.length > 0) {
+				for (const lb of bb.legBases) {
+					try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
+				}
+			}
+			if (bb.armBases && bb.armBases.length > 0) {
+				for (const ab of bb.armBases) {
+					try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {}
+				}
+			}
+		}
 		if (st.legBases && st.legBases.length > 0) {
 			for (const lb of st.legBases) {
 				try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {}
@@ -621,6 +1186,7 @@ const spkmodSyncedSocialFx = (function () {
 		}
 		if (st.visual && st.base) {
 			try {
+				if (st.base.px !== undefined) st.visual.position.x = st.base.px;
 				st.visual.position.y = st.base.py;
 				st.visual.rotation.set(st.base.rx, st.base.ry, st.base.rz);
 				st.visual.scale.set(st.base.sx, st.base.sy, st.base.sz);
@@ -655,6 +1221,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!visual) return;
 		const savedLift = stageLiftState.get(visual);
 		const base = {
+			px: visual.position.x,
 			py: savedLift ? savedLift.baseY : visual.position.y,
 			rx: visual.rotation.x,
 			ry: visual.rotation.y,
@@ -678,10 +1245,11 @@ const spkmodSyncedSocialFx = (function () {
 				} catch (_) {}
 			}
 		}
+		const bodyBones = id !== "sit" ? findFullBodyBones(container, visual) : null;
 		const legBases = (!usedMountSit && id === "sit") ? findLegBones(visual) : null;
-		const armBases = armInfo ? armInfo.armBases : null;
+		const armBases = armInfo ? armInfo.armBases : (bodyBones ? bodyBones.armBases : null);
 		activeEmotes.set(ownerKey, {
-			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases,
+			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases, bodyBones,
 			ctrl, wasMountSit, usedMountSit,
 			t0: performance.now(),
 			x0: container.position.x,
@@ -881,6 +1449,31 @@ const spkmodSyncedSocialFx = (function () {
 			});
 			board.position.y = 0.84;
 			g.add(pole, board);
+		} else if (toyId === "boba") {
+			const cup = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.10, 0.075, 0.24, 12),
+				new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.92 })
+			);
+			cup.position.y = 0.14;
+			const lid = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.108, 0.108, 0.025, 12),
+				new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+			);
+			lid.position.y = 0.265;
+			const straw = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.018, 0.018, 0.18, 8),
+				new THREE.MeshBasicMaterial({ color: 0xec4899 })
+			);
+			straw.position.set(0.01, 0.34, 0);
+			straw.rotation.z = -0.15;
+			const pearlMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b });
+			for (let i = 0; i < 4; i++) {
+				const a = (i / 4) * Math.PI * 2;
+				const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), pearlMat);
+				pearl.position.set(Math.cos(a) * 0.045, 0.055, Math.sin(a) * 0.045);
+				g.add(pearl);
+			}
+			g.add(cup, lid, straw);
 		} else {
 			return null;
 		}
@@ -1741,6 +2334,168 @@ const spkmodSyncedSocialFx = (function () {
 			harpBody.add(base, pillar, soundboard, neck);
 			g.add(harpBody);
 			g.position.set(0.26, 0.52, 0.60);
+		} else if (inst === "organ") {
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const darkWoodMat = new THREE.MeshBasicMaterial({ color: 0x451a03 });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+			const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.42, 0.42), woodMat);
+			const upperKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.14), whiteMat);
+			upperKeys.position.set(0, 0.23, -0.06);
+			const lowerKeys = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.14), whiteMat);
+			lowerKeys.position.set(0, 0.14, -0.14);
+			const pipeBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.10, 0.14), darkWoodMat);
+			pipeBase.position.set(0, 0.26, 0.14);
+			for (let i = 0; i < 7; i++) {
+				const h = 0.36 + (3 - Math.abs(i - 3)) * 0.15;
+				const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, h, 8), goldMat);
+				pipe.position.set(-0.36 + i * 0.12, 0.31 + h / 2, 0.14);
+				g.add(pipe);
+			}
+			g.add(consoleBox, upperKeys, lowerKeys, pipeBase);
+			g.position.set(0, 0.50, 0.66);
+		} else if (inst === "accordion") {
+			swayPivot = new THREE.Group();
+			const redMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+			const bellows = new THREE.Group();
+			for (let i = 0; i < 5; i++) {
+				const pleat = new THREE.Mesh(
+					new THREE.BoxGeometry(0.038, 0.28, 0.20),
+					i % 2 === 0 ? whiteMat : darkMat
+				);
+				pleat.position.set(-0.08 + i * 0.04, 0, 0);
+				bellows.add(pleat);
+			}
+			const leftBox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.22), redMat);
+			leftBox.position.set(-0.16, 0, 0);
+			const rightBox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.32, 0.22), redMat);
+			rightBox.position.set(0.16, 0, 0);
+			const keyStrip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.14), whiteMat);
+			keyStrip.position.set(0.22, 0, 0.02);
+			swayPivot.add(bellows, leftBox, rightBox, keyStrip);
+			swayPivot.userData.bellows = bellows;
+			g.add(swayPivot);
+			g.position.set(0, 0.58, 0.52);
+		} else if (inst === "banjo") {
+			swayPivot = new THREE.Group();
+			const tilt = new THREE.Group();
+			tilt.rotation.z = 0.28;
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x92400e });
+			const headMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+			const silverMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+			const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 18), woodMat);
+			rim.rotation.x = Math.PI / 2;
+			rim.position.set(-0.14, 0, 0);
+			const drumHead = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.086, 18), headMat);
+			drumHead.rotation.x = Math.PI / 2;
+			drumHead.position.set(-0.14, 0, 0.004);
+			const neck = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.04), woodMat);
+			neck.position.set(0.32, 0, 0.01);
+			const peghead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.04), woodMat);
+			peghead.position.set(0.65, 0, 0.01);
+			for (let i = 0; i < 4; i++) {
+				const peg = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), silverMat);
+				peg.position.set(0.62 + (i % 2) * 0.06, i < 2 ? 0.06 : -0.06, 0.01);
+				tilt.add(peg);
+			}
+			tilt.add(rim, drumHead, neck, peghead);
+			swayPivot.add(tilt);
+			g.add(swayPivot);
+			g.position.set(0, 0.49, 0.55);
+		} else if (inst === "marimba") {
+			const frameMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+			const malletMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const barColors = [0x9a3412, 0xb45309, 0xc2410c, 0xd97706, 0xb45309, 0x9a3412, 0x7c2d12];
+			const railF = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.05), frameMat);
+			railF.position.set(0, -0.04, -0.14);
+			const railB = railF.clone();
+			railB.position.z = 0.14;
+			for (const lx of [-0.42, 0.42]) {
+				const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.34), frameMat);
+				leg.position.set(lx, -0.26, 0);
+				g.add(leg);
+			}
+			for (let i = 0; i < 7; i++) {
+				const len = 0.40 - i * 0.025;
+				const bar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, len), new THREE.MeshBasicMaterial({ color: barColors[i] }));
+				bar.position.set(-0.36 + i * 0.12, 0.015, 0);
+				g.add(bar);
+			}
+			const makeMallet = (x) => {
+				const p = new THREE.Group();
+				p.position.set(x, 0.16, -0.22);
+				const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 6), frameMat);
+				shaft.rotation.x = Math.PI / 2;
+				shaft.position.set(0, 0, 0.14);
+				const tip = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), malletMat);
+				tip.position.set(0, 0, 0.30);
+				p.add(shaft, tip);
+				g.add(p);
+				return p;
+			};
+			g.add(railF, railB);
+			g.userData.malletL = makeMallet(-0.18);
+			g.userData.malletR = makeMallet(0.18);
+			g.position.set(0, 0.50, 0.64);
+		} else if (inst === "taiko") {
+			const redMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+			const creamMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+			const woodMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+			const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.42, 18), redMat);
+			shell.rotation.x = Math.PI / 2;
+			shell.position.set(0, 0.12, 0);
+			const headF = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.44, 18), creamMat);
+			headF.rotation.x = Math.PI / 2;
+			headF.position.set(0, 0.12, 0);
+			for (let i = 0; i < 8; i++) {
+				const a = (i / 8) * Math.PI * 2;
+				const stud = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), goldMat);
+				stud.position.set(Math.cos(a) * 0.315, 0.12 + Math.sin(a) * 0.315, 0.19);
+				g.add(stud);
+			}
+			const legL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.58, 0.36), woodMat);
+			legL.position.set(-0.24, -0.14, 0);
+			legL.rotation.z = 0.28;
+			const legR = legL.clone();
+			legR.position.x = 0.24;
+			legR.rotation.z = -0.28;
+			const makeBachi = (x) => {
+				const p = new THREE.Group();
+				p.position.set(x, 0.34, -0.34);
+				const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.38, 6), creamMat);
+				stick.rotation.x = Math.PI / 2;
+				stick.position.set(0, 0, 0.18);
+				p.add(stick);
+				g.add(p);
+				return p;
+			};
+			g.add(shell, headF, legL, legR);
+			g.userData.malletL = makeBachi(-0.16);
+			g.userData.malletR = makeBachi(0.16);
+			g.position.set(0, 0.46, 0.66);
+		} else if (inst === "ocarina") {
+			swayPivot = new THREE.Group();
+			const blueMat = new THREE.MeshBasicMaterial({ color: 0x2563eb });
+			const goldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+			const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), blueMat);
+			body.scale.set(1.4, 0.85, 0.9);
+			const mouth = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 0.14, 8), blueMat);
+			mouth.rotation.x = Math.PI / 2;
+			mouth.position.set(0, 0.01, -0.14);
+			const band = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.008, 6, 12), goldMat);
+			band.position.set(0, 0.01, -0.13);
+			for (const [hx, hy] of [[-0.08, 0.03], [-0.02, 0.04], [0.05, 0.03], [0.1, 0.0]]) {
+				const hole = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), darkMat);
+				hole.position.set(hx, hy, 0.12);
+				swayPivot.add(hole);
+			}
+			swayPivot.add(body, mouth, band);
+			g.add(swayPivot);
+			g.position.set(0.02, 0.68, 0.54);
 		} else {
 			// piano
 			const darkMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
@@ -1767,7 +2522,17 @@ const spkmodSyncedSocialFx = (function () {
 		beacon.position.set(0.78 - g.position.x, 1.65 - g.position.y, -g.position.z);
 		g.add(beacon);
 
-		return { group: g, baseY: g.position.y, crank, bellPivot, bowPivot, swayPivot };
+		return {
+			group: g,
+			baseY: g.position.y,
+			crank,
+			bellPivot,
+			bowPivot,
+			swayPivot,
+			bellows: swayPivot?.userData?.bellows || null,
+			malletL: g.userData?.malletL || null,
+			malletR: g.userData?.malletR || null
+		};
 	}
 
 	function buildJamAuraMesh(THREE) {
@@ -1807,7 +2572,7 @@ const spkmodSyncedSocialFx = (function () {
 		if (!THREE || !container) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const scene = gs?.scene;
-		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp"].includes(instId) ? instId : "piano";
+		const inst = ["piano", "musicbox", "chiptune", "bell", "synth", "guitar", "eguitar", "bass", "violin", "sax", "trumpet", "flute", "harp", "organ", "accordion", "banjo", "marimba", "taiko", "ocarina"].includes(instId) ? instId : "piano";
 		const existing = activeJamInstruments.get(key);
 		if (existing && existing.inst === inst && existing.group.parent === container) {
 			existing.expiresAt = performance.now() + 3800;
@@ -1862,9 +2627,13 @@ const spkmodSyncedSocialFx = (function () {
 			bellPivot: built.bellPivot,
 			bowPivot: built.bowPivot,
 			swayPivot: built.swayPivot,
+			bellows: built.bellows,
+			malletL: built.malletL,
+			malletR: built.malletR,
 			jamAura,
 			auraOrigin
 		});
+		ensureBoneRenderHook();
 		ensureAnimLoop();
 	}
 
@@ -1940,6 +2709,10 @@ const spkmodSyncedSocialFx = (function () {
 					sp.position.set(Math.cos(a) * 0.55, 1.0 + Math.sin(t * 5 + i) * 0.25, Math.sin(a) * 0.55);
 				});
 			} else if (st.id === "panic") {
+				v.rotation.z = b.rz + Math.sin(t * 42) * 0.14;
+				v.rotation.x = b.rx + Math.cos(t * 36) * 0.08;
+				v.position.y = b.py + Math.abs(Math.sin(t * 18)) * 0.06;
+			} else if (st.id === "panic2") {
 				v.rotation.z = b.rz + Math.sin(t * 42) * 0.14;
 				v.rotation.x = b.rx + Math.cos(t * 36) * 0.08;
 				v.position.y = b.py + Math.abs(Math.sin(t * 18)) * 0.06;
@@ -2050,6 +2823,162 @@ const spkmodSyncedSocialFx = (function () {
 					sparks.forEach((sp, i) => {
 						const a = t * 5.2 + (sp.userData.phase || 0);
 						sp.position.set(Math.cos(a) * 0.72, 1.05 + hop + Math.sin(t * 7 + i * 1.4) * 0.32, Math.sin(a) * 0.48 + 0.15);
+					});
+				}
+			} else if (st.id === "wave") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 4.5)) * 0.04;
+				v.rotation.z = b.rz + Math.sin(t * 4.5) * 0.05;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					const sp = st.fx.children[0];
+					sp.position.set(0.55 + Math.sin(t * 9.5) * 0.12, 1.32 + Math.cos(t * 9.5) * 0.08, 0.1);
+					sp.material.opacity = 0.6 + 0.4 * Math.sin(t * 10);
+				}
+			} else if (st.id === "clap") {
+				const hop = Math.abs(Math.sin(t * 7.2)) * 0.09;
+				v.position.y = b.py + hop;
+				v.scale.set(b.sx * (1 + hop * 0.35), b.sy * (1 - hop * 0.25), b.sz * (1 + hop * 0.35));
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach((sp, i) => {
+						const ph = (t * 2.4 + i * 0.5) % 1;
+						sp.position.set((i === 0 ? -0.25 : 0.25) * (1 - ph * 0.4), 0.92 + hop + ph * 0.35, 0.35);
+						sp.material.opacity = Math.sin(ph * Math.PI);
+					});
+				}
+			} else if (st.id === "flex") {
+				const p = Math.sin(t * 4.2);
+				v.position.y = b.py + Math.max(0, p) * 0.05;
+				v.scale.set(b.sx * (1.06 + Math.abs(p) * 0.05), b.sy * (0.98 - Math.abs(p) * 0.02), b.sz * (1.06 + Math.abs(p) * 0.05));
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.62, 1.05 + Math.sin(t * 8) * 0.08, 0.12);
+						sp.material.opacity = 0.55 + 0.45 * Math.abs(Math.sin(t * 6 + side));
+					});
+				}
+			} else if (st.id === "tantrum") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 16)) * 0.18;
+				v.rotation.z = b.rz + Math.sin(t * 18) * 0.14;
+				v.position.x = (b.px || 0) + Math.sin(t * 24) * 0.05;
+				if (st.fx) {
+					st.fx.position.y = stageLift + Math.abs(Math.sin(t * 12)) * 0.1;
+				}
+			} else if (st.id === "swim") {
+				v.position.y = b.py + 0.12 + Math.sin(t * 5.6) * 0.1;
+				v.rotation.x = b.rx + 0.35;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const ph = (t * 1.1 + (sp.userData.phase || 0)) % 1;
+						sp.position.set(Math.sin(ph * 6 + (sp.userData.phase || 0) * 6) * 0.48, 0.55 + ph * 0.9, -0.2);
+						sp.material.opacity = 1 - ph;
+					});
+				}
+			} else if (st.id === "karate") {
+				const k = Math.sin(t * 6.5);
+				const snap = Math.abs(k);
+				v.position.y = b.py + snap * 0.08;
+				v.rotation.y = b.ry + (k < 0 ? 0.25 : -0.25) * snap;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					const sp = st.fx.children[0];
+					sp.position.set((k < 0 ? -0.28 : 0.28), 0.9 + Math.abs(k) * 0.15, 0.62);
+					sp.material.opacity = Math.max(0, snap - 0.55) * 2.2;
+				}
+			} else if (st.id === "conductor") {
+				const c = t * 3.8;
+				v.position.y = b.py + Math.abs(Math.sin(c)) * 0.08;
+				v.rotation.z = b.rz + Math.sin(c * 0.5) * 0.08;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const ph = (t * 0.95 + (sp.userData.phase || 0) / (Math.PI * 2)) % 1;
+						sp.position.set(Math.sin(ph * 6) * 0.48, 1.1 + ph * 0.85, 0.2);
+						sp.material.opacity = 1 - ph;
+					});
+				}
+			} else if (st.id === "jumpingjacks") {
+				const j = Math.abs(Math.sin(t * 5.2));
+				v.position.y = b.py + j * 0.36;
+				v.scale.set(b.sx * (1.08 - j * 0.12), b.sy * (0.9 + j * 0.18), b.sz * (1.08 - j * 0.12));
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * (0.45 + j * 0.25), 1.0 + j * 0.55, 0);
+						sp.material.opacity = 0.35 + j * 0.65;
+					});
+				}
+			} else if (st.id === "airguitar") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 7)) * 0.1;
+				v.rotation.z = b.rz + Math.sin(t * 3.5) * 0.12;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const ph = (t * 1.3 + (sp.userData.phase || 0) / (Math.PI * 2)) % 1;
+						sp.position.set(Math.sin(ph * 6) * 0.5, 0.9 + ph * 0.8, 0.3);
+						sp.material.opacity = 1 - ph;
+					});
+				}
+			} else if (st.id === "salute") {
+				v.position.y = b.py + Math.sin(t * 2.2) * 0.02;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					st.fx.children[0].material.opacity = 0.6 + 0.4 * Math.sin(t * 4);
+				}
+			} else if (st.id === "shrug") {
+				v.position.y = b.py + (Math.sin(t * 2.6) * 0.5 + 0.5) * 0.06;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					st.fx.children[0].position.y = 1.48 + Math.sin(t * 2.6) * 0.08;
+				}
+			} else if (st.id === "disco") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 5.6)) * 0.14;
+				v.rotation.y = b.ry + Math.sin(t * 2.8) * 0.35;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 3.2 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.65, 1.25 + Math.sin(t * 5 + a) * 0.25, Math.sin(a) * 0.5);
+					});
+				}
+			} else if (st.id === "boxing") {
+				const j = Math.sin(t * 10.5);
+				v.position.y = b.py + Math.abs(j) * 0.1;
+				v.rotation.y = b.ry + (j < 0 ? 0.2 : -0.2) * Math.abs(j);
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					const sp = st.fx.children[0];
+					sp.position.set(j < 0 ? -0.26 : 0.26, 0.92, 0.62);
+					sp.material.opacity = Math.max(0, Math.abs(j) - 0.62) * 2.5;
+				}
+			} else if (st.id === "smooth") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 4.2)) * 0.06;
+				v.rotation.x = b.rx + 0.12;
+				v.rotation.z = b.rz + Math.sin(t * 4.2) * 0.06;
+				if (st.fx && st.fx.children[0]) {
+					st.fx.position.y = stageLift;
+					st.fx.children[0].material.opacity = 0.55 + 0.45 * Math.sin(t * 6);
+				}
+			} else if (st.id === "headbang") {
+				v.position.y = b.py + Math.abs(Math.sin(t * 11.5)) * 0.1;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						sp.position.set(side * 0.55, 1.15 + Math.abs(Math.sin(t * 8 + side)) * 0.28, 0.15);
+					});
+				}
+			} else if (st.id === "ballet") {
+				v.position.y = b.py + 0.12 + Math.abs(Math.sin(t * 3.5)) * 0.14;
+				v.rotation.y = b.ry + t * 5.2;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const a = t * 4.8 + (sp.userData.phase || 0);
+						sp.position.set(Math.cos(a) * 0.62, 0.85 + Math.sin(a * 2) * 0.35, Math.sin(a) * 0.62);
 					});
 				}
 			}
@@ -2414,6 +3343,9 @@ const spkmodSyncedSocialFx = (function () {
 			if (ji.bellPivot) ji.bellPivot.rotation.z = Math.sin(t * 14 + jiPh) * 0.45;
 			if (ji.bowPivot) ji.bowPivot.position.y = Math.sin(t * 9 + jiPh) * 0.14;
 			if (ji.swayPivot) ji.swayPivot.rotation.z = Math.sin(t * 7 + jiPh) * 0.10;
+			if (ji.bellows) ji.bellows.scale.x = 1 + Math.sin(t * 7 + jiPh) * 0.22;
+			if (ji.malletL) ji.malletL.rotation.x = -0.35 + Math.max(0, Math.sin(t * 10 + jiPh)) * 0.75;
+			if (ji.malletR) ji.malletR.rotation.x = -0.35 + Math.max(0, Math.sin(t * 10 + jiPh + Math.PI)) * 0.75;
 			if (ji.jamAura) {
 				const p = ji.group.parent.position;
 				if (ji.auraOrigin && p && Math.hypot(p.x - ji.auraOrigin.x, p.z - ji.auraOrigin.z) > 3.0) {
@@ -2458,17 +3390,28 @@ const spkmodSyncedSocialFx = (function () {
 		};
 		const restoreJamRock = (vis) => {
 			const rSt = jamRockState.get(vis);
-			if (rSt && vis.parent) {
-				try {
-					vis.rotation.x = rSt.baseRotX;
-					vis.rotation.y = rSt.baseRotY;
-					vis.rotation.z = rSt.baseRotZ;
-					vis.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
-					if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
-				} catch (_) {}
+			if (rSt) {
+				if (rSt.bodyBones) {
+					const bb = rSt.bodyBones;
+					if (bb.head) { try { bb.head.bone.rotation.set(bb.head.rx, bb.head.ry, bb.head.rz); } catch (_) {} }
+					if (bb.spine) { try { bb.spine.bone.rotation.set(bb.spine.rx, bb.spine.ry, bb.spine.rz); } catch (_) {} }
+					if (bb.pelvis) { try { bb.pelvis.bone.rotation.set(bb.pelvis.rx, bb.pelvis.ry, bb.pelvis.rz); } catch (_) {} }
+					if (bb.legBases) for (const lb of bb.legBases) { try { lb.bone.rotation.set(lb.rx, lb.ry, lb.rz); } catch (_) {} }
+					if (bb.armBases) for (const ab of bb.armBases) { try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {} }
+				}
+				if (vis.parent) {
+					try {
+						vis.rotation.x = rSt.baseRotX;
+						vis.rotation.y = rSt.baseRotY;
+						vis.rotation.z = rSt.baseRotZ;
+						vis.scale.set(rSt.baseSx, rSt.baseSy, rSt.baseSz);
+						if (!stageLiftState.has(vis)) vis.position.y = getTrueBaseY(vis);
+					} catch (_) {}
+				}
 			}
 			jamRockState.delete(vis);
 			jamRockedVisuals.delete(vis);
+			jamContainerInfo.delete(vis);
 		};
 		const emoteVisuals = new Set();
 		for (const st of activeEmotes.values()) if (st.visual) emoteVisuals.add(st.visual);
@@ -2515,7 +3458,15 @@ const spkmodSyncedSocialFx = (function () {
 					};
 					jamRockState.set(visual, rSt);
 					jamRockedVisuals.add(visual);
+					ensureBoneRenderHook();
 				}
+				jamContainerInfo.set(visual, {
+					container,
+					inst: jammingContainers.get(container) || (onConcertStage ? "" : jamInst),
+					isStageSecondary,
+					onConcertStage,
+					phase: rSt.phase
+				});
 				if (t >= rSt.nextStyleAt) {
 					const nextStyle = (rSt.style + 1 + Math.floor(Math.random() * 4)) % 5;
 					rSt.style = nextStyle;

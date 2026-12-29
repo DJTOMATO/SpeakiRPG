@@ -1180,6 +1180,227 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 	? localStorage.getItem("spkmod-snow-trail-enabled") !== "false"
 	: true;
 
+// Shared lightweight DOM cache & frame-time tracker (cuts redundant polling across modules)
+(function spkmodInitPerfAndDomCache() {
+	if (typeof window === "undefined") return;
+	let partyCacheAt = 0;
+	let partyCacheNames = [];
+	window.spkmodDomCache = {
+		getPartyNames(ttlMs = 250) {
+			if (typeof document === "undefined") return [];
+			const now = performance.now();
+			if (partyCacheAt && now - partyCacheAt < ttlMs) return partyCacheNames;
+			partyCacheAt = now;
+			const out = [];
+			const seen = new Set();
+			const els = document.querySelectorAll(".sr-party .sr-party__member .sr-party__name, .sr-party__name");
+			for (let i = 0; i < els.length; i++) {
+				const el = els[i];
+				if (!el) continue;
+				const n = String(el.textContent || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28);
+				if (!n) continue;
+				const k = n.toLowerCase();
+				if (seen.has(k)) continue;
+				seen.add(k);
+				out.push(n);
+				if (out.length >= 4) break;
+			}
+			partyCacheNames = out;
+			return out;
+		},
+		isInParty(ttlMs = 250) {
+			return this.getPartyNames(ttlMs).length > 0;
+		},
+		invalidateParty() {
+			partyCacheAt = 0;
+		}
+	};
+
+	let avgFrameMs = 16.7;
+	let lastTs = 0;
+	let rafRunning = false;
+	const tickPerf = (ts) => {
+		if (document.hidden) {
+			lastTs = 0;
+			rafRunning = false;
+			return;
+		}
+		if (lastTs > 0) {
+			const dt = Math.min(200, Math.max(1, ts - lastTs));
+			avgFrameMs = avgFrameMs * 0.88 + dt * 0.12;
+		}
+		lastTs = ts;
+		requestAnimationFrame(tickPerf);
+	};
+	const startPerf = () => {
+		if (rafRunning || (typeof document !== "undefined" && document.hidden)) return;
+		rafRunning = true;
+		requestAnimationFrame(tickPerf);
+	};
+	if (typeof document !== "undefined") {
+		document.addEventListener("visibilitychange", () => {
+			if (!document.hidden) startPerf();
+		});
+	}
+	startPerf();
+	window.spkmodPerfState = {
+		getAvgFrameMs: () => avgFrameMs,
+		getFps: () => Math.min(240, Math.round(1000 / Math.max(1, avgFrameMs))),
+		isHeavyFrame: () => (typeof document !== "undefined" && document.hidden) || avgFrameMs > 28
+	};
+	window.spkmodCrowdFpsBoost = (() => {
+		try { return localStorage.getItem("spkmod-crowd-fps-boost") === "true"; } catch (_) { return false; }
+	})();
+	window.spkmodSetCrowdFpsBoost = (on) => {
+		const next = !!on;
+		window.spkmodCrowdFpsBoost = next;
+		try { localStorage.setItem("spkmod-crowd-fps-boost", next ? "true" : "false"); } catch (_) {}
+		try {
+			if (typeof lunPanelElements !== "undefined" && lunPanelElements.crowdFpsBoostInput) {
+				lunPanelElements.crowdFpsBoostInput.checked = next;
+			}
+			const qbBtn = document.getElementById("spkmod-qb-fps-btn");
+			if (qbBtn) {
+				qbBtn.style.background = next ? "#854d0e" : "";
+				qbBtn.style.borderColor = next ? "#fde047" : "";
+				const fbTip = next ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)";
+				qbBtn.title = typeof tCustom === "function" ? tCustom(next ? "socialQbFpsOn" : "socialQbFpsOff", fbTip) : fbTip;
+			}
+			window.dispatchEvent(new CustomEvent("spkmod-crowd-fps-boost", { detail: { enabled: next } }));
+		} catch (_) {}
+	};
+
+	// Shared 3D Geometry / Material Pool (never dispose pooled resources!)
+	const _gPool = new Map();
+	const _mPool = new Map();
+	const _tagG = (g) => { if (g) { g.userData = g.userData || {}; g.userData.__spkmodPooled = true; } return g; };
+	const _tagM = (m) => { if (m) { m.userData = m.userData || {}; m.userData.__spkmodPooled = true; } return m; };
+	window.spkmod3dPool = {
+		box(T, w, h, d) {
+			const k = `box:${w}:${h}:${d}`;
+			let g = _gPool.get(k);
+			if (!g && T?.BoxGeometry) { g = _tagG(new T.BoxGeometry(w, h, d)); _gPool.set(k, g); }
+			return g;
+		},
+		cyl(T, rt, rb, h, seg = 10) {
+			const k = `cyl:${rt}:${rb}:${h}:${seg}`;
+			let g = _gPool.get(k);
+			if (!g && T?.CylinderGeometry) { g = _tagG(new T.CylinderGeometry(rt, rb, h, seg)); _gPool.set(k, g); }
+			return g;
+		},
+		sphere(T, r, ws = 10, hs = 8) {
+			const k = `sph:${r}:${ws}:${hs}`;
+			let g = _gPool.get(k);
+			if (!g && T?.SphereGeometry) { g = _tagG(new T.SphereGeometry(r, ws, hs)); _gPool.set(k, g); }
+			return g;
+		},
+		plane(T, w, h) {
+			const k = `pln:${w}:${h}`;
+			let g = _gPool.get(k);
+			if (!g && T?.PlaneGeometry) { g = _tagG(new T.PlaneGeometry(w, h)); _gPool.set(k, g); }
+			return g;
+		},
+		torus(T, r, tube, rs = 6, ts = 16) {
+			const k = `tor:${r}:${tube}:${rs}:${ts}`;
+			let g = _gPool.get(k);
+			if (!g && T?.TorusGeometry) { g = _tagG(new T.TorusGeometry(r, tube, rs, ts)); _gPool.set(k, g); }
+			return g;
+		},
+		cone(T, r, h, seg = 10) {
+			const k = `con:${r}:${h}:${seg}`;
+			let g = _gPool.get(k);
+			if (!g && T?.ConeGeometry) { g = _tagG(new T.ConeGeometry(r, h, seg)); _gPool.set(k, g); }
+			return g;
+		},
+		basicMat(T, color, optsKey = "", opts = null) {
+			const k = `bm:${color}:${optsKey}`;
+			let m = _mPool.get(k);
+			if (!m && T?.MeshBasicMaterial) { m = _tagM(new T.MeshBasicMaterial(Object.assign({ color }, opts || {}))); _mPool.set(k, m); }
+			return m;
+		},
+		lambertMat(T, color) {
+			const k = `lm:${color}`;
+			let m = _mPool.get(k);
+			if (!m && T?.MeshLambertMaterial) { m = _tagM(new T.MeshLambertMaterial({ color })); _mPool.set(k, m); }
+			return m;
+		},
+		stats: () => ({ geos: _gPool.size, mats: _mPool.size })
+	};
+
+	// Global UI Lock + Reset Window Positions + Backup/Restore JSON
+	window.spkmodUiLocked = (() => {
+		try { return localStorage.getItem("spkmod-ui-locked") === "true"; } catch (_) { return false; }
+	})();
+	window.spkmodSetUiLocked = (on) => {
+		const next = !!on;
+		window.spkmodUiLocked = next;
+		try { localStorage.setItem("spkmod-ui-locked", next ? "true" : "false"); } catch (_) {}
+		try {
+			if (typeof lunPanelElements !== "undefined" && lunPanelElements.uiLockInput) {
+				lunPanelElements.uiLockInput.checked = next;
+			}
+		} catch (_) {}
+	};
+	window.spkmodResetAllWindowPositions = () => {
+		try {
+			const toRemove = [];
+			for (let i = 0; i < localStorage.length; i++) {
+				const k = localStorage.key(i);
+				if (k && (k.startsWith("spkmod-pos-") || k === "spkmod-window-pos" || k === "spkmod-social-quickbar-pos" || k === "spkmod-jam-pill-pos" || k === "spkmod-stats-pos")) {
+					toRemove.push(k);
+				}
+			}
+			for (const k of toRemove) localStorage.removeItem(k);
+		} catch (_) {}
+		try {
+			document.querySelectorAll("[id^='spkmod-'], #spk-stats").forEach(el => {
+				if (el.dataset && el.dataset.userDragged) delete el.dataset.userDragged;
+				if (el.id === "spkmod-social-quickbar") {
+					el.style.left = "50%"; el.style.top = "auto"; el.style.bottom = "86px"; el.style.transform = "translateX(-50%)";
+				} else if (el.id === "spkmod-jam-nearby-pill") {
+					el.style.left = "50%"; el.style.top = "66px"; el.style.transform = "translateX(-50%)";
+				} else if (el.style.position === "fixed" && el.id.endsWith("-modal")) {
+					el.style.left = "50%"; el.style.top = "16%";
+				}
+			});
+			const msg = typeof tCustom === "function" ? tCustom("uiResetPosDone", "All mod window positions reset!") : "All mod window positions reset!";
+			if (typeof chatLog === "function") chatLog("🔄 " + msg);
+		} catch (_) {}
+	};
+	window.spkmodExportSettingsJson = () => {
+		try {
+			const data = {};
+			for (let i = 0; i < localStorage.length; i++) {
+				const k = localStorage.key(i);
+				if (k && k.startsWith("spkmod-")) data[k] = localStorage.getItem(k);
+			}
+			const blob = new Blob([JSON.stringify({ version: "v3.6.3", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			const ds = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+			a.href = url; a.download = `speakimod-backup-${ds}.json`;
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 1500);
+			return Object.keys(data).length;
+		} catch (_) { return 0; }
+	};
+	window.spkmodImportSettingsJson = (rawText) => {
+		try {
+			const parsed = JSON.parse(String(rawText || ""));
+			const src = (parsed && typeof parsed.data === "object" && parsed.data) ? parsed.data : parsed;
+			if (!src || typeof src !== "object" || Array.isArray(src)) return -1;
+			let count = 0;
+			for (const [k, v] of Object.entries(src)) {
+				if (typeof k === "string" && k.startsWith("spkmod-") && typeof v === "string") {
+					localStorage.setItem(k, v);
+					count++;
+				}
+			}
+			return count;
+		} catch (_) { return -1; }
+	};
+})();
+
 
 
 

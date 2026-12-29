@@ -683,7 +683,43 @@ const spkmodSocialHub = (() => {
 		// 34-36: Grand Finale Mega Shells
 		{ shape: "brocade_crown", colors: [0xfef08a, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.55, grav: 2.05, drag: 0.28, strobe: true, sound: "mega_finale" },
 		{ shape: "palm", colors: [0xfde047, 0xf9a8d4, 0x67e8f9], tex: "spark", innerTex: "diamond", size: 1.5, grav: 2.5, drag: 0.30, strobe: true, sound: "mega_finale" },
-		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "deep_taiko" }
+		{ shape: "crossette", colors: [0xfacc15, 0xc084fc, 0x34d399, 0xffffff], tex: "star", innerTex: "diamond", size: 1.46, grav: 1.55, drag: 0.25, strobe: true, sound: "deep_taiko" },
+		// 37-54: Fancy Next-Gen Multi-Stage Varieties
+		{ shape: "saturn", colors: [0xfde047, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "ring", size: 1.48, grav: 0.92, drag: 0.21, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "saturn", colors: [0xc084fc, 0xf472b6, 0xfef08a], tex: "star", innerTex: "diamond", size: 1.44, grav: 0.95, drag: 0.20, strobe: true, sound: "double_boom" },
+		{ shape: "saturn", colors: [0x2dd4bf, 0x60a5fa, 0xffffff], tex: "snowflake", innerTex: "ring", size: 1.4, grav: 0.88, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "butterfly", colors: [0xf472b6, 0x67e8f9, 0xfef08a], tex: "petal", innerTex: "spark", size: 1.42, grav: 0.78, drag: 0.19, strobe: true, sound: "chime_sparkle" },
+		{ shape: "butterfly", colors: [0xa855f7, 0x38bdf8, 0xf43f5e], tex: "heart", innerTex: "star", size: 1.46, grav: 0.82, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "butterfly", colors: [0xfacc15, 0xf472b6, 0x4ade80, 0x38bdf8], tex: "diamond", innerTex: "petal", size: 1.5, grav: 0.80, drag: 0.19, strobe: true, sound: "mega_finale" },
+		{ shape: "helix", colors: [0x22d3ee, 0xf472b6, 0xffffff], tex: "spark", innerTex: "star", size: 1.38, grav: 0.95, drag: 0.21, strobe: true, sound: "laser_zinger" },
+		{ shape: "helix", colors: [0xfde047, 0xa855f7, 0x34d399], tex: "note", innerTex: "diamond", size: 1.36, grav: 0.92, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "galaxy", colors: [0x818cf8, 0xf0abfc, 0x38bdf8, 0xffffff], tex: "star", innerTex: "diamond", size: 1.54, grav: 0.75, drag: 0.19, strobe: true, sound: "mega_finale" },
+		{ shape: "galaxy", colors: [0xf43f5e, 0xfacc15, 0x4ade80, 0x22d3ee], tex: "diamond", innerTex: "star", size: 1.56, grav: 0.78, drag: 0.20, strobe: true, sound: "mega_finale" },
+		{ shape: "galaxy", colors: [0x10b981, 0x22d3ee, 0xfde047], tex: "snowflake", innerTex: "spark", size: 1.46, grav: 0.80, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "flower", colors: [0xfbcfe8, 0xf472b6, 0xfde047], tex: "petal", innerTex: "heart", size: 1.34, grav: 0.96, drag: 0.21, strobe: false, sound: "chime_sparkle" },
+		{ shape: "flower", colors: [0xfde047, 0xfb923c, 0xf43f5e], tex: "star", innerTex: "diamond", size: 1.38, grav: 1.05, drag: 0.22, strobe: true, sound: "rapid_salvo" },
+		{ shape: "comet_fan", colors: [0x38bdf8, 0xfde047, 0xf472b6], tex: "spark", innerTex: "diamond", size: 1.45, grav: 1.75, drag: 0.24, strobe: true, sound: "laser_zinger" },
+		{ shape: "cascade", colors: [0xfef08a, 0xfbbf24, 0xf59e0b, 0xffffff], tex: "spark", innerTex: "star", size: 1.52, grav: 2.65, drag: 0.34, strobe: true, sound: "sizzle_willow" },
+		{ shape: "cascade", colors: [0xe0f2fe, 0x38bdf8, 0xc084fc, 0xf472b6], tex: "snowflake", innerTex: "diamond", size: 1.48, grav: 2.45, drag: 0.32, strobe: true, sound: "chime_sparkle" },
+		{ shape: "mega_crackler", colors: [0xfde047, 0xf43f5e, 0x38bdf8, 0xffffff], tex: "diamond", innerTex: "star", size: 1.62, grav: 1.48, drag: 0.24, strobe: true, sound: "mega_finale" },
+		{ shape: "double_ring", colors: [0xfef08a, 0xf472b6, 0x67e8f9], tex: "crescent", innerTex: "note", size: 1.42, grav: 0.90, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		// 55-70: Exotic Aerial Showpieces
+		{ shape: "phoenix", colors: [0xf97316, 0xfde047, 0xef4444, 0xffffff], tex: "spark", innerTex: "star", size: 1.65, grav: 0.95, drag: 0.21, strobe: true, sound: "mega_finale" },
+		{ shape: "phoenix", colors: [0x22d3ee, 0xc084fc, 0xf472b6], tex: "diamond", innerTex: "lightning", size: 1.6, grav: 0.92, drag: 0.20, strobe: true, sound: "laser_zinger" },
+		{ shape: "dna_tornado", colors: [0x38bdf8, 0xf472b6, 0xfde047], tex: "star", innerTex: "diamond", size: 1.5, grav: 0.72, drag: 0.19, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "dna_tornado", colors: [0x4ade80, 0x22d3ee, 0xffffff], tex: "clover", innerTex: "spark", size: 1.46, grav: 0.74, drag: 0.20, strobe: true, sound: "chime_sparkle" },
+		{ shape: "crown", colors: [0xfde047, 0xfbbf24, 0xffffff], tex: "crown", innerTex: "diamond", size: 1.52, grav: 0.88, drag: 0.20, strobe: true, sound: "deep_taiko" },
+		{ shape: "crown", colors: [0xf472b6, 0xfde047, 0xc084fc], tex: "crown", innerTex: "star", size: 1.55, grav: 0.9, drag: 0.21, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "heart_ring", colors: [0xf43f5e, 0xf9a8d4, 0xfde047], tex: "heart", innerTex: "cherry", size: 1.48, grav: 0.85, drag: 0.19, strobe: true, sound: "chime_sparkle" },
+		{ shape: "heart_ring", colors: [0xfbcfe8, 0x38bdf8, 0xffffff], tex: "cherry", innerTex: "heart", size: 1.44, grav: 0.86, drag: 0.20, strobe: true, sound: "sparkle_fanfare" },
+		{ shape: "firefly_swarm", colors: [0xfef08a, 0x86efac, 0x67e8f9], tex: "spark", innerTex: "star", size: 1.42, grav: 0.45, drag: 0.16, strobe: true, sound: "chime_sparkle" },
+		{ shape: "firefly_swarm", colors: [0xf472b6, 0xfde047, 0xc084fc], tex: "note", innerTex: "spark", size: 1.46, grav: 0.48, drag: 0.16, strobe: true, sound: "strobe_buzz" },
+		{ shape: "dragon_spiral", colors: [0xef4444, 0xfbbf24, 0xfde047], tex: "lightning", innerTex: "spark", size: 1.58, grav: 0.85, drag: 0.20, strobe: true, sound: "thunder" },
+		{ shape: "dragon_spiral", colors: [0x10b981, 0x38bdf8, 0xa855f7], tex: "diamond", innerTex: "star", size: 1.56, grav: 0.82, drag: 0.20, strobe: true, sound: "mega_finale" },
+		{ shape: "comet_fan", colors: [0xfde047, 0x38bdf8, 0xf43f5e], tex: "lightning", innerTex: "diamond", size: 1.54, grav: 1.65, drag: 0.24, strobe: true, sound: "rapid_salvo" },
+		{ shape: "galaxy", colors: [0xf472b6, 0xfde047, 0x4ade80, 0x38bdf8], tex: "clover", innerTex: "star", size: 1.6, grav: 0.72, drag: 0.18, strobe: true, sound: "mega_finale" },
+		{ shape: "cascade", colors: [0xfbcfe8, 0xf43f5e, 0xfde047, 0xffffff], tex: "cherry", innerTex: "petal", size: 1.58, grav: 2.55, drag: 0.33, strobe: true, sound: "sizzle_willow" },
+		{ shape: "saturn", colors: [0xfbbf24, 0x60a5fa, 0xf472b6], tex: "crown", innerTex: "ring", size: 1.56, grav: 0.9, drag: 0.20, strobe: true, sound: "mega_finale" }
 	];
 	let lastFwStyleIdx = -1;
 	const _fwTexCache = {};
@@ -772,6 +808,114 @@ const spkmodSocialHub = (() => {
 			ctx.beginPath();
 			ctx.arc(0, 0, 28, 0, Math.PI * 2);
 			ctx.fill();
+			ctx.restore();
+		} else if (kind === "note") {
+			ctx.save();
+			ctx.translate(32, 34);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.fillStyle = "#ffffff";
+			ctx.font = "900 44px sans-serif";
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.fillText("♪", 0, 0);
+			ctx.restore();
+		} else if (kind === "crescent") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			ctx.arc(0, 0, 20, 0.4, Math.PI * 2 - 0.4);
+			ctx.arc(8, -2, 16, Math.PI * 2 - 0.7, 0.7, true);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "snowflake") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.strokeStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			ctx.lineWidth = 3.2;
+			ctx.lineCap = "round";
+			for (let i = 0; i < 6; i++) {
+				ctx.save();
+				ctx.rotate((i * Math.PI) / 3);
+				ctx.beginPath();
+				ctx.moveTo(0, 0);
+				ctx.lineTo(0, -23);
+				ctx.moveTo(0, -14);
+				ctx.lineTo(-6, -19);
+				ctx.moveTo(0, -14);
+				ctx.lineTo(6, -19);
+				ctx.stroke();
+				ctx.restore();
+			}
+			ctx.restore();
+		} else if (kind === "clover") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			for (let i = 0; i < 4; i++) {
+				ctx.save();
+				ctx.rotate((i * Math.PI) / 2);
+				ctx.beginPath();
+				ctx.arc(0, -11, 10, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.restore();
+			}
+			ctx.restore();
+		} else if (kind === "crown") {
+			ctx.save();
+			ctx.translate(32, 34);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.beginPath();
+			ctx.moveTo(-22, 12);
+			ctx.lineTo(-24, -10);
+			ctx.lineTo(-10, 0);
+			ctx.lineTo(0, -18);
+			ctx.lineTo(10, 0);
+			ctx.lineTo(24, -10);
+			ctx.lineTo(22, 12);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "lightning") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 10;
+			ctx.beginPath();
+			ctx.moveTo(4, -26);
+			ctx.lineTo(-12, 2);
+			ctx.lineTo(2, 2);
+			ctx.lineTo(-6, 26);
+			ctx.lineTo(14, -4);
+			ctx.lineTo(0, -4);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		} else if (kind === "cherry") {
+			ctx.save();
+			ctx.translate(32, 32);
+			ctx.fillStyle = "#ffffff";
+			ctx.shadowColor = "#ffffff";
+			ctx.shadowBlur = 8;
+			for (let i = 0; i < 5; i++) {
+				ctx.save();
+				ctx.rotate((i * Math.PI * 2) / 5);
+				ctx.beginPath();
+				ctx.ellipse(0, -13, 7, 11, 0, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.restore();
+			}
 			ctx.restore();
 		}
 		const tex = new THREE.CanvasTexture(c);
@@ -944,11 +1088,31 @@ const spkmodSocialHub = (() => {
 	let activeFwBursts = 0;
 	function spawnFireworkBurst(worldPos, kind = "firework") {
 		if (window.spkmodSocialFxEnabled === false) return;
-		if (activeFwBursts >= 10 || !worldPos) return;
+		if (!worldPos) return;
+		if (kind === "volley") {
+			const offsets = [[-1.6, 0.2], [0, -0.4], [1.6, 0.3]];
+			offsets.forEach(([ox, oz], i) => {
+				setTimeout(() => {
+					spawnFireworkBurst({ x: worldPos.x + ox, y: worldPos.y, z: worldPos.z + oz }, "firework");
+				}, i * 220);
+			});
+			return;
+		}
+		if (kind === "grand_finale") {
+			const offsets = [[-3.4, 0.4, "phoenix"], [-1.7, -0.3, "saturn"], [0, -0.6, "crown"], [1.7, -0.2, "dragon_spiral"], [3.4, 0.4, "galaxy"]];
+			offsets.forEach(([ox, oz, subKind], i) => {
+				setTimeout(() => {
+					spawnFireworkBurst({ x: worldPos.x + ox, y: worldPos.y, z: worldPos.z + oz }, subKind);
+				}, i * 160);
+			});
+			return;
+		}
+		if (activeFwBursts >= 14) return;
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
 		if (!gs?.scene || !THREE) return;
-		if (kind !== "firework") playFwSound(kind, worldPos);
+		const isForcedShape = kind === "saturn" || kind === "butterfly" || kind === "galaxy" || kind === "mega_crackler" || kind === "phoenix" || kind === "crown" || kind === "dragon_spiral";
+		if (kind !== "firework" && !isForcedShape && kind !== "fountain") playFwSound(kind, worldPos);
 		const palette = FW_PALETTES[kind] || FW_PALETTES.firework;
 		const col = new THREE.Color();
 		const stageLift = typeof window.spkmodGetStageLiftForPos === "function" ? (window.spkmodGetStageLiftForPos(worldPos, false) || 0) : 0;
@@ -964,13 +1128,85 @@ const spkmodSocialHub = (() => {
 			} catch (_) {}
 		};
 
+		if (kind === "fountain") {
+			playFwSound("firework", worldPos, "sizzle_willow");
+			const MAX_N = 140;
+			const pos = new Float32Array(MAX_N * 3);
+			const cols = new Float32Array(MAX_N * 3);
+			const vels = [];
+			const ages = new Float32Array(MAX_N);
+			const lifeMax = new Float32Array(MAX_N);
+			const fColors = [0xfef08a, 0xfbbf24, 0xf472b6, 0x38bdf8, 0xffffff];
+			const respawn = (i) => {
+				pos[i * 3] = baseX + (Math.random() - 0.5) * 0.25;
+				pos[i * 3 + 1] = baseY + 0.15;
+				pos[i * 3 + 2] = baseZ + (Math.random() - 0.5) * 0.25;
+				const ang = Math.random() * Math.PI * 2;
+				const spread = 0.6 + Math.random() * 1.45;
+				vels[i] = [Math.cos(ang) * spread, 5.2 + Math.random() * 3.8, Math.sin(ang) * spread];
+				ages[i] = 0;
+				lifeMax[i] = 0.75 + Math.random() * 0.65;
+				col.setHex(fColors[i % fColors.length]);
+				cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
+			};
+			for (let i = 0; i < MAX_N; i++) {
+				respawn(i);
+				ages[i] = Math.random() * 0.8;
+			}
+			const geo = new THREE.BufferGeometry();
+			geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+			geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+			const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+				map: getFwTexture(THREE, "spark"), size: 0.36, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+			}));
+			gs.scene.add(pts);
+			const DUR = 2600;
+			const start = performance.now();
+			let prev = start;
+			const stepF = () => {
+				const now = performance.now();
+				const dt = Math.min(0.05, (now - prev) / 1000);
+				prev = now;
+				const elapsed = now - start;
+				if (elapsed >= DUR) {
+					disposeObj(pts);
+					done();
+					return;
+				}
+				const emit = elapsed < DUR - 700;
+				for (let i = 0; i < MAX_N; i++) {
+					ages[i] += dt;
+					if (ages[i] >= lifeMax[i]) {
+						if (emit) respawn(i);
+						else { pos[i * 3 + 1] = -999; continue; }
+					}
+					vels[i][1] -= 9.2 * dt;
+					pos[i * 3] += vels[i][0] * dt;
+					pos[i * 3 + 1] += vels[i][1] * dt;
+					pos[i * 3 + 2] += vels[i][2] * dt;
+					if (pos[i * 3 + 1] < baseY) {
+						pos[i * 3 + 1] = baseY;
+						vels[i][1] *= -0.25;
+						vels[i][0] *= 0.6;
+						vels[i][2] *= 0.6;
+					}
+				}
+				geo.attributes.position.needsUpdate = true;
+				pts.material.opacity = emit ? 1 : Math.max(0, (DUR - elapsed) / 700);
+				requestAnimationFrame(stepF);
+			};
+			requestAnimationFrame(stepF);
+			return;
+		}
+
 		if (kind === "confetti") {
 			const group = new THREE.Group();
 			group.name = "spkmod_fw_confetti";
 			const pieces = [];
-			const geo = new THREE.PlaneGeometry(0.16, 0.08);
+			const geo = window.spkmod3dPool ? window.spkmod3dPool.plane(THREE, 0.16, 0.08) : new THREE.PlaneGeometry(0.16, 0.08);
 			const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(worldPos);
-			const count = onConcertStage ? 60 : 48;
+			const baseConfCount = onConcertStage ? 60 : 48;
+			const count = window.spkmodCrowdFpsBoost ? Math.round(baseConfCount * 0.55) : baseConfCount;
 			for (let i = 0; i < count; i++) {
 				const mat = new THREE.MeshBasicMaterial({
 					color: palette[i % palette.length],
@@ -1018,7 +1254,7 @@ const spkmodSocialHub = (() => {
 				if (t >= 1 || !group.parent) {
 					try {
 						group.removeFromParent();
-						geo.dispose();
+						if (!geo?.userData?.__spkmodPooled) geo.dispose();
 						for (const pc of pieces) pc.mesh.material.dispose();
 					} catch (_) {}
 					done();
@@ -1179,9 +1415,15 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 
-		// Default: Randomized New Year's 2-phase firework (36 styles, 12 3D shapes, 6 textures, 8 sounds)
+		// Default: Randomized New Year's 2-phase firework (54 styles, 20 3D shapes, 9 textures, 8 sounds)
 		let styleIdx = Math.floor(Math.random() * FW_SHOW_STYLES.length);
-		if (FW_SHOW_STYLES.length > 1 && styleIdx === lastFwStyleIdx) {
+		if (isForcedShape) {
+			const matches = [];
+			for (let i = 0; i < FW_SHOW_STYLES.length; i++) {
+				if (FW_SHOW_STYLES[i].shape === kind) matches.push(i);
+			}
+			if (matches.length) styleIdx = matches[Math.floor(Math.random() * matches.length)];
+		} else if (FW_SHOW_STYLES.length > 1 && styleIdx === lastFwStyleIdx) {
 			styleIdx = (styleIdx + 1 + Math.floor(Math.random() * (FW_SHOW_STYLES.length - 1))) % FW_SHOW_STYLES.length;
 		}
 		lastFwStyleIdx = styleIdx;
@@ -1322,6 +1564,132 @@ const spkmodSocialHub = (() => {
 					const spd = randSpd() * 0.88;
 					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd * 0.8 + 0.55 * scale, Math.sin(phi) * Math.sin(theta) * spd]);
 				}
+			} else if (shape === "saturn") {
+				const coreCount = Math.floor(count * 0.42);
+				for (let i = 0; i < coreCount; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = maxSpd * scale * (0.42 + Math.random() * 0.14);
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+				const ringCount = count - coreCount;
+				for (let i = 0; i < ringCount; i++) {
+					const a = (i / ringCount) * Math.PI * 2;
+					const spd = maxSpd * scale * (0.98 + (Math.random() - 0.5) * 0.14);
+					vels.push(orientVec(Math.cos(a) * spd, (Math.random() - 0.5) * 0.18 * scale, Math.sin(a) * spd));
+				}
+			} else if (shape === "butterfly") {
+				for (let i = 0; i < count; i++) {
+					const t = (i / count) * Math.PI * 12;
+					const r = (Math.exp(Math.cos(t)) - 2 * Math.cos(4 * t) + Math.pow(Math.sin(t / 12), 5)) * 0.34;
+					const spd = maxSpd * scale * r * (0.92 + Math.random() * 0.16);
+					vels.push(orientVec(Math.sin(t) * spd, Math.cos(t) * spd, (Math.random() - 0.5) * 0.35 * scale));
+				}
+			} else if (shape === "helix") {
+				const half = Math.floor(count / 2);
+				for (let i = 0; i < count; i++) {
+					const strand = i >= half ? Math.PI : 0;
+					const k = (i % half) / Math.max(1, half);
+					const a = k * Math.PI * 4 + strand;
+					const spd = maxSpd * scale * (0.55 + Math.abs(k - 0.5) * 0.9);
+					vels.push(orientVec(Math.cos(a) * spd * 0.65, (k - 0.5) * 2.1 * maxSpd * scale * 0.55, Math.sin(a) * spd * 0.65));
+				}
+			} else if (shape === "galaxy") {
+				const arms = 4;
+				for (let i = 0; i < count; i++) {
+					const arm = i % arms;
+					const k = Math.floor(i / arms) / Math.max(1, Math.floor(count / arms));
+					const a = arm * (Math.PI * 2 / arms) + k * Math.PI * 2.4;
+					const rad = (0.2 + Math.pow(k, 0.8) * 1.15) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * rad, (Math.random() - 0.5) * 0.32 * scale * (1 - k * 0.6), Math.sin(a) * rad));
+				}
+			} else if (shape === "flower") {
+				for (let i = 0; i < count; i++) {
+					const t = (i / count) * Math.PI * 2;
+					const r = 0.38 + 0.68 * Math.abs(Math.cos(3 * t));
+					const spd = maxSpd * scale * r * (0.94 + Math.random() * 0.12);
+					vels.push(orientVec(Math.cos(t) * spd, Math.sin(t) * spd, (Math.random() - 0.5) * 0.25 * scale));
+				}
+			} else if (shape === "comet_fan") {
+				const beams = 7;
+				for (let i = 0; i < count; i++) {
+					const b = i % beams;
+					const layer = Math.floor(i / beams) / Math.max(1, Math.floor(count / beams));
+					const ang = ((b / (beams - 1)) - 0.5) * 1.55;
+					const spd = (0.55 + layer * 0.72) * maxSpd * scale;
+					vels.push(orientVec(Math.sin(ang) * spd, Math.cos(ang) * spd * 0.95 + 0.6 * scale, (Math.random() - 0.5) * 0.4 * scale));
+				}
+			} else if (shape === "cascade") {
+				for (let i = 0; i < count; i++) {
+					const a = (i / count) * Math.PI * 2;
+					const spd = maxSpd * scale * (0.55 + Math.random() * 0.45);
+					vels.push([Math.cos(a) * spd * 1.15, (Math.random() * 0.55 + 0.2) * scale, Math.sin(a) * spd * 0.55]);
+				}
+			} else if (shape === "mega_crackler") {
+				for (let i = 0; i < count; i++) {
+					const theta = Math.random() * Math.PI * 2;
+					const phi = Math.acos(2 * Math.random() - 1);
+					const spd = maxSpd * scale * (0.65 + Math.random() * 0.5);
+					vels.push([Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd]);
+				}
+			} else if (shape === "phoenix") {
+				for (let i = 0; i < count; i++) {
+					const f = i / count;
+					if (f < 0.72) {
+						const side = i % 2 === 0 ? 1 : -1;
+						const u = (f / 0.72);
+						const wx = side * (0.25 + u * 1.15) * maxSpd * scale;
+						const wy = (Math.sin(u * Math.PI) * 0.95 - 0.15 + (Math.random() - 0.5) * 0.16) * maxSpd * scale;
+						vels.push(orientVec(wx, wy, (Math.random() - 0.5) * 0.35 * scale));
+					} else {
+						const u = (f - 0.72) / 0.28;
+						vels.push(orientVec((Math.random() - 0.5) * 0.35 * maxSpd * scale, -(0.2 + u * 0.95) * maxSpd * scale, (Math.random() - 0.5) * 0.3 * scale));
+					}
+				}
+			} else if (shape === "dna_tornado") {
+				const half = Math.floor(count / 2);
+				for (let i = 0; i < count; i++) {
+					const k = (i % half) / Math.max(1, half);
+					const ang = k * Math.PI * 5 + (i >= half ? Math.PI : 0);
+					const r = (0.18 + k * 0.85) * maxSpd * scale;
+					vels.push([Math.cos(ang) * r, (k - 0.35) * 1.45 * maxSpd * scale, Math.sin(ang) * r]);
+				}
+			} else if (shape === "crown") {
+				for (let i = 0; i < count; i++) {
+					const a = (i / count) * Math.PI * 2;
+					const peak = Math.pow(Math.abs(Math.cos(a * 2.5)), 1.6);
+					const r = maxSpd * scale * 0.85;
+					const y = (peak * 0.65 - 0.1) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * r, y, Math.sin(a) * r * 0.35));
+				}
+			} else if (shape === "heart_ring") {
+				const half = Math.floor(count * 0.55);
+				for (let i = 0; i < count; i++) {
+					if (i < half) {
+						const t = (i / half) * Math.PI * 2;
+						const hx = 16 * Math.pow(Math.sin(t), 3) / 18;
+						const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 18;
+						vels.push(orientVec(hx * maxSpd * scale, hy * maxSpd * scale, (Math.random() - 0.5) * 0.2 * scale));
+					} else {
+						const a = ((i - half) / Math.max(1, count - half)) * Math.PI * 2;
+						const spd = maxSpd * scale * 1.15;
+						vels.push(orientVec(Math.cos(a) * spd, Math.sin(a) * spd, (Math.random() - 0.5) * 0.25 * scale));
+					}
+				}
+			} else if (shape === "firefly_swarm") {
+				for (let i = 0; i < count; i++) {
+					const th = Math.random() * Math.PI * 2;
+					const ph = Math.acos(2 * Math.random() - 1);
+					const spd = maxSpd * scale * (0.25 + Math.random() * 0.95);
+					vels.push([Math.sin(ph) * Math.cos(th) * spd, Math.cos(ph) * spd * 0.7 + 0.3 * scale, Math.sin(ph) * Math.sin(th) * spd]);
+				}
+			} else if (shape === "dragon_spiral") {
+				for (let i = 0; i < count; i++) {
+					const k = i / count;
+					const a = k * Math.PI * 6;
+					const r = (0.3 + Math.sin(k * Math.PI) * 0.85) * maxSpd * scale;
+					vels.push(orientVec(Math.cos(a) * r, (k - 0.5) * 1.8 * maxSpd * scale, Math.sin(a) * r));
+				}
 			} else {
 				// peony, chrysanthemum, double_shell
 				for (let i = 0; i < count; i++) {
@@ -1340,8 +1708,9 @@ const spkmodSocialHub = (() => {
 		let innerPts = null, innerGeo = null, innerVels = null;
 		let extraPts = null, extraGeo = null, extraVels = null;
 		let flashSp = null;
+		let shockSp = null;
 		const ROCKET_MS = 620;
-		const BURST_MS = style.shape === "willow" || style.shape === "brocade_crown" ? 2550 : 2180;
+		const BURST_MS = (style.shape === "willow" || style.shape === "brocade_crown" || style.shape === "cascade") ? 2750 : 2280;
 		const TOTAL_MS = ROCKET_MS + BURST_MS;
 		const start = performance.now();
 		let prev = start;
@@ -1376,6 +1745,7 @@ const spkmodSocialHub = (() => {
 				disposeObj(innerPts);
 				disposeObj(extraPts);
 				disposeObj(flashSp);
+				disposeObj(shockSp);
 				done();
 				return;
 			}
@@ -1406,8 +1776,16 @@ const spkmodSocialHub = (() => {
 					flashSp.position.set(apexX, apexY, apexZ);
 					flashSp.scale.set(2.9 * sizeScale, 2.9 * sizeScale, 1);
 					gs.scene.add(flashSp);
+					if (sizeScale >= 1.35 || style.shape === "saturn" || style.shape === "galaxy" || style.shape === "mega_crackler" || style.shape === "butterfly") {
+						shockSp = new THREE.Sprite(new THREE.SpriteMaterial({
+							map: getFwTexture(THREE, "ring"), color: styleColors[0], transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
+						}));
+						shockSp.position.set(apexX, apexY, apexZ);
+						shockSp.scale.set(1.4 * sizeScale, 1.4 * sizeScale, 1);
+						gs.scene.add(shockSp);
+					}
 
-					const outerCount = style.shape === "palm" ? 96 : (style.shape === "willow" || style.shape === "brocade_crown" ? 108 : 84);
+					const outerCount = (style.shape === "mega_crackler" || style.shape === "galaxy" || style.shape === "cascade") ? 120 : (style.shape === "palm" ? 96 : (style.shape === "willow" || style.shape === "brocade_crown" || style.shape === "saturn" || style.shape === "butterfly" ? 108 : 84));
 					const innerCount = style.shape === "ring" || style.shape === "star" || style.shape === "heart" ? 38 : 52;
 					const outerV = buildShapeVelocities(style.shape, outerCount, 3.2, 5.6, sizeScale);
 					const outer = mkShellAt(apexX, apexY, apexZ, outerCount, outerTex, outerV, 0.46 * Math.min(1.45, sizeScale), styleColors);
@@ -1428,24 +1806,25 @@ const spkmodSocialHub = (() => {
 					const innerPalette = [styleColors[styleColors.length > 1 ? 1 : 0], styleColors[styleColors.length - 1], 0xffffff];
 					const ex = mkShellAt(apexX, apexY, apexZ, 44, innerTex, innerV, 0.46 * Math.min(1.25, sizeScale), innerPalette);
 					extraPts = ex.p; extraGeo = ex.g; extraVels = ex.vels;
-				} else if (!extraTriggered && style.shape === "crossette" && bt >= 0.34 && outerGeo) {
+				} else if (!extraTriggered && (style.shape === "crossette" || style.shape === "mega_crackler") && bt >= (style.shape === "mega_crackler" ? 0.30 : 0.34) && outerGeo) {
 					extraTriggered = true;
 					const arrSrc = outerGeo.attributes.position.array;
-					const seedCount = Math.min(6, Math.floor(arrSrc.length / 3));
-					const exPos = new Float32Array(seedCount * 8 * 3);
-					const exCols = new Float32Array(seedCount * 8 * 3);
+					const seedCount = Math.min(style.shape === "mega_crackler" ? 10 : 8, Math.floor(arrSrc.length / 3));
+					const perCluster = style.shape === "mega_crackler" ? 9 : 8;
+					const exPos = new Float32Array(seedCount * perCluster * 3);
+					const exCols = new Float32Array(seedCount * perCluster * 3);
 					const exVels = [];
 					for (let s = 0; s < seedCount; s++) {
 						const si = Math.floor((s / seedCount) * (arrSrc.length / 3));
 						const sx = arrSrc[si * 3], sy = arrSrc[si * 3 + 1], sz = arrSrc[si * 3 + 2];
-						for (let j = 0; j < 8; j++) {
-							const idx = s * 8 + j;
+						for (let j = 0; j < perCluster; j++) {
+							const idx = s * perCluster + j;
 							exPos[idx * 3] = sx; exPos[idx * 3 + 1] = sy; exPos[idx * 3 + 2] = sz;
 							col.setHex(styleColors[(s + j) % styleColors.length]);
 							exCols[idx * 3] = col.r; exCols[idx * 3 + 1] = col.g; exCols[idx * 3 + 2] = col.b;
 							const th = Math.random() * Math.PI * 2;
 							const ph = Math.acos(2 * Math.random() - 1);
-							const sp = (1.1 + Math.random() * 1.4) * sizeScale;
+							const sp = (1.1 + Math.random() * 1.55) * sizeScale;
 							exVels.push([Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp]);
 						}
 					}
@@ -1453,7 +1832,7 @@ const spkmodSocialHub = (() => {
 					g.setAttribute("position", new THREE.BufferAttribute(exPos, 3));
 					g.setAttribute("color", new THREE.BufferAttribute(exCols, 3));
 					extraPts = new THREE.Points(g, new THREE.PointsMaterial({
-						map: innerTex, size: 0.34 * Math.min(1.25, sizeScale), vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
+						map: innerTex, size: 0.36 * Math.min(1.25, sizeScale), vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false
 					}));
 					extraGeo = g; extraVels = exVels;
 					gs.scene.add(extraPts);
@@ -1465,6 +1844,13 @@ const spkmodSocialHub = (() => {
 					flashSp.scale.set(fs, fs, 1);
 					flashSp.material.opacity = Math.max(0, 1 - fk);
 					if (fk >= 1) { disposeObj(flashSp); flashSp = null; }
+				}
+				if (shockSp && shockSp.parent) {
+					const sk = Math.min(1, bt / 0.38);
+					const ss = (1.4 + sk * 7.8) * sizeScale;
+					shockSp.scale.set(ss, ss, 1);
+					shockSp.material.opacity = Math.max(0, (1 - sk) * 0.72);
+					if (sk >= 1) { disposeObj(shockSp); shockSp = null; }
 				}
 				const drag = Math.pow(style.drag || 0.24, dt);
 				const updateShell = (pts, geo, vels, grav, twinkleBase, strobeMult = 1) => {
@@ -2344,55 +2730,154 @@ const spkmodSocialHub = (() => {
 		}
 	});
 
-	// --- Radial Emote Wheel ---
-	const WHEEL_ITEMS = [
-		{ label: "Dance", icon: "💃", key: "danceBtn" },
-		{ label: "Faint", icon: "😵", key: "faintBtn" },
-		{ label: "Hearts", icon: "💕", key: "heartsBtn" },
-		{ label: "Situps", icon: "🏋️", key: "situpsBtn" },
-		{ label: "Mop", icon: "🧹", key: "mopBtn" },
-		{ label: "Spin", icon: "🌀", key: "spinBtn" },
-		{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
-		{ label: "Ritual", icon: "✨", key: "ritualBtn" }
+	// --- 3-Page Radial Emote Wheel (Full-Body + Synced + Classic) ---
+	const tSocFmt = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
+	const WHEEL_PAGES = [
+		{
+			nameKey: "socialWheelPageFullBody",
+			name: "Full-Body",
+			items: [
+				{ label: "Wave", icon: "👋", syncedId: "wave" },
+				{ label: "Clap", icon: "👏", syncedId: "clap" },
+				{ label: "Flex", icon: "💪", syncedId: "flex" },
+				{ label: "Tantrum", icon: "💢", syncedId: "tantrum" },
+				{ label: "Swim", icon: "🏊", syncedId: "swim" },
+				{ label: "Karate", icon: "🥋", syncedId: "karate" },
+				{ label: "Conduct", icon: "🎼", syncedId: "conductor" },
+				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageSynced",
+			name: "Synced",
+			items: [
+				{ label: "Sit", icon: "🪑", syncedId: "sit" },
+				{ label: "Wota", icon: "🎇", syncedId: "wota" },
+				{ label: "Vibe", icon: "🎸", syncedId: "vibe" },
+				{ label: "Sleep", icon: "💤", syncedId: "sleep" },
+				{ label: "Cheer", icon: "🎉", syncedId: "cheer" },
+				{ label: "Panic", icon: "😱", syncedId: "panic" },
+				{ label: "Panic 2", icon: "😰", syncedId: "panic2" },
+				{ label: "Levitate", icon: "🧘", syncedId: "levitate" },
+				{ label: "Bow", icon: "🙇", syncedId: "bow" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageClassic",
+			name: "Classic",
+			items: [
+				{ label: "Dance", icon: "💃", key: "danceBtn" },
+				{ label: "Faint", icon: "😵", key: "faintBtn" },
+				{ label: "Hearts", icon: "💕", key: "heartsBtn" },
+				{ label: "Situps", icon: "🏋️", key: "situpsBtn" },
+				{ label: "Mop", icon: "🧹", key: "mopBtn" },
+				{ label: "Spin", icon: "🌀", key: "spinBtn" },
+				{ label: "Moonwalk", icon: "🌙", key: "moonwalkBtn" },
+				{ label: "Ritual", icon: "✨", key: "ritualBtn" }
+			]
+		},
+		{
+			nameKey: "socialWheelPageExtra",
+			name: "Extra",
+			items: [
+				{ label: "Guitar", icon: "🎸", syncedId: "airguitar" },
+				{ label: "Salute", icon: "🫡", syncedId: "salute" },
+				{ label: "Shrug", icon: "🤷", syncedId: "shrug" },
+				{ label: "Disco", icon: "🕺", syncedId: "disco" },
+				{ label: "Boxing", icon: "🥊", syncedId: "boxing" },
+				{ label: "Smooth", icon: "🎩", syncedId: "smooth" },
+				{ label: "Rock On", icon: "🤘", syncedId: "headbang" },
+				{ label: "Twirl", icon: "🩰", syncedId: "ballet" }
+			]
+		}
 	];
+	let wheelPageIdx = 0;
 
 	const wheel = document.createElement("div");
 	wheel.id = "spkmod-emote-wheel";
 	wheel.className = "hidden";
-	wheel.style.cssText = "position:fixed;inset:0;z-index:2147483642;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.28);";
+	wheel.style.cssText = "position:fixed;inset:0;z-index:2147483642;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(0,0,0,0.32);";
+
+	const wheelTabs = document.createElement("div");
+	wheelTabs.style.cssText = "display:inline-flex;gap:6px;background:rgba(18,20,32,0.92);border:1.5px solid rgba(244,148,212,0.55);border-radius:999px;padding:4px 6px;";
+	wheelTabs.onclick = (e) => e.stopPropagation();
+
 	const wheelRing = document.createElement("div");
-	wheelRing.style.cssText = "position:relative;width:270px;height:270px;border-radius:50%;background:rgba(18,20,32,0.82);border:2px solid #f494d4;box-shadow:0 0 28px rgba(244,148,212,0.35);";
-	WHEEL_ITEMS.forEach((item, i) => {
-		const angle = (i / WHEEL_ITEMS.length) * Math.PI * 2 - Math.PI / 2;
-		const rx = 135 + Math.cos(angle) * 95;
-		const ry = 135 + Math.sin(angle) * 95;
-		const b = document.createElement("button");
-		b.type = "button";
-		b.innerHTML = `<span style="font-size:20px;line-height:1;">${item.icon}</span><span style="font-size:9.5px;font-weight:700;">${item.label}</span>`;
-		b.style.cssText = `position:absolute;left:${rx}px;top:${ry}px;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#262b3d;border:1.5px solid rgba(244,148,212,0.5);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform 0.1s,background 0.15s;`;
-		b.onmouseenter = () => { b.style.transform = "translate(-50%,-50%) scale(1.12)"; b.style.background = "#9d174d"; };
-		b.onmouseleave = () => { b.style.transform = "translate(-50%,-50%) scale(1)"; b.style.background = "#262b3d"; };
-		b.onclick = (e) => {
-			e.stopPropagation();
-			const el = (typeof lunPanelElements !== "undefined" && lunPanelElements[item.key]) || null;
-			if (el && typeof el.click === "function") el.click();
-			else {
-				const allBtns = document.querySelectorAll("#spkmod-hud .spkmod-panel-btn");
-				for (const hb of allBtns) {
-					if ((hb.textContent || "").trim().toLowerCase().includes(item.label.toLowerCase())) { hb.click(); break; }
+	wheelRing.style.cssText = "position:relative;width:286px;height:286px;border-radius:50%;background:rgba(18,20,32,0.86);border:2px solid #f494d4;box-shadow:0 0 28px rgba(244,148,212,0.35);";
+
+	const renderWheelPage = () => {
+		wheelRing.innerHTML = "";
+		[...wheelTabs.children].forEach((tabBtn, ti) => {
+			const act = ti === wheelPageIdx;
+			const wp = WHEEL_PAGES[ti];
+			if (wp) tabBtn.textContent = tSocFmt(wp.nameKey, wp.name);
+			tabBtn.style.background = act ? "#9d174d" : "#1e293b";
+			tabBtn.style.borderColor = act ? "#f494d4" : "rgba(148,163,184,0.35)";
+			tabBtn.style.color = act ? "#ffffff" : "#cbd5e1";
+		});
+		const page = WHEEL_PAGES[wheelPageIdx] || WHEEL_PAGES[0];
+		page.items.forEach((item, i) => {
+			const angle = (i / page.items.length) * Math.PI * 2 - Math.PI / 2;
+			const rx = 143 + Math.cos(angle) * 100;
+			const ry = 143 + Math.sin(angle) * 100;
+			const b = document.createElement("button");
+			b.type = "button";
+			const dispLbl = item.syncedId
+				? (window.spkmodGetSyncedEmoteLabel?.(item.syncedId) || item.label)
+				: item.label;
+			b.innerHTML = `<span style="font-size:20px;line-height:1;">${item.icon}</span><span style="font-size:9.5px;font-weight:700;">${dispLbl}</span>`;
+			b.style.cssText = `position:absolute;left:${rx}px;top:${ry}px;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:#262b3d;border:1.5px solid rgba(244,148,212,0.5);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform 0.1s,background 0.15s;`;
+			b.onmouseenter = () => { b.style.transform = "translate(-50%,-50%) scale(1.12)"; b.style.background = "#9d174d"; };
+			b.onmouseleave = () => { b.style.transform = "translate(-50%,-50%) scale(1)"; b.style.background = "#262b3d"; };
+			b.onclick = (e) => {
+				e.stopPropagation();
+				if (item.syncedId) {
+					window.spkmodPlaySyncedEmote?.(item.syncedId);
+				} else {
+					const el = (typeof lunPanelElements !== "undefined" && lunPanelElements[item.key]) || null;
+					if (el && typeof el.click === "function") el.click();
+					else {
+						const allBtns = document.querySelectorAll("#spkmod-hud .spkmod-panel-btn");
+						for (const hb of allBtns) {
+							if ((hb.textContent || "").trim().toLowerCase().includes(item.label.toLowerCase())) { hb.click(); break; }
+						}
+					}
 				}
-			}
+				toggleWheel(false);
+			};
+			wheelRing.appendChild(b);
+		});
+		const wheelCenter = document.createElement("button");
+		wheelCenter.type = "button";
+		wheelCenter.textContent = "⏹";
+		wheelCenter.title = "Stop active emote & close";
+		wheelCenter.style.cssText = "position:absolute;left:143px;top:143px;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:#1e293b;border:1.5px solid #94a3b8;color:#fff;font-size:15px;font-weight:900;cursor:pointer;";
+		wheelCenter.onclick = (e) => {
+			e.stopPropagation();
+			window.spkmodStopSyncedEmote?.();
 			toggleWheel(false);
 		};
-		wheelRing.appendChild(b);
+		wheelRing.appendChild(wheelCenter);
+	};
+
+	WHEEL_PAGES.forEach((p, idx) => {
+		const tb = document.createElement("button");
+		tb.type = "button";
+		tb.textContent = p.name;
+		tb.style.cssText = "border:1.5px solid rgba(148,163,184,0.35);border-radius:999px;padding:3px 12px;font-size:11px;font-weight:800;cursor:pointer;";
+		tb.onclick = (e) => { e.stopPropagation(); wheelPageIdx = idx; renderWheelPage(); };
+		wheelTabs.appendChild(tb);
 	});
-	const wheelCenter = document.createElement("button");
-	wheelCenter.type = "button";
-	wheelCenter.textContent = "✕";
-	wheelCenter.style.cssText = "position:absolute;left:135px;top:135px;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#1e293b;border:1.5px solid #94a3b8;color:#fff;font-weight:900;cursor:pointer;";
-	wheelCenter.onclick = (e) => { e.stopPropagation(); toggleWheel(false); };
-	wheelRing.appendChild(wheelCenter);
-	wheel.appendChild(wheelRing);
+	renderWheelPage();
+
+	wheel.addEventListener("wheel", (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		wheelPageIdx = (wheelPageIdx + (e.deltaY > 0 ? 1 : -1) + WHEEL_PAGES.length) % WHEEL_PAGES.length;
+		renderWheelPage();
+	}, { passive: false });
+
+	wheel.append(wheelTabs, wheelRing);
 	wheel.onclick = () => toggleWheel(false);
 	document.body.appendChild(wheel);
 
@@ -2454,6 +2939,39 @@ const spkmodSocialHub = (() => {
 	chSearch.onkeydown = e => e.stopPropagation();
 	chSearch.oninput = () => renderChatHistory();
 
+	const chKeywordsInput = document.createElement("input");
+	chKeywordsInput.type = "text";
+	chKeywordsInput.placeholder = tSocFmt("socialChatKeywordsPlaceholder", "🔔 Alert keywords (comma-separated, e.g. concert, raid, party)");
+	chKeywordsInput.value = lsGet("spkmod-chat-keywords", "");
+	chKeywordsInput.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #475569;border-radius:6px;color:#fde68a;padding:4px 8px;font-size:10.5px;outline:none;";
+	chKeywordsInput.onkeydown = e => e.stopPropagation();
+	chKeywordsInput.oninput = () => lsSet("spkmod-chat-keywords", chKeywordsInput.value);
+	let lastChatAlertAt = 0;
+	const playChatAlertPing = (sender, text, matched) => {
+		const now = Date.now();
+		if (now - lastChatAlertAt < 3000) return;
+		lastChatAlertAt = now;
+		try {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (AC) {
+				const ac = window.__spkAlertAc || (window.__spkAlertAc = new AC());
+				if (ac.state === "suspended") ac.resume().catch(() => {});
+				const osc = ac.createOscillator(), g = ac.createGain();
+				osc.type = "sine"; osc.frequency.setValueAtTime(660, ac.currentTime);
+				osc.frequency.setValueAtTime(880, ac.currentTime + 0.08);
+				g.gain.value = 0.05;
+				osc.connect(g); g.connect(ac.destination);
+				osc.start(); osc.stop(ac.currentTime + 0.18);
+			}
+		} catch (_) {}
+		const toast = document.createElement("div");
+		toast.style.cssText = "position:fixed;top:64px;right:14px;z-index:2147483645;max-width:300px;background:rgba(15,23,42,0.95);border:1.5px solid #fbbf24;border-radius:10px;padding:7px 11px;color:#fef3c7;font-size:11px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.65);pointer-events:none;";
+		toast.textContent = `🔔 [${matched}] ${sender ? sender + ": " : ""}${String(text).slice(0, 80)}`;
+		document.body.appendChild(toast);
+		setTimeout(() => { toast.style.opacity = "0"; toast.style.transition = "opacity 0.35s"; }, 3200);
+		setTimeout(() => toast.remove(), 3600);
+	};
+
 	const chFilters = document.createElement("div");
 	chFilters.style.cssText = "display:flex;gap:5px;";
 	const chFilterBtns = {};
@@ -2467,7 +2985,7 @@ const spkmodSocialHub = (() => {
 	}
 	const chList = document.createElement("div");
 	chList.style.cssText = "flex:1;min-height:160px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;";
-	chatModal.append(chHead, chSearch, chFilters, chList);
+	chatModal.append(chHead, chSearch, chKeywordsInput, chFilters, chList);
 	document.body.appendChild(chatModal);
 	setTimeout(() => { if (typeof makeDraggable === "function") makeDraggable(chatModal, [chHead, chTitle]); }, 120);
 
@@ -2486,7 +3004,7 @@ const spkmodSocialHub = (() => {
 			if (q && !m.text.toLowerCase().includes(q) && !m.sender.toLowerCase().includes(q)) continue;
 			shown++;
 			const row = document.createElement("div");
-			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-radius:6px;background:${m.isMention ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.04)"};border:1px solid ${m.isMention ? "rgba(251,191,36,0.5)" : "transparent"};`;
+			row.style.cssText = `display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-radius:6px;background:${(m.isMention || m.isAlert) ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.04)"};border:1px solid ${(m.isMention || m.isAlert) ? "rgba(251,191,36,0.6)" : "transparent"};`;
 			const txt = document.createElement("div");
 			txt.style.cssText = "flex:1;word-break:break-word;line-height:1.3;";
 			const tSpan = document.createElement("span");
@@ -2541,8 +3059,18 @@ const spkmodSocialHub = (() => {
 		const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 		const isMine = !!(myName && sender && sender.toLowerCase() === myName);
 		const isMention = !!(myName && !isMine && text.toLowerCase().includes(myName));
-		chatHistory.push({ time, sender, text, isMention, isMine });
+		let isAlert = false;
+		let matchedKw = "";
+		if (!isMine) {
+			const kws = String(chKeywordsInput?.value || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+			const lowerTxt = text.toLowerCase();
+			for (const kw of kws) {
+				if (lowerTxt.includes(kw)) { isAlert = true; matchedKw = kw; break; }
+			}
+		}
+		chatHistory.push({ time, sender, text, isMention, isAlert, isMine });
 		if (chatHistory.length > 400) chatHistory.shift();
+		if (isAlert || isMention) playChatAlertPing(sender, text, matchedKw || myName);
 		return true;
 	}
 
@@ -2721,7 +3249,7 @@ const spkmodSocialHub = (() => {
 	fwLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
 	fwLabel.textContent = "🎆 " + tSoc("socialFwLabel");
 	const fwRow = document.createElement("div");
-	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;";
+	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(5,1fr);gap:4px;";
 	let fwCooldownUntil = 0;
 	let fwCooldownTimer = null;
 	const FW_COOLDOWN_MS = 4000;
@@ -2752,16 +3280,32 @@ const spkmodSocialHub = (() => {
 		update();
 		fwCooldownTimer = setInterval(update, 250);
 	};
-	for (const [fk, icon] of [["firework", "🎆"], ["confetti", "🎉"], ["sakura", "🌸"], ["hearts", "💖"]]) {
-		const fb = mkBtn(icon, "#3b273c", () => {
-			if (Date.now() < fwCooldownUntil) return;
-			spawnFireworkBurst(findWorldPos(null, null), fk);
-			broadcastSocial("firework", fk);
-			window.spkmodUnlockAchievement?.("firestarter");
-			startFwCooldown();
-		});
+	const launchSocialFirework = (fk) => {
+		if (Date.now() < fwCooldownUntil) return;
+		spawnFireworkBurst(findWorldPos(null, null), fk);
+		broadcastSocial("firework", fk);
+		window.spkmodUnlockAchievement?.("firestarter");
+		startFwCooldown();
+	};
+	const FW_VARIETY_BTNS = [
+		["firework", "🎆", "Random Fancy Firework"],
+		["volley", "🎇", "3-Shell Volley Show"],
+		["grand_finale", "👑", "5-Shell Grand Finale"],
+		["fountain", "⛲", "Sparkling Fountain"],
+		["phoenix", "🔥", "Phoenix Wings Shell"],
+		["saturn", "🪐", "Saturn Ring Shell"],
+		["butterfly", "🦋", "Butterfly Shell"],
+		["galaxy", "🌌", "Spiral Galaxy Shell"],
+		["crown", "♛", "Royal Crown Shell"],
+		["dragon_spiral", "🐉", "Dragon Spiral Shell"],
+		["mega_crackler", "💥", "Mega Crackler"],
+		["confetti", "🎉", "Confetti Burst"]
+	];
+	fwRow.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:4px;";
+	for (const [fk, icon, tip] of FW_VARIETY_BTNS) {
+		const fb = mkBtn(icon, "#3b273c", () => launchSocialFirework(fk));
 		fb.id = "spkmod-soc-fw-" + fk;
-		fb.title = fk;
+		fb.title = tip;
 		fwBtns.push({ btn: fb, icon });
 		fwRow.appendChild(fb);
 	}
@@ -2790,11 +3334,13 @@ const spkmodSocialHub = (() => {
 	heldSel.style.cssText = "flex:1;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
 	const HELD_TOY_OPTS = [
 		["", "socialToyNone"], ["glowstick", "socialToyGlowstick"], ["lollipop", "socialToyLollipop"],
-		["wand", "socialToyWand"], ["umbrella", "socialToyUmbrella"], ["mic", "socialToyMic"], ["signboard", "socialToySignboard"]
+		["wand", "socialToyWand"], ["umbrella", "socialToyUmbrella"], ["mic", "socialToyMic"], ["signboard", "socialToySignboard"],
+		["boba", "socialToyBoba"]
 	];
 	for (const [tid, tkey] of HELD_TOY_OPTS) {
 		const o = document.createElement("option");
-		o.value = tid; o.textContent = tSoc(tkey);
+		const tr = tSoc(tkey);
+		o.value = tid; o.textContent = (tr && tr !== tkey) ? tr : (tid === "boba" ? "🧋 Boba Cup" : tid);
 		heldSel.appendChild(o);
 	}
 	try { heldSel.value = localStorage.getItem("spkmod-held-toy") || ""; } catch (_) {}
@@ -2908,7 +3454,170 @@ const spkmodSocialHub = (() => {
 	spectateLbl.textContent = "👁️ " + tSoc("socialSpectate");
 	spectateRow.append(spectateChk, spectateLbl);
 
-	modal.append(head, statusRow, wheelBtn, syncBtn, gamesLabel, gamesRow, fwLabel, fwRow, stickerLabel, stickerRow, heldRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, spectateRow);
+	// --- Synced Lightstick Wave ---
+	const waveBtn = mkBtn(tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), "#0f766e", () => {
+		window.spkmodSendSticker?.("🌈");
+		const cols = ["#f472b6", "#38bdf8", "#fde047", "#4ade80", "#c084fc"];
+		const color = cols[Math.floor(Math.random() * cols.length)];
+		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color } }));
+		showOverheadBubble({ isLocal: true }, "🌈 Wave!", color);
+	});
+	waveBtn.id = "spkmod-soc-wave-btn";
+
+	// --- Emote + FX Combos ---
+	const COMBOS_KEY = "spkmod-social-combos";
+	const BUILTIN_COMBOS = [
+		{ nameKey: "socialComboEntrance", name: "🌟 Entrance", emote: "wave", fw: "saturn", sticker: "✨" },
+		{ nameKey: "socialComboVictory", name: "🏆 Victory", emote: "cheer", fw: "grand_finale", sticker: "🔥" },
+		{ nameKey: "socialComboParty", name: "💖 Party", emote: "disco", fw: "heart_ring", sticker: "❤️" }
+	];
+	const loadCombos = () => {
+		try {
+			const c = JSON.parse(lsGet(COMBOS_KEY, "[]") || "[]");
+			return Array.isArray(c) ? [...BUILTIN_COMBOS, ...c] : [...BUILTIN_COMBOS];
+		} catch (_) { return [...BUILTIN_COMBOS]; }
+	};
+	const comboDisplayName = (cb) => cb.nameKey ? tSocFmt(cb.nameKey, cb.name) : cb.name;
+	const runCombo = (cb) => {
+		if (!cb) return;
+		if (cb.emote) window.spkmodPlaySyncedEmote?.(cb.emote);
+		if (cb.fw) launchSocialFirework(cb.fw);
+		if (cb.sticker) window.spkmodSendSticker?.(cb.sticker);
+	};
+	const comboLbl = document.createElement("div");
+	comboLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	comboLbl.textContent = tSocFmt("socialCombosLabel", "✨ Emote + FX Combos");
+	const comboRow = document.createElement("div");
+	comboRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+	const renderComboRow = () => {
+		comboRow.innerHTML = "";
+		for (const cb of loadCombos()) {
+			const b = mkBtn(comboDisplayName(cb), "#4c1d95", () => runCombo(cb));
+			b.style.cssText = "flex:1 1 auto;background:#4c1d95;border:1px solid #c084fc;color:#fff;border-radius:6px;padding:4px 7px;font-size:10.5px;font-weight:700;cursor:pointer;";
+			comboRow.appendChild(b);
+		}
+		const addB = mkBtn("➕", "#1e293b", () => {
+			const name = (window.prompt(tSocFmt("socialComboPromptName", "Combo name (e.g. Encore):")) || "").trim();
+			if (!name) return;
+			const emote = (window.prompt(tSocFmt("socialComboPromptEmote", "Emote ID (wave, cheer, disco, salute, flex...):"), "wave") || "").trim();
+			const fw = (window.prompt(tSocFmt("socialComboPromptFw", "Firework (firework, volley, grand_finale, saturn, phoenix...):"), "volley") || "").trim();
+			const sticker = (window.prompt(tSocFmt("socialComboPromptSticker", "Sticker emoji:"), "⭐") || "").trim();
+			let custom = [];
+			try { custom = JSON.parse(lsGet(COMBOS_KEY, "[]") || "[]"); if (!Array.isArray(custom)) custom = []; } catch (_) { custom = []; }
+			custom.push({ name, emote, fw, sticker });
+			lsSet(COMBOS_KEY, JSON.stringify(custom));
+			renderComboRow();
+		});
+		addB.title = tSocFmt("socialComboAddTip", "Save custom Emote + FX combo");
+		addB.style.cssText = "background:#1e293b;border:1px solid #64748b;color:#fff;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;";
+		comboRow.appendChild(addB);
+	};
+	renderComboRow();
+
+	// --- Wardrobe Outfit Loadouts ---
+	const LOADOUT_KEY = "spkmod-wardrobe-loadouts";
+	const loadOutfits = () => { try { return JSON.parse(lsGet(LOADOUT_KEY, "{}") || "{}") || {}; } catch (_) { return {}; } };
+	const outfitLbl = document.createElement("div");
+	outfitLbl.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
+	outfitLbl.textContent = tSocFmt("socialWardrobeLabel", "👗 Wardrobe Outfit Loadouts");
+	const outfitRow = document.createElement("div");
+	outfitRow.style.cssText = "display:flex;gap:4px;align-items:center;";
+	const outfitSel = document.createElement("select");
+	outfitSel.style.cssText = "flex:1;min-width:0;background:#1e293b;border:1px solid #475569;color:#fff;border-radius:6px;padding:3px 6px;font-size:11px;";
+	const syncOutfitSel = () => {
+		const cur = outfitSel.value;
+		const map = loadOutfits();
+		outfitSel.innerHTML = "";
+		const names = Object.keys(map);
+		if (!names.length) {
+			const o = document.createElement("option"); o.value = ""; o.textContent = tSocFmt("socialWardrobeEmpty", "— No loadouts —");
+			outfitSel.appendChild(o);
+		} else {
+			for (const n of names) {
+				const o = document.createElement("option"); o.value = n; o.textContent = n;
+				outfitSel.appendChild(o);
+			}
+			if (names.includes(cur)) outfitSel.value = cur;
+		}
+	};
+	syncOutfitSel();
+	const saveOutfitBtn = mkBtn("💾", "#1e3a8a", () => {
+		const nm = (window.prompt(tSocFmt("socialWardrobePrompt", "Loadout name (saves Skin, Pet, Aura, Vehicle, Held Toy):")) || "").trim();
+		if (!nm) return;
+		const map = loadOutfits();
+		map[nm] = {
+			skin: window.spkmodSkinSettings?.equippedId || null,
+			pet: window.spkmodPetSettings?.equippedId || null,
+			vehicle: window.spkmodVehicleSettings?.equippedId || null,
+			aura: (typeof spkmodAuraState !== "undefined" ? (spkmodAuraState?.tier || 0) : 0),
+			toy: lsGet("spkmod-held-toy", "")
+		};
+		lsSet(LOADOUT_KEY, JSON.stringify(map));
+		syncOutfitSel(); outfitSel.value = nm;
+	});
+	saveOutfitBtn.title = tSocFmt("socialWardrobeSaveTip", "Save current outfit loadout");
+	saveOutfitBtn.style.cssText = "width:auto;background:#1e3a8a;border:1px solid #60a5fa;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;";
+	const applyOutfitBtn = mkBtn(tSocFmt("socialWardrobeApply", "Apply"), "#065f46", () => {
+		const nm = outfitSel.value;
+		const o = loadOutfits()[nm];
+		if (!o) return;
+		try { if (typeof spkmodEquipLocalSkin === "function") spkmodEquipLocalSkin(o.skin || null); } catch (_) {}
+		try { if (typeof spkmodEquipLocalPet === "function") spkmodEquipLocalPet(o.pet || null); } catch (_) {}
+		try { if (typeof spkmodEquipLocalVehicle === "function") spkmodEquipLocalVehicle(o.vehicle || null); } catch (_) {}
+		try { if (typeof spkmodEquipAura === "function") spkmodEquipAura(Number(o.aura) || 0); } catch (_) {}
+		try { window.spkmodSetHeldToy?.(o.toy || ""); } catch (_) {}
+	});
+	applyOutfitBtn.style.cssText = "width:auto;background:#065f46;border:1px solid #34d399;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;";
+	const delOutfitBtn = mkBtn("×", "#7f1d1d", () => {
+		const nm = outfitSel.value;
+		if (!nm) return;
+		const map = loadOutfits(); delete map[nm];
+		lsSet(LOADOUT_KEY, JSON.stringify(map));
+		syncOutfitSel();
+	});
+	delOutfitBtn.style.cssText = "width:auto;background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:900;cursor:pointer;";
+	const randomizeOutfit = () => {
+		const pick = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+		try {
+			if (typeof SPKMOD_SKINS_BY_ID !== "undefined" && typeof spkmodIsSkinUnlocked === "function" && typeof spkmodEquipLocalSkin === "function") {
+				const okSkins = [...SPKMOD_SKINS_BY_ID.values()].filter(s => spkmodIsSkinUnlocked(s)).map(s => s.id);
+				const sId = pick(okSkins);
+				if (sId) spkmodEquipLocalSkin(sId, true, true);
+			}
+		} catch (_) {}
+		try {
+			if (typeof SPKMOD_PETS_BY_ID !== "undefined" && typeof spkmodIsPetUnlocked === "function" && typeof spkmodEquipLocalPet === "function") {
+				const okPets = [...SPKMOD_PETS_BY_ID.values()].filter(p => spkmodIsPetUnlocked(p)).map(p => p.id);
+				const pId = pick(okPets);
+				if (pId) spkmodEquipLocalPet(pId, true, true);
+			}
+		} catch (_) {}
+		try {
+			if (typeof SPKMOD_AURA_TIERS !== "undefined" && typeof spkmodAuraUnlocked === "function" && typeof spkmodEquipAura === "function") {
+				const okAuras = SPKMOD_AURA_TIERS.filter(a => spkmodAuraUnlocked(a.id)).map(a => a.id);
+				const aId = pick(okAuras);
+				if (aId) spkmodEquipAura(aId);
+			}
+		} catch (_) {}
+		try {
+			if (typeof SPKMOD_VEHICLES_BY_ID !== "undefined" && typeof spkmodIsVehicleUnlocked === "function" && typeof spkmodEquipLocalVehicle === "function") {
+				const okVeh = [...SPKMOD_VEHICLES_BY_ID.values()].filter(v => spkmodIsVehicleUnlocked(v)).map(v => v.id);
+				const vId = pick(okVeh);
+				if (vId) spkmodEquipLocalVehicle(vId, true, true);
+			}
+		} catch (_) {}
+		try {
+			const toyPick = pick(["", "glowstick", "lollipop", "wand", "umbrella", "mic", "signboard", "boba"]);
+			window.spkmodSetHeldToy?.(toyPick || "");
+		} catch (_) {}
+		if (typeof chatLog === "function") chatLog(tSocFmt("socialWardrobeRandomDone", "🎲 Rolled a random unlocked outfit!"));
+	};
+	const randOutfitBtn = mkBtn("🎲", "#6d28d9", randomizeOutfit);
+	randOutfitBtn.title = tSocFmt("socialWardrobeRandomTip", "Surprise Me! Roll random unlocked outfit/pet/aura/vehicle");
+	randOutfitBtn.style.cssText = "width:auto;background:#6d28d9;border:1px solid #c084fc;color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;";
+	outfitRow.append(outfitSel, saveOutfitBtn, applyOutfitBtn, randOutfitBtn, delOutfitBtn);
+
+	modal.append(head, statusRow, wheelBtn, syncBtn, waveBtn, gamesLabel, gamesRow, fwLabel, fwRow, comboLbl, comboRow, stickerLabel, stickerRow, heldRow, outfitLbl, outfitRow, pairLabel, pairRow, toyLabel, toyRow, petRow, duelHeaderEl, duelRow, spectateRow);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -3144,6 +3853,19 @@ const spkmodSocialHub = (() => {
 		titleEl.textContent = "🎲 " + tSoc("socialTitle");
 		wheelBtn.textContent = "🎡 " + tSoc("socialEmoteWheel");
 		syncBtn.textContent = "💃 " + tSoc("socialSyncDance");
+		waveBtn.textContent = tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave");
+		comboLbl.textContent = tSocFmt("socialCombosLabel", "✨ Emote + FX Combos");
+		renderComboRow();
+		outfitLbl.textContent = tSocFmt("socialWardrobeLabel", "👗 Wardrobe Outfit Loadouts");
+		syncOutfitSel();
+		saveOutfitBtn.title = tSocFmt("socialWardrobeSaveTip", "Save current outfit loadout");
+		applyOutfitBtn.textContent = tSocFmt("socialWardrobeApply", "Apply");
+		randOutfitBtn.title = tSocFmt("socialWardrobeRandomTip", "Surprise Me! Roll random unlocked outfit/pet/aura/vehicle");
+		chKeywordsInput.placeholder = tSocFmt("socialChatKeywordsPlaceholder", "🔔 Alert keywords (comma-separated, e.g. concert, raid, party)");
+		renderWheelPage();
+		if (typeof syncQuickBarI18n === "function") syncQuickBarI18n();
+		if (typeof cmdInput !== "undefined" && cmdInput) cmdInput.placeholder = tSocFmt("cmdPalettePlaceholder", "⌘ Type an emote, firework, panel, preset, or action...");
+		if (typeof cmdHint !== "undefined" && cmdHint) cmdHint.textContent = tSocFmt("cmdPaletteHint", "↑↓ Navigate · Enter Run · Esc Close");
 		gamesLabel.textContent = tSoc("socialGames");
 		rpsBtn.textContent = "✊ " + tSoc("socialRps");
 		diceBtn.textContent = "🎲 " + tSoc("socialDice");
@@ -3242,6 +3964,460 @@ const spkmodSocialHub = (() => {
 		const eventsBtn = (typeof lunPanelElements !== "undefined" && lunPanelElements.eventsBtn) || document.getElementById("spkmod-events-btn");
 		if (eventsBtn) eventsBtn.classList.add("hidden");
 	}
+
+	// --- Compact Draggable Floating Social Quick Bar ---
+	const QUICKBAR_POS_KEY = "spkmod-social-quickbar-pos";
+	const QUICKBAR_COLLAPSE_KEY = "spkmod-social-quickbar-collapsed";
+	const QUICKBAR_ON_KEY = "spkmod-social-quickbar-enabled";
+	window.spkmodSocialQuickBarEnabled = lsGet(QUICKBAR_ON_KEY, "true") !== "false";
+
+	if (!document.getElementById("spkmod-social-quickbar-style")) {
+		const qbs = document.createElement("style");
+		qbs.id = "spkmod-social-quickbar-style";
+		qbs.textContent = `
+			#spkmod-social-quickbar {
+				position: fixed;
+				bottom: 84px;
+				left: 50%;
+				transform: translateX(-50%);
+				z-index: 2147483580;
+				display: flex;
+				align-items: center;
+				gap: 3px;
+				padding: 3px 5px;
+				border-radius: 10px;
+				background: rgba(18, 22, 34, 0.90);
+				border: 1.5px solid rgba(244, 148, 212, 0.55);
+				box-shadow: 0 6px 20px rgba(0,0,0,0.58);
+				backdrop-filter: blur(6px);
+				user-select: none;
+				touch-action: none;
+			}
+			#spkmod-social-quickbar .spk-qb-handle {
+				cursor: grab;
+				color: rgba(203,213,225,0.72);
+				font-size: 11px;
+				padding: 0 3px;
+				letter-spacing: -1px;
+				line-height: 24px;
+			}
+			#spkmod-social-quickbar .spk-qb-handle:active { cursor: grabbing; }
+			#spkmod-social-quickbar .spk-qb-btn {
+				width: 26px;
+				height: 26px;
+				padding: 0;
+				border-radius: 7px;
+				border: 1px solid rgba(148,163,184,0.32);
+				background: rgba(30,41,59,0.88);
+				color: #f8fafc;
+				font-size: 13px;
+				line-height: 1;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition: transform 0.08s, border-color 0.1s, background 0.1s;
+			}
+			#spkmod-social-quickbar .spk-qb-btn:hover {
+				background: rgba(68, 42, 74, 0.92);
+				border-color: #f494d4;
+				transform: translateY(-1px);
+			}
+			#spkmod-social-quickbar .spk-qb-sep {
+				width: 1px;
+				height: 18px;
+				background: rgba(255,255,255,0.16);
+				margin: 0 2px;
+			}
+			#spkmod-social-quickbar .spk-qb-body {
+				display: inline-flex;
+				align-items: center;
+				gap: 3px;
+			}
+			#spkmod-social-quickbar.is-collapsed .spk-qb-body { display: none; }
+			.spk-qb-popover {
+				position: fixed;
+				z-index: 2147483584;
+				display: none;
+				flex-wrap: wrap;
+				gap: 4px;
+				max-width: 280px;
+				max-height: 220px;
+				overflow-y: auto;
+				padding: 6px;
+				border-radius: 9px;
+				background: rgba(18, 22, 34, 0.96);
+				border: 1.5px solid #f494d4;
+				box-shadow: 0 10px 26px rgba(0,0,0,0.75);
+			}
+			.spk-qb-popover button {
+				background: #1e293b;
+				border: 1px solid #475569;
+				color: #f8fafc;
+				border-radius: 6px;
+				padding: 4px 7px;
+				font-size: 12px;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			.spk-qb-popover button:hover {
+				background: #3b273c;
+				border-color: #f494d4;
+			}
+		`;
+		document.head.appendChild(qbs);
+	}
+
+	const quickBar = document.createElement("div");
+	quickBar.id = "spkmod-social-quickbar";
+	if (lsGet(QUICKBAR_COLLAPSE_KEY, "false") === "true") quickBar.classList.add("is-collapsed");
+	quickBar.style.display = window.spkmodSocialQuickBarEnabled ? "flex" : "none";
+
+	const applySavedQuickBarPos = () => {
+		try {
+			const saved = JSON.parse(lsGet(QUICKBAR_POS_KEY, "null"));
+			if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+				quickBar.style.transform = "none";
+				quickBar.style.bottom = "auto";
+				quickBar.style.left = Math.max(4, Math.min(window.innerWidth - 60, saved.left)) + "px";
+				quickBar.style.top = Math.max(4, Math.min(window.innerHeight - 36, saved.top)) + "px";
+				return;
+			}
+		} catch (_) {}
+		quickBar.style.transform = "translateX(-50%)";
+		quickBar.style.left = "50%";
+		quickBar.style.top = "auto";
+		quickBar.style.bottom = "84px";
+	};
+	applySavedQuickBarPos();
+
+	const qbHandle = document.createElement("span");
+	qbHandle.className = "spk-qb-handle";
+	qbHandle.textContent = "⋮⋮";
+	qbHandle.title = "Drag Social Quick Bar (double-click to reset)";
+
+	let qbDrag = false, qbStartX = 0, qbStartY = 0, qbOrigL = 0, qbOrigT = 0;
+	qbHandle.addEventListener("pointerdown", (e) => {
+		if (window.spkmodUiLocked) return;
+		if (e.button !== 0 && e.pointerType === "mouse") return;
+		const r = quickBar.getBoundingClientRect();
+		quickBar.style.transform = "none";
+		quickBar.style.bottom = "auto";
+		quickBar.style.left = `${r.left}px`;
+		quickBar.style.top = `${r.top}px`;
+		qbDrag = true; qbStartX = e.clientX; qbStartY = e.clientY; qbOrigL = r.left; qbOrigT = r.top;
+		try { qbHandle.setPointerCapture(e.pointerId); } catch (_) {}
+		e.stopPropagation();
+	});
+	qbHandle.addEventListener("pointermove", (e) => {
+		if (!qbDrag) return;
+		const r = quickBar.getBoundingClientRect();
+		const L = Math.max(4, Math.min(window.innerWidth - r.width - 4, qbOrigL + (e.clientX - qbStartX)));
+		const T = Math.max(4, Math.min(window.innerHeight - r.height - 4, qbOrigT + (e.clientY - qbStartY)));
+		quickBar.style.left = `${Math.round(L)}px`;
+		quickBar.style.top = `${Math.round(T)}px`;
+		e.stopPropagation();
+	});
+	const endQbDrag = (e) => {
+		if (!qbDrag) return;
+		qbDrag = false;
+		try { qbHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+		const r = quickBar.getBoundingClientRect();
+		lsSet(QUICKBAR_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) }));
+	};
+	qbHandle.addEventListener("pointerup", endQbDrag);
+	qbHandle.addEventListener("pointercancel", endQbDrag);
+	qbHandle.addEventListener("dblclick", (e) => {
+		e.stopPropagation();
+		try { localStorage.removeItem(QUICKBAR_POS_KEY); } catch (_) {}
+		applySavedQuickBarPos();
+	});
+
+	const qbPopover = document.createElement("div");
+	qbPopover.className = "spk-qb-popover";
+	document.body.appendChild(qbPopover);
+	let qbPopoverOwner = "";
+	const closeQbPopover = () => { qbPopover.style.display = "none"; qbPopoverOwner = ""; };
+	const openQbPopover = (anchorBtn, owner, items) => {
+		if (qbPopoverOwner === owner && qbPopover.style.display !== "none") {
+			closeQbPopover();
+			return;
+		}
+		qbPopover.innerHTML = "";
+		for (const [label, fn] of items) {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.textContent = label;
+			b.onclick = (e) => { e.stopPropagation(); fn(); closeQbPopover(); };
+			qbPopover.appendChild(b);
+		}
+		qbPopover.style.display = "flex";
+		qbPopoverOwner = owner;
+		const ar = anchorBtn.getBoundingClientRect();
+		const pr = qbPopover.getBoundingClientRect();
+		const left = Math.max(6, Math.min(window.innerWidth - pr.width - 6, ar.left + ar.width * 0.5 - pr.width * 0.5));
+		const top = ar.top > pr.height + 14 ? ar.top - pr.height - 6 : Math.min(window.innerHeight - pr.height - 6, ar.bottom + 6);
+		qbPopover.style.left = `${Math.round(left)}px`;
+		qbPopover.style.top = `${Math.round(top)}px`;
+	};
+	document.addEventListener("pointerdown", (e) => {
+		if (qbPopover.style.display === "none") return;
+		if (qbPopover.contains(e.target) || quickBar.contains(e.target)) return;
+		closeQbPopover();
+	});
+
+	const mkQbBtn = (icon, tip, onClick) => {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.className = "spk-qb-btn";
+		b.textContent = icon;
+		b.title = tip;
+		b.onclick = (e) => { e.stopPropagation(); onClick(b); };
+		return b;
+	};
+	const mkQbSep = () => {
+		const s = document.createElement("span");
+		s.className = "spk-qb-sep";
+		return s;
+	};
+
+	const qbBody = document.createElement("div");
+	qbBody.className = "spk-qb-body";
+
+	const qbFwRefs = [];
+	for (const [fk, icon, tipKey, tipFb] of [
+		["firework", "🎆", "socialFwTipFirework", "Random Fancy Firework"],
+		["volley", "🎇", "socialFwTipVolley", "3-Shell Volley Show"],
+		["grand_finale", "👑", "socialFwTipFinale", "5-Shell Grand Finale"],
+		["fountain", "⛲", "socialFwTipFountain", "Sparkling Ground Fountain"],
+		["confetti", "🎉", "socialFwTipConfetti", "Confetti Burst"]
+	]) {
+		const fb = mkQbBtn(icon, tSocFmt(tipKey, tipFb), () => launchSocialFirework(fk));
+		fwBtns.push({ btn: fb, icon });
+		qbFwRefs.push([fb, tipKey, tipFb]);
+		qbBody.appendChild(fb);
+	}
+	qbBody.appendChild(mkQbSep());
+	for (const [eid, icon, tip] of [
+		["wave", "👋", "Wave (Full-Body)"],
+		["clap", "👏", "Clap (Full-Body)"],
+		["sit", "🪑", "Sit Emote"],
+		["wota", "🎇", "Wota Dance"]
+	]) {
+		qbBody.appendChild(mkQbBtn(icon, tip, () => window.spkmodPlaySyncedEmote?.(eid)));
+	}
+	const qbTipRefs = [];
+	const regQbTip = (btn, key, fb) => { qbTipRefs.push([btn, key, fb]); btn.title = tSocFmt(key, fb); return btn; };
+	qbBody.appendChild(regQbTip(mkQbBtn("💃", "All Emotes", (b) => {
+		const list = Array.isArray(window.spkmodSyncedEmotesList) ? window.spkmodSyncedEmotesList : [];
+		const items = [["⏹ " + tSocFmt("socialQbStopEmote", "Stop Emote"), () => window.spkmodStopSyncedEmote?.()]];
+		for (const em of list) {
+			const lbl = typeof window.spkmodGetSyncedEmoteLabel === "function" ? window.spkmodGetSyncedEmoteLabel(em.id) : em.label;
+			items.push([`${em.icon} ${lbl}`, () => window.spkmodPlaySyncedEmote?.(em.id)]);
+		}
+		openQbPopover(b, "all_emotes", items);
+	}), "socialQbAllEmotes", "All Emotes"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🎡", "Open Emote Wheel (Alt+E)", () => toggleWheel(true)), "socialQbWheel", "Open Emote Wheel (Alt+E)"));
+	qbBody.appendChild(regQbTip(mkQbBtn("⏹", "Stop Emote", () => window.spkmodStopSyncedEmote?.()), "socialQbStopEmote", "Stop Emote"));
+	qbBody.appendChild(mkQbSep());
+	qbBody.appendChild(regQbTip(mkQbBtn("💬", "Quick Stickers", (b) => openQbPopover(b, "stickers",
+		["❤️", "😂", "👏", "🔥", "⭐", "🎵", "✨", "😭"].map(s => [s, () => window.spkmodSendSticker?.(s)])
+	)), "socialQbStickers", "Quick Stickers"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🙌", "Paired Emotes", (b) => openQbPopover(b, "paired", [
+		["🙌 " + tSoc("socialPairHighfive"), () => window.spkmodOfferPairedEmote?.("highfive")],
+		["🤗 " + tSoc("socialPairHug"), () => window.spkmodOfferPairedEmote?.("hug")],
+		["👋 " + tSoc("socialPairHeadpat"), () => window.spkmodOfferPairedEmote?.("headpat")]
+	])), "socialQbPaired", "Paired Emotes"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🎭", "Held Toy", (b) => openQbPopover(b, "toys", [
+		["✖ " + tSoc("socialToyNone"), () => window.spkmodSetHeldToy?.("")],
+		[tSoc("socialToyGlowstick"), () => window.spkmodSetHeldToy?.("glowstick")],
+		[tSoc("socialToyLollipop"), () => window.spkmodSetHeldToy?.("lollipop")],
+		[tSoc("socialToyWand"), () => window.spkmodSetHeldToy?.("wand")],
+		[tSoc("socialToyUmbrella"), () => window.spkmodSetHeldToy?.("umbrella")],
+		[tSoc("socialToyMic"), () => window.spkmodSetHeldToy?.("mic")],
+		[tSoc("socialToySignboard"), () => window.spkmodSetHeldToy?.("signboard")],
+		[tSocFmt("socialToyBoba", "🧋 Boba Cup"), () => window.spkmodSetHeldToy?.("boba")]
+	])), "socialQbHeldToy", "Held Toy"));
+	qbBody.appendChild(regQbTip(mkQbBtn("✨", "Emote + FX Combos", (b) => openQbPopover(b, "combos",
+		loadCombos().map(cb => [comboDisplayName(cb), () => runCombo(cb)])
+	)), "socialQbCombos", "Emote + FX Combos"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🌈", "Mini-Toys & Lightstick Wave", (b) => openQbPopover(b, "minitoys", [
+		["🎲 " + tSoc("socialDice"), () => playMinigame("dice")],
+		["💰 " + tSoc("socialCoin"), () => playMinigame("coin")],
+		["✊ " + tSoc("socialRps"), () => playMinigame("rps")],
+		[tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), () => {
+			window.spkmodSendSticker?.("🌈");
+			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8" } }));
+		}]
+	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"));
+	const qbFpsBtn = mkQbBtn("🚀", tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"), () => {
+		window.spkmodSetCrowdFpsBoost?.(!window.spkmodCrowdFpsBoost);
+	});
+	qbFpsBtn.id = "spkmod-qb-fps-btn";
+	if (window.spkmodCrowdFpsBoost) {
+		qbFpsBtn.style.background = "#854d0e";
+		qbFpsBtn.style.borderColor = "#fde047";
+	}
+	qbBody.appendChild(qbFpsBtn);
+	let qbBallActive = false;
+	qbBody.appendChild(regQbTip(mkQbBtn("⚽", "Toggle Soccer Ball", () => {
+		qbBallActive = !qbBallActive;
+		if (qbBallActive) window.spkmodSpawnToyBall?.();
+		else window.spkmodRemoveToyBall?.();
+	}), "socialQbBall", "Toggle Soccer Ball"));
+	qbBody.appendChild(regQbTip(mkQbBtn("🎲", "Open Social Hub", () => toggleModal()), "socialQbHub", "Open Social Hub"));
+	function syncQuickBarI18n() {
+		for (const [btn, key, fb] of qbTipRefs) btn.title = tSocFmt(key, fb);
+		for (const [btn, key, fb] of qbFwRefs) btn.title = tSocFmt(key, fb);
+		qbFpsBtn.title = tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)");
+		if (typeof syncQbCollapse === "function") syncQbCollapse();
+	}
+
+	const qbCollapseBtn = document.createElement("button");
+	qbCollapseBtn.type = "button";
+	qbCollapseBtn.className = "spk-qb-btn";
+	qbCollapseBtn.style.cssText = "width:20px;font-size:12px;";
+	const syncQbCollapse = () => {
+		const collapsed = quickBar.classList.contains("is-collapsed");
+		qbCollapseBtn.textContent = collapsed ? "›" : "‹";
+		qbCollapseBtn.title = collapsed
+			? tSocFmt("socialQbExpand", "Expand Social Quick Bar")
+			: tSocFmt("socialQbCollapse", "Collapse Social Quick Bar");
+	};
+	syncQbCollapse();
+	qbCollapseBtn.onclick = (e) => {
+		e.stopPropagation();
+		closeQbPopover();
+		quickBar.classList.toggle("is-collapsed");
+		lsSet(QUICKBAR_COLLAPSE_KEY, quickBar.classList.contains("is-collapsed") ? "true" : "false");
+		syncQbCollapse();
+	};
+
+	quickBar.append(qbHandle, qbBody, qbCollapseBtn);
+	document.body.appendChild(quickBar);
+
+	// --- Quick Command Palette (Alt+K) ---
+	const cmdOverlay = document.createElement("div");
+	cmdOverlay.id = "spkmod-cmd-palette";
+	cmdOverlay.style.cssText = "display:none;position:fixed;inset:0;z-index:2147483644;background:rgba(0,0,0,0.45);align-items:flex-start;justify-content:center;padding-top:14vh;";
+	const cmdBox = document.createElement("div");
+	cmdBox.style.cssText = "width:min(480px,92vw);max-height:66vh;display:flex;flex-direction:column;background:rgba(15,23,42,0.97);border:2px solid #f472b6;border-radius:14px;padding:10px;box-shadow:0 18px 48px rgba(0,0,0,0.8);color:#f8fafc;gap:6px;";
+	const cmdInput = document.createElement("input");
+	cmdInput.type = "search";
+	cmdInput.placeholder = tSocFmt("cmdPalettePlaceholder", "⌘ Type an emote, firework, panel, preset, or action...");
+	cmdInput.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #475569;border-radius:8px;color:#fff;padding:8px 10px;font-size:13px;outline:none;";
+	const cmdList = document.createElement("div");
+	cmdList.style.cssText = "flex:1;min-height:80px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;";
+	const cmdHint = document.createElement("div");
+	cmdHint.style.cssText = "font-size:10px;color:#94a3b8;text-align:right;";
+	cmdHint.textContent = tSocFmt("cmdPaletteHint", "↑↓ Navigate · Enter Run · Esc Close");
+	cmdBox.append(cmdInput, cmdList, cmdHint);
+	cmdOverlay.appendChild(cmdBox);
+	document.body.appendChild(cmdOverlay);
+
+	let cmdItems = [];
+	let cmdSelIdx = 0;
+	const gatherCmdItems = () => {
+		const out = [];
+		const add = (label, cat, run) => out.push({ label, cat, run });
+		// Panels
+		add("🎲 " + tSoc("socialTitle"), "Panel", () => toggleModal(true));
+		add("🎡 " + tSoc("socialEmoteWheel"), "Panel", () => toggleWheel(true));
+		add("🔎 " + tSoc("socialChatTitle"), "Panel", () => toggleChatHistory(true));
+		add("🎹 " + (tCustom?.("jamTitle", "Music Jam") || "Music Jam"), "Panel", () => window.spkmodToggleMusicJamModal?.());
+		add("🎼 " + (tCustom?.("jamRhythm", "Rhythm Mode") || "Rhythm Mode"), "Panel", () => window.spkmodToggleRhythmModal?.());
+		add("🏕️ " + (tCustom?.("profPropsTitle", "Props") || "Props"), "Panel", () => window.spkmodTogglePropsModal?.());
+		add("📸 " + (tCustom?.("photoTitle", "Photo Mode") || "Photo Mode"), "Panel", () => window.spkmodTogglePhotoWeatherModal?.());
+		add("✨ " + (tCustom?.("auraBrowserTitle", "Auras") || "Auras"), "Panel", () => window.spkmodToggleAurasModal?.());
+		add("⌨️ " + tSocFmt("keybindsTitle", "Hotkeys & Conflicts"), "Panel", () => window.spkmodOpenKeybindsViewer?.());
+		// Utilities
+		add("🚀 " + tSocFmt("crowdFpsBoostLabel", "Crowd / FPS Boost"), "Util", () => window.spkmodSetCrowdFpsBoost?.(!window.spkmodCrowdFpsBoost));
+		add("🔒 " + tSocFmt("uiLockLabel", "Lock Draggable Windows"), "Util", () => window.spkmodSetUiLocked?.(!window.spkmodUiLocked));
+		add(tSocFmt("uiResetPosBtn", "🔄 Reset Positions"), "Util", () => window.spkmodResetAllWindowPositions?.());
+		add("🎲 " + tSocFmt("socialWardrobeRandomTip", "Surprise Me Outfit"), "Util", randomizeOutfit);
+		add(tSocFmt("settingsExportBtn", "📤 Export Settings"), "Util", () => window.spkmodExportSettingsJson?.());
+		// Emotes
+		for (const em of (window.spkmodSyncedEmotesList || [])) {
+			const lbl = window.spkmodGetSyncedEmoteLabel?.(em.id) || em.label;
+			add(`${em.icon} ${lbl}`, "Emote", () => window.spkmodPlaySyncedEmote?.(em.id));
+		}
+		// Fireworks
+		for (const [fk, icon, tip] of FW_VARIETY_BTNS) {
+			add(`${icon} ${tip}`, "Firework", () => launchSocialFirework(fk));
+		}
+		// Combos
+		for (const cb of loadCombos()) {
+			add(comboDisplayName(cb), "Combo", () => runCombo(cb));
+		}
+		// Wardrobe Loadouts
+		for (const nm of Object.keys(loadOutfits())) {
+			add(`👗 ${nm}`, "Loadout", () => { outfitSel.value = nm; applyOutfitBtn.click(); });
+		}
+		return out;
+	};
+	const renderCmdList = () => {
+		const q = cmdInput.value.trim().toLowerCase();
+		cmdItems = gatherCmdItems().filter(it => !q || it.label.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q));
+		if (cmdSelIdx >= cmdItems.length) cmdSelIdx = Math.max(0, cmdItems.length - 1);
+		cmdList.innerHTML = "";
+		if (!cmdItems.length) {
+			const emp = document.createElement("div");
+			emp.style.cssText = "padding:18px;text-align:center;color:#94a3b8;font-size:12px;";
+			emp.textContent = tSocFmt("cmdPaletteEmpty", "No matching commands");
+			cmdList.appendChild(emp);
+			return;
+		}
+		cmdItems.slice(0, 40).forEach((it, idx) => {
+			const row = document.createElement("button");
+			row.type = "button";
+			const sel = idx === cmdSelIdx;
+			row.style.cssText = `display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 10px;border-radius:7px;border:1px solid ${sel ? "#f472b6" : "transparent"};background:${sel ? "rgba(157,23,77,0.45)" : "rgba(30,41,59,0.55)"};color:#f8fafc;font-size:12px;cursor:pointer;`;
+			row.innerHTML = `<span>${it.label}</span><span style="font-size:10px;color:#94a3b8;">${it.cat}</span>`;
+			row.onmouseenter = () => { cmdSelIdx = idx; renderCmdList(); };
+			row.onclick = () => { toggleCmdPalette(false); it.run(); };
+			cmdList.appendChild(row);
+		});
+	};
+	const toggleCmdPalette = (force) => {
+		const show = typeof force === "boolean" ? force : cmdOverlay.style.display === "none";
+		cmdOverlay.style.display = show ? "flex" : "none";
+		if (show) {
+			cmdInput.value = "";
+			cmdSelIdx = 0;
+			renderCmdList();
+			setTimeout(() => cmdInput.focus(), 20);
+		}
+	};
+	cmdOverlay.onclick = (e) => { if (e.target === cmdOverlay) toggleCmdPalette(false); };
+	cmdInput.oninput = () => { cmdSelIdx = 0; renderCmdList(); };
+	cmdInput.onkeydown = (e) => {
+		e.stopPropagation();
+		if (e.key === "Escape") { e.preventDefault(); toggleCmdPalette(false); }
+		else if (e.key === "ArrowDown") { e.preventDefault(); cmdSelIdx = Math.min(Math.max(0, cmdItems.length - 1), cmdSelIdx + 1); renderCmdList(); }
+		else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelIdx = Math.max(0, cmdSelIdx - 1); renderCmdList(); }
+		else if (e.key === "Enter" && cmdItems[cmdSelIdx]) { e.preventDefault(); const fn = cmdItems[cmdSelIdx].run; toggleCmdPalette(false); fn(); }
+	};
+	window.addEventListener("keydown", (e) => {
+		if (e.altKey && (e.code === "KeyK" || (e.key || "").toLowerCase() === "k") && !e.repeat) {
+			const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+			if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+			e.preventDefault(); e.stopImmediatePropagation();
+			toggleCmdPalette();
+		}
+	}, true);
+	window.spkmodToggleCmdPalette = toggleCmdPalette;
+
+	window.spkmodSetSocialQuickBarEnabled = (enabled) => {
+		const on = !!enabled;
+		window.spkmodSocialQuickBarEnabled = on;
+		lsSet(QUICKBAR_ON_KEY, on ? "true" : "false");
+		quickBar.style.display = on ? "flex" : "none";
+		if (!on) closeQbPopover();
+		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialQuickBarToggleInput) {
+			lunPanelElements.socialQuickBarToggleInput.checked = on;
+		}
+	};
+	window.spkmodToggleSocialQuickBar = () => window.spkmodSetSocialQuickBarEnabled(!window.spkmodSocialQuickBarEnabled);
 
 	window.spkmodToggleSocialHubModal = toggleModal;
 	window.spkmodToggleEmoteWheel = toggleWheel;

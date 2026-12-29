@@ -580,7 +580,7 @@ function makeDraggable(element, handles) {
 	let hasMovedSignificant = false;
 
 	function onPointerDown(e) {
-		if (element.dataset.spkmodLocked === "true") return;
+		if (window.spkmodUiLocked || element.dataset.spkmodLocked === "true") return;
 		if (isDragging) return;
 		if (e.button !== undefined && e.button !== 0) return;
 

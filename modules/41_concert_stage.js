@@ -54,6 +54,26 @@ const spkmodConcertStage = (() => {
 	let skyBeams = [];
 	let activeSparks = [];
 	let vipRopes = [];
+	let wooferCones = [];
+	let stageSpinners = [];
+	let activeStageFx = [];
+	let stageFxBar = null;
+	let audienceCheerPill = null;
+	let audienceGlowIdx = 0;
+	const AUDIENCE_GLOW_COLORS = [
+		{ icon: "🩷", hex: "#f472b6" },
+		{ icon: "💙", hex: "#38bdf8" },
+		{ icon: "💛", hex: "#fde047" },
+		{ icon: "💚", hex: "#4ade80" },
+		{ icon: "💜", hex: "#c084fc" }
+	];
+	let stageThemeIdx = 0;
+	const STAGE_THEMES = [
+		{ name: "Neon", colors: [0xf472b6, 0x38bdf8, 0xa855f7, 0x4ade80] },
+		{ name: "Gold", colors: [0xfbbf24, 0xfde047, 0xf59e0b, 0xfef3c7] },
+		{ name: "Ice", colors: [0x38bdf8, 0x67e8f9, 0xe0f2fe, 0x818cf8] },
+		{ name: "Rainbow", colors: [0xef4444, 0xfbbf24, 0x4ade80, 0x38bdf8] }
+	];
 	let mascotScreenMat = null;
 	let lastNoteSpawn = 0;
 	let lastSparkSpawn = 0;
@@ -80,7 +100,16 @@ const spkmodConcertStage = (() => {
 	let npcCrowdList = [];
 	let npcCrowdOwnedResources = [];
 	let lastNpcOccCheckAt = 0;
+	let glasSoloStageDebug = false;
 	const clampedAvatars = new Map();
+
+	function isLocalGlas() {
+		return String(getGS()?.myPlayerName || "").trim().toLowerCase() === "glas";
+	}
+
+	function isGlasSoloDebugActive() {
+		return glasSoloStageDebug && isLocalGlas();
+	}
 
 	function restoreClampedAvatarScale(avatar) {
 		const origPerm = clampedAvatars.get(avatar);
@@ -143,8 +172,20 @@ const spkmodConcertStage = (() => {
 		return !!(gs && Number(gs.zoneId) === CONCERT_ZONE_ID && getCurrentChannel() !== 1);
 	}
 
+	function isNearConcertVenue(alreadyLoaded = false) {
+		if (!isInConcertZone()) return false;
+		const pos = getGS()?.playerContainer?.position;
+		if (!pos) return true;
+		const maxDist = alreadyLoaded ? 85 : 70;
+		return Math.hypot(pos.x - STAGE_X, pos.z - STAGE_Z) <= maxDist;
+	}
+
 	function isLocalInParty() {
+		if (isGlasSoloDebugActive()) return true;
 		if (typeof document === "undefined") return false;
+		if (window.spkmodDomCache && typeof window.spkmodDomCache.isInParty === "function") {
+			return window.spkmodDomCache.isInParty(300);
+		}
 		const now = performance.now();
 		if (cachedInPartyAt && now - cachedInPartyAt < 300) return cachedInParty;
 		cachedInPartyAt = now;
@@ -155,6 +196,12 @@ const spkmodConcertStage = (() => {
 
 	function getLocalPartyMemberNames() {
 		if (typeof document === "undefined") return [];
+		if (window.spkmodDomCache && typeof window.spkmodDomCache.getPartyNames === "function") {
+			const cached = window.spkmodDomCache.getPartyNames(300);
+			if (cached.length > 0) return cached.slice();
+			const me = String(getGS()?.myPlayerName || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 28);
+			return me ? [me] : [];
+		}
 		let els = document.querySelectorAll(".sr-party .sr-party__member .sr-party__name");
 		if (!els || els.length === 0) els = document.querySelectorAll(".sr-party__name");
 		const out = [];
@@ -176,6 +223,7 @@ const spkmodConcertStage = (() => {
 	}
 
 	function isLocalPartyLeader() {
+		if (isGlasSoloDebugActive()) return true;
 		if (!isLocalInParty()) return false;
 		let rows = document.querySelectorAll(".sr-party .sr-party__member");
 		if (!rows || rows.length === 0) rows = document.querySelectorAll(".sr-party__member");
@@ -228,6 +276,7 @@ const spkmodConcertStage = (() => {
 	}
 
 	function isStageOccupiedByOtherParty() {
+		if (isGlasSoloDebugActive()) return false;
 		const now = performance.now();
 		if (now < stageClearBypassUntil) return false;
 		if (cachedOtherPartyAt && now - cachedOtherPartyAt < 250) return cachedOtherPartyOnStage;
@@ -472,6 +521,9 @@ const spkmodConcertStage = (() => {
 		skyBeams = [];
 		activeSparks = [];
 		vipRopes = [];
+		wooferCones = [];
+		stageSpinners = [];
+		activeStageFx = [];
 		mascotScreenMat = null;
 
 		// Shared lightweight materials (avoid heavy PBR shaders across ~300 stage/plaza meshes)
@@ -1085,6 +1137,139 @@ const spkmodConcertStage = (() => {
 			g.add(cluster);
 		}
 
+		// --- Extra Concert Room Details (shared lightweight materials) ---
+		// 1. Glowing Side Floor Aisle Guide Strips & VIP Stanchion Posts
+		const stanchionPostGeo = new THREE.CylinderGeometry(0.05, 0.07, 0.85, 6);
+		const stanchionTopGeo = new THREE.SphereGeometry(0.08, 8, 6);
+		for (const side of [-1, 1]) {
+			const guideStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 15.0), trimPinkMat);
+			guideStrip.rotation.x = -Math.PI / 2; guideStrip.position.set(side * 7.8, 0.035, -10.8);
+			g.add(guideStrip);
+			for (const sz of [-4.2, -9.2, -14.2, -18.8]) {
+				const stPost = new THREE.Mesh(stanchionPostGeo, trimGoldMat);
+				stPost.position.set(side * 1.15, 0.425, sz);
+				const stCap = new THREE.Mesh(stanchionTopGeo, trimGoldMat);
+				stCap.position.set(side * 1.15, 0.88, sz);
+				g.add(stPost, stCap);
+			}
+		}
+
+		// 2. Side Merch / Glowstick Booths
+		const boothCounterGeo = new THREE.BoxGeometry(2.2, 0.88, 1.0);
+		const boothRoofGeo = new THREE.BoxGeometry(2.5, 0.16, 1.25);
+		const boothPoleGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.9, 6);
+		for (const side of [-1, 1]) {
+			const booth = new THREE.Group();
+			booth.position.set(side * 10.6, 0, -9.8);
+			booth.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+			const ctr = new THREE.Mesh(boothCounterGeo, side > 0 ? new StdOrLambert({ color: 0x3b0764 }) : new StdOrLambert({ color: 0x0c4a6e }));
+			ctr.position.y = 0.44;
+			const roof = new THREE.Mesh(boothRoofGeo, side > 0 ? trimPinkMat : new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+			roof.position.y = 1.92;
+			booth.add(ctr, roof);
+			for (const lx of [-0.95, 0.95]) {
+				const pl = new THREE.Mesh(boothPoleGeo, trussMat);
+				pl.position.set(lx, 0.95, 0);
+				booth.add(pl);
+			}
+			for (let gi = -2; gi <= 2; gi++) {
+				const gsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 6), new THREE.MeshBasicMaterial({ color: bColors[(gi + 5) % bColors.length] }));
+				gsMesh.position.set(gi * 0.32, 1.05, 0.25);
+				booth.add(gsMesh);
+			}
+			g.add(booth);
+		}
+
+		// 3. Rear Welcome Entrance Archway & Side Effect Towers
+		const archPillarGeo = new THREE.BoxGeometry(0.32, 3.8, 0.32);
+		for (const side of [-1, 1]) {
+			const aPil = new THREE.Mesh(archPillarGeo, darkMat);
+			aPil.position.set(side * 2.1, 1.9, -19.2);
+			const aGlow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.6, 0.1), trimPinkMat);
+			aGlow.position.set(side * 2.1, 1.9, -19.02);
+			const fxTower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 1.35, 10), darkMat);
+			fxTower.position.set(side * 6.2, 0.675, -3.6);
+			const fxCap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), trimGoldMat);
+			fxCap.rotation.x = Math.PI / 2; fxCap.position.set(side * 6.2, 1.36, -3.6);
+			g.add(aPil, aGlow, fxTower, fxCap);
+		}
+		const archBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.42, 0.36), darkMat);
+		archBeam.position.set(0, 3.85, -19.2);
+		const archNeon = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 0.4), trimGoldMat);
+		archNeon.position.set(0, 3.62, -19.2);
+		g.add(archBeam, archNeon);
+
+		// 4. Bass-Pulsing Side Woofer Cones
+		const wooferGeo = new THREE.CircleGeometry(0.38, 16);
+		const wooferMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+		for (const side of [-1, 1]) {
+			const wMesh = new THREE.Mesh(wooferGeo, wooferMat);
+			wMesh.rotation.y = Math.PI;
+			wMesh.position.set(side * 4.9, 1.05, -2.02);
+			g.add(wMesh);
+			wooferCones.push(wMesh);
+		}
+
+		// 5. Hanging Side Neon Concert Banners
+		const sideBanTexts = [
+			{ side: -1, text: "★ LIVE ★", c1: "#f472b6", c2: "#fde047", c3: "#38bdf8" },
+			{ side: 1, text: "♪ ENCORE ♪", c1: "#38bdf8", c2: "#fde047", c3: "#a78bfa" }
+		];
+		const sideBanFrameGeo = new THREE.BoxGeometry(1.18, 2.38, 0.09);
+		const sideBanPlaneGeo = new THREE.PlaneGeometry(1.1, 2.3);
+		for (const sb of sideBanTexts) {
+			const sideBanTex = makeTextBannerTexture(THREE, sb.text, 256, 512, "900 48px sans-serif", sb.c1, sb.c2, sb.c3);
+			const sideBanMat = new THREE.MeshBasicMaterial({ map: sideBanTex, side: THREE.DoubleSide });
+			const sbFrame = new THREE.Mesh(sideBanFrameGeo, darkMat);
+			sbFrame.position.set(sb.side * 6.2, 2.75, -3.8);
+			const sbFace = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
+			sbFace.position.set(sb.side * 6.2, 2.75, -3.855);
+			sbFace.rotation.y = Math.PI;
+			const sbBack = new THREE.Mesh(sideBanPlaneGeo, sideBanMat);
+			sbBack.position.set(sb.side * 6.2, 2.75, -3.745);
+			const sbRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 6, 16), sb.side < 0 ? trimPinkMat : trimGoldMat);
+			sbRing.rotation.x = Math.PI / 2;
+			sbRing.position.set(sb.side * 6.2, 0.08, -3.6);
+			g.add(sbFrame, sbFace, sbBack, sbRing);
+		}
+
+		// 6. Overhead Fairy-Light Bunting Strings (filling mid-plaza gaps)
+		const buntingBulbGeo = new THREE.SphereGeometry(0.085, 6, 6);
+		for (const bz of [-6.5, -13.0]) {
+			const bSpan = 16.4;
+			const bSteps = 9;
+			for (let bi = 0; bi < bSteps; bi++) {
+				const u = bi / (bSteps - 1);
+				const bx = -bSpan * 0.5 + u * bSpan;
+				const sag = Math.sin(u * Math.PI) * 0.55;
+				const by = 4.4 - sag;
+				const bBulb = new THREE.Mesh(
+					buntingBulbGeo,
+					new THREE.MeshBasicMaterial({ color: bColors[(bi + (bz < -10 ? 2 : 0)) % bColors.length] })
+				);
+				bBulb.position.set(bx, by, bz);
+				g.add(bBulb);
+			}
+		}
+
+		// 7. Suspended Center Mirror-Halo Rig
+		const haloRig = new THREE.Group();
+		haloRig.position.set(0, 5.2, -7.8);
+		const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 8, 28), trimGoldMat);
+		haloRing.rotation.x = Math.PI / 2;
+		const haloInner = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 6, 20), trimPinkMat);
+		haloInner.rotation.x = Math.PI / 2;
+		haloRig.add(haloRing, haloInner);
+		const orbGeo = new THREE.OctahedronGeometry(0.18, 0);
+		for (let oi = 0; oi < 4; oi++) {
+			const oa = (oi / 4) * Math.PI * 2;
+			const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: bColors[oi % bColors.length] }));
+			orb.position.set(Math.cos(oa) * 1.15, 0, Math.sin(oa) * 1.15);
+			haloRig.add(orb);
+		}
+		g.add(haloRig);
+		stageSpinners.push(haloRig);
+
 		return g;
 	}
 
@@ -1424,6 +1609,11 @@ const spkmodConcertStage = (() => {
 		skyBeams = [];
 		activeSparks = [];
 		vipRopes = [];
+		wooferCones = [];
+		stageSpinners = [];
+		activeStageFx = [];
+		if (stageFxBar) stageFxBar.style.display = "none";
+		if (audienceCheerPill) audienceCheerPill.style.display = "none";
 		mascotScreenMat = null;
 		for (const av of [...clampedAvatars.keys()]) restoreClampedAvatarScale(av);
 		clampedAvatars.clear();
@@ -1440,9 +1630,15 @@ const spkmodConcertStage = (() => {
 			disposeConcertStage();
 			return;
 		}
+		if (typeof document !== "undefined" && document.hidden) {
+			animRaf = requestAnimationFrame(tickConcertStage);
+			return;
+		}
 		const now = performance.now();
 		const t = now * 0.001;
 		const active = now < bandActiveUntil;
+		const spec = active ? window.spkmodMusicJam?.getAudioSpectrum?.() : null;
+		const audioLive = !!(spec && spec.active && spec.energy > 0.02);
 		const inParty = isLocalInParty();
 
 		const prevOnStageDeck = wasOnStageDeck;
@@ -1488,7 +1684,7 @@ const spkmodConcertStage = (() => {
 				syncStageLeaderLock(cachedIsLeader);
 				if (active || !stageIdleSince) {
 					stageIdleSince = now;
-				} else if (now - stageIdleSince >= 90000) {
+				} else if (!isGlasSoloDebugActive() && now - stageIdleSince >= 90000) {
 					ejectLocalFromStage("concertStageIdleKickMsg", "🎸 Stepped off the Concert Stage (idle — no music playing)");
 				}
 			} else {
@@ -1501,6 +1697,12 @@ const spkmodConcertStage = (() => {
 		if (wasOnStageDeck !== prevOnStageDeck) {
 			window.spkmodMusicJam?.syncStageUi?.();
 		}
+		if (wasOnStageDeck) ensureStageFxBar();
+		if (stageFxBar) stageFxBar.style.display = wasOnStageDeck ? "flex" : "none";
+		const myPosAud = getGS()?.playerContainer?.position;
+		const showAudPill = active && !wasOnStageDeck && !!myPosAud && isInConcertHallArea(myPosAud);
+		if (showAudPill) ensureAudienceCheerPill();
+		if (audienceCheerPill) audienceCheerPill.style.display = showAudPill ? "flex" : "none";
 		const myPosForBgm = getGS()?.playerContainer?.position;
 		const inConcertAudioZone = wasOnStageDeck || (active && !!myPosForBgm && Math.hypot(myPosForBgm.x - STAGE_X, myPosForBgm.z - STAGE_Z) <= 32);
 		setConcertBgmMuted(inConcertAudioZone);
@@ -1517,16 +1719,17 @@ const spkmodConcertStage = (() => {
 			m.opacity = active ? (0.75 + Math.sin(t * 8 + i * 0.7) * 0.25) : (0.62 + Math.sin(t * 1.5 + i * 0.4) * 0.12);
 		}
 		if (mascotScreenMat) {
-			mascotScreenMat.opacity = active ? (0.94 + Math.sin(t * 4) * 0.06) : 0.78;
+			mascotScreenMat.opacity = active ? (audioLive ? (0.82 + spec.bass * 0.18) : (0.94 + Math.sin(t * 4) * 0.06)) : 0.78;
 		}
 
-		// Active spotlights & sweeping motion
+		// Active spotlights & sweeping motion (audio-reactive when live audio playing)
 		for (const sc of spotCones) {
 			sc.pivot.visible = active;
 			if (active) {
-				sc.pivot.rotation.z = Math.sin(t * 2.1 + sc.phase) * 0.34;
-				sc.pivot.rotation.x = Math.cos(t * 1.6 + sc.phase) * 0.22;
-				sc.mat.opacity = 0.13 + Math.sin(t * 5 + sc.phase) * 0.06;
+				const boost = audioLive ? (0.65 + spec.mid * 0.9) : 1;
+				sc.pivot.rotation.z = Math.sin(t * 2.1 + sc.phase) * 0.34 * boost;
+				sc.pivot.rotation.x = Math.cos(t * 1.6 + sc.phase) * 0.22 * boost;
+				sc.mat.opacity = audioLive ? (0.09 + spec.high * 0.18) : (0.13 + Math.sin(t * 5 + sc.phase) * 0.06);
 			}
 		}
 
@@ -1536,12 +1739,13 @@ const spkmodConcertStage = (() => {
 			if (active) {
 				sb.pivot.rotation.z = Math.sin(t * 0.9 + sb.phase) * 0.42;
 				sb.pivot.rotation.x = Math.cos(t * 0.7 + sb.phase) * 0.28;
-				sb.mat.opacity = 0.11 + Math.sin(t * 3.8 + sb.phase) * 0.04;
+				sb.mat.opacity = audioLive ? (0.07 + spec.bass * 0.16) : (0.11 + Math.sin(t * 3.8 + sb.phase) * 0.04);
 			}
 		}
 
 		// Pyrotechnic spark jets from front stage edge while active
-		if (active && now - lastSparkSpawn > 160) {
+		const fxCadenceMult = window.spkmodCrowdFpsBoost ? 2.0 : 1.0;
+		if (active && now - lastSparkSpawn > 160 * fxCadenceMult) {
 			lastSparkSpawn = now;
 			const THREE = getThree();
 			if (THREE && stageGroup) {
@@ -1571,15 +1775,67 @@ const spkmodConcertStage = (() => {
 			sk.sprite.scale.set(s, s, 1);
 		}
 
-		// Equalizer bars bounce strongly when active, rest low when idle
-		for (const eq of eqBars) {
-			const h = active ? (0.35 + Math.abs(Math.sin(t * 5.2 + eq.phase) * Math.cos(t * 2.7 + eq.phase * 0.5)) * 1.85) : 0.16;
+		// Equalizer bars driven by AnalyserNode when available, else sine fallback
+		for (let i = 0; i < eqBars.length; i++) {
+			const eq = eqBars[i];
+			let h = 0.16;
+			if (active) {
+				if (audioLive && spec.bins && spec.bins.length) {
+					const bi = i % spec.bins.length;
+					h = 0.22 + (spec.bins[bi] / 255) * 2.35;
+				} else {
+					h = 0.35 + Math.abs(Math.sin(t * 5.2 + eq.phase) * Math.cos(t * 2.7 + eq.phase * 0.5)) * 1.85;
+				}
+			}
 			eq.mesh.scale.y = h;
 			eq.mesh.position.y = eq.baseY + h * 0.5;
 		}
+		// Bass-pulsing side woofer cones
+		for (const wc of wooferCones) {
+			const s = active ? (audioLive ? (1 + spec.bass * 0.28) : (1 + Math.abs(Math.sin(t * 6)) * 0.15)) : 1;
+			wc.scale.set(s, s, 1);
+		}
+		// Gently rotate suspended center mirror-halo rig during active concerts
+		for (const spn of stageSpinners) {
+			spn.rotation.y += active ? (audioLive ? (0.025 + spec.energy * 0.05) : 0.03) : 0.004;
+		}
+		// Animate triggered Stage FX Board bursts (confetti, pyro, fog)
+		for (let i = activeStageFx.length - 1; i >= 0; i--) {
+			const fx = activeStageFx[i];
+			const age = now - fx.born;
+			if (age >= fx.life) {
+				if (fx.mesh.parent) fx.mesh.parent.remove(fx.mesh);
+				try { fx.mesh.material?.dispose?.(); } catch (_) {}
+				activeStageFx.splice(i, 1);
+				continue;
+			}
+			const p = age / fx.life;
+			const dt = 0.016;
+			if (fx.kind === "confetti") {
+				fx.vy -= 3.6 * dt;
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.z += fx.vz * dt;
+				fx.mesh.rotation.x += fx.rx;
+				fx.mesh.rotation.z += fx.rz;
+				fx.mesh.material.opacity = 1 - p * p;
+			} else if (fx.kind === "pyro") {
+				fx.vy -= 2.2 * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.scale.setScalar(1 + p * 1.4);
+				fx.mesh.material.opacity = 0.95 * (1 - p);
+			} else if (fx.kind === "fog") {
+				fx.mesh.position.x += fx.vx * dt;
+				fx.mesh.position.y += fx.vy * dt;
+				fx.mesh.position.z += fx.vz * dt;
+				fx.mesh.scale.setScalar(0.8 + p * 2.4);
+				fx.mesh.material.opacity = 0.42 * (1 - p);
+			}
+		}
 
 		// Looping floating music notes & sparkles while band plays
-		if (active && now - lastNoteSpawn > 320) {
+		if (active && now - lastNoteSpawn > 320 * fxCadenceMult) {
 			lastNoteSpawn = now;
 			const THREE = getThree();
 			if (THREE && stageGroup) {
@@ -1828,7 +2084,7 @@ const spkmodConcertStage = (() => {
 			if (otherChannelSignGroup) disposeOtherChannelSign();
 			return;
 		}
-		if (isInConcertZone()) {
+		if (isNearConcertVenue(!!stageGroup)) {
 			if (otherChannelSignGroup) disposeOtherChannelSign();
 			if (stageGroup && stageScene === gs.scene && stageGroup.parent === gs.scene) {
 				if (!animRaf) animRaf = requestAnimationFrame(tickConcertStage);
@@ -1861,11 +2117,33 @@ const spkmodConcertStage = (() => {
 		if (otherChannelSignGroup) disposeOtherChannelSign();
 	}
 
+	const tCs = (k, fb) => (typeof tCustom === "function" ? tCustom(k, fb) : fb);
 	if (typeof spkmodI18nRenderers !== "undefined") {
 		spkmodI18nRenderers.push(() => {
 			if (otherChannelSignGroup) {
 				disposeOtherChannelSign();
 				ensureConcertStage();
+			}
+			if (frontRowCamBtn) {
+				frontRowCamBtn.textContent = frontRowCamActive
+					? tCs("concertFrontRowCamExit", "🎥 Exit Stage Cam")
+					: tCs("concertFrontRowCam", "🎥 Front-Row Cam");
+			}
+			if (stageFxBar) {
+				const q = (fx) => stageFxBar.querySelector(`[data-fx='${fx}']`);
+				const c = q("confetti"); if (c) c.textContent = tCs("stageFxConfetti", "🎉 Confetti");
+				const p = q("pyro"); if (p) p.textContent = tCs("stageFxPyro", "🔥 Pyro");
+				const f = q("fog"); if (f) f.textContent = tCs("stageFxFog", "💨 Fog");
+				const th = STAGE_THEMES[stageThemeIdx];
+				const tb = q("theme"); if (tb && th) tb.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
+			}
+			if (audienceCheerPill) {
+				const q = (a) => audienceCheerPill.querySelector(`[data-aud='${a}']`);
+				const cl = q("clap"); if (cl) cl.title = tCs("audienceCheerClap", "Clap cheer");
+				const fi = q("fire"); if (fi) fi.title = tCs("audienceCheerFire", "Fire cheer");
+				const en = q("encore"); if (en) en.textContent = "🎤 " + tCs("audienceCheerEncore", "ENCORE!");
+				const gl = q("glow"); if (gl) gl.title = tCs("audienceGlowColor", "Cycle glowstick color");
+				const cm = q("cam"); if (cm) cm.title = tCs("audienceCamToggle", "Toggle Front-Row Cam");
 			}
 		});
 	}
@@ -1885,6 +2163,270 @@ const spkmodConcertStage = (() => {
 	setInterval(ensureConcertStage, 1000);
 	ensureConcertStage();
 
+	function setGlasSoloDebug(enabled) {
+		if (!isLocalGlas()) return false;
+		glasSoloStageDebug = !!enabled;
+		cachedInPartyAt = 0;
+		cachedOtherPartyAt = 0;
+		lastLeaderCheckAt = 0;
+		cachedIsLeader = glasSoloStageDebug;
+		window.spkmodMusicJam?.syncStageUi?.();
+		return glasSoloStageDebug;
+	}
+
+	function toggleGlasSoloDebug() {
+		if (!isLocalGlas()) return false;
+		return setGlasSoloDebug(!glasSoloStageDebug);
+	}
+
+	// --- Front-Row Concert Stage Camera Preset ---
+	let frontRowCamActive = false;
+	let frontRowHookedScene = null;
+	const frontRowCamBtn = (typeof document !== "undefined") ? document.createElement("button") : null;
+	if (frontRowCamBtn) {
+		frontRowCamBtn.id = "spkmod-concert-cam-btn";
+		frontRowCamBtn.type = "button";
+		frontRowCamBtn.textContent = tCs("concertFrontRowCam", "🎥 Front-Row Cam");
+		frontRowCamBtn.title = "Toggle cinematic front-row Concert Stage camera";
+		frontRowCamBtn.style.cssText = "display:none;position:fixed;bottom:124px;right:14px;z-index:2147483582;padding:5px 11px;border-radius:999px;background:rgba(18,22,34,0.92);border:1.5px solid #f472b6;color:#fce7f3;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);";
+		frontRowCamBtn.onclick = (e) => {
+			e.stopPropagation();
+			setFrontRowCam(!frontRowCamActive);
+		};
+		document.body.appendChild(frontRowCamBtn);
+	}
+	function ensureFrontRowCamHook() {
+		const gs = getGS();
+		const sc = gs?.scene;
+		if (!sc || frontRowHookedScene === sc) return;
+		frontRowHookedScene = sc;
+		const prev = sc.onBeforeRender;
+		sc.onBeforeRender = function (...args) {
+			if (typeof prev === "function") prev.apply(this, args);
+			if (frontRowCamActive && gs.camera) {
+				try {
+					gs.camera.position.set(STAGE_X, 3.6, 260.5);
+					gs.camera.lookAt(STAGE_X, 2.2, STAGE_Z);
+					gs.camera.updateMatrixWorld(true);
+				} catch (_) {}
+			}
+		};
+	}
+	function setFrontRowCam(on) {
+		frontRowCamActive = !!on;
+		if (frontRowCamActive) ensureFrontRowCamHook();
+		if (frontRowCamBtn) {
+			frontRowCamBtn.style.background = frontRowCamActive ? "rgba(157,23,77,0.95)" : "rgba(18,22,34,0.92)";
+			frontRowCamBtn.textContent = frontRowCamActive
+				? tCs("concertFrontRowCamExit", "🎥 Exit Stage Cam")
+				: tCs("concertFrontRowCam", "🎥 Front-Row Cam");
+		}
+		return frontRowCamActive;
+	}
+	setInterval(() => {
+		if (!frontRowCamBtn || (typeof document !== "undefined" && document.hidden)) return;
+		const inHall = isLocalInConcertHall();
+		frontRowCamBtn.style.display = inHall ? "inline-flex" : "none";
+		if (!inHall && frontRowCamActive) setFrontRowCam(false);
+	}, 600);
+
+	// --- Glas-Only Debug & Sync Telemetry Overlay ---
+	let glasDebugEl = null;
+	let glasDebugTimer = null;
+	let glasDebugReadout = null;
+	let glasDebugSoloBtn = null;
+	function renderGlasDebug() {
+		if (!glasDebugEl || glasDebugEl.style.display === "none") return;
+		const gs = getGS();
+		const fps = window.spkmodPerfState?.getFps?.() ?? "—";
+		const fms = window.spkmodPerfState?.getAvgFrameMs?.()?.toFixed(1) ?? "—";
+		const jam = window.spkmodMusicJam?.getDebugInfo?.() || {};
+		const ch = getCurrentChannel();
+		const modCnt = window.__spkmodTelemetryModUsers?.size ?? 0;
+		const pos = gs?.playerContainer?.position;
+		if (glasDebugSoloBtn) {
+			glasDebugSoloBtn.textContent = `Solo Stage: ${isGlasSoloDebugActive() ? "ON" : "OFF"}`;
+			glasDebugSoloBtn.style.background = isGlasSoloDebugActive() ? "#065f46" : "#334155";
+		}
+		if (glasDebugReadout) {
+			glasDebugReadout.textContent =
+				`FPS: ${fps} (${fms}ms)\n` +
+				`Room: ch${ch}:z${gs?.zoneId ?? "?"} | Pos: ${pos ? `${pos.x.toFixed(1)},${pos.z.toFixed(1)}` : "—"}\n` +
+				`SSE: ${jam.sseState || "—"} (${jam.sseRoom || "—"}) · 👥 ${jam.listeners ?? 0}\n` +
+				`Local: ${jam.localSongId || "—"} | Q:${jam.queueLen ?? 0} ${jam.repeatMode || "off"}${jam.shuffleMode ? " shuf" : ""}\n` +
+				`Remote (${jam.activeRemoteSongsCount ?? 0}): ${(jam.remoteSongs || []).slice(0, 3).join(", ") || "none"}\n` +
+				`Stage: active=${isConcertActive()} deck=${wasOnStageDeck} ldr=${cachedIsLeader} modUsers=${modCnt}`;
+		}
+	}
+	function toggleGlasDebugPanel(force) {
+		if (!isLocalGlas() || typeof document === "undefined") return false;
+		if (!glasDebugEl) {
+			glasDebugEl = document.createElement("div");
+			glasDebugEl.id = "spkmod-glas-debug";
+			glasDebugEl.style.cssText = "display:none;position:fixed;top:64px;left:12px;z-index:2147483640;width:290px;padding:8px 10px;border-radius:10px;background:rgba(10,14,26,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;font-family:monospace;font-size:10.5px;box-shadow:0 10px 24px rgba(0,0,0,0.75);flex-direction:column;gap:6px;";
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:800;color:#7dd3fc;";
+			hdr.innerHTML = '<span>🛠 Glas Debug Telemetry</span>';
+			const cls = document.createElement("button");
+			cls.type = "button"; cls.textContent = "✕";
+			cls.style.cssText = "background:#1e293b;border:1px solid #475569;color:#fff;border-radius:4px;padding:0 5px;cursor:pointer;";
+			cls.onclick = () => toggleGlasDebugPanel(false);
+			hdr.appendChild(cls);
+			const btnRow = document.createElement("div");
+			btnRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:4px;";
+			const mkDbgBtn = (txt, fn) => {
+				const b = document.createElement("button");
+				b.type = "button"; b.textContent = txt;
+				b.style.cssText = "background:#334155;border:1px solid #64748b;color:#fff;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:700;cursor:pointer;";
+				b.onclick = (ev) => { ev.stopPropagation(); fn(); renderGlasDebug(); };
+				return b;
+			};
+			glasDebugSoloBtn = mkDbgBtn("Solo Stage: OFF", () => toggleGlasSoloDebug());
+			btnRow.append(
+				glasDebugSoloBtn,
+				mkDbgBtn("Clear Stage", () => window.spkmodSocialHub?.broadcastGlasStageClear?.("*")),
+				mkDbgBtn("Sync Stage UI", () => window.spkmodMusicJam?.syncStageUi?.()),
+				mkDbgBtn("Front-Row Cam", () => setFrontRowCam(!frontRowCamActive))
+			);
+			glasDebugReadout = document.createElement("pre");
+			glasDebugReadout.style.cssText = "margin:0;white-space:pre-wrap;line-height:1.38;color:#cbd5e1;";
+			glasDebugEl.append(hdr, btnRow, glasDebugReadout);
+			document.body.appendChild(glasDebugEl);
+			if (typeof makeDraggable === "function") makeDraggable(glasDebugEl, [hdr]);
+		}
+		const willShow = typeof force === "boolean" ? force : glasDebugEl.style.display === "none";
+		glasDebugEl.style.display = willShow ? "flex" : "none";
+		if (glasDebugTimer) { clearInterval(glasDebugTimer); glasDebugTimer = null; }
+		if (willShow) {
+			renderGlasDebug();
+			glasDebugTimer = setInterval(renderGlasDebug, 500);
+		}
+		return willShow;
+	}
+
+	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null;
+	function triggerStageFx(type, themeName) {
+		const THREE = getThree();
+		if (!THREE || !stageGroup) return false;
+		if (type === "theme") {
+			if (themeName) {
+				const found = STAGE_THEMES.findIndex(th => th.name.toLowerCase() === String(themeName).toLowerCase());
+				stageThemeIdx = found >= 0 ? found : (stageThemeIdx + 1) % STAGE_THEMES.length;
+			} else {
+				stageThemeIdx = (stageThemeIdx + 1) % STAGE_THEMES.length;
+			}
+			const th = STAGE_THEMES[stageThemeIdx];
+			spotCones.forEach((sc, idx) => { try { sc.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			skyBeams.forEach((sb, idx) => { try { sb.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			const themeBtn = stageFxBar?.querySelector?.("[data-fx='theme']");
+			if (themeBtn) themeBtn.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
+			return true;
+		}
+		const now = performance.now();
+		if (activeStageFx.length > (window.spkmodCrowdFpsBoost ? 48 : 110)) return false;
+		if (type === "confetti") {
+			if (!fxConfGeo) fxConfGeo = new THREE.PlaneGeometry(0.18, 0.11);
+			const cols = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c];
+			const n = window.spkmodCrowdFpsBoost ? 18 : 34;
+			for (let i = 0; i < n; i++) {
+				const side = i % 2 === 0 ? -1 : 1;
+				const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
+				const mesh = new THREE.Mesh(fxConfGeo, mat);
+				mesh.position.set(side * 4.4, STAGE_H + 0.6, -1.2 + (Math.random() - 0.5) * 1.4);
+				stageGroup.add(mesh);
+				activeStageFx.push({
+					kind: "confetti", mesh, born: now, life: 2200 + Math.random() * 500,
+					vx: -side * (1.2 + Math.random() * 3.0), vy: 3.4 + Math.random() * 2.5, vz: (Math.random() - 0.5) * 2.8,
+					rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
+				});
+			}
+			return true;
+		}
+		if (type === "pyro") {
+			if (!fxPyroGeo) fxPyroGeo = new THREE.SphereGeometry(0.24, 8, 6);
+			const nozzles = [-3.8, -1.4, 1.4, 3.8];
+			for (const nx of nozzles) {
+				const n = window.spkmodCrowdFpsBoost ? 3 : 5;
+				for (let j = 0; j < n; j++) {
+					const mat = new THREE.MeshBasicMaterial({ color: j % 2 === 0 ? 0xfb923c : 0xfde047, transparent: true, opacity: 0.95 });
+					const mesh = new THREE.Mesh(fxPyroGeo, mat);
+					mesh.position.set(nx + (Math.random() - 0.5) * 0.22, STAGE_H + 0.15 + j * 0.15, -1.9);
+					stageGroup.add(mesh);
+					activeStageFx.push({
+						kind: "pyro", mesh, born: now, life: 850 + Math.random() * 450,
+						vx: (Math.random() - 0.5) * 0.45, vy: 4.5 + Math.random() * 2.4, vz: 0
+					});
+				}
+			}
+			return true;
+		}
+		if (type === "fog") {
+			if (!fxFogGeo) fxFogGeo = new THREE.SphereGeometry(0.55, 8, 6);
+			const n = window.spkmodCrowdFpsBoost ? 7 : 12;
+			for (let i = 0; i < n; i++) {
+				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.4, depthWrite: false });
+				const mesh = new THREE.Mesh(fxFogGeo, mat);
+				mesh.position.set((Math.random() - 0.5) * 8.4, STAGE_H + 0.28, -1.6 + Math.random() * 2.4);
+				stageGroup.add(mesh);
+				activeStageFx.push({
+					kind: "fog", mesh, born: now, life: 2400 + Math.random() * 600,
+					vx: (Math.random() - 0.5) * 0.7, vy: 0.15 + Math.random() * 0.2, vz: -0.45 - Math.random() * 0.4
+				});
+			}
+			return true;
+		}
+		return false;
+	}
+
+	function ensureStageFxBar() {
+		if (stageFxBar) return;
+		stageFxBar = document.createElement("div");
+		stageFxBar.id = "spkmod-stage-fx-bar";
+		stageFxBar.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9200;display:none;align-items:center;gap:6px;background:rgba(15,23,42,0.92);border:1.5px solid #f472b6;border-radius:999px;padding:5px 10px;box-shadow:0 8px 22px rgba(0,0,0,0.65);color:#fff;font-size:11px;font-weight:800;";
+		const mkFxBtn = (fx, label) => {
+			const b = document.createElement("button");
+			b.type = "button"; b.dataset.fx = fx; b.textContent = label;
+			b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#f8fafc;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+			b.onclick = (e) => { e.stopPropagation(); triggerStageFx(fx); };
+			return b;
+		};
+		stageFxBar.append(
+			mkFxBtn("confetti", tCs("stageFxConfetti", "🎉 Confetti")),
+			mkFxBtn("pyro", tCs("stageFxPyro", "🔥 Pyro")),
+			mkFxBtn("fog", tCs("stageFxFog", "💨 Fog")),
+			mkFxBtn("theme", `🎨 ${tCs("stageTheme" + STAGE_THEMES[stageThemeIdx].name, STAGE_THEMES[stageThemeIdx].name)}`)
+		);
+		document.body.appendChild(stageFxBar);
+	}
+
+	function ensureAudienceCheerPill() {
+		if (audienceCheerPill) return;
+		audienceCheerPill = document.createElement("div");
+		audienceCheerPill.id = "spkmod-audience-cheer-pill";
+		audienceCheerPill.style.cssText = "position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9190;display:none;align-items:center;gap:5px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;border-radius:999px;padding:4px 9px;box-shadow:0 8px 20px rgba(0,0,0,0.62);color:#fff;font-size:11px;font-weight:800;";
+		const mkAud = (id, text, tip, fn) => {
+			const b = document.createElement("button");
+			b.type = "button"; b.dataset.aud = id; b.textContent = text; b.title = tip;
+			b.style.cssText = "background:#1e293b;border:1px solid #475569;color:#f8fafc;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;cursor:pointer;";
+			b.onclick = (e) => { e.stopPropagation(); fn(b); };
+			return b;
+		};
+		audienceCheerPill.append(
+			mkAud("clap", "👏", tCs("audienceCheerClap", "Clap cheer"), () => window.spkmodSendSticker?.("👏")),
+			mkAud("fire", "🔥", tCs("audienceCheerFire", "Fire cheer"), () => window.spkmodSendSticker?.("🔥")),
+			mkAud("encore", "🎤 " + tCs("audienceCheerEncore", "ENCORE!"), tCs("audienceCheerEncore", "ENCORE!"), () => window.spkmodSendSticker?.("🎤")),
+			mkAud("glow", AUDIENCE_GLOW_COLORS[audienceGlowIdx].icon, tCs("audienceGlowColor", "Cycle glowstick color"), (b) => {
+				audienceGlowIdx = (audienceGlowIdx + 1) % AUDIENCE_GLOW_COLORS.length;
+				const g = AUDIENCE_GLOW_COLORS[audienceGlowIdx];
+				b.textContent = g.icon;
+				window.spkmodSetHeldToy?.("glowstick");
+				window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: g.hex } }));
+			}),
+			mkAud("cam", "🎥", tCs("audienceCamToggle", "Toggle Front-Row Cam"), () => setFrontRowCam(!frontRowCamActive))
+		);
+		document.body.appendChild(audienceCheerPill);
+	}
+
 	return {
 		isInConcertZone,
 		isOnConcertStage,
@@ -1902,6 +2444,12 @@ const spkmodConcertStage = (() => {
 		isConcertActive,
 		handleStageClearCommand,
 		onGlasStageClearIssued,
+		setGlasSoloDebug,
+		toggleGlasSoloDebug,
+		isGlasSoloDebugActive,
+		setFrontRowCam,
+		toggleGlasDebugPanel,
+		triggerStageFx,
 		syncVisibility: ensureConcertStage
 	};
 })();

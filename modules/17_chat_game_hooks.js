@@ -598,6 +598,37 @@ function hookGameStateOnce() {
 							chatLog("Failed to kick player from stage.");
 						}
 						break;
+					case "stagesolo":
+					case "stagedebug":
+					case "stagebypass": {
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const modeArg = String(cmd[1] || "").trim().toLowerCase();
+						let soloOn = false;
+						if (modeArg === "on" || modeArg === "1" || modeArg === "true") {
+							soloOn = !!window.spkmodConcertStage?.setGlasSoloDebug?.(true);
+						} else if (modeArg === "off" || modeArg === "0" || modeArg === "false") {
+							soloOn = !!window.spkmodConcertStage?.setGlasSoloDebug?.(false);
+						} else {
+							soloOn = !!window.spkmodConcertStage?.toggleGlasSoloDebug?.();
+						}
+						chatLog(soloOn
+							? "🎸 [Debug] Solo Concert Stage mode: ON (party, occupied-stage, and idle checks bypassed)."
+							: "🎸 [Debug] Solo Concert Stage mode: OFF.");
+						break;
+					}
+					case "glasdebug":
+					case "debugpanel": {
+						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const open = !!window.spkmodConcertStage?.toggleGlasDebugPanel?.();
+						chatLog(`🛠 Glas Debug Panel: ${open ? "ON" : "OFF"}`);
+						break;
+					}
 					case "uiscale":
 						const newScale = parseFloat(cmd[1]);
 						if (!isNaN(newScale) && newScale >= 0.5 && newScale <= 2) {

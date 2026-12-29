@@ -1174,11 +1174,21 @@ for (let level = 1; level <= 100; level++) {
 		motion: SPKMOD_AURA_TIERS[family].motion, colors: SPKMOD_AURA_PALETTES[palette] });
 }
 SPKMOD_AURA_TIERS.push({
-	id: 101, level: 30, shape: 101, nameKey: "auraNameDarknet",
+	id: 101, level: 30, shape: 101, nameKey: "auraNameDarknet", fallbackName: "DarkNet Glitch",
 	family: 6, palette: 5, form: 4, motion: "darknet", colors: [0xf494d4, 0x67e8f9]
 });
+SPKMOD_AURA_TIERS.push(
+	{ id: 102, level: 15, shape: 102, nameKey: "auraNameCyberMatrix", fallbackName: "Cyber Matrix", family: 4, palette: 1, form: 4, motion: "thunder", colors: [0x22d3ee, 0x4ade80] },
+	{ id: 103, level: 20, shape: 103, nameKey: "auraNameSakuraStorm", fallbackName: "Sakura Storm", family: 5, palette: 5, form: 4, motion: "blossom", colors: [0xf9a8d4, 0xfff1f2] },
+	{ id: 104, level: 35, shape: 104, nameKey: "auraNameDragonFlame", fallbackName: "Dragon Flame", family: 2, palette: 2, form: 4, motion: "flame", colors: [0xef4444, 0xfbbf24] },
+	{ id: 105, level: 45, shape: 105, nameKey: "auraNameGalaxySpiral", fallbackName: "Galaxy Spiral", family: 8, palette: 6, form: 4, motion: "celestial", colors: [0x818cf8, 0x38bdf8] },
+	{ id: 106, level: 55, shape: 106, nameKey: "auraNameCrystalPrism", fallbackName: "Crystal Prism", family: 1, palette: 3, form: 4, motion: "frost", colors: [0x67e8f9, 0xc084fc] },
+	{ id: 107, level: 65, shape: 107, nameKey: "auraNameAbyssalVoid", fallbackName: "Abyssal Void", family: 6, palette: 6, form: 4, motion: "vortex", colors: [0x9333ea, 0xf472b6] },
+	{ id: 108, level: 75, shape: 108, nameKey: "auraNameAngelicHalo", fallbackName: "Angelic Halo", family: 7, palette: 7, form: 4, motion: "solar", colors: [0xfde047, 0xffffff] },
+	{ id: 109, level: 90, shape: 109, nameKey: "auraNameRainbowNova", fallbackName: "Rainbow Nova", family: 9, palette: 9, form: 4, motion: "prismatic", colors: [0xf472b6, 0x38bdf8] }
+);
 function spkmodAuraName(theme) {
-	return theme.nameKey ? (typeof tCustom === "function" ? tCustom(theme.nameKey, "DarkNet Glitch") : "DarkNet Glitch") : t("auraName" + theme.level);
+	return theme.nameKey ? (typeof tCustom === "function" ? tCustom(theme.nameKey, theme.fallbackName || theme.nameKey) : (theme.fallbackName || theme.nameKey)) : t("auraName" + theme.level);
 }
 // Each level has a separate silhouette and choreography. Coordinates are shared
 // by the 3D renderer and browser thumbnails; colors and density do not define identity.
@@ -1294,6 +1304,14 @@ function spkmodAuraParticlePosition(level, u, time, index = 0) {
 		case 99: return polar(0.8+0.25*c(a*10),1+0.9*s(a*6+time),a*4-time); // Infinite dominion
 		case 100: return [(0.65+0.35*c(a*7+time))*c(a*3),1.1+0.95*s(a*7), (0.65+0.35*c(a*7+time))*s(a*3)]; // Prismatic apotheosis
 		case 101: return polar(0.76+0.14*s(a*4+time*2),0.25+1.35*((u+time*0.25)%1),a*2+(index%2)*Math.PI+time*0.8); // DarkNet Glitch helix
+		case 102: return [0.72*c(a*2), 0.1+1.95*((u+time*0.55+(index%5)*0.2)%1), 0.72*s(a*2)]; // Cyber Matrix rain
+		case 103: return polar(0.55+0.42*s(a*3+time*0.8), 0.25+1.7*((u+time*0.22)%1), a+time*1.3+s(u*6)*0.5); // Sakura Storm
+		case 104: return polar(0.45+0.45*(1-v)+0.16*s(a*5+time*4), 0.15+1.9*v, a*3-time*2.6); // Dragon Flame tornado
+		case 105: return polar(0.22+0.88*u, 1.0+0.45*s(a*2+time)+(index%2?0.2:-0.2), a*4+u*6+time*1.4); // Galaxy Spiral
+		case 106: { const p=polygon(6,0.88,0,time*0.4); return [p[0], 0.35+1.35*(index%2?u:1-u), p[2]]; } // Crystal Prism hex
+		case 107: return polar(0.92*(1-0.65*v), 0.9+0.68*s(a*3-time*1.8), a*3-time*2.2); // Abyssal Void collapse
+		case 108: return index%3===0 ? polar(0.48, 1.98+0.06*s(time*2), a+time*1.2) : [0.85*s(a), 0.55+1.1*Math.abs(c(a)), 0.35*c(a*2+time)]; // Angelic Halo + wings
+		case 109: return polar(0.55+0.45*Math.abs(s(a*5+time*2)), 1.05+0.78*c(a*3+time), a*2+time*1.8); // Rainbow Nova
 		default: return [0,0,0];
 	}
 }
@@ -1520,13 +1538,9 @@ window.spkmodHandleIncomingAuraState = function (id, name, tier) {
 	void spkmodStartAuraLoop();
 };
 
-function spkmodCreateAuraInstance(T, container, tier) {
-	const theme = SPKMOD_AURA_TIERS[tier - 1];
-	const level = theme.level, power = level / 100;
-	const root = new T.Group();
-	root.name = "SpeakiMod aura tier " + tier;
-	let stopped = false, controllers = [], attackAt = -Infinity;
-	const patches = [];
+let spkmodSharedAuraGlowTex = null;
+function spkmodGetAuraGlowTex(T) {
+	if (spkmodSharedAuraGlowTex) return spkmodSharedAuraGlowTex;
 	const canvas = document.createElement("canvas");
 	canvas.width = canvas.height = 32;
 	const ctx = canvas.getContext("2d");
@@ -1535,7 +1549,17 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	gradient.addColorStop(0.3, "rgba(255,255,255,.6)");
 	gradient.addColorStop(1, "rgba(255,255,255,0)");
 	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
-	const glow = new T.CanvasTexture(canvas);
+	spkmodSharedAuraGlowTex = new T.CanvasTexture(canvas);
+	return spkmodSharedAuraGlowTex;
+}
+function spkmodCreateAuraInstance(T, container, tier) {
+	const theme = SPKMOD_AURA_TIERS[tier - 1];
+	const level = theme.level, power = level / 100;
+	const root = new T.Group();
+	root.name = "SpeakiMod aura tier " + tier;
+	let stopped = false, controllers = [], attackAt = -Infinity;
+	const patches = [];
+	const glow = spkmodGetAuraGlowTex(T);
 	const blend = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
 	const count = 12 + level * 2;
 	const points = new Float32Array(count * 3), colors = new Float32Array(count * 3);
@@ -1565,6 +1589,13 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	}
 	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
 	halo.position.y = 0.9; root.add(halo);
+	// Orbiting wisp orbs for extra visual polish on Lv 10+ auras (auto-hidden in Crowd FPS Boost)
+	const orbitOrbs = level >= 10 ? [0, 1].map(oi => {
+		const orb = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[oi % 2], opacity: 0.72 }));
+		orb.scale.setScalar(0.26 + power * 0.2);
+		root.add(orb);
+		return orb;
+	}) : [];
 	container.add(root);
 	function restore() { patches.splice(0).reverse().forEach(fn => fn()); }
 	function bind(next) {
@@ -1590,8 +1621,10 @@ function spkmodCreateAuraInstance(T, container, tier) {
 		dispose() {
 			if (stopped) return;
 			stopped = true; restore(); root.removeFromParent();
-			root.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
-			glow.dispose();
+			root.traverse(node => {
+				if (node.geometry && !node.geometry.userData?.__spkmodPooled) node.geometry.dispose();
+				if (node.material && !node.material.userData?.__spkmodPooled) node.material.dispose();
+			});
 		},
 		draw(ms) {
 			if (stopped) return;
@@ -1606,6 +1639,20 @@ function spkmodCreateAuraInstance(T, container, tier) {
 			if (wave.visible) { wave.scale.setScalar(1 + age * 3.8); wave.material.opacity = 0.7 * (1 - age / 0.65); }
 			halo.scale.setScalar(0.8 + power * 2 + flash * power * 0.5);
 			halo.material.opacity = 0.015 + power * 0.11 + flash * power * 0.12;
+			if (orbitOrbs.length) {
+				const showOrbs = !window.spkmodCrowdFpsBoost;
+				for (let oi = 0; oi < orbitOrbs.length; oi++) {
+					const orb = orbitOrbs[oi];
+					orb.visible = showOrbs;
+					if (!showOrbs) continue;
+					const oa = time * 1.9 + oi * Math.PI;
+					const or = 0.72 + power * 0.24 + Math.sin(time * 2.5 + oi) * 0.08;
+					orb.position.set(Math.cos(oa) * or, 0.95 + Math.sin(time * 2.8 + oi * Math.PI) * 0.35, Math.sin(oa) * or);
+					const os = 0.24 + power * 0.18 + flash * 0.24 + Math.sin(time * 4 + oi) * 0.04;
+					orb.scale.setScalar(os);
+					orb.material.opacity = 0.62 + flash * 0.35;
+				}
+			}
 			if (rays) {
 				for (let ray = 0; ray < rayCount; ray++) for (let segment = 0; segment < 8; segment++) for (let end = 0; end < 2; end++) {
 					const step = segment + end, u = step / 8;
@@ -1628,9 +1675,9 @@ function spkmodCreateAuraInstance(T, container, tier) {
 				points[j + 1] = position[1] * (level <= 5 ? 1 : 0.4 + power * 0.7);
 				points[j + 2] = position[2] * size;
 				const color = theme.colors[i % 2], energy = 0.4 + 0.6 * Math.sin(time * 3 + i) ** 2;
-				for (let c = 0; c < 3; c++) colors[j + c] = tier === 10
-					? energy * (0.55 + 0.45 * Math.sin(time + u * 6.28 + c * 2.094))
-					: energy * ((color >> (16 - c * 8)) & 255) / 255;
+				for (let c = 0; c < 3; c++) colors[j + c] = (tier === 10 || tier === 109)
+					? energy * (0.55 + 0.45 * Math.sin(time * 1.6 + u * 6.28 + c * 2.094))
+					: energy * ((color >> (16 - c * 8)) & 255) / 255 * (0.85 + 0.15 * Math.sin(time * 2.8 + u * 6.28));
 			}
 			positions.needsUpdate = shades.needsUpdate = true;
 		}

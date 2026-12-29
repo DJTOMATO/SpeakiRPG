@@ -174,6 +174,13 @@ function updateDynamicStyles() {
 			--spkmod-bg: ${bgRule};
 			--spkmod-blur: ${blurRule};
 			--spkmod-accent: ${lunAccentColor};
+			--spkmod-z-world: 1;
+			--spkmod-z-hud: 60;
+			--spkmod-z-panel: 600000;
+			--spkmod-z-quickbar: 2147483580;
+			--spkmod-z-modal: 2147483585;
+			--spkmod-z-toast: 2147483645;
+			--spkmod-z-top: 2147483647;
 		}
 		${customFontRules}
 		${filterRule !== "none" ? `#app { filter: ${filterRule}; }` : ""}
@@ -1127,9 +1134,13 @@ document.head.appendChild(buildElement(
 		body.spkmod-ui-hidden #spkmod-info-modal,
 		body.spkmod-ui-hidden #spkmod-translate-picker,
 		body.spkmod-ui-hidden #spkmod-jam-modal,
+		body.spkmod-ui-hidden #spkmod-rhythm-modal,
 		body.spkmod-ui-hidden #spkmod-jam-nearby-pill,
 		body.spkmod-ui-hidden #spkmod-concert-party-toast,
+		body.spkmod-ui-hidden #spkmod-concert-cam-btn,
+		body.spkmod-ui-hidden #spkmod-keybinds-modal,
 		body.spkmod-ui-hidden #spkmod-social-modal,
+		body.spkmod-ui-hidden #spkmod-social-quickbar,
 		body.spkmod-ui-hidden #spkmod-social-wheel,
 		body.spkmod-ui-hidden #spkmod-social-events-modal,
 		body.spkmod-ui-hidden #spkmod-photo-modal,

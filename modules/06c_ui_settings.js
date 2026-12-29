@@ -832,7 +832,6 @@ document.body.appendChild(
 								window.spkmodMusicJamEnabled = !!e.target.checked;
 								if (window.localStorage) localStorage.setItem("spkmod-music-jam-enabled", e.target.checked ? "true" : "false");
 								if (lunPanelElements.jamBtn) lunPanelElements.jamBtn.classList.toggle("hidden", !e.target.checked);
-								if (lunPanelElements.rhythmBtn) lunPanelElements.rhythmBtn.classList.toggle("hidden", !e.target.checked);
 							}
 						}
 					})
@@ -882,6 +881,105 @@ document.body.appendChild(
 						}
 					})
 				]),
+
+				// Floating Social Quick Bar Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.socialQuickBarToggleLabel = buildElement("span", {
+						style: "color: #fff; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "⚡ " + tCustom("socialQuickBarToggleLabel", "Social Quick Bar (Floating)"),
+						title: tCustom("socialQuickBarToggleDesc", "Show or hide the small draggable floating bar for quick fireworks, emotes, stickers, held toys, and soccer ball")
+					}),
+					lunPanelElements.socialQuickBarToggleInput = buildElement("input", {
+						type: "checkbox",
+						checked: (window.spkmodSocialQuickBarEnabled !== false),
+						title: tCustom("socialQuickBarToggleDesc", "Show or hide the small draggable floating bar for quick fireworks, emotes, stickers, held toys, and soccer ball"),
+						onchange: e => {
+							if (typeof window.spkmodSetSocialQuickBarEnabled === "function") {
+								window.spkmodSetSocialQuickBarEnabled(e.target.checked);
+							} else {
+								window.spkmodSocialQuickBarEnabled = !!e.target.checked;
+								if (window.localStorage) localStorage.setItem("spkmod-social-quickbar-enabled", e.target.checked ? "true" : "false");
+								const qb = document.getElementById("spkmod-social-quickbar");
+								if (qb) qb.style.display = e.target.checked ? "flex" : "none";
+							}
+						}
+					})
+				]),
+
+				// Crowd / FPS Boost Mode Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.crowdFpsBoostLabel = buildElement("span", {
+						style: "color: #fde68a; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🚀 " + tCustom("crowdFpsBoostLabel", "Crowd / FPS Boost Mode"),
+						title: tCustom("crowdFpsBoostDesc", "Reduces particle/firework caps, pauses distant prop animations, and culls distant remote props during crowded raids or concerts")
+					}),
+					lunPanelElements.crowdFpsBoostInput = buildElement("input", {
+						type: "checkbox",
+						checked: !!window.spkmodCrowdFpsBoost,
+						title: tCustom("crowdFpsBoostDesc", "Reduces particle/firework caps, pauses distant prop animations, and culls distant remote props during crowded raids or concerts"),
+						onchange: e => {
+							if (typeof window.spkmodSetCrowdFpsBoost === "function") {
+								window.spkmodSetCrowdFpsBoost(e.target.checked);
+							} else {
+								window.spkmodCrowdFpsBoost = !!e.target.checked;
+							}
+						}
+					})
+				]),
+
+				// Lock Draggable Windows Toggle
+				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
+					lunPanelElements.uiLockLabel = buildElement("span", {
+						style: "color: #e2e8f0; font-size: 11px; font-weight: bold; flex: 1;",
+						innerText: "🔒 " + tCustom("uiLockLabel", "Lock Draggable Windows"),
+						title: tCustom("uiLockDesc", "Prevents accidentally dragging mod panels, Quick Bar, or Raid Meter during gameplay")
+					}),
+					lunPanelElements.uiLockInput = buildElement("input", {
+						type: "checkbox",
+						checked: !!window.spkmodUiLocked,
+						title: tCustom("uiLockDesc", "Prevents accidentally dragging mod panels, Quick Bar, or Raid Meter during gameplay"),
+						onchange: e => window.spkmodSetUiLocked?.(e.target.checked)
+					})
+				]),
+
+				// Reset Window Positions & Export/Import Settings Backup
+				(() => {
+					const fileIn = buildElement("input", {
+						type: "file", accept: ".json", style: "display:none;",
+						onchange: async (e) => {
+							const f = fileIn.files && fileIn.files[0];
+							fileIn.value = "";
+							if (!f) return;
+							const txt = await f.text();
+							const n = window.spkmodImportSettingsJson?.(txt);
+							if (typeof chatLog === "function") {
+								if (n >= 0) chatLog("✅ " + tCustom("settingsImportOk", "Imported {0} SpeakiMod+ setting(s). Reload recommended.").replace("{0}", String(n)));
+								else chatLog("⚠️ " + tCustom("settingsImportFail", "Invalid backup JSON file."));
+							}
+						}
+					});
+					lunPanelElements.uiResetPosBtn = buildElement("button", {
+						type: "button", className: "spkmod-panel-btn",
+						style: "flex:1;padding:4px 6px;font-size:10.5px;font-weight:700;cursor:pointer;",
+						innerText: tCustom("uiResetPosBtn", "🔄 Reset Positions"),
+						onclick: () => window.spkmodResetAllWindowPositions?.()
+					});
+					lunPanelElements.settingsExportBtn = buildElement("button", {
+						type: "button", className: "spkmod-panel-btn",
+						style: "flex:1;padding:4px 6px;font-size:10.5px;font-weight:700;cursor:pointer;",
+						innerText: tCustom("settingsExportBtn", "📤 Export"),
+						onclick: () => window.spkmodExportSettingsJson?.()
+					});
+					lunPanelElements.settingsImportBtn = buildElement("button", {
+						type: "button", className: "spkmod-panel-btn",
+						style: "flex:1;padding:4px 6px;font-size:10.5px;font-weight:700;cursor:pointer;",
+						innerText: tCustom("settingsImportBtn", "📥 Import"),
+						onclick: () => fileIn.click()
+					});
+					return buildElement("div", { style: "display:flex;gap:4px;margin-top:4px;" }, [
+						lunPanelElements.uiResetPosBtn, lunPanelElements.settingsExportBtn, lunPanelElements.settingsImportBtn, fileIn
+					]);
+				})(),
 
 				// Live Events Hub Toggle
 				buildElement("div", { className: "spkmod-panel-cat", style: "margin-top: 4px;" }, [
@@ -1477,7 +1575,7 @@ function spkmodBuildSettingsTabs(modal) {
 	lunPanelElements.settingsTabs = buttons.map((button, i) => ({ button, key: keys[i] }));
 	const groups = [
 		[1, ["fpsPresetLabel", "fpsPlayerLimitLabel", "fpsSnowmanModeLabel", "fpsDprCapLabel", "droneSpeedLabel", "showCoordsToggleLabel", "keepChunksToggleLabel", "showChunkBorderToggleLabel", "resolutionOverrideRow", "fpPitchLabel", "wheelZoomToggleLabel", "maxZoomLabel", "lowHpLabel", "gamepadRumbleLabel", "tutorialPopupsToggleLabel", "reviveHotkeyLabel"]],
-		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
+		[3, ["petsSystemToggleLabel", "skinsSystemToggleLabel", "cartSkinsSystemToggleLabel", "sparksSystemToggleLabel", "aurasSystemToggleLabel", "carSystemToggleLabel", "burgerFatCustomersToggleLabel", "snowTrailToggleLabel", "propsSystemToggleLabel", "musicJamToggleLabel", "socialFxToggleLabel", "socialHubToggleLabel", "socialQuickBarToggleLabel", "liveEventsToggleLabel", "rightClickCardToggleLabel", "concertNpcCrowdToggleLabel"]],
 		[4, ["muteMinimizedLabel", "cinemaToggleLabel", "cinemaOcclusionLabel", "cinemaVolumeLabel", "cinemaReloadBtn"]],
 		[5, ["telemetryToggleLabel", "discordRpcLabel"]]
 	];
@@ -1573,6 +1671,27 @@ spkmodI18nRenderers.push(() => {
 	if (lunPanelElements.tutorialPopupsToggleInput) {
 		lunPanelElements.tutorialPopupsToggleInput.title = t("tutorialPopupsToggleDesc");
 	}
+	if (lunPanelElements.socialQuickBarToggleLabel) {
+		setText(lunPanelElements.socialQuickBarToggleLabel, "⚡ " + tCustom("socialQuickBarToggleLabel", "Social Quick Bar (Floating)"));
+		const qbDesc = tCustom("socialQuickBarToggleDesc", "Show or hide the small draggable floating bar for quick fireworks, emotes, stickers, held toys, and soccer ball");
+		lunPanelElements.socialQuickBarToggleLabel.title = qbDesc;
+		if (lunPanelElements.socialQuickBarToggleInput) lunPanelElements.socialQuickBarToggleInput.title = qbDesc;
+	}
+	if (lunPanelElements.crowdFpsBoostLabel) {
+		setText(lunPanelElements.crowdFpsBoostLabel, "🚀 " + tCustom("crowdFpsBoostLabel", "Crowd / FPS Boost Mode"));
+		const fpsDesc = tCustom("crowdFpsBoostDesc", "Reduces particle/firework caps, pauses distant prop animations, and culls distant remote props during crowded raids or concerts");
+		lunPanelElements.crowdFpsBoostLabel.title = fpsDesc;
+		if (lunPanelElements.crowdFpsBoostInput) lunPanelElements.crowdFpsBoostInput.title = fpsDesc;
+	}
+	if (lunPanelElements.uiLockLabel) {
+		setText(lunPanelElements.uiLockLabel, "🔒 " + tCustom("uiLockLabel", "Lock Draggable Windows"));
+		const lockDesc = tCustom("uiLockDesc", "Prevents accidentally dragging mod panels, Quick Bar, or Raid Meter during gameplay");
+		lunPanelElements.uiLockLabel.title = lockDesc;
+		if (lunPanelElements.uiLockInput) lunPanelElements.uiLockInput.title = lockDesc;
+	}
+	if (lunPanelElements.uiResetPosBtn) setText(lunPanelElements.uiResetPosBtn, tCustom("uiResetPosBtn", "🔄 Reset Positions"));
+	if (lunPanelElements.settingsExportBtn) setText(lunPanelElements.settingsExportBtn, tCustom("settingsExportBtn", "📤 Export"));
+	if (lunPanelElements.settingsImportBtn) setText(lunPanelElements.settingsImportBtn, tCustom("settingsImportBtn", "📥 Import"));
 });
 
 (function spkStatsToggleRow() {
@@ -1619,6 +1738,89 @@ spkmodI18nRenderers.push(() => {
 			lunPanelElements.emoteWheelToggleLabel.title = tCustom("emoteWheelToggleDesc", "Adds Snow Angel, Hot Cocoa & 9 SpeakiMod+ emotes to the T wheel. Off = the game's wheel stays unmodified (receiving / syncing keeps working).");
 		});
 	} catch (e) { console.warn("[emote] wheel toggle row failed", e); }
+})();
+
+// --- Unified Keybind Conflict Viewer ---
+(function spkmodInitKeybindViewer() {
+	const KEYBINDS = [
+		{ key: "Alt+K", actionKey: "kbActionCmdPalette", action: "Quick Command Palette", mod: "SpeakiMod+" },
+		{ key: "Alt+E", actionKey: "kbActionEmoteWheel", action: "Open 4-Page Emote Wheel", mod: "Social Hub" },
+		{ key: "Alt+H", actionKey: "kbActionChatHist", action: "Chat History & Search", mod: "Social Hub" },
+		{ key: "Alt+M", actionKey: "kbActionJukebox", action: "Monatium Radio Jukebox", mod: "Jukebox" },
+		{ key: "F4", actionKey: "kbActionFreecam", action: "Mining Free-Camera Mode", mod: "Mining" },
+		{ key: "Z–M / Q–I", actionKey: "kbActionPianoWhite", action: "Piano White Keys (PC Keys ON)", mod: "Music Jam" },
+		{ key: "S D G H J", actionKey: "kbActionPianoBlack", action: "Piano Black Keys (PC Keys ON)", mod: "Music Jam" },
+		{ key: "D F J K", actionKey: "kbActionRhythm4k", action: "Rhythm Game 4K Lanes", mod: "Rhythm Mode" },
+		{ key: "S E J I L", actionKey: "kbActionRhythm5k", action: "Rhythm Game 5K Lanes", mod: "Rhythm Mode" },
+		{ key: "G", actionKey: "kbActionVehicle", action: "Vehicle Action / Horn", mod: "Vehicles" },
+		{ key: "Alt+Click", actionKey: "kbActionInspectAlt", action: "Inspect Player Profile Card", mod: "Profile Hub" },
+		{ key: "Right-Click", actionKey: "kbActionInspectRight", action: "Inspect Player (when no radial)", mod: "Profile Hub" }
+	];
+	let kbModal = null, kbHdrTitle = null, kbNoteEl = null, kbListEl = null, kbOpenBtn = null;
+	function renderKeybindsBody() {
+		if (!kbModal || !kbHdrTitle || !kbNoteEl || !kbListEl) return;
+		kbHdrTitle.textContent = tCustom("keybindsTitle", "⌨️ Mod Hotkeys & Conflict Check");
+		const keyCounts = new Map();
+		for (const kb of KEYBINDS) {
+			const k = kb.key.toLowerCase();
+			keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+		}
+		kbListEl.innerHTML = "";
+		const conflicts = [];
+		for (const kb of KEYBINDS) {
+			const dup = (keyCounts.get(kb.key.toLowerCase()) || 0) > 1;
+			if (dup) conflicts.push(kb.key);
+			const row = document.createElement("div");
+			row.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;background:${dup ? "rgba(185,28,28,0.28)" : "rgba(30,41,59,0.75)"};border:1px solid ${dup ? "#f87171" : "#334155"};font-size:11px;`;
+			const actTxt = tCustom(kb.actionKey, kb.action);
+			row.innerHTML = `<span style="font-weight:800;color:#fde047;white-space:nowrap;">${kb.key}${dup ? " ⚠️" : ""}</span><span style="flex:1;min-width:0;color:#e2e8f0;">${actTxt}</span><span style="font-size:9.5px;color:#94a3b8;white-space:nowrap;">${kb.mod}</span>`;
+			kbListEl.appendChild(row);
+		}
+		kbNoteEl.style.cssText = `font-size:10.5px;padding:5px 8px;border-radius:6px;background:${conflicts.length ? "rgba(127,29,29,0.4)" : "rgba(6,78,59,0.35)"};color:${conflicts.length ? "#fecaca" : "#a7f3d0"};`;
+		kbNoteEl.textContent = conflicts.length
+			? tCustom("keybindsConflict", "⚠️ Detected duplicate bindings: {0}").replace("{0}", [...new Set(conflicts)].join(", "))
+			: tCustom("keybindsNoConflict", "✓ No global hotkey conflicts detected. (Piano/Rhythm keys only capture while active.)");
+	}
+	function openKeybindsViewer() {
+		if (!kbModal) {
+			kbModal = document.createElement("div");
+			kbModal.id = "spkmod-keybinds-modal";
+			kbModal.style.cssText = "display:none;position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:2147483595;width:400px;max-width:94vw;max-height:74vh;overflow-y:auto;background:rgba(18,22,34,0.97);border:2px solid var(--spkmod-accent,#e8b84b);border-radius:12px;padding:12px;color:#f8fafc;box-shadow:0 14px 36px rgba(0,0,0,0.8);flex-direction:column;gap:8px;";
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:800;font-size:13px;color:#fde68a;";
+			kbHdrTitle = document.createElement("span");
+			const cls = document.createElement("button");
+			cls.type = "button"; cls.textContent = "✕";
+			cls.style.cssText = "background:#262b3d;border:1px solid #475569;color:#fff;border-radius:6px;padding:1px 7px;cursor:pointer;";
+			cls.onclick = () => { kbModal.style.display = "none"; };
+			hdr.append(kbHdrTitle, cls);
+			kbNoteEl = document.createElement("div");
+			kbListEl = document.createElement("div");
+			kbListEl.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+			kbModal.append(hdr, kbNoteEl, kbListEl);
+			document.body.appendChild(kbModal);
+			if (typeof makeDraggable === "function") makeDraggable(kbModal, [hdr]);
+		}
+		renderKeybindsBody();
+		kbModal.style.display = kbModal.style.display === "none" ? "flex" : "none";
+	}
+	window.spkmodOpenKeybindsViewer = openKeybindsViewer;
+	spkmodI18nRenderers.push(() => {
+		if (kbOpenBtn) kbOpenBtn.textContent = tCustom("keybindsBtn", "⌨️ View Mod Hotkeys & Conflicts");
+		if (kbModal && kbModal.style.display !== "none") renderKeybindsBody();
+	});
+	setTimeout(() => {
+		const host = document.querySelector("#spkmod-settings-modal [data-spkmod-tab='3']") || document.querySelector("#spkmod-settings-modal .spkmod-panel-cat")?.parentElement;
+		if (!host || document.getElementById("spkmod-keybinds-open-btn")) return;
+		kbOpenBtn = document.createElement("button");
+		kbOpenBtn.id = "spkmod-keybinds-open-btn";
+		kbOpenBtn.type = "button";
+		kbOpenBtn.className = "spkmod-panel-btn";
+		kbOpenBtn.style.cssText = "width:100%;margin-top:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;";
+		kbOpenBtn.textContent = tCustom("keybindsBtn", "⌨️ View Mod Hotkeys & Conflicts");
+		kbOpenBtn.onclick = () => openKeybindsViewer();
+		host.appendChild(kbOpenBtn);
+	}, 700);
 })();
 
 if (lunPanelElements.settingsResizeHandle) {
