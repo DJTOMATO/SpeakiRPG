@@ -807,7 +807,8 @@ const spkmodWinter = (function () {
 		if (window[WHEEL_TOGGLE.flag] === true) return true;
 		try { return localStorage.getItem(WHEEL_TOGGLE.storage) !== "false"; } catch (_) { return true; }
 	})();
-	let wheelPage = 0; // 0 = Game + Winter (Snow Angel, Hot Cocoa), 1 = SpeakiMod+ Synced Emotes
+	let wheelPage = 0; // 0 = Game + Winter (Snow Angel, Hot Cocoa), 1..N = SpeakiMod+ Synced Emotes pages
+	const MOD_PAGE_SIZE = 10;
 
 	// one entry per extra radial slot (in this order, right after the game's placeholder slot)
 	// prop: GLB attached to a bone while the emote runs; pos = bone-local offset, rot = XYZ degrees, scale = uniform
@@ -884,14 +885,16 @@ const spkmodWinter = (function () {
 			ring.appendChild(btn);
 		}
 		const modCount = getModEmotesList().length;
-		btn.textContent = wheelPage === 0 ? `✨ Mod (${modCount}) ↻` : "🎮 Game ↻";
+		const modPages = Math.max(1, Math.ceil(modCount / MOD_PAGE_SIZE));
+		btn.textContent = wheelPage === 0 ? `✨ Mod (${modCount}) ↻` : (wheelPage < modPages ? `✨ ${wheelPage}/${modPages} ↻` : `🎮 Game ${wheelPage}/${modPages} ↻`);
 		return btn;
 	}
 
 	function toggleWheelPage() {
 		const modList = getModEmotesList();
 		if (!modList.length) return;
-		wheelPage = wheelPage === 0 ? 1 : 0;
+		const modPages = Math.max(1, Math.ceil(modList.length / MOD_PAGE_SIZE));
+		wheelPage = (wheelPage + 1) % (modPages + 1);
 		L = null;
 		idx = -1;
 		startFrames();
@@ -923,21 +926,24 @@ const spkmodWinter = (function () {
 		const lr = labR.length ? labR.reduce((a, b) => a + b) / labR.length : (ro + ri) / 2;
 
 		const modList = getModEmotesList();
-		if (wheelPage === 1 && !modList.length) wheelPage = 0;
+		const modPages = modList.length ? Math.max(1, Math.ceil(modList.length / MOD_PAGE_SIZE)) : 0;
+		if (wheelPage > modPages) wheelPage = modPages;
+		if (wheelPage > 0 && !modList.length) wheelPage = 0;
 		ensurePageBtn(ring);
 
-		if (wheelPage === 1) {
+		if (wheelPage > 0) {
 			for (const i of info) {
 				setKeep(i.w, "display", "none");
 				if (i.lb) setKeep(i.lb, "display", "none");
 			}
 			for (const el of box.querySelectorAll('[data-spkmod^="emote-"]')) {
 				if (el.dataset.spkmod === "emote-page-btn") continue;
-				if (!el.dataset.spkmod.startsWith("emote-mod-")) el.style.display = "none";
+				el.style.display = "none";
 			}
-			const N = modList.length, step = Math.PI * 2 / N, start = -Math.PI / 2 - step / 2;
+			const pageSlice = modList.slice((wheelPage - 1) * MOD_PAGE_SIZE, wheelPage * MOD_PAGE_SIZE);
+			const N = pageSlice.length, step = Math.PI * 2 / N, start = -Math.PI / 2 - step / 2;
 			const slots = [];
-			modList.forEach((me, k) => {
+			pageSlice.forEach((me, k) => {
 				const a0 = start + k * step, a1 = a0 + step, c = a0 + step / 2;
 				let w = box.querySelector("." + WEDGE + '[data-spkmod="emote-mod-' + me.id + '"]');
 				let lb = box.querySelector('[data-spkmod="emote-mod-' + me.id + '-label"]');

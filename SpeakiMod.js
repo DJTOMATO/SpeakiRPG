@@ -74643,7 +74643,8 @@ const spkmodWinter = (function () {
 		if (window[WHEEL_TOGGLE.flag] === true) return true;
 		try { return localStorage.getItem(WHEEL_TOGGLE.storage) !== "false"; } catch (_) { return true; }
 	})();
-	let wheelPage = 0; // 0 = Game + Winter (Snow Angel, Hot Cocoa), 1 = SpeakiMod+ Synced Emotes
+	let wheelPage = 0; // 0 = Game + Winter (Snow Angel, Hot Cocoa), 1..N = SpeakiMod+ Synced Emotes pages
+	const MOD_PAGE_SIZE = 10;
 
 	// one entry per extra radial slot (in this order, right after the game's placeholder slot)
 	// prop: GLB attached to a bone while the emote runs; pos = bone-local offset, rot = XYZ degrees, scale = uniform
@@ -74720,14 +74721,16 @@ const spkmodWinter = (function () {
 			ring.appendChild(btn);
 		}
 		const modCount = getModEmotesList().length;
-		btn.textContent = wheelPage === 0 ? `✨ Mod (${modCount}) ↻` : "🎮 Game ↻";
+		const modPages = Math.max(1, Math.ceil(modCount / MOD_PAGE_SIZE));
+		btn.textContent = wheelPage === 0 ? `✨ Mod (${modCount}) ↻` : (wheelPage < modPages ? `✨ ${wheelPage}/${modPages} ↻` : `🎮 Game ${wheelPage}/${modPages} ↻`);
 		return btn;
 	}
 
 	function toggleWheelPage() {
 		const modList = getModEmotesList();
 		if (!modList.length) return;
-		wheelPage = wheelPage === 0 ? 1 : 0;
+		const modPages = Math.max(1, Math.ceil(modList.length / MOD_PAGE_SIZE));
+		wheelPage = (wheelPage + 1) % (modPages + 1);
 		L = null;
 		idx = -1;
 		startFrames();
@@ -74759,21 +74762,24 @@ const spkmodWinter = (function () {
 		const lr = labR.length ? labR.reduce((a, b) => a + b) / labR.length : (ro + ri) / 2;
 
 		const modList = getModEmotesList();
-		if (wheelPage === 1 && !modList.length) wheelPage = 0;
+		const modPages = modList.length ? Math.max(1, Math.ceil(modList.length / MOD_PAGE_SIZE)) : 0;
+		if (wheelPage > modPages) wheelPage = modPages;
+		if (wheelPage > 0 && !modList.length) wheelPage = 0;
 		ensurePageBtn(ring);
 
-		if (wheelPage === 1) {
+		if (wheelPage > 0) {
 			for (const i of info) {
 				setKeep(i.w, "display", "none");
 				if (i.lb) setKeep(i.lb, "display", "none");
 			}
 			for (const el of box.querySelectorAll('[data-spkmod^="emote-"]')) {
 				if (el.dataset.spkmod === "emote-page-btn") continue;
-				if (!el.dataset.spkmod.startsWith("emote-mod-")) el.style.display = "none";
+				el.style.display = "none";
 			}
-			const N = modList.length, step = Math.PI * 2 / N, start = -Math.PI / 2 - step / 2;
+			const pageSlice = modList.slice((wheelPage - 1) * MOD_PAGE_SIZE, wheelPage * MOD_PAGE_SIZE);
+			const N = pageSlice.length, step = Math.PI * 2 / N, start = -Math.PI / 2 - step / 2;
 			const slots = [];
-			modList.forEach((me, k) => {
+			pageSlice.forEach((me, k) => {
 				const a0 = start + k * step, a1 = a0 + step, c = a0 + step / 2;
 				let w = box.querySelector("." + WEDGE + '[data-spkmod="emote-mod-' + me.id + '"]');
 				let lb = box.querySelector('[data-spkmod="emote-mod-' + me.id + '-label"]');
@@ -90124,7 +90130,7 @@ const spkmodProfileHub = (() => {
 			const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.68, side: THREE.DoubleSide });
 			const ropeMat = new THREE.MeshBasicMaterial({ color: 0xf5f5f4 });
 			const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 });
-			for (const px of [-1.45, 1.45]) {
+			for (const px of [-1.65, 1.65]) {
 				const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.35, 8), trunkMat);
 				trunk.position.set(px, 1.175, 0);
 				group.add(trunk);
@@ -90137,26 +90143,26 @@ const spkmodProfileHub = (() => {
 					group.add(leaf);
 				}
 			}
-			// Concave U-cradle sagging DOWNWARD (open side facing UP: bottom y = 0.54, edges y = 0.77)
+			// Concave U-cradle sagging DOWNWARD (open side facing UP: bottom y = 0.55, edges y = 0.80)
 			const cloth = new THREE.Mesh(
-				new THREE.CylinderGeometry(0.42, 0.42, 1.72, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
+				new THREE.CylinderGeometry(0.45, 0.45, 2.05, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7),
 				new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85, side: THREE.DoubleSide })
 			);
 			cloth.rotation.z = -Math.PI / 2;
-			cloth.position.set(0, 0.96, 0);
+			cloth.position.set(0, 1.0, 0);
 			group.add(cloth);
 			// Wooden spreader bars at each end
-			const barGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.8, 8);
+			const barGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.86, 8);
 			const upVec = new THREE.Vector3(0, 1, 0);
 			for (const sx of [-1, 1]) {
 				const bar = new THREE.Mesh(barGeo, woodMat);
 				bar.rotation.x = Math.PI / 2;
-				bar.position.set(sx * 0.88, 0.78, 0);
+				bar.position.set(sx * 1.04, 0.8, 0);
 				group.add(bar);
 				// Taut ropes from spreader bar ends up to palm trunks
-				for (const sz of [-0.34, 0.34]) {
-					const p1 = new THREE.Vector3(sx * 0.88, 0.78, sz);
-					const p2 = new THREE.Vector3(sx * 1.45, 1.28, 0);
+				for (const sz of [-0.36, 0.36]) {
+					const p1 = new THREE.Vector3(sx * 1.04, 0.8, sz);
+					const p2 = new THREE.Vector3(sx * 1.65, 1.32, 0);
 					const dir = new THREE.Vector3().subVectors(p2, p1);
 					const len = dir.length();
 					const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 5), ropeMat);
@@ -90167,10 +90173,10 @@ const spkmodProfileHub = (() => {
 			}
 			// Cozy white pillow
 			const pillow = new THREE.Mesh(
-				new THREE.BoxGeometry(0.32, 0.12, 0.44),
+				new THREE.BoxGeometry(0.36, 0.12, 0.48),
 				new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
 			);
-			pillow.position.set(-0.58, 0.62, 0);
+			pillow.position.set(-0.72, 0.62, 0);
 			pillow.rotation.z = 0.12;
 			group.add(pillow);
 			group.userData.animProp = { kind: "interactive", propKind: "hammock", group };
@@ -91273,6 +91279,7 @@ const spkmodProfileHub = (() => {
 		if (av) {
 			try {
 				av.position.y = hammockNap.baseY;
+				av.rotation.order = hammockNap.baseOrder || "XYZ";
 				av.rotation.set(hammockNap.baseRx, hammockNap.baseRy, hammockNap.baseRz);
 			} catch (_) {}
 		}
@@ -91525,9 +91532,12 @@ const spkmodProfileHub = (() => {
 					const avH = gsH?.localAvatar?.root;
 					const pcH = gsH?.playerContainer?.position;
 					if (!avH) return;
+					const hy = g.rotation?.y || 0;
+					const tx = g.position.x + Math.cos(hy) * 0.52;
+					const tz = g.position.z - Math.sin(hy) * 0.52;
 					if (pcH) {
-						pcH.x = g.position.x;
-						pcH.z = g.position.z;
+						pcH.x = tx;
+						pcH.z = tz;
 					}
 					hammockNap = {
 						group: g,
@@ -91535,13 +91545,16 @@ const spkmodProfileHub = (() => {
 						baseRx: avH.rotation.x,
 						baseRy: avH.rotation.y,
 						baseRz: avH.rotation.z,
-						startPos: { x: g.position.x, z: g.position.z },
+						baseOrder: avH.rotation.order,
+						startPos: { x: tx, z: tz },
 						zSprites: [],
 						nextZ: performance.now() + 250
 					};
-					avH.position.y = hammockNap.baseY + 0.56;
-					avH.rotation.x = -Math.PI / 2;
-					avH.rotation.y = (g.rotation?.y || 0) + Math.PI / 2;
+					avH.rotation.order = "YXZ";
+					avH.position.y = hammockNap.baseY + 0.64;
+					avH.rotation.y = (hy - Math.PI / 2) - (gsH?.playerContainer?.rotation?.y || 0);
+					avH.rotation.x = Math.PI / 2;
+					avH.rotation.z = 0;
 					ensurePropAnimLoop();
 				};
 			} else if (ap.propKind && PROP_INTERACT_DEFS[ap.propKind]) {
@@ -91558,10 +91571,12 @@ const spkmodProfileHub = (() => {
 			if (!hammockNap.group?.parent || (myPos && Math.hypot(myPos.x - hammockNap.startPos.x, myPos.z - hammockNap.startPos.z) > 0.35)) {
 				exitHammockNap();
 			} else {
-				avRoot.position.y = hammockNap.baseY + 0.56 + Math.sin(t * 1.4) * 0.02;
-				avRoot.rotation.x = -Math.PI / 2;
-				avRoot.rotation.y = (hammockNap.group.rotation?.y || 0) + Math.PI / 2;
-				avRoot.rotation.z = hammockNap.baseRz + Math.sin(t * 1.4) * 0.08;
+				const hy = hammockNap.group.rotation?.y || 0;
+				avRoot.rotation.order = "YXZ";
+				avRoot.position.y = hammockNap.baseY + 0.64 + Math.sin(t * 1.4) * 0.02;
+				avRoot.rotation.y = (hy - Math.PI / 2) - (gs?.playerContainer?.rotation?.y || 0);
+				avRoot.rotation.x = Math.PI / 2;
+				avRoot.rotation.z = Math.sin(t * 1.4) * 0.06;
 				if (now >= hammockNap.nextZ) {
 					hammockNap.nextZ = now + 1400;
 					const T3 = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
