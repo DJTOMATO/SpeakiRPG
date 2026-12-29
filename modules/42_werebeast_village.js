@@ -171,15 +171,7 @@ const spkmodWerebeastVillage = (() => {
 
 	// Tight interaction radii so players must stand RIGHT NEXT to each object!
 	const INTERACTABLES = [
-		// Area 1: Onsen
-		{
-			id: "onsen_pool",
-			areaId: "onsen",
-			x: 770.5, y: 0, z: -56.5, radius: 2.35,
-			promptKey: "wbPromptOnsenPool",
-			toastKey: "wbToastOnsenPool",
-			toy: "", tones: [392, 494, 587], soak: true
-		},
+		// Area 1: Onsen (walk in via west or north wooden ladder to soak freely & use emotes!)
 		{
 			id: "onsen_tea",
 			areaId: "onsen",
@@ -651,25 +643,32 @@ const spkmodWerebeastVillage = (() => {
 	function updateOnsenSoakVisual(gs, soaking) {
 		const visual = getLocalVisual(gs);
 		if (!visual) return;
+		const emoteActive = !!(typeof window.spkmodGetActiveSyncedEmote === "function" && window.spkmodGetActiveSyncedEmote());
 		if (soaking) {
 			if (!soakedVisualBaseY.has(visual)) soakedVisualBaseY.set(visual, visual.position.y);
 			const baseY = soakedVisualBaseY.get(visual);
-			const targetY = baseY - ONSEN_SOAK_DROP_Y;
-			visual.position.y += (targetY - visual.position.y) * 0.22;
-			try {
-				if (typeof window.spkmodGetActiveSyncedEmote === "function" && window.spkmodGetActiveSyncedEmote()) {
-					window.spkmodStopSyncedEmote?.();
-				} else if (typeof window.spkmodStopSyncedEmote === "function" && !isSoakingInOnsen) {
-					window.spkmodStopSyncedEmote();
+			if (!emoteActive) {
+				const targetY = baseY - ONSEN_SOAK_DROP_Y;
+				visual.position.y += (targetY - visual.position.y) * 0.22;
+			}
+			if (!isSoakingInOnsen) {
+				isSoakingInOnsen = true;
+				try { window.spkmodPlayUiTone?.([392, 494, 587], 0.1, 0.06); } catch (_) {}
+				if (!activeBuildingBuff || activeBuildingBuff.areaId !== "onsen") {
+					const keepToy = activeBuildingBuff?.heldToy || "";
+					clearBuildingBuff(true, !!keepToy);
+					attachBuildingAura(gs, getThree(), "onsen", keepToy);
+					showToast(tWb("wbToastOnsenPool"));
 				}
-			} catch (_) {}
-			isSoakingInOnsen = true;
+			}
 		} else if (soakedVisualBaseY.has(visual)) {
-			const baseY = soakedVisualBaseY.get(visual);
-			visual.position.y += (baseY - visual.position.y) * 0.3;
-			if (Math.abs(visual.position.y - baseY) < 0.01) {
-				visual.position.y = baseY;
-				soakedVisualBaseY.delete(visual);
+			if (!emoteActive) {
+				const baseY = soakedVisualBaseY.get(visual);
+				visual.position.y += (baseY - visual.position.y) * 0.3;
+				if (Math.abs(visual.position.y - baseY) < 0.01) {
+					visual.position.y = baseY;
+					soakedVisualBaseY.delete(visual);
+				}
 			}
 			isSoakingInOnsen = false;
 		}
@@ -1691,44 +1690,6 @@ const spkmodWerebeastVillage = (() => {
 		};
 	}
 
-	function pickRandomOnsenSpot(gs) {
-		const occupied = [];
-		const sources = [gs?.remotePlayers, gs?.otherPlayers, gs?.players];
-		for (const src of sources) {
-			if (!src) continue;
-			const iter = typeof src.values === "function" ? src.values() : (Array.isArray(src) ? src : Object.values(src));
-			for (const rp of iter) {
-				if (!rp || rp === gs?.localAvatar || rp.isLocal) continue;
-				const pos = rp.container?.position || rp.position;
-				if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.z)) {
-					occupied.push({ x: pos.x, z: pos.z });
-				}
-			}
-		}
-		const minX = 767.9, maxX = 773.1, minZ = -59.1, maxZ = -53.9;
-		const swanX = 771.0, swanZ = -55.8;
-		const urorongX = 772.9, urorongZ = -54.1;
-		let best = { x: 769.2, z: -56.5 };
-		let bestMinD = -1;
-		for (let i = 0; i < 24; i++) {
-			const cx = minX + Math.random() * (maxX - minX);
-			const cz = minZ + Math.random() * (maxZ - minZ);
-			if (Math.hypot(cx - swanX, cz - swanZ) < 1.0) continue;
-			if (Math.hypot(cx - urorongX, cz - urorongZ) < 1.1) continue;
-			let minD = Infinity;
-			for (const o of occupied) {
-				const d = Math.hypot(cx - o.x, cz - o.z);
-				if (d < minD) minD = d;
-			}
-			if (minD >= 1.25) return { x: cx, z: cz };
-			if (minD > bestMinD) {
-				bestMinD = minD;
-				best = { x: cx, z: cz };
-			}
-		}
-		return best;
-	}
-
 	function triggerInteractable(def) {
 		const gs = getGs();
 		const THREE = getThree();
@@ -1780,17 +1741,10 @@ const spkmodWerebeastVillage = (() => {
 				gs.playerContainer.rotation.y = def.snapPos.yaw;
 			}
 		}
-		if (def.soak) {
-			activeSeat = null;
-			const spot = pickRandomOnsenSpot(gs);
-			gs.playerContainer.position.x = spot.x;
-			gs.playerContainer.position.z = spot.z;
-			try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
-		}
 		if (def.toy) {
 			try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
 		}
-		if (def.emote && !def.soak) {
+		if (def.emote) {
 			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
 		}
 		if (def.tones) {
