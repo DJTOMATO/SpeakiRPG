@@ -3003,7 +3003,14 @@
     "wbToastAlleyPhoto": "✨ Say cheese under the Secret Lantern Alley!",
     "wbCamAreaAlley": "Alley Cam",
     "wbCamAlleyTunnel": "Lantern Tunnel View",
-    "wbCamAlleyPortrait": "Scenic Portrait View"
+    "wbCamAlleyPortrait": "Scenic Portrait View",
+    "concertCamBtn": "Stage Cam",
+    "concertCamExit": "✖ Exit Cam",
+    "concertCamFrontRow": "Front-Row View",
+    "concertCamArenaWide": "Outside Arena View",
+    "concertCamStagePov": "On-Stage Performer POV",
+    "concertCamStageCloseup": "Inside Stage Close-Up",
+    "concertCamStageWings": "Stage Wings View"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -6038,7 +6045,14 @@
     "wbToastAlleyPhoto": "✨ 秘密の提灯横丁でハイ、チーズ！",
     "wbCamAreaAlley": "横丁カメラ",
     "wbCamAlleyTunnel": "提灯トンネル視点",
-    "wbCamAlleyPortrait": "記念ポートレート視点"
+    "wbCamAlleyPortrait": "記念ポートレート視点",
+    "concertCamBtn": "ステージカメラ",
+    "concertCamExit": "✖ カメラ終了",
+    "concertCamFrontRow": "最前列視点",
+    "concertCamArenaWide": "会場ワイド視点",
+    "concertCamStagePov": "ステージ演者視点",
+    "concertCamStageCloseup": "ステージ内クローズアップ",
+    "concertCamStageWings": "ステージ袖視点"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -9043,7 +9057,14 @@
     "wbToastAlleyPhoto": "✨ 비밀 등불 골목에서 찰칵!",
     "wbCamAreaAlley": "골목 카메라",
     "wbCamAlleyTunnel": "등불 터널 시점",
-    "wbCamAlleyPortrait": "인생샷 포트레이트 시점"
+    "wbCamAlleyPortrait": "인생샷 포트레이트 시점",
+    "concertCamBtn": "무대 카메라",
+    "concertCamExit": "✖ 카메라 종료",
+    "concertCamFrontRow": "맨 앞줄 시점",
+    "concertCamArenaWide": "공연장 전체 시점",
+    "concertCamStagePov": "무대 위 공연자 시점",
+    "concertCamStageCloseup": "무대 내부 클로즈업",
+    "concertCamStageWings": "무대 옆 날개 시점"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -11940,7 +11961,14 @@
     "wbToastAlleyPhoto": "✨ 在秘密燈籠巷拍下美照！",
     "wbCamAreaAlley": "燈籠巷視角",
     "wbCamAlleyTunnel": "燈籠隧道視角",
-    "wbCamAlleyPortrait": "秘境人像視角"
+    "wbCamAlleyPortrait": "秘境人像視角",
+    "concertCamBtn": "舞台視角",
+    "concertCamExit": "✖ 退出視角",
+    "concertCamFrontRow": "前排觀眾視角",
+    "concertCamArenaWide": "場外全景視角",
+    "concertCamStagePov": "舞台上演出者視角",
+    "concertCamStageCloseup": "舞台內特寫視角",
+    "concertCamStageWings": "舞台側翼視角"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -14898,7 +14926,14 @@
     "wbToastAlleyPhoto": "✨ 在秘密灯笼巷拍下美照！",
     "wbCamAreaAlley": "灯笼巷视角",
     "wbCamAlleyTunnel": "灯笼隧道视角",
-    "wbCamAlleyPortrait": "秘境人像视角"
+    "wbCamAlleyPortrait": "秘境人像视角",
+    "concertCamBtn": "舞台视角",
+    "concertCamExit": "✖ 退出视角",
+    "concertCamFrontRow": "前排观众视角",
+    "concertCamArenaWide": "场外全景视角",
+    "concertCamStagePov": "舞台上演出者视角",
+    "concertCamStageCloseup": "舞台内特写视角",
+    "concertCamStageWings": "舞台侧翼视角"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -17901,6 +17936,13 @@
     "wbToastAlleyPhoto": "✨ ¡Sonríe bajo el Callejón Secreto de Faroles!",
     "wbCamAreaAlley": "Cám. Callejón",
     "wbCamAlleyTunnel": "Vista del Túnel de Faroles",
-    "wbCamAlleyPortrait": "Vista Retrato Escénico"
+    "wbCamAlleyPortrait": "Vista Retrato Escénico",
+    "concertCamBtn": "Cám. Escenario",
+    "concertCamExit": "✖ Salir de Cámara",
+    "concertCamFrontRow": "Vista Primera Fila",
+    "concertCamArenaWide": "Vista Panorámica Exterior",
+    "concertCamStagePov": "Vista desde el Escenario",
+    "concertCamStageCloseup": "Primer Plano en Escenario",
+    "concertCamStageWings": "Vista Lateral del Escenario"
   }
 }

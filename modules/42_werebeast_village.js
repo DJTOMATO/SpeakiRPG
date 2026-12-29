@@ -144,7 +144,7 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 727.0, maxX: 727.6, minZ: -59.0, maxZ: -58.4 },   // Spread belfry post NW
 		{ minX: 731.4, maxX: 732.0, minZ: -59.0, maxZ: -58.4 },   // Spread belfry post NE
 		{ minX: 727.0, maxX: 727.6, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SW
-		{ minX: 731.4, maxX: 732.0, minZ: -54.6, maxZ: -54.0 }    // Spread belfry post SE
+		{ minX: 731.4, maxX: 732.0, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SE
 		{ minX: 738.1, maxX: 738.9, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
 		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 },  // East torii pillar S
 
