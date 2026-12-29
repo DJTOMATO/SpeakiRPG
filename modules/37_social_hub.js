@@ -2747,7 +2747,8 @@ const spkmodSocialHub = (() => {
 				{ label: "Swim", icon: "🏊", syncedId: "swim" },
 				{ label: "Karate", icon: "🥋", syncedId: "karate" },
 				{ label: "Conduct", icon: "🎼", syncedId: "conductor" },
-				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" }
+				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" },
+				{ label: "Crawl", icon: "🐛", syncedId: "crawl" }
 			]
 		},
 		{

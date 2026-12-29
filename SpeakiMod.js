@@ -85721,7 +85721,8 @@ const spkmodSocialHub = (() => {
 				{ label: "Swim", icon: "🏊", syncedId: "swim" },
 				{ label: "Karate", icon: "🥋", syncedId: "karate" },
 				{ label: "Conduct", icon: "🎼", syncedId: "conductor" },
-				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" }
+				{ label: "Jacks", icon: "🤸", syncedId: "jumpingjacks" },
+				{ label: "Crawl", icon: "🐛", syncedId: "crawl" }
 			]
 		},
 		{
@@ -93316,7 +93317,8 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "shuffle", icon: "👟", label: "Shuffle", loop: true },
 		{ id: "rave", icon: "🎆", label: "Rave", loop: true },
 		{ id: "caramelldansen", icon: "🐱", label: "Caramell", loop: true },
-		{ id: "robot", icon: "🤖", label: "Robot", loop: true }
+		{ id: "robot", icon: "🤖", label: "Robot", loop: true },
+		{ id: "crawl", icon: "🐛", label: "Crawl", loop: true }
 	];
 	window.spkmodGetSyncedEmoteLabel = (id) => {
 		const tr = tFx("emote_" + id);
@@ -93593,15 +93595,26 @@ const spkmodSyncedSocialFx = (function () {
 			const ch = window.spkmodConcertStage.getConcertStageLift(pos, isLocal);
 			if (ch > best) best = ch;
 		}
+		const wbPlat = (typeof spkmodWerebeastVillage !== "undefined" ? spkmodWerebeastVillage : window.spkmodWerebeastVillage)?.getPlatformLiftForPos?.(pos) || 0;
+		if (wbPlat > best) best = wbPlat;
 		return best;
 	}
 	window.spkmodGetStageLiftForPos = getStageLiftForPos;
+
+	function getSeatLiftForPos(pos) {
+		if (!pos) return 0;
+		const wb = (typeof spkmodWerebeastVillage !== "undefined" ? spkmodWerebeastVillage : window.spkmodWerebeastVillage)?.getSeatLiftForPos?.(pos) || 0;
+		if (wb > 0) return wb;
+		const gv = (typeof spkmodGhostVillage !== "undefined" ? spkmodGhostVillage : window.spkmodGhostVillage)?.getSeatLiftForPos?.(pos) || 0;
+		return gv > 0 ? gv : 0;
+	}
 
 	function hasAnyStages() {
 		const hasStages = typeof window.spkmodGetStagePositions === "function" && window.spkmodGetStagePositions().length > 0;
 		const hasRamps = typeof window.spkmodGetRampPositions === "function" && window.spkmodGetRampPositions().length > 0;
 		const hasConcert = !!window.spkmodConcertStage?.isInConcertZone?.();
-		return hasStages || hasRamps || hasConcert;
+		const hasWbVillage = !!((typeof spkmodWerebeastVillage !== "undefined" ? spkmodWerebeastVillage : window.spkmodWerebeastVillage)?.isInWerebeastVillage?.());
+		return hasStages || hasRamps || hasConcert || hasWbVillage;
 	}
 
 	function hasActiveWork() {
@@ -93686,23 +93699,23 @@ const spkmodSyncedSocialFx = (function () {
 					const w = Math.sin(t * 9.5);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.12, ab.rz - (1.25 + w * 0.22));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.45 + w * 0.35));
-							else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * w * 0.22, ab.rz - w * 0.32);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.16, ab.rz + ab.side * (1.48 + w * 0.24));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.28 + w * 0.35));
+							else ab.bone.rotation.set(ab.rx, ab.ry + ab.side * w * 0.2, ab.rz + ab.side * w * 0.32);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.22);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.12);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.22);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.12);
 						}
 					}
-					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.08, hd.ry + 0.15, hd.rz - 0.18 + Math.sin(t * 4.5) * 0.08);
-					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + 0.12, sp.rz - 0.12 + Math.sin(t * 4.5) * 0.05);
+					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 4.5) * 0.06, hd.ry - 0.12, hd.rz + 0.16 + Math.sin(t * 4.5) * 0.06);
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry - 0.08, sp.rz + 0.08 + Math.sin(t * 4.5) * 0.04);
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.1;
 					posed = true;
 				} else if (st.id === "clap") {
 					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.85, ab.ry - ab.side * (0.28 + c * 0.26), ab.rz - 0.32);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * (0.18 + c * 0.22), ab.rz - 0.1);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 1.05, ab.ry - ab.side * (0.18 + c * 0.34), ab.rz + ab.side * 0.34);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.22, ab.ry - ab.side * (0.15 + c * 0.22), ab.rz + ab.side * 0.08);
 						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (c * 0.2), ab.rz);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + Math.sin(t * 7.2) * 0.14, hd.ry, hd.rz + Math.sin(t * 3.6) * 0.08);
@@ -93713,9 +93726,9 @@ const spkmodSyncedSocialFx = (function () {
 					const pulse = Math.sin(t * 4.2);
 					const show = Math.sin(t * 1.8);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.18, ab.ry + ab.side * 0.18, ab.rz - (0.98 + pulse * 0.12));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * 0.25, ab.rz - (0.85 + Math.abs(pulse) * 0.18));
-						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.2, ab.rz - 0.25);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.12, ab.rz + ab.side * (1.28 + pulse * 0.12));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz + ab.side * (1.22 + Math.abs(pulse) * 0.18));
+						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.25);
 					}
 					if (sp) sp.bone.rotation.set(sp.rx - 0.22 - Math.abs(pulse) * 0.08, sp.ry + show * 0.35, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx - 0.1, hd.ry + show * 0.38, hd.rz);
@@ -93726,8 +93739,8 @@ const spkmodSyncedSocialFx = (function () {
 					const f = t * 18;
 					for (const ab of arms) {
 						const p = Math.sin(f + (ab.side > 0 ? Math.PI : 0));
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.55 + p * 0.35), ab.ry - ab.side * 0.12, ab.rz - (0.78 + Math.abs(p) * 0.38));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry - ab.side * 0.15, ab.rz - (0.28 + p * 0.25));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.55 + p * 0.35), ab.ry + ab.side * 0.14, ab.rz + ab.side * (0.78 + Math.abs(p) * 0.38));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry + ab.side * 0.08, ab.rz + ab.side * (0.28 + p * 0.25));
 					}
 					for (const lb of legs) {
 						const stomp = Math.sin(f * 0.9 + (lb.side > 0 ? Math.PI : 0));
@@ -93741,8 +93754,8 @@ const spkmodSyncedSocialFx = (function () {
 					const sw = t * 5.6;
 					for (const ab of arms) {
 						const ph = sw + (ab.side > 0 ? Math.PI : 0);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + Math.cos(ph) * 0.55), ab.ry + ab.side * 0.1, ab.rz - (0.62 + Math.max(0, Math.sin(ph)) * 0.55));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry - ab.side * 0.12, ab.rz - 0.22);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + Math.cos(ph) * 0.55), ab.ry + ab.side * 0.22, ab.rz + ab.side * (0.68 + Math.max(0, Math.sin(ph)) * 0.48));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.22);
 					}
 					for (const lb of legs) {
 						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
@@ -93757,11 +93770,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftActive;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + 0.55 * snap), ab.ry + ab.side * 0.08, ab.rz - (0.55 + 0.35 * snap));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz - 0.12);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.72 + 0.48 * snap), ab.ry + ab.side * 0.16, ab.rz + ab.side * (0.62 + 0.28 * snap));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry, ab.rz + ab.side * 0.12);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry - ab.side * 0.15, ab.rz - 0.52);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.2, ab.rz - 0.42);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.55, ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.58);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.3, ab.ry, ab.rz + ab.side * 0.35);
 						}
 					}
 					for (const lb of legs) {
@@ -93775,11 +93788,11 @@ const spkmodSyncedSocialFx = (function () {
 					const c = t * 3.8;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.65 + Math.sin(c) * 0.28), ab.ry + ab.side * 0.12, ab.rz - (0.85 + Math.cos(c) * 0.32));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry - ab.side * 0.12, ab.rz - (0.32 + Math.sin(c) * 0.22));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.62 + Math.sin(c) * 0.25), ab.ry + ab.side * 0.16, ab.rz + ab.side * (0.88 + Math.cos(c) * 0.3));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry + ab.side * 0.08, ab.rz + ab.side * (0.28 + Math.sin(c) * 0.2));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.52 + Math.cos(c * 0.7) * 0.22), ab.ry + ab.side * 0.15, ab.rz - (0.72 + Math.sin(c * 0.7) * 0.26));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry - ab.side * 0.12, ab.rz - (0.24 + Math.sin(c * 0.7) * 0.18));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.52 + Math.cos(c * 0.7) * 0.22), ab.ry + ab.side * 0.16, ab.rz + ab.side * (0.76 + Math.sin(c * 0.7) * 0.24));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz + ab.side * (0.24 + Math.sin(c * 0.7) * 0.18));
 						}
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(c) * 0.14, sp.ry + Math.sin(c * 0.5) * 0.25, sp.rz + Math.cos(c * 0.5) * 0.14);
@@ -93789,8 +93802,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "jumpingjacks") {
 					const j = Math.abs(Math.sin(t * 5.2));
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + ab.side * 0.12, ab.rz - (0.28 + j * 1.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - j * 0.25);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.1, ab.ry + ab.side * 0.12, ab.rz + ab.side * (0.28 + j * 1.18));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (j * 0.25));
 					}
 					for (const lb of legs) {
 						lb.bone.rotation.z = lb.rz + lb.side * (0.05 + j * 0.58);
@@ -93801,8 +93814,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "cheer") {
 					const p = Math.sin(t * 9.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.15, ab.rz - (1.12 + p * 0.28));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.35 + p * 0.2));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.15, ab.rz + ab.side * (1.12 + p * 0.28));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.35 + p * 0.2));
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 9.5 + (lb.side > 0 ? Math.PI : 0)) * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx - 0.08 + p * 0.08, sp.ry, sp.rz + Math.sin(t * 4.75) * 0.1);
@@ -93811,8 +93824,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "panic") {
 					const p = Math.sin(t * 16);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.35, ab.ry + ab.side * 0.14, ab.rz - (1.05 + p * ab.side * 0.35));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - (0.28 + p * 0.28));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.35, ab.ry + ab.side * 0.14, ab.rz + ab.side * (1.05 + p * ab.side * 0.35));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (0.28 + p * 0.28));
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 18 + (lb.side > 0 ? Math.PI : 0)) * 0.32;
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(t * 14) * 0.35, hd.rz);
@@ -93822,8 +93835,8 @@ const spkmodSyncedSocialFx = (function () {
 					const groove = Math.sin(t * 9.5);
 					const sway = Math.sin(t * 4.75);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.42 + groove * 0.2), ab.ry + ab.side * 0.1, ab.rz - (0.62 + sway * ab.side * 0.25));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry - ab.side * 0.15, ab.rz - 0.24);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.36 + groove * 0.18), ab.ry + ab.side * 0.18, ab.rz + ab.side * (0.68 + sway * ab.side * 0.22));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.22);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx + groove * 0.22, hd.ry + sway * 0.16, hd.rz + sway * 0.14);
 					if (sp) sp.bone.rotation.set(sp.rx + groove * 0.14, sp.ry + sway * 0.18, sp.rz + sway * 0.1);
@@ -93832,11 +93845,12 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "bow") {
 					const p = elapsed / st.dur;
 					const env = p < 0.3 ? p / 0.3 : (p > 0.7 ? (1 - p) / 0.3 : 1);
-					if (sp) sp.bone.rotation.set(sp.rx + env * 0.68, sp.ry, sp.rz);
-					if (hd) hd.bone.rotation.set(hd.rx + env * 0.35, hd.ry, hd.rz);
+					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
+					if (sp) sp.bone.rotation.set(sp.rx + env * 1.18, sp.ry, sp.rz);
+					if (hd) hd.bone.rotation.set(hd.rx + env * 0.22, hd.ry, hd.rz);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.15, ab.ry + ab.side * (env * 0.12), ab.rz - env * 0.35);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (env * 0.1), ab.rz - env * 0.12);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx + env * 0.18, ab.ry, ab.rz + ab.side * (0.14 + env * 0.12));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (env * 0.08));
 					}
 					posed = true;
 				} else if (st.id === "airguitar") {
@@ -93844,13 +93858,11 @@ const spkmodSyncedSocialFx = (function () {
 					const sway = Math.sin(t * 3.5);
 					for (const ab of arms) {
 						if (ab.side === -1) {
-							// Fret hand extended high and wide to the left (clear rockstar guitar neck pose)
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry + ab.side * 0.22, ab.rz - 0.92);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.22, ab.ry, ab.rz - 0.28);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.68, ab.ry + ab.side * 0.22, ab.rz + ab.side * 0.92);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.22, ab.ry, ab.rz + ab.side * 0.28);
 						} else {
-							// Strum hand high and outward across the chest (kid-friendly!)
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry - ab.side * 0.08, ab.rz - (0.72 + strum * 0.38));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry, ab.rz - (0.28 + strum * 0.35));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.72, ab.ry + ab.side * 0.12, ab.rz + ab.side * (0.72 + strum * 0.38));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.18, ab.ry, ab.rz + ab.side * (0.28 + strum * 0.35));
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.22;
@@ -93861,11 +93873,11 @@ const spkmodSyncedSocialFx = (function () {
 					const br = Math.sin(t * 2.2) * 0.04;
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + ab.side * 0.08, ab.rz - 1.12);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry - ab.side * 0.32, ab.rz - 0.55);
-							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.18);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.45, ab.ry + ab.side * 0.08, ab.rz + ab.side * 1.12);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.18, ab.rz + ab.side * 0.55);
+							else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.18);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz - 0.22);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * 0.22);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.set(lb.rx, lb.ry, lb.rz);
@@ -93875,9 +93887,9 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "shrug") {
 					const sh = Math.sin(t * 2.6) * 0.5 + 0.5;
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.22, ab.rz - (0.72 + sh * 0.32));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.18, ab.rz - (0.38 + sh * 0.2));
-						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz - 0.22);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.22, ab.rz + ab.side * (0.72 + sh * 0.32));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.25, ab.ry + ab.side * 0.18, ab.rz + ab.side * (0.38 + sh * 0.2));
+						else ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.25, ab.rz + ab.side * 0.22);
 					}
 					if (hd) hd.bone.rotation.set(hd.rx - 0.08, hd.ry, hd.rz + 0.26 * (sh - 0.3));
 					if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry, sp.rz - 0.08 * (sh - 0.5));
@@ -93887,11 +93899,11 @@ const spkmodSyncedSocialFx = (function () {
 					const p = Math.sin(t * 5.6);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.28, ab.rz - (1.08 + p * 0.36));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.06, ab.ry + ab.side * 0.1, ab.rz - (0.16 + p * 0.12));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.28, ab.ry + ab.side * 0.28, ab.rz + ab.side * (1.08 + p * 0.36));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.06, ab.ry + ab.side * 0.1, ab.rz + ab.side * (0.16 + p * 0.12));
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.26, ab.rz - (0.82 - p * 0.22));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.05, ab.ry + ab.side * 0.1, ab.rz - 0.18);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.26, ab.rz + ab.side * (0.82 - p * 0.22));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.05, ab.ry + ab.side * 0.1, ab.rz + ab.side * 0.18);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side * p) * 0.28;
@@ -93906,11 +93918,11 @@ const spkmodSyncedSocialFx = (function () {
 					for (const ab of arms) {
 						const isAct = (ab.side < 0) === leftPunch;
 						if (isAct) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + 0.55 * ext), ab.ry + ab.side * 0.06, ab.rz - (0.38 + 0.25 * ext));
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.75 + 0.55 * ext), ab.ry + ab.side * 0.06, ab.rz + ab.side * (0.38 + 0.25 * ext));
 							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15 * ext, ab.ry, ab.rz);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry - ab.side * 0.08, ab.rz - 0.48);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35, ab.ry - ab.side * 0.1, ab.rz - 0.25);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.65, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.48);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.35, ab.ry + ab.side * 0.1, ab.rz + ab.side * 0.25);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + (lb.side < 0 ? -0.25 : 0.25) + Math.sin(t * 5.25) * 0.16;
@@ -93921,11 +93933,11 @@ const spkmodSyncedSocialFx = (function () {
 					const sw = Math.sin(t * 4.2);
 					for (const ab of arms) {
 						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.48, ab.ry + ab.side * 0.08, ab.rz - 1.05);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry - ab.side * 0.28, ab.rz - 0.42);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.48, ab.ry + ab.side * 0.08, ab.rz + ab.side * 1.05);
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.2, ab.ry + ab.side * 0.12, ab.rz + ab.side * 0.42);
 						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + sw * 0.25), ab.ry + ab.side * 0.12, ab.rz - (0.52 + sw * 0.15));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz - 0.2);
+							if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + sw * 0.25), ab.ry + ab.side * 0.12, ab.rz + ab.side * (0.52 + sw * 0.15));
+							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.1, ab.ry, ab.rz + ab.side * 0.2);
 						}
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 4.2 + (lb.side > 0 ? Math.PI : 0)) * 0.22;
@@ -93935,8 +93947,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "headbang") {
 					const hb = Math.sin(t * 11.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.78 + Math.abs(hb) * 0.32), ab.ry + ab.side * 0.1, ab.rz - (0.72 + Math.abs(hb) * 0.25));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.3 + hb * 0.22), ab.ry, ab.rz - 0.24);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.78 + Math.abs(hb) * 0.32), ab.ry + ab.side * 0.1, ab.rz + ab.side * (0.72 + Math.abs(hb) * 0.25));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.3 + hb * 0.22), ab.ry, ab.rz + ab.side * 0.24);
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * 0.24;
 					if (sp) sp.bone.rotation.set(sp.rx + 0.28 + hb * 0.36, sp.ry, sp.rz);
@@ -93944,8 +93956,8 @@ const spkmodSyncedSocialFx = (function () {
 					posed = true;
 				} else if (st.id === "ballet") {
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.18, ab.rz - 1.22);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry - ab.side * 0.18, ab.rz - 0.38);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.18, ab.rz + ab.side * 1.22);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.15, ab.ry - ab.side * 0.18, ab.rz + ab.side * 0.38);
 					}
 					for (const lb of legs) {
 						if (lb.side === 1) lb.bone.rotation.z = lb.rz + 0.48;
@@ -93958,8 +93970,8 @@ const spkmodSyncedSocialFx = (function () {
 					const sh = Math.sin(t * 10);
 					for (const ab of arms) {
 						const alt = Math.sin(t * 10 + ab.side * Math.PI);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + alt * 0.2), ab.ry + ab.side * 0.28, ab.rz - (0.82 + alt * 0.26));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.1, ab.rz - 0.18);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (0.28 + alt * 0.2), ab.ry + ab.side * 0.28, ab.rz + ab.side * (0.82 + alt * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.1, ab.rz + ab.side * 0.18);
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 10 + lb.side * Math.PI) * 0.45;
 					if (sp) sp.bone.rotation.set(sp.rx + Math.abs(sh) * 0.08, sp.ry + sh * 0.22, sp.rz - sh * 0.1);
@@ -93968,8 +93980,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "rave") {
 					for (const ab of arms) {
 						const p = Math.sin(t * 11 + ab.side * 1.2);
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.24, ab.rz - (1.22 + p * 0.26));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.08, ab.ry + ab.side * 0.1, ab.rz - (0.18 + p * 0.12));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.22, ab.ry + ab.side * 0.24, ab.rz + ab.side * (1.22 + p * 0.26));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.08, ab.ry + ab.side * 0.1, ab.rz + ab.side * (0.18 + p * 0.12));
 					}
 					const bnc = Math.sin(t * 11);
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + Math.sin(t * 11 + (lb.side > 0 ? Math.PI : 0)) * 0.28;
@@ -93979,8 +93991,8 @@ const spkmodSyncedSocialFx = (function () {
 				} else if (st.id === "caramelldansen") {
 					const sw = Math.sin(t * 9.5);
 					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.24, ab.rz - (1.36 + sw * 0.16));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz - 0.18);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - 0.16, ab.ry + ab.side * 0.24, ab.rz + ab.side * (1.36 + sw * 0.16));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - 0.12, ab.ry + ab.side * 0.08, ab.rz + ab.side * 0.18);
 					}
 					for (const lb of legs) lb.bone.rotation.z = lb.rz + lb.side * (0.08 + Math.abs(sw) * 0.14);
 					if (pv) pv.bone.rotation.z = pv.rz + sw * 0.28;
@@ -93992,12 +94004,27 @@ const spkmodSyncedSocialFx = (function () {
 					const s = Math.sin(q * 1.7);
 					for (const ab of arms) {
 						const raised = (s * ab.side) > 0;
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (raised ? 0.34 : 0.18), ab.ry + ab.side * 0.3, ab.rz - (0.94 + (raised ? 0.36 : 0)));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (raised ? 0.26 : 0.08), ab.ry + ab.side * 0.12, ab.rz - 0.16);
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (raised ? 0.34 : 0.18), ab.ry + ab.side * 0.3, ab.rz + ab.side * (0.94 + (raised ? 0.36 : 0)));
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (raised ? 0.26 : 0.08), ab.ry + ab.side * 0.12, ab.rz + ab.side * 0.16);
 					}
 					for (const lb of legs) lb.bone.rotation.x = lb.rx + ((q % 2 === 0 ? 1 : -1) * lb.side) * 0.22;
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(q * 1.3) * 0.26, sp.rz);
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + Math.sin(q * 2.1) * 0.38, hd.rz);
+					posed = true;
+				} else if (st.id === "crawl") {
+					const cw = t * 7.2;
+					for (const ab of arms) {
+						const ph = Math.sin(cw + (ab.side > 0 ? Math.PI : 0));
+						if (ab.role === "upper") ab.bone.rotation.set(ab.rx - (1.05 + ph * 0.42), ab.ry + ab.side * 0.2, ab.rz + ab.side * 0.35);
+						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx - (0.28 + Math.max(0, -ph) * 0.25), ab.ry, ab.rz + ab.side * 0.12);
+					}
+					for (const lb of legs) {
+						const lph = Math.sin(cw + (lb.side > 0 ? 0 : Math.PI));
+						lb.bone.rotation.x = lb.rx + lph * 0.55;
+						lb.bone.rotation.z = lb.rz + lb.side * 0.14;
+					}
+					if (sp) sp.bone.rotation.set(sp.rx, sp.ry + Math.sin(cw) * 0.12, sp.rz + Math.sin(cw) * 0.08);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.85, hd.ry + Math.sin(cw * 0.5) * 0.15, hd.rz);
 					posed = true;
 				}
 			}
@@ -94452,6 +94479,12 @@ const spkmodSyncedSocialFx = (function () {
 				sp.userData.side = i === 0 ? -1 : 1;
 				fx.add(sp);
 			}
+		} else if (id === "crawl") {
+			for (let i = 0; i < 2; i++) {
+				const sp = makeTextSprite(THREE, "🐾", { size: 64, color: "#fbcfe8", scale: 0.22 });
+				sp.userData.side = i === 0 ? -1 : 1;
+				fx.add(sp);
+			}
 		} else {
 			return null;
 		}
@@ -94554,6 +94587,14 @@ const spkmodSyncedSocialFx = (function () {
 				try { ab.bone.rotation.set(ab.rx, ab.ry, ab.rz); } catch (_) {}
 			}
 		}
+		if (st.sleepExprApplied && st.avatar && typeof setAvatarFacialExpression === "function") {
+			try {
+				const restoreExpr = st.isLocal
+					? ((typeof lunLockedFacialExpression === "string" && lunLockedFacialExpression) || "none")
+					: ((typeof lunAllPlayersFacialExpression === "string" && lunAllPlayersFacialExpression) || "none");
+				setAvatarFacialExpression(st.avatar, restoreExpr);
+			} catch (_) {}
+		}
 		if (st.visual && st.base) {
 			try {
 				if (st.base.px !== undefined) st.visual.position.x = st.base.px;
@@ -94592,7 +94633,7 @@ const spkmodSyncedSocialFx = (function () {
 		const savedLift = stageLiftState.get(visual);
 		const base = {
 			px: visual.position.x,
-			py: savedLift ? savedLift.baseY : visual.position.y,
+			py: savedLift ? savedLift.baseY : getTrueBaseY(visual),
 			rx: visual.rotation.x,
 			ry: visual.rotation.y,
 			rz: visual.rotation.z,
@@ -94618,8 +94659,15 @@ const spkmodSyncedSocialFx = (function () {
 		const bodyBones = id !== "sit" ? findFullBodyBones(container, visual) : null;
 		const legBases = (!usedMountSit && id === "sit") ? findLegBones(visual) : null;
 		const armBases = armInfo ? armInfo.armBases : (bodyBones ? bodyBones.armBases : null);
+		let sleepExprApplied = false;
+		if (id === "sleep" && avatar && typeof setAvatarFacialExpression === "function") {
+			try {
+				setAvatarFacialExpression(avatar, "closed_lash_smile");
+				sleepExprApplied = true;
+			} catch (_) {}
+		}
 		activeEmotes.set(ownerKey, {
-			ownerKey, isLocal, playerId, username, id, container, visual, base, fx, legBases, armBases, bodyBones,
+			ownerKey, isLocal, playerId, username, id, container, visual, avatar, sleepExprApplied, base, fx, legBases, armBases, bodyBones,
 			ctrl, wasMountSit, usedMountSit,
 			t0: performance.now(),
 			x0: container.position.x,
@@ -96315,6 +96363,9 @@ const spkmodSyncedSocialFx = (function () {
 				v.position.y = b.py - 0.18;
 				const s = 1 + Math.sin(t * 1.8) * 0.04;
 				v.scale.set(b.sx * s, b.sy * (1 - Math.sin(t * 1.8) * 0.03), b.sz * s);
+				if (st.avatar && typeof setAvatarFacialExpression === "function") {
+					try { setAvatarFacialExpression(st.avatar, "closed_lash_smile"); } catch (_) {}
+				}
 				if (st.fx) st.fx.children.forEach((sp, i) => {
 					const ph = (t * 0.65 + (sp.userData.phase || 0)) % 1;
 					sp.position.set(0.25 + ph * 0.45, 0.7 + ph * 1.1, 0);
@@ -96352,9 +96403,8 @@ const spkmodSyncedSocialFx = (function () {
 					sp.position.set(Math.cos(a) * 0.36, 0.62, -0.95 + Math.sin(a) * 0.36);
 				});
 			} else if (st.id === "bow") {
-				const p = elapsed / st.dur;
-				const env = p < 0.3 ? p / 0.3 : (p > 0.7 ? (1 - p) / 0.3 : 1);
-				v.rotation.x = b.rx + env * 0.68;
+				// Upper-body bow is driven solely by spine/head bones so feet & legs remain grounded and static.
+				if (st.fx) st.fx.position.y = stageLift;
 			} else if (st.id === "vibe") {
 				v.rotation.x = b.rx + Math.sin(t * 9.5) * 0.22;
 				v.position.y = b.py + Math.abs(Math.sin(t * 4.75)) * 0.1;
@@ -96364,21 +96414,22 @@ const spkmodSyncedSocialFx = (function () {
 					sp.material.opacity = 1 - ph;
 				});
 			} else if (st.id === "sit") {
+				const seatLift = getSeatLiftForPos(st.container.position);
 				if (st.usedMountSit) {
 					if (st.ctrl && !st.ctrl.mountSitPlaying && typeof st.ctrl.enterMountPose === "function") {
 						try { st.ctrl.enterMountPose("sit"); } catch (_) {}
 					}
-					v.position.y = b.py + 0.04;
+					v.position.y = b.py + (seatLift > 0 ? seatLift : 0.04);
 					v.scale.set(b.sx, b.sy, b.sz);
 					v.rotation.x = b.rx;
 					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.02;
 				} else {
-					v.position.y = b.py - 0.12;
+					v.position.y = b.py + (seatLift > 0 ? seatLift : -0.12);
 					v.scale.set(b.sx, b.sy, b.sz);
 					v.rotation.x = b.rx - 0.08;
 					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
 				}
-				if (st.fx) st.fx.position.y = stageLift;
+				if (st.fx) st.fx.position.y = stageLift + seatLift;
 			} else if (st.id === "squash") {
 				v.position.y = b.py - 0.24;
 				const wob = Math.sin(t * 4) * 0.03;
@@ -96645,6 +96696,19 @@ const spkmodSyncedSocialFx = (function () {
 					st.fx.children.forEach(sp => {
 						const side = sp.userData.side || 1;
 						sp.position.set(side * 0.56, 1.18 + ((q % 2 === 0 ? 1 : -1) * side) * 0.14, 0.12);
+					});
+				}
+			} else if (st.id === "crawl") {
+				v.rotation.x = b.rx + 1.32;
+				v.position.y = b.py - 0.22 + Math.abs(Math.sin(t * 7.2)) * 0.04;
+				v.rotation.z = b.rz + Math.sin(t * 7.2) * 0.06;
+				if (st.fx) {
+					st.fx.position.y = stageLift;
+					st.fx.children.forEach(sp => {
+						const side = sp.userData.side || 1;
+						const p = (t * 1.4 + (side > 0 ? 0.5 : 0)) % 1;
+						sp.position.set(side * 0.34, 0.16 + p * 0.25, -0.45 - p * 0.45);
+						sp.material.opacity = (1 - p) * 0.85;
 					});
 				}
 			}
@@ -100725,6 +100789,16 @@ const spkmodWerebeastVillage = (() => {
 	const ONSEN_WATER_Y = 0.44;
 	const ONSEN_SOAK_DROP_Y = 0.18;
 
+	// Raised wooden chef duckboard/step-platform behind the Izakaya yakitori grill (walkable, no wall collider)
+	const IZAKAYA_CHEF_PLATFORM = {
+		minX: 771.95,
+		maxX: 773.20,
+		minZ: -44.75,
+		maxZ: -42.25,
+		stepPadZ: 0.42,
+		liftY: 0.50
+	};
+
 	// Solid AABB colliders matching every physical wall, fence, counter, stall, table, chair, bench, sign, and prop
 	const SOLID_WALLS = [
 		// Area 1 (Onsen): outer bamboo fences, alcove props, and pool rock rim (leaving ONLY west ladder Z:-57.0..-55.6 open!)
@@ -100733,7 +100807,7 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 770.2, maxX: 770.7, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence (shifted east!)
 		{ minX: 770.85, maxX: 772.25, minZ: -68.65, maxZ: -67.65 }, // Blanket chest against north fence
 		{ minX: 772.55, maxX: 773.95, minZ: -68.65, maxZ: -67.65 }, // Winter planter against north fence
-		{ minX: 771.65, maxX: 772.85, minZ: -65.1, maxZ: -63.9 }, // Alcove tea table
+		{ minX: 771.92, maxX: 772.58, minZ: -64.85, maxZ: -64.15 }, // Alcove tea table
 		// Onsen pool rock rim walls (west ladder Z:-57.0..-55.6 AND north ladder X:771.1..772.7 are passable)
 		{ minX: 766.75, maxX: 771.1, minZ: -60.25, maxZ: -59.55 },  // Pool north-west rock rim
 		{ minX: 772.7, maxX: 774.25, minZ: -60.25, maxZ: -59.55 },  // Pool north-east rock rim
@@ -100753,7 +100827,7 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
 		{ minX: 773.05, maxX: 774.25, minZ: -47.2, maxZ: -39.5 }, // Tight east back-wall kitchen line (incl. tucked barrels)
-		{ minX: 762.4, maxX: 763.6, minZ: -44.2, maxZ: -42.8 },   // Izakaya outdoor porch table
+		{ minX: 762.55, maxX: 763.45, minZ: -44.0, maxZ: -43.0 },   // Izakaya outdoor porch table
 
 		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
 		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
@@ -100823,20 +100897,20 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "onsen_chair_l",
 			areaId: "onsen",
-			x: 771.45, y: 0, z: -64.5, radius: 1.25,
+			x: 771.42, y: 0, z: -64.5, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 771.45, z: -64.5, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 771.42, z: -64.5, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "onsen_chair_r",
 			areaId: "onsen",
-			x: 773.05, y: 0, z: -64.5, radius: 1.25,
+			x: 773.08, y: 0, z: -64.5, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 773.05, z: -64.5, yaw: -Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 773.08, z: -64.5, yaw: -Math.PI / 2, seatY: 0.44 }
 		},
 		// Area 2: Tavern / Izakaya (L-shaped bar with 6 sittable stools)
 		{
@@ -101229,8 +101303,8 @@ const spkmodWerebeastVillage = (() => {
 		const seatedNearby = activeSeat && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) <= 0.35;
 		for (const w of SOLID_WALLS) {
 			if (seatedNearby
-				&& activeSeat.x >= w.minX - 0.15 && activeSeat.x <= w.maxX + 0.15
-				&& activeSeat.z >= w.minZ - 0.15 && activeSeat.z <= w.maxZ + 0.15) {
+				&& activeSeat.x >= w.minX - playerRadius - 0.05 && activeSeat.x <= w.maxX + playerRadius + 0.05
+				&& activeSeat.z >= w.minZ - playerRadius - 0.05 && activeSeat.z <= w.maxZ + playerRadius + 0.05) {
 				continue;
 			}
 			const minX = w.minX - playerRadius;
@@ -101259,17 +101333,24 @@ const spkmodWerebeastVillage = (() => {
 				activeSeat = null;
 			}
 		}
+		const sitEmoteActive = window.spkmodGetActiveSyncedEmote?.() === "sit";
 		if (activeSeat) {
 			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
-			const baseY = seatedVisualBaseY.get(visual);
-			const targetY = baseY + activeSeat.seatY;
-			visual.position.y += (targetY - visual.position.y) * 0.3;
+			if (!sitEmoteActive) {
+				const baseY = seatedVisualBaseY.get(visual);
+				const targetY = baseY + activeSeat.seatY;
+				visual.position.y += (targetY - visual.position.y) * 0.3;
+			}
 		} else if (seatedVisualBaseY.has(visual)) {
 			const baseY = seatedVisualBaseY.get(visual);
-			visual.position.y += (baseY - visual.position.y) * 0.3;
-			if (Math.abs(visual.position.y - baseY) < 0.01) {
-				visual.position.y = baseY;
+			if (sitEmoteActive) {
 				seatedVisualBaseY.delete(visual);
+			} else {
+				visual.position.y += (baseY - visual.position.y) * 0.3;
+				if (Math.abs(visual.position.y - baseY) < 0.01) {
+					visual.position.y = baseY;
+					seatedVisualBaseY.delete(visual);
+				}
 			}
 		}
 	}
@@ -101979,6 +102060,24 @@ const spkmodWerebeastVillage = (() => {
 		// Sizzling charcoal yakitori grill behind the serving counter
 		buildIzakayaGrill(THREE, g, 771.7, 0.14, -43.5);
 
+		// Raised wooden chef step-platform (sunoko duckboard) behind the grill so chefs peek clearly over the bar
+		const chefFrameMat = new THREE.MeshStandardMaterial({ color: 0x543118, roughness: 0.9 });
+		const chefSlatMat = new THREE.MeshStandardMaterial({ color: 0x9a6432, roughness: 0.78 });
+		const chefTrimMat = new THREE.MeshStandardMaterial({ color: 0xc28546, roughness: 0.72 });
+		addMesh(THREE, g, new THREE.BoxGeometry(0.96, 0.34, 2.50), chefFrameMat, 772.56, 0.31, -43.5);
+		for (let i = 0; i < 9; i++) {
+			const sz = -44.60 + i * 0.275;
+			addMesh(THREE, g, new THREE.BoxGeometry(0.94, 0.03, 0.22), chefSlatMat, 772.56, 0.495, sz);
+		}
+		// Side fascia trim strips along west & east edges
+		addMesh(THREE, g, new THREE.BoxGeometry(0.04, 0.05, 2.52), chefTrimMat, 772.07, 0.485, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.04, 0.05, 2.52), chefTrimMat, 773.05, 0.485, -43.5);
+		// North & South half-height entry steps
+		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.18, 0.40), chefFrameMat, 772.56, 0.23, -44.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.94, 0.025, 0.42), chefSlatMat, 772.56, 0.325, -44.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.18, 0.40), chefFrameMat, 772.56, 0.23, -42.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.94, 0.025, 0.42), chefSlatMat, 772.56, 0.325, -42.05);
+
 		// Small hidden :t_95: easter egg on the east side of the bar counter behind/under the grill
 		const t95Art = createEmoteArtworkPlane(THREE, "t_95", "https://i.imgur.com/WHCFShC.jpeg", 0.34, 0.34);
 		t95Art.position.set(771.24, 0.44, -43.5);
@@ -102385,6 +102484,9 @@ const spkmodWerebeastVillage = (() => {
 			try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
 		}
 		if (def.emote) {
+			if (def.emote === "sit" && window.spkmodGetActiveSyncedEmote?.() === "sit") {
+				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
+			}
 			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
 		}
 		if (def.tones) {
@@ -102665,15 +102767,45 @@ const spkmodWerebeastVillage = (() => {
 
 	if (!animRaf) animRaf = requestAnimationFrame(tick);
 
+	function getSeatLiftForPos(pos) {
+		if (!pos || !isInWerebeastVillage()) return 0;
+		for (const it of INTERACTABLES) {
+			if (!it.snapPos) continue;
+			if (Math.hypot(pos.x - it.snapPos.x, pos.z - it.snapPos.z) <= 0.55) {
+				return it.snapPos.seatY || 0.4;
+			}
+		}
+		return 0;
+	}
+
+	function getPlatformLiftForPos(pos) {
+		if (!pos || !isInWerebeastVillage()) return 0;
+		const p = IZAKAYA_CHEF_PLATFORM;
+		if (pos.x < p.minX || pos.x > p.maxX) return 0;
+		if (pos.z >= p.minZ && pos.z <= p.maxZ) return p.liftY;
+		if (pos.z >= p.minZ - p.stepPadZ && pos.z < p.minZ) {
+			const ratio = (pos.z - (p.minZ - p.stepPadZ)) / p.stepPadZ;
+			return p.liftY * Math.max(0, Math.min(1, ratio));
+		}
+		if (pos.z > p.maxZ && pos.z <= p.maxZ + p.stepPadZ) {
+			const ratio = ((p.maxZ + p.stepPadZ) - pos.z) / p.stepPadZ;
+			return p.liftY * Math.max(0, Math.min(1, ratio));
+		}
+		return 0;
+	}
+
 	return {
 		isInWerebeastVillage,
 		clearBuildingBuff,
 		disposeVillage,
 		setVillageCam,
+		getSeatLiftForPos,
+		getPlatformLiftForPos,
 		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
 })();
+window.spkmodWerebeastVillage = spkmodWerebeastVillage;
 
 
 const spkmodGhostVillage = (() => {
@@ -103948,16 +104080,23 @@ const spkmodGhostVillage = (() => {
 		if (activeSeat && pos && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) > 0.28) {
 			activeSeat = null;
 		}
+		const sitEmoteActive = window.spkmodGetActiveSyncedEmote?.() === "sit";
 		if (activeSeat) {
 			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
-			const baseY = seatedVisualBaseY.get(visual);
-			visual.position.y += (baseY + activeSeat.seatY - visual.position.y) * 0.3;
+			if (!sitEmoteActive) {
+				const baseY = seatedVisualBaseY.get(visual);
+				visual.position.y += (baseY + activeSeat.seatY - visual.position.y) * 0.3;
+			}
 		} else if (seatedVisualBaseY.has(visual)) {
 			const baseY = seatedVisualBaseY.get(visual);
-			visual.position.y += (baseY - visual.position.y) * 0.3;
-			if (Math.abs(visual.position.y - baseY) < 0.01) {
-				visual.position.y = baseY;
+			if (sitEmoteActive) {
 				seatedVisualBaseY.delete(visual);
+			} else {
+				visual.position.y += (baseY - visual.position.y) * 0.3;
+				if (Math.abs(visual.position.y - baseY) < 0.01) {
+					visual.position.y = baseY;
+					seatedVisualBaseY.delete(visual);
+				}
 			}
 		}
 	}
@@ -104074,6 +104213,9 @@ const spkmodGhostVillage = (() => {
 			const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
 			toastMsg = `${toastMsg} (${danceName})`;
 		} else if (def.emote) {
+			if (def.emote === "sit" && window.spkmodGetActiveSyncedEmote?.() === "sit") {
+				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
+			}
 			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
 		}
 		if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
@@ -104509,14 +104651,27 @@ const spkmodGhostVillage = (() => {
 
 	if (!animRaf) animRaf = requestAnimationFrame(tick);
 
+	function getSeatLiftForPos(pos) {
+		if (!pos || !isInGhostVillage()) return 0;
+		for (const it of INTERACTABLES) {
+			if (!it.snapPos) continue;
+			if (Math.hypot(pos.x - it.snapPos.x, pos.z - it.snapPos.z) <= 0.55) {
+				return it.snapPos.seatY || 0.36;
+			}
+		}
+		return 0;
+	}
+
 	return {
 		isInGhostVillage,
 		clearBuildingBuff,
 		disposeVillage,
 		setVillageCam,
+		getSeatLiftForPos,
 		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
 })();
+window.spkmodGhostVillage = spkmodGhostVillage;
 
 

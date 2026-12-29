@@ -85,6 +85,16 @@ const spkmodWerebeastVillage = (() => {
 	const ONSEN_WATER_Y = 0.44;
 	const ONSEN_SOAK_DROP_Y = 0.18;
 
+	// Raised wooden chef duckboard/step-platform behind the Izakaya yakitori grill (walkable, no wall collider)
+	const IZAKAYA_CHEF_PLATFORM = {
+		minX: 771.95,
+		maxX: 773.20,
+		minZ: -44.75,
+		maxZ: -42.25,
+		stepPadZ: 0.42,
+		liftY: 0.50
+	};
+
 	// Solid AABB colliders matching every physical wall, fence, counter, stall, table, chair, bench, sign, and prop
 	const SOLID_WALLS = [
 		// Area 1 (Onsen): outer bamboo fences, alcove props, and pool rock rim (leaving ONLY west ladder Z:-57.0..-55.6 open!)
@@ -93,7 +103,7 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 770.2, maxX: 770.7, minZ: -69.0, maxZ: -60.2 },   // North alcove west fence (shifted east!)
 		{ minX: 770.85, maxX: 772.25, minZ: -68.65, maxZ: -67.65 }, // Blanket chest against north fence
 		{ minX: 772.55, maxX: 773.95, minZ: -68.65, maxZ: -67.65 }, // Winter planter against north fence
-		{ minX: 771.65, maxX: 772.85, minZ: -65.1, maxZ: -63.9 }, // Alcove tea table
+		{ minX: 771.92, maxX: 772.58, minZ: -64.85, maxZ: -64.15 }, // Alcove tea table
 		// Onsen pool rock rim walls (west ladder Z:-57.0..-55.6 AND north ladder X:771.1..772.7 are passable)
 		{ minX: 766.75, maxX: 771.1, minZ: -60.25, maxZ: -59.55 },  // Pool north-west rock rim
 		{ minX: 772.7, maxX: 774.25, minZ: -60.25, maxZ: -59.55 },  // Pool north-east rock rim
@@ -113,7 +123,7 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 765.45, maxX: 766.95, minZ: -46.15, maxZ: -44.65 }, // Hearth firepit (west front edge)
 		{ minX: 765.25, maxX: 765.95, minZ: -40.75, maxZ: -39.85 }, // Izakaya sign board
 		{ minX: 773.05, maxX: 774.25, minZ: -47.2, maxZ: -39.5 }, // Tight east back-wall kitchen line (incl. tucked barrels)
-		{ minX: 762.4, maxX: 763.6, minZ: -44.2, maxZ: -42.8 },   // Izakaya outdoor porch table
+		{ minX: 762.55, maxX: 763.45, minZ: -44.0, maxZ: -43.0 },   // Izakaya outdoor porch table
 
 		// Area 3 (Winter Market Corner — redesigned spacious layout, EVERYTHING solid!)
 		{ minX: 726.1, maxX: 728.3, minZ: -46.9, maxZ: -44.1 },   // Hotteok stall (top-right / north-east)
@@ -183,20 +193,20 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "onsen_chair_l",
 			areaId: "onsen",
-			x: 771.45, y: 0, z: -64.5, radius: 1.25,
+			x: 771.42, y: 0, z: -64.5, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 771.45, z: -64.5, yaw: Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 771.42, z: -64.5, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
 			id: "onsen_chair_r",
 			areaId: "onsen",
-			x: 773.05, y: 0, z: -64.5, radius: 1.25,
+			x: 773.08, y: 0, z: -64.5, radius: 1.25,
 			promptKey: "wbPromptSitChair",
 			toastKey: "wbToastSitChair",
 			toy: "", tones: [440, 554], emote: "sit",
-			snapPos: { x: 773.05, z: -64.5, yaw: -Math.PI / 2, seatY: 0.44 }
+			snapPos: { x: 773.08, z: -64.5, yaw: -Math.PI / 2, seatY: 0.44 }
 		},
 		// Area 2: Tavern / Izakaya (L-shaped bar with 6 sittable stools)
 		{
@@ -589,8 +599,8 @@ const spkmodWerebeastVillage = (() => {
 		const seatedNearby = activeSeat && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) <= 0.35;
 		for (const w of SOLID_WALLS) {
 			if (seatedNearby
-				&& activeSeat.x >= w.minX - 0.15 && activeSeat.x <= w.maxX + 0.15
-				&& activeSeat.z >= w.minZ - 0.15 && activeSeat.z <= w.maxZ + 0.15) {
+				&& activeSeat.x >= w.minX - playerRadius - 0.05 && activeSeat.x <= w.maxX + playerRadius + 0.05
+				&& activeSeat.z >= w.minZ - playerRadius - 0.05 && activeSeat.z <= w.maxZ + playerRadius + 0.05) {
 				continue;
 			}
 			const minX = w.minX - playerRadius;
@@ -619,17 +629,24 @@ const spkmodWerebeastVillage = (() => {
 				activeSeat = null;
 			}
 		}
+		const sitEmoteActive = window.spkmodGetActiveSyncedEmote?.() === "sit";
 		if (activeSeat) {
 			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
-			const baseY = seatedVisualBaseY.get(visual);
-			const targetY = baseY + activeSeat.seatY;
-			visual.position.y += (targetY - visual.position.y) * 0.3;
+			if (!sitEmoteActive) {
+				const baseY = seatedVisualBaseY.get(visual);
+				const targetY = baseY + activeSeat.seatY;
+				visual.position.y += (targetY - visual.position.y) * 0.3;
+			}
 		} else if (seatedVisualBaseY.has(visual)) {
 			const baseY = seatedVisualBaseY.get(visual);
-			visual.position.y += (baseY - visual.position.y) * 0.3;
-			if (Math.abs(visual.position.y - baseY) < 0.01) {
-				visual.position.y = baseY;
+			if (sitEmoteActive) {
 				seatedVisualBaseY.delete(visual);
+			} else {
+				visual.position.y += (baseY - visual.position.y) * 0.3;
+				if (Math.abs(visual.position.y - baseY) < 0.01) {
+					visual.position.y = baseY;
+					seatedVisualBaseY.delete(visual);
+				}
 			}
 		}
 	}
@@ -1339,6 +1356,24 @@ const spkmodWerebeastVillage = (() => {
 		// Sizzling charcoal yakitori grill behind the serving counter
 		buildIzakayaGrill(THREE, g, 771.7, 0.14, -43.5);
 
+		// Raised wooden chef step-platform (sunoko duckboard) behind the grill so chefs peek clearly over the bar
+		const chefFrameMat = new THREE.MeshStandardMaterial({ color: 0x543118, roughness: 0.9 });
+		const chefSlatMat = new THREE.MeshStandardMaterial({ color: 0x9a6432, roughness: 0.78 });
+		const chefTrimMat = new THREE.MeshStandardMaterial({ color: 0xc28546, roughness: 0.72 });
+		addMesh(THREE, g, new THREE.BoxGeometry(0.96, 0.34, 2.50), chefFrameMat, 772.56, 0.31, -43.5);
+		for (let i = 0; i < 9; i++) {
+			const sz = -44.60 + i * 0.275;
+			addMesh(THREE, g, new THREE.BoxGeometry(0.94, 0.03, 0.22), chefSlatMat, 772.56, 0.495, sz);
+		}
+		// Side fascia trim strips along west & east edges
+		addMesh(THREE, g, new THREE.BoxGeometry(0.04, 0.05, 2.52), chefTrimMat, 772.07, 0.485, -43.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.04, 0.05, 2.52), chefTrimMat, 773.05, 0.485, -43.5);
+		// North & South half-height entry steps
+		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.18, 0.40), chefFrameMat, 772.56, 0.23, -44.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.94, 0.025, 0.42), chefSlatMat, 772.56, 0.325, -44.95);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.92, 0.18, 0.40), chefFrameMat, 772.56, 0.23, -42.05);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.94, 0.025, 0.42), chefSlatMat, 772.56, 0.325, -42.05);
+
 		// Small hidden :t_95: easter egg on the east side of the bar counter behind/under the grill
 		const t95Art = createEmoteArtworkPlane(THREE, "t_95", "https://i.imgur.com/WHCFShC.jpeg", 0.34, 0.34);
 		t95Art.position.set(771.24, 0.44, -43.5);
@@ -1745,6 +1780,9 @@ const spkmodWerebeastVillage = (() => {
 			try { window.spkmodSetHeldToy?.(def.toy); } catch (_) {}
 		}
 		if (def.emote) {
+			if (def.emote === "sit" && window.spkmodGetActiveSyncedEmote?.() === "sit") {
+				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
+			}
 			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
 		}
 		if (def.tones) {
@@ -2025,12 +2063,42 @@ const spkmodWerebeastVillage = (() => {
 
 	if (!animRaf) animRaf = requestAnimationFrame(tick);
 
+	function getSeatLiftForPos(pos) {
+		if (!pos || !isInWerebeastVillage()) return 0;
+		for (const it of INTERACTABLES) {
+			if (!it.snapPos) continue;
+			if (Math.hypot(pos.x - it.snapPos.x, pos.z - it.snapPos.z) <= 0.55) {
+				return it.snapPos.seatY || 0.4;
+			}
+		}
+		return 0;
+	}
+
+	function getPlatformLiftForPos(pos) {
+		if (!pos || !isInWerebeastVillage()) return 0;
+		const p = IZAKAYA_CHEF_PLATFORM;
+		if (pos.x < p.minX || pos.x > p.maxX) return 0;
+		if (pos.z >= p.minZ && pos.z <= p.maxZ) return p.liftY;
+		if (pos.z >= p.minZ - p.stepPadZ && pos.z < p.minZ) {
+			const ratio = (pos.z - (p.minZ - p.stepPadZ)) / p.stepPadZ;
+			return p.liftY * Math.max(0, Math.min(1, ratio));
+		}
+		if (pos.z > p.maxZ && pos.z <= p.maxZ + p.stepPadZ) {
+			const ratio = ((p.maxZ + p.stepPadZ) - pos.z) / p.stepPadZ;
+			return p.liftY * Math.max(0, Math.min(1, ratio));
+		}
+		return 0;
+	}
+
 	return {
 		isInWerebeastVillage,
 		clearBuildingBuff,
 		disposeVillage,
 		setVillageCam,
+		getSeatLiftForPos,
+		getPlatformLiftForPos,
 		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
 })();
+window.spkmodWerebeastVillage = spkmodWerebeastVillage;

@@ -1285,16 +1285,23 @@ const spkmodGhostVillage = (() => {
 		if (activeSeat && pos && Math.hypot(pos.x - activeSeat.x, pos.z - activeSeat.z) > 0.28) {
 			activeSeat = null;
 		}
+		const sitEmoteActive = window.spkmodGetActiveSyncedEmote?.() === "sit";
 		if (activeSeat) {
 			if (!seatedVisualBaseY.has(visual)) seatedVisualBaseY.set(visual, visual.position.y);
-			const baseY = seatedVisualBaseY.get(visual);
-			visual.position.y += (baseY + activeSeat.seatY - visual.position.y) * 0.3;
+			if (!sitEmoteActive) {
+				const baseY = seatedVisualBaseY.get(visual);
+				visual.position.y += (baseY + activeSeat.seatY - visual.position.y) * 0.3;
+			}
 		} else if (seatedVisualBaseY.has(visual)) {
 			const baseY = seatedVisualBaseY.get(visual);
-			visual.position.y += (baseY - visual.position.y) * 0.3;
-			if (Math.abs(visual.position.y - baseY) < 0.01) {
-				visual.position.y = baseY;
+			if (sitEmoteActive) {
 				seatedVisualBaseY.delete(visual);
+			} else {
+				visual.position.y += (baseY - visual.position.y) * 0.3;
+				if (Math.abs(visual.position.y - baseY) < 0.01) {
+					visual.position.y = baseY;
+					seatedVisualBaseY.delete(visual);
+				}
 			}
 		}
 	}
@@ -1411,6 +1418,9 @@ const spkmodGhostVillage = (() => {
 			const danceName = window.spkmodGetSyncedEmoteLabel?.(danceId) || danceId;
 			toastMsg = `${toastMsg} (${danceName})`;
 		} else if (def.emote) {
+			if (def.emote === "sit" && window.spkmodGetActiveSyncedEmote?.() === "sit") {
+				try { window.spkmodStopSyncedEmote?.(); } catch (_) {}
+			}
 			try { window.spkmodPlaySyncedEmote?.(def.emote); } catch (_) {}
 		}
 		if (def.tones) try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
@@ -1846,12 +1856,25 @@ const spkmodGhostVillage = (() => {
 
 	if (!animRaf) animRaf = requestAnimationFrame(tick);
 
+	function getSeatLiftForPos(pos) {
+		if (!pos || !isInGhostVillage()) return 0;
+		for (const it of INTERACTABLES) {
+			if (!it.snapPos) continue;
+			if (Math.hypot(pos.x - it.snapPos.x, pos.z - it.snapPos.z) <= 0.55) {
+				return it.snapPos.seatY || 0.36;
+			}
+		}
+		return 0;
+	}
+
 	return {
 		isInGhostVillage,
 		clearBuildingBuff,
 		disposeVillage,
 		setVillageCam,
+		getSeatLiftForPos,
 		getActiveCam: () => camActiveArea ? { areaId: camActiveArea, presetIdx: camPresetIdx } : null,
 		getActiveBuff: () => activeBuildingBuff ? { areaId: activeBuildingBuff.areaId, heldToy: activeBuildingBuff.heldToy } : null
 	};
 })();
+window.spkmodGhostVillage = spkmodGhostVillage;
