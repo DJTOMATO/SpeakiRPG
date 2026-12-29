@@ -37,9 +37,6 @@ const spkmodWerebeastVillage = (() => {
 		shrine: [
 			{ minX: 725, maxX: 741, minZ: -61, maxZ: -52 }
 		],
-		alley: [
-			{ minX: 726, maxX: 734, minZ: -74.5, maxZ: -61 }
-		],
 		plaza: [
 			{ minX: 743, maxX: 754, minZ: -54, maxZ: -45 }
 		]
@@ -73,13 +70,6 @@ const spkmodWerebeastVillage = (() => {
 			presets: [
 				{ id: "shrine_bell", labelKey: "wbCamShrineBell", pos: [729.5, 2.05, -52.6], lookAt: [729.5, 1.6, -56.8] },
 				{ id: "shrine_scenic", labelKey: "wbCamShrineScenic", pos: [742.2, 3.6, -50.8], lookAt: [732.0, 1.5, -56.5] }
-			]
-		},
-		alley: {
-			labelKey: "wbCamAreaAlley",
-			presets: [
-				{ id: "alley_tunnel", labelKey: "wbCamAlleyTunnel", pos: [729.5, 1.85, -61.2], lookAt: [729.5, 1.55, -64.8] },
-				{ id: "alley_portrait", labelKey: "wbCamAlleyPortrait", pos: [731.0, 1.6, -73.8], lookAt: [731.0, 1.5, -70.05] }
 			]
 		},
 		plaza: {
@@ -146,15 +136,7 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 727.0, maxX: 727.6, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SW
 		{ minX: 731.4, maxX: 732.0, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SE
 		{ minX: 738.1, maxX: 738.9, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
-		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 },  // East torii pillar S
-
-		// Area 6 (Secret Lantern Alley — clear of pine tree & gray block at Z:-65.5..-70.0)
-		{ minX: 727.3, maxX: 727.9, minZ: -62.25, maxZ: -61.75 },
-		{ minX: 731.1, maxX: 731.7, minZ: -62.25, maxZ: -61.75 },
-		{ minX: 727.3, maxX: 727.9, minZ: -64.45, maxZ: -63.95 },
-		{ minX: 731.1, maxX: 731.7, minZ: -64.45, maxZ: -63.95 },
-		{ minX: 728.9, maxX: 729.5, minZ: -73.05, maxZ: -72.55 },
-		{ minX: 732.5, maxX: 733.1, minZ: -73.05, maxZ: -72.55 }
+		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 }   // East torii pillar S
 	];
 
 
@@ -388,14 +370,6 @@ const spkmodWerebeastVillage = (() => {
 			toastKey: "wbToastOnsenBench",
 			toy: "", tones: [440, 554], emote: "sit",
 			snapPos: { x: 736.5, z: -59.4, yaw: 0, seatY: 0.36 }
-		},
-		{
-			id: "alley_photo",
-			areaId: "alley",
-			x: 731.0, y: 0, z: -71.6, radius: 1.75,
-			promptKey: "wbPromptAlleyPhoto",
-			toastKey: "wbToastAlleyPhoto",
-			toy: "", tones: [523, 659, 784, 1046], emote: "wave"
 		}
 	];
 
@@ -466,12 +440,11 @@ const spkmodWerebeastVillage = (() => {
 		return isPointInArea(x, z, "onsen", 0.3)
 			|| isPointInArea(x, z, "tavern", 0.3)
 			|| isPointInArea(x, z, "market", 0.3)
-			|| isPointInArea(x, z, "shrine", 0.3)
-			|| isPointInArea(x, z, "alley", 0.3);
+			|| isPointInArea(x, z, "shrine", 0.3);
 	}
 
 	function getPlayerAreaId(x, z, margin = 0.6) {
-		for (const areaId of ["onsen", "tavern", "market", "shrine", "alley", "plaza"]) {
+		for (const areaId of ["onsen", "tavern", "market", "shrine", "plaza"]) {
 			if (isPointInArea(x, z, areaId, margin)) return areaId;
 		}
 		return null;
@@ -1590,77 +1563,6 @@ const spkmodWerebeastVillage = (() => {
 		g.add(t329Art);
 	}
 
-	function buildAlleyArea(THREE, root) {
-		const g = new THREE.Group();
-		g.name = "wb_area_alley_lantern";
-		root.add(g);
-
-		const deckMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
-		const darkWood = new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.88 });
-		const crimsonWood = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
-		const bambooMat = new THREE.MeshStandardMaterial({ color: 0x7c8f4a, roughness: 0.8 });
-		const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
-		const lanternRedMat = new THREE.MeshStandardMaterial({
-			color: 0xdc2626,
-			emissive: 0xef4444,
-			emissiveIntensity: 0.75,
-			roughness: 0.45
-		});
-		const lanternWarmMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
-		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.35 });
-
-		// Split into two unobstructed zones avoiding the pine tree & gray block at Z:-65.5..-70.0
-		// --- South Lantern Gate (Z:-61.0..-64.8, X:727.6..731.4) ---
-		addMesh(THREE, g, new THREE.BoxGeometry(3.8, 0.08, 3.8), deckMat, 729.5, 0.04, -62.9);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.8), darkWood, 727.55, 0.05, -62.9);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.8), darkWood, 731.45, 0.05, -62.9);
-
-		const buildLanternArch = (cx, lx, rx, az, spanW) => {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, lx, 1.65, az);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.11, 0.13, 3.3, 8), crimsonWood, rx, 1.65, az);
-			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, lx, 0.13, az);
-			addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.18, 0.32), darkWood, rx, 0.13, az);
-			addMesh(THREE, g, new THREE.BoxGeometry(spanW, 0.18, 0.22), crimsonWood, cx, 3.35, az);
-			addMesh(THREE, g, new THREE.BoxGeometry(spanW - 0.2, 0.08, 0.2), snowMat, cx, 3.47, az);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, lx + 0.35, 2.95, az, 0, 0, -Math.PI / 4);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), bambooMat, rx - 0.35, 2.95, az, 0, 0, Math.PI / 4);
-			for (const lanternX of [lx + 0.75, rx - 0.75]) {
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.015, 0.015, 0.28, 6), darkWood, lanternX, 3.16, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.16, 0.16, 0.36, 10), lanternRedMat, lanternX, 2.85, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lanternX, 3.04, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), darkWood, lanternX, 2.66, az);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.025, 0.015, 0.14, 6), goldMat, lanternX, 2.57, az);
-			}
-		};
-
-		buildLanternArch(729.5, 727.6, 731.4, -62.0, 4.2);
-		buildLanternArch(729.5, 727.6, 731.4, -64.2, 4.2);
-		addStringLights(THREE, g, 727.8, 3.25, -62.0, 727.8, 3.25, -64.2, 4, 0xfde68a);
-		addStringLights(THREE, g, 731.2, 3.25, -62.0, 731.2, 3.25, -64.2, 4, 0xfde68a);
-
-		// --- North :spk_153: Photo Deck (Z:-70.2..-73.4, X:729.0..733.0) ---
-		addMesh(THREE, g, new THREE.BoxGeometry(4.0, 0.08, 3.2), deckMat, 731.0, 0.04, -71.8);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.2), darkWood, 728.95, 0.05, -71.8);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.1, 3.2), darkWood, 733.05, 0.05, -71.8);
-
-		buildLanternArch(731.0, 729.2, 732.8, -72.8, 4.0);
-
-		// Cozy photo backdrop marker directly facing :spk_153: (731.0, -71.6)
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.92, 0.96, 0.025, 20), darkWood, 731.0, 0.085, -71.6);
-		addMesh(THREE, g, new THREE.TorusGeometry(0.86, 0.035, 8, 28), goldMat, 731.0, 0.105, -71.6, Math.PI / 2, 0, 0);
-
-		// 2 low glowing bamboo/stone floor lanterns flanking the :spk_153: portrait spot
-		for (const fx of [729.5, 732.5]) {
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.14, 0.18, 0.16, 8), darkWood, fx, 0.14, -70.6);
-			addMesh(THREE, g, new THREE.CylinderGeometry(0.1, 0.1, 0.34, 8), lanternWarmMat, fx, 0.39, -70.6);
-			addMesh(THREE, g, new THREE.ConeGeometry(0.19, 0.14, 6), bambooMat, fx, 0.62, -70.6);
-		}
-
-		// Subtle warm backdrop glow accent bar framing :spk_153: (731.0, 1.55, -70.05)
-		addMesh(THREE, g, new THREE.BoxGeometry(2.15, 0.08, 0.08), goldMat, 731.0, 2.55, -70.08);
-		addMesh(THREE, g, new THREE.BoxGeometry(2.05, 0.05, 0.06), lanternWarmMat, 731.0, 2.48, -70.09);
-	}
-
 	function buildPlazaArea(THREE, root) {
 		const g = new THREE.Group();
 		g.name = "wb_area_plaza_open";
@@ -1899,14 +1801,16 @@ const spkmodWerebeastVillage = (() => {
 			shrineBellSwingAge = 0;
 		}
 		if (def.ringBurst && villageGroup) {
-			const ring = new THREE.Mesh(
-				new THREE.TorusGeometry(0.5, 0.08, 8, 28),
-				new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
-			);
-			ring.rotation.x = Math.PI / 2;
-			ring.position.set(def.x, 1.1, def.z);
-			villageGroup.add(ring);
-			bellRingBursts.push({ mesh: ring, age: 0 });
+			for (const ry of [1.1, 1.65]) {
+				const ring = new THREE.Mesh(
+					new THREE.TorusGeometry(0.5, 0.08, 8, 28),
+					new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+				);
+				ring.rotation.x = Math.PI / 2;
+				ring.position.set(def.x, ry, def.z);
+				villageGroup.add(ring);
+				bellRingBursts.push({ mesh: ring, age: 0 });
+			}
 		}
 
 		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
@@ -1979,7 +1883,6 @@ const spkmodWerebeastVillage = (() => {
 		buildTavernArea(THREE, villageGroup);
 		buildMarketArea(THREE, villageGroup);
 		buildShrineArea(THREE, villageGroup);
-		buildAlleyArea(THREE, villageGroup);
 		buildPlazaArea(THREE, villageGroup);
 
 		// Batch static procedural geometry per area to slash draw calls
@@ -2034,10 +1937,12 @@ const spkmodWerebeastVillage = (() => {
 		}
 		if (shrineBellHolder && shrineBellSwingAge >= 0) {
 			shrineBellSwingAge += 0.016;
-			const damp = Math.exp(-shrineBellSwingAge * 1.15);
-			shrineBellHolder.rotation.z = Math.sin(shrineBellSwingAge * 9.5) * 0.38 * damp;
-			if (shrineBellSwingAge > 4.2) {
-				shrineBellHolder.rotation.z = 0;
+			const damp = Math.exp(-shrineBellSwingAge * 2.2);
+			const vib = Math.sin(shrineBellSwingAge * 26) * 0.045 * damp;
+			shrineBellHolder.rotation.set(0, 0, 0);
+			shrineBellHolder.scale.set(1 + vib, 1 - vib * 0.5, 1 + vib);
+			if (shrineBellSwingAge > 2.4) {
+				shrineBellHolder.scale.set(1, 1, 1);
 				shrineBellSwingAge = -1;
 			}
 		}

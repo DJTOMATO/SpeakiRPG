@@ -425,9 +425,42 @@ const spkmodMusicJam = (() => {
 		return out;
 	}
 
+	const JAM_OCCUPIED_DIST = 16;
+	const JAM_BROADCAST_COOLDOWN_MS = 6000;
+	let lastBroadcastStartAt = 0;
+
+	function pruneActiveRemoteLivePlayers(now = Date.now()) {
+		if (!state.activeRemoteLivePlayers) return;
+		for (const [k, lp] of [...state.activeRemoteLivePlayers.entries()]) {
+			if (!lp || now - lp.lastAt > 4500) state.activeRemoteLivePlayers.delete(k);
+		}
+	}
+
+	function checkBroadcastCooldown() {
+		if (isLocalOnConcertStage() && window.spkmodConcertStage?.isLocalPartyLeader?.()) return 0;
+		const rem = JAM_BROADCAST_COOLDOWN_MS - (Date.now() - lastBroadcastStartAt);
+		return rem > 0 ? Math.ceil(rem / 1000) : 0;
+	}
+
 	function getPrimaryRemoteSongKey() {
+		pruneActiveRemoteLivePlayers();
 		if (state.joinedLeaderKey && state.activeRemoteSongs.has(state.joinedLeaderKey) && !state.mutedPlayers.has(state.joinedLeaderKey)) {
 			return state.joinedLeaderKey;
+		}
+		if (state.focusedPlayerKey) {
+			const fk = state.focusedPlayerKey;
+			if (!state.mutedPlayers.has(fk)) {
+				const fs = state.activeRemoteSongs.get(fk);
+				const fl = state.activeRemoteLivePlayers?.get(fk);
+				if (fs) {
+					const sp = getSpatialGainAndPan(fs.playerId, fs.name, !!STAGE_SPECIAL_SONGS[fs.songId]);
+					if (sp.gain > 0.005) return fk;
+				} else if (fl) {
+					const sp = getSpatialGainAndPan(fl.playerId, fl.name, false);
+					if (sp.gain > 0.005) return fk;
+				}
+			}
+			state.focusedPlayerKey = "";
 		}
 		let bestKey = "", bestDist = Infinity;
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
@@ -436,6 +469,16 @@ const spkmodMusicJam = (() => {
 			if (sp.gain > 0.005 && sp.dist < bestDist) {
 				bestDist = sp.dist;
 				bestKey = k;
+			}
+		}
+		if (state.activeRemoteLivePlayers) {
+			for (const [k, lp] of state.activeRemoteLivePlayers.entries()) {
+				if (state.mutedPlayers.has(k)) continue;
+				const sp = getSpatialGainAndPan(lp.playerId, lp.name, false);
+				if (sp.gain > 0.005 && sp.dist < bestDist) {
+					bestDist = sp.dist;
+					bestKey = k;
+				}
 			}
 		}
 		if (!bestKey) {
@@ -547,14 +590,29 @@ const spkmodMusicJam = (() => {
 					}
 					const isConcertStageLeader = isLocalOnConcertStage() && !!window.spkmodConcertStage?.isLocalPartyLeader?.();
 					if (!isConcertStageLeader) {
+						pruneActiveRemoteLivePlayers();
 						for (const [k, s] of state.activeRemoteSongs.entries()) {
 							if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
 							const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
-							if (sp.dist < 10 && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
+							if (sp.dist < JAM_OCCUPIED_DIST && (s.startedAt < startTime - 150 || movedDist > 0.6)) {
 								stopLocalSongs(true);
 								if (statusEl) {
 									statusEl.style.color = "#fde047";
 									statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${s.name})`;
+									statusEl.style.display = "block";
+									setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+								}
+								return;
+							}
+						}
+						for (const [k, lp] of state.activeRemoteLivePlayers.entries()) {
+							if (state.mutedPlayers.has(k)) continue;
+							const sp = getSpatialGainAndPan(lp.playerId, lp.name, false);
+							if (sp.dist < JAM_OCCUPIED_DIST && (lp.lastAt < startTime - 150 || movedDist > 0.6)) {
+								stopLocalSongs(true);
+								if (statusEl) {
+									statusEl.style.color = "#fde047";
+									statusEl.textContent = `⚠️ ${tJam("jamTooClose")} (${lp.name})`;
 									statusEl.style.display = "block";
 									setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
 								}
@@ -714,6 +772,8 @@ const spkmodMusicJam = (() => {
 		pcKeysEnabled: false,
 		listeners: 0,
 		mutedPlayers: new Set(),
+		focusedPlayerKey: "",
+		activeRemoteLivePlayers: new Map(), // key -> { playerId, name, lastAt }
 		recentPlayers: new Map(), // key -> { name, playerId, lastAt }
 		pendingBatch: [],
 		batchTimer: null,
@@ -906,10 +966,10 @@ const spkmodMusicJam = (() => {
 		const dx = targetPos.x - myPos.x;
 		const dz = targetPos.z - myPos.z;
 		const dist = Math.hypot(dx, dz);
-		const maxDist = (isStageSpecial || window.spkmodConcertStage?.isOnConcertStage?.(targetPos)) ? 45 : 20;
+		const maxDist = (isStageSpecial || window.spkmodConcertStage?.isOnConcertStage?.(targetPos)) ? 45 : 15;
 		if (dist >= maxDist) return { gain: 0, pan: 0, worldPos: targetPos, dist };
 		const nearDist = 2.5;
-		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.0);
+		const atten = dist <= nearDist ? 1 : Math.pow(1 - (dist - nearDist) / (maxDist - nearDist), 2.35);
 		let pan = 0;
 		let dir = "🎵";
 		const cam = gs.camera || gs.cameraController?.camera;
@@ -1423,10 +1483,16 @@ const spkmodMusicJam = (() => {
 			const leader = state.activeRemoteSongs.get(state.joinedLeaderKey);
 			return leader?.name || "Jam";
 		}
+		pruneActiveRemoteLivePlayers();
 		for (const [k, s] of state.activeRemoteSongs.entries()) {
 			if (s.isJoinedMember || state.mutedPlayers.has(k)) continue;
 			const sp = getSpatialGainAndPan(s.playerId, s.name, !!STAGE_SPECIAL_SONGS[s.songId]);
-			if (sp.dist < 10) return s.name || "Player";
+			if (sp.dist < JAM_OCCUPIED_DIST) return s.name || "Player";
+		}
+		for (const [k, lp] of state.activeRemoteLivePlayers.entries()) {
+			if (state.mutedPlayers.has(k)) continue;
+			const sp = getSpatialGainAndPan(lp.playerId, lp.name, false);
+			if (sp.dist < JAM_OCCUPIED_DIST) return lp.name || "Player";
 		}
 		return null;
 	}
@@ -1473,6 +1539,28 @@ const spkmodMusicJam = (() => {
 		if (typeof rhythmToggleBtn !== "undefined" && rhythmToggleBtn) rhythmToggleBtn.style.display = inConcertArea ? "none" : "";
 		if (typeof keysBtn !== "undefined" && keysBtn) keysBtn.style.display = inConcertArea ? "none" : "";
 		if (typeof pianoEl !== "undefined" && pianoEl) pianoEl.style.display = inConcertArea ? "none" : "";
+		if (typeof octWrap !== "undefined" && octWrap) octWrap.style.display = inConcertArea ? "none" : "";
+		if (typeof syncWrap !== "undefined" && syncWrap) {
+			syncWrap.style.display = inConcertArea ? "none" : "";
+			if (inConcertArea && !state.hearOthers) {
+				state.hearOthers = true;
+				if (typeof syncChk !== "undefined" && syncChk) syncChk.checked = true;
+				syncSse();
+			}
+		}
+		if (typeof titleEl !== "undefined" && titleEl) {
+			titleEl.textContent = inConcertArea
+				? "🎸 " + (typeof tCustom === "function" ? tCustom("jamConcertManagerTitle", "Concert Manager") : "Concert Manager")
+				: "🎹 " + tJam("jamTitle");
+		}
+		if (typeof tabMusicBox !== "undefined" && tabMusicBox) {
+			tabMusicBox.style.display = inConcertArea ? "none" : "";
+			if (inConcertArea && typeof activeSongTab !== "undefined" && activeSongTab === "musicbox") {
+				activeSongTab = stageTabVisible ? "stage" : "trickcal";
+				if (typeof updateSongTabStyles === "function") updateSongTabStyles();
+				if (typeof renderSongGrid === "function") renderSongGrid(true);
+			}
+		}
 		if (
 			typeof headToolsWrap !== "undefined" && headToolsWrap &&
 			typeof libActions !== "undefined" && libActions &&
@@ -1560,6 +1648,16 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		if (broadcast) {
+			const cdRem = checkBroadcastCooldown();
+			if (cdRem > 0) {
+				if (statusEl) {
+					statusEl.style.color = "#fde047";
+					statusEl.textContent = `⏳ ${tJam("jamBroadcastCooldown").replace("{s}", String(cdRem))}`;
+					statusEl.style.display = "block";
+					setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
+				}
+				return;
+			}
 			const blocker = findBlockingJamHost();
 			if (blocker) {
 				if (statusEl) {
@@ -1579,7 +1677,7 @@ const spkmodMusicJam = (() => {
 		if (SONGS[songId]) {
 			if (typeof recordSongDuration === "function") recordSongDuration(songId, SONGS[songId].notes);
 			playNoteSequence(SONGS[songId].notes, { isLeaderBroadcast: !!broadcast, songId });
-			if (broadcast) broadcastSong(songId);
+			if (broadcast) { lastBroadcastStartAt = Date.now(); broadcastSong(songId); }
 			return;
 		}
 		if (TRICKCAL_MIDI_SONGS[songId] || STAGE_SPECIAL_SONGS[songId]) {
@@ -1610,7 +1708,7 @@ const spkmodMusicJam = (() => {
 				}
 				if (typeof recordSongDuration === "function") recordSongDuration(songId, notes);
 				playNoteSequence(notes, { isLeaderBroadcast: !!broadcast, songId });
-				if (broadcast) broadcastSong(songId);
+				if (broadcast) { lastBroadcastStartAt = Date.now(); broadcastSong(songId); }
 				if (TRICKCAL_MIDI_SONGS[songId]) window.spkmodUnlockAchievement?.("trickcal_fan");
 			});
 		}
@@ -2187,16 +2285,25 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		if (Array.isArray(evt.notes)) {
-			for (const n of evt.notes) {
-				if (!Array.isArray(n)) continue;
-				const midi = n[0], off = n[1] || 0, dur = n[2] || 320;
-				playSynthNote(midi, dur, inst, spatial.gain, spatial.pan, off);
+			state.activeRemoteLivePlayers.set(key, { playerId: evt.playerId || "", name: evt.username || "Player", lastAt: Date.now() });
+			const isLocalHosting = !state.joinedLeaderKey && state.songIntervals.size > 0;
+			const primaryKey = getPrimaryRemoteSongKey();
+			const allowLiveAudio = !isLocalHosting && spatial.gain > 0.005 && (!primaryKey || primaryKey === key);
+			if (allowLiveAudio) {
+				for (const n of evt.notes) {
+					if (!Array.isArray(n)) continue;
+					const midi = n[0], off = n[1] || 0, dur = n[2] || 320;
+					playSynthNote(midi, dur, inst, spatial.gain, spatial.pan, off);
+				}
 			}
 			if (spatial.worldPos) {
 				spawnFloatingNote(spatial.worldPos, "#67e8f9");
 				window.dispatchEvent(new CustomEvent("spkmod-jam-activity", {
 					detail: { isLocal: false, playerId: evt.playerId || "", username: evt.username || "", worldPos: spatial.worldPos, instrument: inst }
 				}));
+			}
+			if (!isLocalHosting && spatial.gain > 0.01 && (!primaryKey || primaryKey === key)) {
+				showNearbyJamPill(key, evt.username || "Player", spatial.dist, spatial.dir, spatial.worldPos);
 			}
 		}
 	}
@@ -2428,7 +2535,7 @@ const spkmodMusicJam = (() => {
 			.spkmod-jam-search:focus { border-color: #f494d4; }
 			.spkmod-jam-search::placeholder { color: #64748b; }
 			.spkmod-jam-lib-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-			.spkmod-jam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 5px; flex: 1 1 110px; min-height: 92px; max-height: min(320px, 42vh); overflow-y: auto; padding-right: 2px; align-content: start; }
+			.spkmod-jam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 5px; flex: 1 1 110px; min-height: 92px; max-height: none; overflow-y: auto; padding-right: 2px; align-content: start; }
 			.spkmod-jam-grid::-webkit-scrollbar { width: 6px; }
 			.spkmod-jam-grid::-webkit-scrollbar-track { background: rgba(15,23,42,0.45); border-radius: 3px; }
 			.spkmod-jam-grid::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 3px; }
@@ -2473,12 +2580,30 @@ const spkmodMusicJam = (() => {
 	titleWrap.append(titleEl, listenerBadge);
 	const headToolsWrap = document.createElement("div");
 	headToolsWrap.style.cssText = "display:none;align-items:center;gap:4px;margin-left:auto;margin-right:6px;";
+	let modalMinimized = false;
+	const modalBody = document.createElement("div");
+	modalBody.className = "spkmod-jam-body";
+	modalBody.style.cssText = "display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;";
+	const minBtn = document.createElement("button");
+	minBtn.type = "button";
+	minBtn.className = "spkmod-jam-ctrl";
+	minBtn.textContent = "—";
+	minBtn.title = typeof tCustom === "function" ? tCustom("jamMinimizeTip", "Minimize") : "Minimize";
+	const setModalMinimized = (min) => {
+		modalMinimized = !!min;
+		modalBody.style.display = modalMinimized ? "none" : "flex";
+		minBtn.textContent = modalMinimized ? "▢" : "—";
+		minBtn.title = modalMinimized
+			? (typeof tCustom === "function" ? tCustom("jamRestoreTip", "Restore") : "Restore")
+			: (typeof tCustom === "function" ? tCustom("jamMinimizeTip", "Minimize") : "Minimize");
+	};
+	minBtn.onclick = (e) => { e.stopPropagation(); setModalMinimized(!modalMinimized); };
 	const closeBtn = document.createElement("button");
 	closeBtn.type = "button";
 	closeBtn.className = "spkmod-jam-ctrl";
 	closeBtn.textContent = "✕";
 	closeBtn.onclick = (e) => { e.stopPropagation(); toggleModal(false); };
-	head.append(titleWrap, headToolsWrap, closeBtn);
+	head.append(titleWrap, headToolsWrap, minBtn, closeBtn);
 
 	const controls = document.createElement("div");
 	controls.className = "spkmod-jam-controls";
@@ -3678,8 +3803,11 @@ const spkmodMusicJam = (() => {
 			showConcertHallBlockedWarning();
 			return;
 		}
+		const cdRem = checkBroadcastCooldown();
+		if (cdRem > 0) return showMidiStatus(`⏳ ${tJam("jamBroadcastCooldown").replace("{s}", String(cdRem))}`);
 		const blocker = findBlockingJamHost();
 		if (blocker) return showMidiStatus(`⚠️ ${tJam("jamTooClose")} (${blocker})`);
+		lastBroadcastStartAt = Date.now();
 		playNoteSequence(notes, { broadcastNotes: true });
 	};
 	const midiBtn = document.createElement("button");
@@ -4032,7 +4160,7 @@ const spkmodMusicJam = (() => {
 		};
 		if (q) {
 			pushCategory(TRICKCAL_MIDI_SONGS, "trickcal");
-			pushCategory(SONGS, "musicbox");
+			if (tabMusicBox.style.display !== "none") pushCategory(SONGS, "musicbox");
 			if (stageVisible) pushCategory(STAGE_SPECIAL_SONGS, "stage");
 		} else if (activeSongTab === "trickcal") {
 			pushCategory(TRICKCAL_MIDI_SONGS, "trickcal");
@@ -4136,15 +4264,30 @@ const spkmodMusicJam = (() => {
 		}
 		for (const p of state.recentPlayers.values()) {
 			const isMuted = state.mutedPlayers.has(p.key);
+			const isFocused = !isMuted && state.focusedPlayerKey === p.key;
 			const pill = document.createElement("button");
 			pill.type = "button";
 			pill.className = "spkmod-jam-player-pill" + (isMuted ? " muted" : "");
-			pill.textContent = (isMuted ? "🔇 " : "🔊 ") + p.name;
-			pill.title = isMuted ? tJam("jamUnmute") : tJam("jamMuted");
+			if (isFocused) {
+				pill.style.borderColor = "#2dd4bf";
+				pill.style.background = "rgba(13,148,136,0.28)";
+				pill.style.color = "#ccfbf1";
+			}
+			pill.textContent = (isMuted ? "🔇 " : (isFocused ? "🎯 " : "🔊 ")) + p.name;
+			pill.title = isMuted
+				? tJam("jamUnmute")
+				: (typeof tCustom === "function" ? tCustom("jamFocusTip", "Click to listen only to this performer (click again to mute)") : "Click to listen only to this performer (click again to mute)");
 			pill.onclick = (e) => {
 				e.stopPropagation();
-				if (state.mutedPlayers.has(p.key)) state.mutedPlayers.delete(p.key);
-				else state.mutedPlayers.add(p.key);
+				if (state.mutedPlayers.has(p.key)) {
+					state.mutedPlayers.delete(p.key);
+					state.focusedPlayerKey = p.key;
+				} else if (state.focusedPlayerKey === p.key) {
+					state.mutedPlayers.add(p.key);
+					state.focusedPlayerKey = "";
+				} else {
+					state.focusedPlayerKey = p.key;
+				}
 				renderPlayersList();
 			};
 			playersBar.appendChild(pill);
@@ -4272,7 +4415,8 @@ const spkmodMusicJam = (() => {
 	midiReminderEl.style.cssText = "color:#94a3b8;font-size:10px;text-align:center;line-height:1.3;padding:2px 4px;";
 	midiReminderEl.textContent = tJam("jamMidiReminder");
 
-	modal.append(head, joinPromptBanner, joinedBanner, controls, pianoEl, songLibraryPanel, playersBar, statusEl, midiReminderEl);
+	modalBody.append(joinPromptBanner, joinedBanner, controls, pianoEl, songLibraryPanel, playersBar, statusEl, midiReminderEl);
+	modal.append(head, modalBody);
 	document.body.appendChild(modal);
 
 	setTimeout(() => {
@@ -4431,7 +4575,15 @@ const spkmodMusicJam = (() => {
 	}
 
 	function updateI18n() {
-		titleEl.textContent = "🎹 " + tJam("jamTitle");
+		const inConcertArea = isLocalOnConcertStage() || isBlockedByConcertHall();
+		titleEl.textContent = inConcertArea
+			? "🎸 " + (typeof tCustom === "function" ? tCustom("jamConcertManagerTitle", "Concert Manager") : "Concert Manager")
+			: "🎹 " + tJam("jamTitle");
+		if (typeof minBtn !== "undefined" && minBtn) {
+			minBtn.title = modalMinimized
+				? (typeof tCustom === "function" ? tCustom("jamRestoreTip", "Restore") : "Restore")
+				: (typeof tCustom === "function" ? tCustom("jamMinimizeTip", "Minimize") : "Minimize");
+		}
 		if (typeof rhythmTitleEl !== "undefined") rhythmTitleEl.textContent = "🎼 " + tJam("jamRhythm") + " (4K/5K)";
 		updateOctLabel();
 		updateKeysBtn();

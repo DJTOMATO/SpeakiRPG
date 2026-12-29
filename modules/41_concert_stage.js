@@ -57,6 +57,7 @@ const spkmodConcertStage = (() => {
 	let wooferCones = [];
 	let stageSpinners = [];
 	let stageBlinderFlares = [];
+	let stageDownBeams = [];
 	let activeStageFx = [];
 	let stageFxBar = null;
 	let trussNeonMats = [];
@@ -527,6 +528,7 @@ const spkmodConcertStage = (() => {
 		wooferCones = [];
 		stageSpinners = [];
 		stageBlinderFlares = [];
+		stageDownBeams = [];
 		activeStageFx = [];
 		trussNeonMats = [];
 		mascotScreenMat = null;
@@ -735,9 +737,9 @@ const spkmodConcertStage = (() => {
 		const lensGeo = new THREE.CircleGeometry(0.18, 12);
 		const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
 		const blinderSpots = [
-			...[-4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4].map(bx => [bx, 5.14, -2.18, bx === 0 ? 2.5 : (Math.abs(bx) >= 3.3 ? 2.2 : 1.75)]),
-			[-6.15, 5.05, -1.78, 2.55],
-			[6.15, 5.05, -1.78, 2.55]
+			...[-4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4].map(bx => [bx, 5.14, -2.18, bx === 0 ? 1.35 : (Math.abs(bx) >= 3.3 ? 1.15 : 0.95)]),
+			[-6.15, 5.05, -1.78, 1.45],
+			[6.15, 5.05, -1.78, 1.45]
 		];
 		blinderSpots.forEach(([bx, by, bz, baseScale], bi) => {
 			const can = new THREE.Mesh(canGeo, darkMat);
@@ -776,6 +778,58 @@ const spkmodConcertStage = (() => {
 		masterFlare.renderOrder = 12;
 		g.add(masterFlare);
 		stageBlinderFlares.push({ sprite: masterFlare, mat: masterFlareMat, baseScale: 1, phase: 0, isMaster: true });
+
+		// 7 downward volumetric spotlight beams onto the stage floor
+		const makeDownBeamTexture = () => {
+			const c = document.createElement("canvas");
+			c.width = 64; c.height = 256;
+			const ctx = c.getContext("2d");
+			const gy = ctx.createLinearGradient(0, 0, 0, 256);
+			gy.addColorStop(0.0, "rgba(255,255,255,0.88)");
+			gy.addColorStop(0.32, "rgba(255,255,255,0.42)");
+			gy.addColorStop(0.75, "rgba(255,255,255,0.12)");
+			gy.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = gy;
+			ctx.fillRect(0, 0, 64, 256);
+			ctx.globalCompositeOperation = "destination-in";
+			const gx = ctx.createLinearGradient(0, 0, 64, 0);
+			gx.addColorStop(0.0, "rgba(255,255,255,0.0)");
+			gx.addColorStop(0.5, "rgba(255,255,255,1.0)");
+			gx.addColorStop(1.0, "rgba(255,255,255,0.0)");
+			ctx.fillStyle = gx;
+			ctx.fillRect(0, 0, 64, 256);
+			const tex = new THREE.CanvasTexture(c);
+			tex.needsUpdate = true;
+			return tex;
+		};
+		const downBeamTex = makeDownBeamTexture();
+		const downBeamGeo = new THREE.ConeGeometry(0.95, 5.4, 8, 1, true);
+		downBeamGeo.translate(0, -2.7, 0);
+		const downBeamCols = [0xfef08a, 0x7dd3fc, 0xf9a8d4, 0xfff7d6, 0xc4b5fd];
+		const downBeamSpecs = [
+			...[-4.4, -2.2, 0, 2.2, 4.4].map((bx, i) => ({ x: bx, y: 5.12, z: -2.18, rx: 0.26, rz: bx * -0.04, col: downBeamCols[i % downBeamCols.length], phase: i * 0.85 })),
+			{ x: -6.15, y: 5.02, z: -1.78, rx: 0.2, rz: 0.44, col: 0x7dd3fc, phase: 4.1 },
+			{ x: 6.15, y: 5.02, z: -1.78, rx: 0.2, rz: -0.44, col: 0xf9a8d4, phase: 5.0 }
+		];
+		downBeamSpecs.forEach((sp) => {
+			const pivot = new THREE.Group();
+			pivot.position.set(sp.x, sp.y, sp.z);
+			pivot.rotation.set(sp.rx, 0, sp.rz);
+			const bMat = new THREE.MeshBasicMaterial({
+				map: downBeamTex,
+				color: sp.col,
+				transparent: true,
+				opacity: 0.06,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending,
+				side: THREE.DoubleSide
+			});
+			const mesh = new THREE.Mesh(downBeamGeo, bMat);
+			mesh.renderOrder = 10;
+			pivot.add(mesh);
+			g.add(pivot);
+			stageDownBeams.push({ pivot, mat: bMat, baseRotX: sp.rx, baseRotZ: sp.rz, phase: sp.phase });
+		});
 
 		// --- 4. Curved Hanging Line-Array Speakers & Floor Subwoofers ---
 		const makeLineArray = (lx, ly, lz, rotY) => {
@@ -1896,6 +1950,7 @@ const spkmodConcertStage = (() => {
 		wooferCones = [];
 		stageSpinners = [];
 		stageBlinderFlares = [];
+		stageDownBeams = [];
 		for (const fx of activeStageFx) {
 			try {
 				if (fx.mesh?.parent) fx.mesh.parent.remove(fx.mesh);
@@ -2090,33 +2145,41 @@ const spkmodConcertStage = (() => {
 			const s = active ? (audioLive ? (1 + spec.bass * 0.28) : (1 + Math.abs(Math.sin(t * 6)) * 0.15)) : 1;
 			wc.scale.set(s, s, 1);
 		}
-		// Bass-reactive anamorphic starburst blinder lights across front roof truss & wing towers
+		// Bass-reactive anamorphic starburst blinder lights across front roof truss & wing towers (softened)
+		const stagePeak = active
+			? (audioLive ? Math.min(1, spec.bass * 0.85 + spec.energy * 0.45) : (0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 2)))
+			: 0;
 		if (stageBlinderFlares.length > 0) {
-			const peak = active
-				? (audioLive ? Math.min(1, spec.bass * 0.85 + spec.energy * 0.45) : (0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 2)))
-				: 0;
 			for (const fl of stageBlinderFlares) {
 				if (fl.isMaster) {
 					if (active) {
-						fl.mat.opacity = 0.18 + peak * 0.68;
-						fl.sprite.scale.set(11.5 + peak * 6.5, 0.75 + peak * 0.85, 1);
+						fl.mat.opacity = 0.08 + stagePeak * 0.22;
+						fl.sprite.scale.set(10.5 + stagePeak * 3.8, 0.42 + stagePeak * 0.36, 1);
 					} else {
-						fl.mat.opacity = 0.08 + 0.04 * Math.sin(t * 1.8);
-						fl.sprite.scale.set(9.5, 0.5, 1);
+						fl.mat.opacity = 0.03 + 0.02 * Math.sin(t * 1.8);
+						fl.sprite.scale.set(8.5, 0.32, 1);
 					}
 				} else {
 					const tw = 0.5 + 0.5 * Math.sin(t * (active ? 6.5 : 2.2) + fl.phase);
 					if (active) {
-						fl.mat.opacity = 0.58 + peak * 0.42;
-						const s = fl.baseScale * (1.15 + peak * 1.15 + tw * 0.25);
-						fl.sprite.scale.set(s * 1.35, s, 1);
+						fl.mat.opacity = 0.26 + stagePeak * 0.24;
+						const s = fl.baseScale * (1.0 + stagePeak * 0.65 + tw * 0.14);
+						fl.sprite.scale.set(s * 1.25, s, 1);
 					} else {
-						fl.mat.opacity = 0.34 + tw * 0.18;
-						const s = fl.baseScale * (0.72 + tw * 0.16);
-						fl.sprite.scale.set(s * 1.2, s, 1);
+						fl.mat.opacity = 0.18 + tw * 0.10;
+						const s = fl.baseScale * (0.72 + tw * 0.12);
+						fl.sprite.scale.set(s * 1.15, s, 1);
 					}
 				}
 			}
+		}
+		for (const db of stageDownBeams) {
+			const sway = Math.sin(t * (active ? 1.4 : 0.7) + db.phase);
+			db.pivot.rotation.x = db.baseRotX + sway * 0.06;
+			db.pivot.rotation.z = db.baseRotZ + Math.cos(t * (active ? 1.1 : 0.55) + db.phase) * 0.1;
+			db.mat.opacity = active
+				? (0.065 + stagePeak * 0.085)
+				: (0.04 + 0.015 * Math.sin(t * 1.8 + db.phase));
 		}
 		// Gently rotate suspended center mirror-halo rig during active concerts
 		for (const spn of stageSpinners) {
@@ -2719,13 +2782,10 @@ const spkmodConcertStage = (() => {
 	}
 
 	let fxConfGeo = null, fxPyroGeo = null, fxFogGeo = null, fxSparksGeo = null;
-	const STAGE_FW_STYLES = ["saturn", "phoenix", "grand_finale", "galaxy"];
-	function triggerStageFx(type, themeName, fromRemote = false) {
+	const STAGE_FW_STYLES = ["firework", "volley", "grand_finale", "phoenix", "saturn", "butterfly", "galaxy", "crown", "dragon_spiral", "mega_crackler", "fountain"];
+	function triggerStageFx(type, themeName, fromRemote = false, fxExtra = null) {
 		const THREE = getThree();
 		if (!THREE || !stageGroup) return false;
-		if (!fromRemote && type !== "theme") {
-			window.spkmodSocialHub?.broadcastStageFx?.(type);
-		}
 		if (type === "theme") {
 			if (themeName) {
 				const found = STAGE_THEMES.findIndex(th => th.name.toLowerCase() === String(themeName).toLowerCase());
@@ -2737,17 +2797,37 @@ const spkmodConcertStage = (() => {
 			spotCones.forEach((sc, idx) => { try { sc.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			skyBeams.forEach((sb, idx) => { try { sb.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			trussNeonMats.forEach((nm, idx) => { try { nm.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
+			stageDownBeams.forEach((db, idx) => { try { db.mat.color.setHex(th.colors[idx % th.colors.length]); } catch (_) {} });
 			const themeBtn = stageFxBar?.querySelector?.("[data-fx='theme']");
 			if (themeBtn) themeBtn.textContent = `🎨 ${tCs("stageTheme" + th.name, th.name)}`;
+			if (!fromRemote) {
+				window.spkmodSocialHub?.broadcastStageFx?.("theme", { theme: th.name });
+			}
 			return true;
+		}
+		if (!fromRemote && type !== "fireworks") {
+			window.spkmodSocialHub?.broadcastStageFx?.(type);
 		}
 		const now = performance.now();
 		const throttled = !!window.spkmodIsPerfThrottled?.();
 		const pool = window.spkmod3dPool;
 		if (type === "fireworks") {
-			const st = STAGE_FW_STYLES[Math.floor(Math.random() * STAGE_FW_STYLES.length)];
-			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X - 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, st);
-			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X + 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, st);
+			let fwL, fwR;
+			if (fromRemote && fxExtra && STAGE_FW_STYLES.includes(fxExtra.fwL) && STAGE_FW_STYLES.includes(fxExtra.fwR)) {
+				fwL = fxExtra.fwL;
+				fwR = fxExtra.fwR;
+			} else {
+				const iL = Math.floor(Math.random() * STAGE_FW_STYLES.length);
+				let iR = Math.floor(Math.random() * (STAGE_FW_STYLES.length - 1));
+				if (iR >= iL) iR++;
+				fwL = STAGE_FW_STYLES[iL];
+				fwR = STAGE_FW_STYLES[iR];
+			}
+			if (!fromRemote) {
+				window.spkmodSocialHub?.broadcastStageFx?.("fireworks", { fwL, fwR });
+			}
+			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X - 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, fwL);
+			window.spkmodSocialHub?.spawnFireworkBurst?.({ x: STAGE_X + 5.2, y: STAGE_Y + 2.4, z: STAGE_Z + 1.8 }, fwR);
 			if (!fxSparksGeo) fxSparksGeo = pool ? pool.sphere(THREE, 0.11, 6, 6) : new THREE.SphereGeometry(0.11, 6, 6);
 			for (const sx of [-5.2, 5.2]) {
 				for (let j = 0; j < 5; j++) {
@@ -2843,9 +2923,14 @@ const spkmodConcertStage = (() => {
 	window.addEventListener("spkmod-social-event", (e) => {
 		const d = e?.detail;
 		if (!d || d.social?.kind !== "stagefx") return;
+		const myName = String(getGS()?.myPlayerName || "").trim().toLowerCase();
+		const sender = String(d.username || "").trim().toLowerCase();
+		if (myName && sender && sender === myName) return;
 		const fxType = String(d.social.value || "");
-		if (fxType && ["confetti", "fireworks", "sparks", "pyro", "fog"].includes(fxType)) {
-			triggerStageFx(fxType, undefined, true);
+		if (fxType === "theme") {
+			triggerStageFx("theme", d.social.theme, true);
+		} else if (fxType && ["confetti", "fireworks", "sparks", "pyro", "fog"].includes(fxType)) {
+			triggerStageFx(fxType, undefined, true, d.social);
 		}
 	});
 

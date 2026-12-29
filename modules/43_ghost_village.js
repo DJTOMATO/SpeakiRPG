@@ -191,23 +191,38 @@ const spkmodGhostVillage = (() => {
 			promptKey: "gvPromptPierBonfire", toastKey: "gvToastPierBonfire", toy: "", tones: [330, 440, 587]
 		},
 		{
-			id: "pier_lantern", areaId: "pier", x: 681.0, z: -833.0, radius: 1.75,
+			id: "pier_lantern", areaId: "pier", x: 681.0, z: -833.7, radius: 1.15,
 			promptKey: "gvPromptPierLantern", toastKey: "gvToastPierLantern", toy: "ghost_lantern", launchLantern: true, tones: [494, 659, 784]
 		},
 		{
-			id: "pier_bench_w", areaId: "pier", x: 677.6, z: -829.5, radius: 1.35,
+			id: "pier_bench_w1", areaId: "pier", x: 677.6, z: -830.15, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 677.6, z: -829.5, yaw: Math.PI / 2, seatY: 0.36 }
+			snapPos: { x: 677.6, z: -830.15, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
-			id: "pier_bench_s", areaId: "pier", x: 681.0, z: -826.6, radius: 1.35,
+			id: "pier_bench_w2", areaId: "pier", x: 677.6, z: -828.85, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 681.0, z: -826.6, yaw: Math.PI, seatY: 0.36 }
+			snapPos: { x: 677.6, z: -828.85, yaw: Math.PI / 2, seatY: 0.44 }
 		},
 		{
-			id: "pier_bench_e", areaId: "pier", x: 684.4, z: -829.5, radius: 1.35,
+			id: "pier_bench_s1", areaId: "pier", x: 680.3, z: -826.6, radius: 0.9,
 			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
-			snapPos: { x: 684.4, z: -829.5, yaw: -Math.PI / 2, seatY: 0.36 }
+			snapPos: { x: 680.3, z: -826.6, yaw: Math.PI, seatY: 0.44 }
+		},
+		{
+			id: "pier_bench_s2", areaId: "pier", x: 681.7, z: -826.6, radius: 0.9,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 681.7, z: -826.6, yaw: Math.PI, seatY: 0.44 }
+		},
+		{
+			id: "pier_bench_e1", areaId: "pier", x: 684.4, z: -830.15, radius: 0.9,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 684.4, z: -830.15, yaw: -Math.PI / 2, seatY: 0.44 }
+		},
+		{
+			id: "pier_bench_e2", areaId: "pier", x: 684.4, z: -828.85, radius: 0.9,
+			promptKey: "gvPromptPierBench", toastKey: "gvToastPierBench", toy: "", emote: "sit",
+			snapPos: { x: 684.4, z: -828.85, yaw: -Math.PI / 2, seatY: 0.44 }
 		},
 
 		// Plot #4: Spectral Teahouse / Ghost Café

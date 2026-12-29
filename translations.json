@@ -3016,7 +3016,12 @@
     "emote_rave": "Rave",
     "emote_caramelldansen": "Caramell",
     "emote_robot": "Robot",
-    "socialWheelPageDances": "Dances"
+    "socialWheelPageDances": "Dances",
+    "jamConcertManagerTitle": "Concert Manager",
+    "jamMinimizeTip": "Minimize",
+    "jamRestoreTip": "Restore",
+    "jamBroadcastCooldown": "Please wait {s}s before starting another jam broadcast.",
+    "jamFocusTip": "Click to listen only to this performer (click again to mute)"
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -6064,7 +6069,12 @@
     "emote_rave": "レイヴ",
     "emote_caramelldansen": "ウッーウッー",
     "emote_robot": "ロボット",
-    "socialWheelPageDances": "ダンス"
+    "socialWheelPageDances": "ダンス",
+    "jamConcertManagerTitle": "コンサートマネージャー",
+    "jamMinimizeTip": "最小化",
+    "jamRestoreTip": "元に戻す",
+    "jamBroadcastCooldown": "次のジャム配信まであと{s}秒お待ちください。",
+    "jamFocusTip": "クリックでこの演奏者にフォーカス（もう一度でミュート）"
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -9082,7 +9092,12 @@
     "emote_rave": "레이브",
     "emote_caramelldansen": "카라멜 댄스",
     "emote_robot": "로봇 댄스",
-    "socialWheelPageDances": "댄스"
+    "socialWheelPageDances": "댄스",
+    "jamConcertManagerTitle": "콘서트 매니저",
+    "jamMinimizeTip": "최소화",
+    "jamRestoreTip": "복원",
+    "jamBroadcastCooldown": "다음 합주 방송까지 {s}초만 기다려 주세요.",
+    "jamFocusTip": "클릭하여 이 연주자만 듣기 (다시 클릭하면 음소거)"
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -11992,7 +12007,12 @@
     "emote_rave": "電音狂歡",
     "emote_caramelldansen": "焦糖舞",
     "emote_robot": "機械舞",
-    "socialWheelPageDances": "舞蹈"
+    "socialWheelPageDances": "舞蹈",
+    "jamConcertManagerTitle": "演唱會管理器",
+    "jamMinimizeTip": "最小化",
+    "jamRestoreTip": "還原",
+    "jamBroadcastCooldown": "請等待 {s} 秒再開始下一次演奏廣播。",
+    "jamFocusTip": "點擊專注聆聽此演奏者（再次點擊靜音）"
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -14963,7 +14983,12 @@
     "emote_rave": "电音狂欢",
     "emote_caramelldansen": "焦糖舞",
     "emote_robot": "机械舞",
-    "socialWheelPageDances": "舞蹈"
+    "socialWheelPageDances": "舞蹈",
+    "jamConcertManagerTitle": "演唱会管理器",
+    "jamMinimizeTip": "最小化",
+    "jamRestoreTip": "还原",
+    "jamBroadcastCooldown": "请等待 {s} 秒再开始下一次演奏广播。",
+    "jamFocusTip": "点击专注聆听此演奏者（再次点击静音）"
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -17979,6 +18004,11 @@
     "emote_rave": "Rave",
     "emote_caramelldansen": "Caramell",
     "emote_robot": "Robot",
-    "socialWheelPageDances": "Bailes"
+    "socialWheelPageDances": "Bailes",
+    "jamConcertManagerTitle": "Gestor de Concierto",
+    "jamMinimizeTip": "Minimizar",
+    "jamRestoreTip": "Restaurar",
+    "jamBroadcastCooldown": "Espera {s}s antes de iniciar otra transmisión musical.",
+    "jamFocusTip": "Clic para escuchar solo a este músico (otro clic para silenciar)"
   }
 }
