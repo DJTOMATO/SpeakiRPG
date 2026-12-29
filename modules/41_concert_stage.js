@@ -1611,6 +1611,12 @@ const spkmodConcertStage = (() => {
 		vipRopes = [];
 		wooferCones = [];
 		stageSpinners = [];
+		for (const fx of activeStageFx) {
+			try {
+				if (fx.mesh?.parent) fx.mesh.parent.remove(fx.mesh);
+				if (fx.mesh?.material && !fx.mesh.material.userData?.__spkmodPooled) fx.mesh.material.dispose();
+			} catch (_) {}
+		}
 		activeStageFx = [];
 		if (stageFxBar) stageFxBar.style.display = "none";
 		if (audienceCheerPill) audienceCheerPill.style.display = "none";
@@ -1744,7 +1750,7 @@ const spkmodConcertStage = (() => {
 		}
 
 		// Pyrotechnic spark jets from front stage edge while active
-		const fxCadenceMult = window.spkmodCrowdFpsBoost ? 2.0 : 1.0;
+		const fxCadenceMult = window.spkmodIsPerfThrottled?.() ? 2.0 : 1.0;
 		if (active && now - lastSparkSpawn > 160 * fxCadenceMult) {
 			lastSparkSpawn = now;
 			const THREE = getThree();
@@ -2323,11 +2329,13 @@ const spkmodConcertStage = (() => {
 			return true;
 		}
 		const now = performance.now();
-		if (activeStageFx.length > (window.spkmodCrowdFpsBoost ? 48 : 110)) return false;
+		const throttled = !!window.spkmodIsPerfThrottled?.();
+		const pool = window.spkmod3dPool;
+		if (activeStageFx.length > (throttled ? 48 : 110)) return false;
 		if (type === "confetti") {
-			if (!fxConfGeo) fxConfGeo = new THREE.PlaneGeometry(0.18, 0.11);
+			if (!fxConfGeo) fxConfGeo = pool ? pool.plane(THREE, 0.18, 0.11) : new THREE.PlaneGeometry(0.18, 0.11);
 			const cols = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb923c];
-			const n = window.spkmodCrowdFpsBoost ? 18 : 34;
+			const n = throttled ? 18 : 34;
 			for (let i = 0; i < n; i++) {
 				const side = i % 2 === 0 ? -1 : 1;
 				const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
@@ -2343,10 +2351,10 @@ const spkmodConcertStage = (() => {
 			return true;
 		}
 		if (type === "pyro") {
-			if (!fxPyroGeo) fxPyroGeo = new THREE.SphereGeometry(0.24, 8, 6);
+			if (!fxPyroGeo) fxPyroGeo = pool ? pool.sphere(THREE, 0.24, 8, 6) : new THREE.SphereGeometry(0.24, 8, 6);
 			const nozzles = [-3.8, -1.4, 1.4, 3.8];
 			for (const nx of nozzles) {
-				const n = window.spkmodCrowdFpsBoost ? 3 : 5;
+				const n = throttled ? 3 : 5;
 				for (let j = 0; j < n; j++) {
 					const mat = new THREE.MeshBasicMaterial({ color: j % 2 === 0 ? 0xfb923c : 0xfde047, transparent: true, opacity: 0.95 });
 					const mesh = new THREE.Mesh(fxPyroGeo, mat);
@@ -2361,8 +2369,8 @@ const spkmodConcertStage = (() => {
 			return true;
 		}
 		if (type === "fog") {
-			if (!fxFogGeo) fxFogGeo = new THREE.SphereGeometry(0.55, 8, 6);
-			const n = window.spkmodCrowdFpsBoost ? 7 : 12;
+			if (!fxFogGeo) fxFogGeo = pool ? pool.sphere(THREE, 0.55, 8, 6) : new THREE.SphereGeometry(0.55, 8, 6);
+			const n = throttled ? 7 : 12;
 			for (let i = 0; i < n; i++) {
 				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.4, depthWrite: false });
 				const mesh = new THREE.Mesh(fxFogGeo, mat);

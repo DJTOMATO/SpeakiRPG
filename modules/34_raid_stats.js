@@ -155,16 +155,7 @@ function spkStatsBoot(gs) {
 		if (cdOverlay) { cdOverlay.remove(); cdOverlay = null; }
 	};
 	const beep = (freq, dur = 0.09) => {
-		try {
-			const AC = window.AudioContext || window.webkitAudioContext;
-			if (!AC) return;
-			const ac = window.__spkStatsAc || (window.__spkStatsAc = new AC());
-			if (ac.state === "suspended") ac.resume().catch(() => {});
-			const osc = ac.createOscillator(), g = ac.createGain();
-			osc.frequency.value = freq; g.gain.value = 0.08;
-			osc.connect(g); g.connect(ac.destination);
-			osc.start(); osc.stop(ac.currentTime + dur);
-		} catch (_) {}
+		window.spkmodPlayUiTone?.([freq], dur, 0.08);
 	};
 	cdBtn.addEventListener("mousedown", e => e.stopPropagation());
 	cdBtn.addEventListener("click", e => {

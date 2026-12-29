@@ -1469,7 +1469,7 @@ const spkmodProfileHub = (() => {
 		}
 	});
 
-	setInterval(syncOverheadTitles, 1200);
+	setInterval(() => { if (!document.hidden) syncOverheadTitles(); }, 1200);
 	setInterval(checkPassiveAchievements, 15000);
 	setInterval(() => {
 		const ctx = getRoomCtx();
@@ -1501,6 +1501,16 @@ const spkmodProfileHub = (() => {
 		while (activeProps.length > 0) {
 			disposePropGroup(activeProps.pop().group);
 		}
+		if (trampBounceActive || trampBaseY !== null) {
+			const gsT = typeof gameState !== "undefined" ? gameState : window.gameState;
+			if (trampBaseY !== null && gsT?.localAvatar?.root) {
+				try { gsT.localAvatar.root.position.y = trampBaseY; } catch (_) {}
+			}
+			trampBounceActive = false;
+			trampBaseY = null;
+		}
+		if (propInteractPill) propInteractPill.style.display = "none";
+		activePropInteractAction = null;
 		activePropZone = null;
 		broadcastMyProps();
 		if (typeof renderPropsModal === "function" && propsModal && !propsModal.classList.contains("hidden")) renderPropsModal();
@@ -3088,30 +3098,32 @@ const spkmodProfileHub = (() => {
 			flame.position.y = 0.14;
 			group.add(flame);
 		} else if (kind === "disco_ball") {
-			const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.9, 8), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+			const pool = window.spkmod3dPool;
+			const stand = new THREE.Mesh(pool ? pool.cyl(THREE, 0.05, 0.07, 1.9, 8) : new THREE.CylinderGeometry(0.05, 0.07, 1.9, 8), pool ? pool.lambertMat(THREE, 0x334155) : new THREE.MeshLambertMaterial({ color: 0x334155 }));
 			stand.position.y = 0.95;
-			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.1, 12), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			const base = new THREE.Mesh(pool ? pool.cyl(THREE, 0.38, 0.42, 0.1, 12) : new THREE.CylinderGeometry(0.38, 0.42, 0.1, 12), pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b }));
 			base.position.y = 0.05;
-			const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: false }));
+			const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), pool ? pool.basicMat(THREE, 0xe2e8f0) : new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: false }));
 			ball.position.y = 2.05;
-			const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 16), new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
+			const halo = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 16), pool ? pool.basicMat(THREE, 0xf472b6, "t42ds", { side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false }));
 			halo.rotation.x = -Math.PI / 2;
 			halo.position.y = 0.04;
-			const spot1 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false }));
+			const spot1 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), pool ? pool.basicMat(THREE, 0x38bdf8, "t65", { transparent: true, opacity: 0.65, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, depthWrite: false }));
 			spot1.rotation.x = -Math.PI / 2; spot1.position.set(0.65, 0.05, 0);
-			const spot2 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65, depthWrite: false }));
+			const spot2 = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), pool ? pool.basicMat(THREE, 0xfde047, "t65", { transparent: true, opacity: 0.65, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.65, depthWrite: false }));
 			spot2.rotation.x = -Math.PI / 2; spot2.position.set(-0.65, 0.05, 0);
 			group.add(base, stand, ball, halo, spot1, spot2);
 			group.userData.animProp = { kind: "disco_ball", ball, spot1, spot2 };
 		} else if (kind === "bubble_machine") {
-			const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.52), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+			const pool = window.spkmod3dPool;
+			const body = new THREE.Mesh(pool ? pool.box(THREE, 0.62, 0.56, 0.52) : new THREE.BoxGeometry(0.62, 0.56, 0.52), pool ? pool.lambertMat(THREE, 0x38bdf8) : new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
 			body.position.y = 0.28;
-			const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 8, 16), new THREE.MeshLambertMaterial({ color: 0xfef08a }));
+			const nozzle = new THREE.Mesh(pool ? pool.torus(THREE, 0.18, 0.04, 8, 16) : new THREE.TorusGeometry(0.18, 0.04, 8, 16), pool ? pool.lambertMat(THREE, 0xfef08a) : new THREE.MeshLambertMaterial({ color: 0xfef08a }));
 			nozzle.position.set(0, 0.55, 0.26);
 			group.add(body, nozzle);
 			const bubbles = [];
-			const bMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
-			const bGeo = new THREE.SphereGeometry(0.1, 8, 8);
+			const bMat = pool ? pool.basicMat(THREE, 0xe0f2fe, "t62", { transparent: true, opacity: 0.62, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
+			const bGeo = pool ? pool.sphere(THREE, 0.1, 8, 8) : new THREE.SphereGeometry(0.1, 8, 8);
 			for (let i = 0; i < 6; i++) {
 				const b = new THREE.Mesh(bGeo, bMat);
 				b.position.set(0, 0.6 + i * 0.28, 0.3);
@@ -3120,42 +3132,49 @@ const spkmodProfileHub = (() => {
 			}
 			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.6 };
 		} else if (kind === "trampoline_pad") {
-			const frame = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.07, 8, 24), new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			const pool = window.spkmod3dPool;
+			const frame = new THREE.Mesh(pool ? pool.torus(THREE, 0.88, 0.07, 8, 24) : new THREE.TorusGeometry(0.88, 0.07, 8, 24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
 			frame.rotation.x = Math.PI / 2; frame.position.y = 0.28;
-			const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.06, 20), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			const mat = new THREE.Mesh(pool ? pool.cyl(THREE, 0.84, 0.84, 0.06, 20) : new THREE.CylinderGeometry(0.84, 0.84, 0.06, 20), pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b }));
 			mat.position.y = 0.28;
-			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 20), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+			const ring = new THREE.Mesh(pool ? pool.torus(THREE, 0.42, 0.03, 6, 20) : new THREE.TorusGeometry(0.42, 0.03, 6, 20), pool ? pool.basicMat(THREE, 0x38bdf8) : new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
 			ring.rotation.x = Math.PI / 2; ring.position.y = 0.32;
 			group.add(frame, mat, ring);
+			const legGeo = pool ? pool.cyl(THREE, 0.05, 0.05, 0.28, 6) : new THREE.CylinderGeometry(0.05, 0.05, 0.28, 6);
+			const legMat = pool ? pool.lambertMat(THREE, 0x64748b) : new THREE.MeshLambertMaterial({ color: 0x64748b });
 			for (let i = 0; i < 4; i++) {
 				const a = (i / 4) * Math.PI * 2;
-				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 6), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+				const leg = new THREE.Mesh(legGeo, legMat);
 				leg.position.set(Math.cos(a) * 0.78, 0.14, Math.sin(a) * 0.78);
 				group.add(leg);
 			}
 			group.userData.animProp = { kind: "trampoline", mat };
 		} else if (kind === "piano_grand") {
-			const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 1.3), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+			const pool = window.spkmod3dPool;
+			const darkMat = pool ? pool.lambertMat(THREE, 0x111827) : new THREE.MeshLambertMaterial({ color: 0x111827 });
+			const body = new THREE.Mesh(pool ? pool.box(THREE, 1.5, 0.28, 1.3) : new THREE.BoxGeometry(1.5, 0.28, 1.3), darkMat);
 			body.position.y = 0.86;
-			const keys = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.28), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+			const keys = new THREE.Mesh(pool ? pool.box(THREE, 1.25, 0.12, 0.28) : new THREE.BoxGeometry(1.25, 0.12, 0.28), pool ? pool.basicMat(THREE, 0xf8fafc) : new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
 			keys.position.set(0, 0.78, 0.62);
-			const lid = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 1.24), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+			const lid = new THREE.Mesh(pool ? pool.box(THREE, 1.48, 0.06, 1.24) : new THREE.BoxGeometry(1.48, 0.06, 1.24), pool ? pool.lambertMat(THREE, 0x1e293b) : new THREE.MeshLambertMaterial({ color: 0x1e293b }));
 			lid.position.set(0, 1.24, -0.1); lid.rotation.x = -0.45;
 			group.add(body, keys, lid);
+			const legGeo = pool ? pool.cyl(THREE, 0.06, 0.04, 0.75, 8) : new THREE.CylinderGeometry(0.06, 0.04, 0.75, 8);
 			for (const [lx, lz] of [[-0.6, 0.5], [0.6, 0.5], [0, -0.55]]) {
-				const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.75, 8), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+				const leg = new THREE.Mesh(legGeo, darkMat);
 				leg.position.set(lx, 0.37, lz);
 				group.add(leg);
 			}
 		} else if (kind === "jacuzzi_tub") {
-			const tub = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.96, 0.64, 18), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+			const pool = window.spkmod3dPool;
+			const tub = new THREE.Mesh(pool ? pool.cyl(THREE, 1.05, 0.96, 0.64, 18) : new THREE.CylinderGeometry(1.05, 0.96, 0.64, 18), pool ? pool.lambertMat(THREE, 0x92400e) : new THREE.MeshLambertMaterial({ color: 0x92400e }));
 			tub.position.y = 0.32;
-			const water = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 18), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+			const water = new THREE.Mesh(pool ? pool.cyl(THREE, 0.92, 0.92, 0.06, 18) : new THREE.CylinderGeometry(0.92, 0.92, 0.06, 18), pool ? pool.basicMat(THREE, 0x38bdf8, "t78", { transparent: true, opacity: 0.78 }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
 			water.position.y = 0.6;
 			group.add(tub, water);
 			const bubbles = [];
-			const bMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
-			const bGeo = new THREE.SphereGeometry(0.08, 6, 6);
+			const bMat = pool ? pool.basicMat(THREE, 0xe0f2fe, "t62", { transparent: true, opacity: 0.62, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.62, depthWrite: false });
+			const bGeo = pool ? pool.sphere(THREE, 0.08, 6, 6) : new THREE.SphereGeometry(0.08, 6, 6);
 			for (let i = 0; i < 6; i++) {
 				const b = new THREE.Mesh(bGeo, bMat);
 				const a = (i / 6) * Math.PI * 2;
@@ -3178,15 +3197,16 @@ const spkmodProfileHub = (() => {
 			group.add(seat, back, armL, armR);
 			group.userData.animProp = { kind: "interactive", propKind: "plush_sofa" };
 		} else if (kind === "star_projector") {
-			const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.34, 12), new THREE.MeshLambertMaterial({ color: 0x312e81 }));
+			const pool = window.spkmod3dPool;
+			const base = new THREE.Mesh(pool ? pool.cyl(THREE, 0.22, 0.3, 0.34, 12) : new THREE.CylinderGeometry(0.22, 0.3, 0.34, 12), pool ? pool.lambertMat(THREE, 0x312e81) : new THREE.MeshLambertMaterial({ color: 0x312e81 }));
 			base.position.y = 0.17;
-			const dome = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+			const dome = new THREE.Mesh(pool ? pool.sphere(THREE, 0.2, 12, 10) : new THREE.SphereGeometry(0.2, 12, 10), pool ? pool.basicMat(THREE, 0xfde047) : new THREE.MeshBasicMaterial({ color: 0xfde047 }));
 			dome.position.y = 0.36;
-			const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 6, 20), new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.75 }));
+			const ring = new THREE.Mesh(pool ? pool.torus(THREE, 0.95, 0.03, 6, 20) : new THREE.TorusGeometry(0.95, 0.03, 6, 20), pool ? pool.basicMat(THREE, 0xc084fc, "t75", { transparent: true, opacity: 0.75 }) : new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.75 }));
 			ring.rotation.x = Math.PI / 2; ring.position.y = 1.45;
-			const sSpot1 = new THREE.Mesh(new THREE.CircleGeometry(0.32, 10), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+			const sSpot1 = new THREE.Mesh(new THREE.CircleGeometry(0.32, 10), pool ? pool.basicMat(THREE, 0xfde047, "t36ds", { transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
 			sSpot1.rotation.x = -Math.PI / 2; sSpot1.position.set(0.7, 0.05, 0);
-			const sSpot2 = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+			const sSpot2 = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), pool ? pool.basicMat(THREE, 0x38bdf8, "t36ds", { transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }) : new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
 			sSpot2.rotation.x = -Math.PI / 2; sSpot2.position.set(-0.7, 0.05, 0);
 			group.add(base, dome, ring, sSpot1, sSpot2);
 			group.userData.animProp = { kind: "star_projector", ring, sSpot1, sSpot2 };
@@ -3270,7 +3290,7 @@ const spkmodProfileHub = (() => {
 			return;
 		}
 		const t = now * 0.001;
-		const boost = !!window.spkmodCrowdFpsBoost;
+		const boost = !!window.spkmodIsPerfThrottled?.();
 		if (boost && myPos) {
 			for (const list of remoteProps.values()) {
 				if (!Array.isArray(list)) continue;

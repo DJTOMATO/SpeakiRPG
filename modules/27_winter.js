@@ -1618,6 +1618,7 @@ const spkmodWinter = (function () {
 	// lifecycle
 	// =====================================================================================
 	const timer = setInterval(() => {
+		if (typeof document !== "undefined" && document.hidden) return;
 		const scene = gs() && gs().scene;
 		snowTick(scene);
 		orbsTick(scene);

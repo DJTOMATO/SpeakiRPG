@@ -1238,7 +1238,7 @@ const spkmodMusicJam = (() => {
 	function spawnFloatingNote(worldPos, color = "#f9a8d4") {
 		if (typeof document !== "undefined" && document.hidden) return;
 		if (window.spkmodPerfState?.isHeavyFrame?.()) return;
-		const noteCap = window.spkmodCrowdFpsBoost
+		const noteCap = window.spkmodIsPerfThrottled?.()
 			? 3
 			: ((window.spkmodPerfState && window.spkmodPerfState.getAvgFrameMs() > 22) ? 6 : 12);
 		if (state.floatingNotes >= noteCap || !worldPos) return;
@@ -3297,6 +3297,7 @@ const spkmodMusicJam = (() => {
 		const loop = () => {
 			if (!rhythmState.playing || token !== rhythmState.token) return;
 			const elapsed = performance.now() - rhythmState.startTime;
+			const adjElapsed = elapsed - (rhythmState.offsetMs || 0);
 			while (rhythmState.bgIndex < rhythmState.bgNotes.length && rhythmState.bgNotes[rhythmState.bgIndex].t <= elapsed) {
 				const bn = rhythmState.bgNotes[rhythmState.bgIndex++];
 				if (elapsed - bn.t <= 200) {
@@ -3306,20 +3307,21 @@ const spkmodMusicJam = (() => {
 			let remaining = 0;
 			for (const n of rhythmState.chart) {
 				if (n.state === "pending") {
-					if (elapsed - n.t > runDiffCfg.hitWin) {
+					if (adjElapsed - n.t > runDiffCfg.hitWin) {
 						n.state = "miss";
 						rhythmState.misses++;
 						rhythmState.combo = 0;
 						rhythmState.lastJudge = "MISS";
 						rhythmState.lastJudgeColor = "#f87171";
 						rhythmState.lastJudgeAt = performance.now();
+						rhythmState.lastDeltaMs = null;
 						updateRhythmHud();
 					} else {
 						remaining++;
 					}
 				}
 			}
-			drawRhythmFrame(elapsed);
+			drawRhythmFrame(adjElapsed);
 			if (remaining === 0) {
 				const acc = calcRhythmAcc(0);
 				const grade = calcRhythmGrade(acc);
@@ -3913,6 +3915,7 @@ const spkmodMusicJam = (() => {
 	nowPlayingBar.append(nowPlayingTop, nowPlayingProgTrack);
 	setInterval(() => {
 		if (document.hidden || !state.localSongId || !state.localSongStartTime) return;
+		if (typeof modal !== "undefined" && modal?.classList?.contains("hidden")) return;
 		const elapsedSec = Math.max(0, (performance.now() - state.localSongStartTime) / 1000);
 		const totalSec = songDurationCache[state.localSongId] || 0;
 		nowPlayingTimeTxt.textContent = totalSec > 0 ? `${fmtSongDur(elapsedSec)} / ${fmtSongDur(totalSec)}` : fmtSongDur(elapsedSec);

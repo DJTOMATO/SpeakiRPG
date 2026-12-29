@@ -1219,15 +1219,32 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 	let avgFrameMs = 16.7;
 	let lastTs = 0;
 	let rafRunning = false;
+	let lowFpsSince = 0;
+	let highFpsSince = 0;
+	window.spkmodAutoFpsThrottled = false;
 	const tickPerf = (ts) => {
 		if (document.hidden) {
 			lastTs = 0;
+			lowFpsSince = 0;
+			highFpsSince = 0;
 			rafRunning = false;
 			return;
 		}
 		if (lastTs > 0) {
 			const dt = Math.min(200, Math.max(1, ts - lastTs));
 			avgFrameMs = avgFrameMs * 0.88 + dt * 0.12;
+			if (avgFrameMs > 36) {
+				highFpsSince = 0;
+				if (!lowFpsSince) lowFpsSince = ts;
+				else if (!window.spkmodAutoFpsThrottled && ts - lowFpsSince >= 3000) window.spkmodAutoFpsThrottled = true;
+			} else if (avgFrameMs < 24) {
+				lowFpsSince = 0;
+				if (!highFpsSince) highFpsSince = ts;
+				else if (window.spkmodAutoFpsThrottled && ts - highFpsSince >= 4000) window.spkmodAutoFpsThrottled = false;
+			} else {
+				lowFpsSince = 0;
+				highFpsSince = 0;
+			}
 		}
 		lastTs = ts;
 		requestAnimationFrame(tickPerf);
@@ -1247,6 +1264,24 @@ window.spkmodSnowTrailEnabled = (typeof window !== "undefined" && window.localSt
 		getAvgFrameMs: () => avgFrameMs,
 		getFps: () => Math.min(240, Math.round(1000 / Math.max(1, avgFrameMs))),
 		isHeavyFrame: () => (typeof document !== "undefined" && document.hidden) || avgFrameMs > 28
+	};
+	window.spkmodIsPerfThrottled = () => !!(window.spkmodCrowdFpsBoost || window.spkmodAutoFpsThrottled);
+	window.spkmodPlayUiTone = (freqs, durSec = 0.09, gainVal = 0.06) => {
+		try {
+			const AC = window.AudioContext || window.webkitAudioContext;
+			if (!AC) return;
+			const ac = window.__spkmodUiAudioCtx || (window.__spkmodUiAudioCtx = new AC());
+			if (ac.state === "suspended") ac.resume().catch(() => {});
+			const list = Array.isArray(freqs) ? freqs : [freqs];
+			const osc = ac.createOscillator();
+			const g = ac.createGain();
+			osc.type = "sine";
+			const t0 = ac.currentTime;
+			list.forEach((f, i) => osc.frequency.setValueAtTime(f, t0 + i * 0.08));
+			g.gain.value = gainVal;
+			osc.connect(g); g.connect(ac.destination);
+			osc.start(t0); osc.stop(t0 + durSec);
+		} catch (_) {}
 	};
 	window.spkmodCrowdFpsBoost = (() => {
 		try { return localStorage.getItem("spkmod-crowd-fps-boost") === "true"; } catch (_) { return false; }

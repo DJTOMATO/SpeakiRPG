@@ -1206,7 +1206,7 @@ const spkmodSocialHub = (() => {
 			const geo = window.spkmod3dPool ? window.spkmod3dPool.plane(THREE, 0.16, 0.08) : new THREE.PlaneGeometry(0.16, 0.08);
 			const onConcertStage = !!window.spkmodConcertStage?.isOnConcertStage?.(worldPos);
 			const baseConfCount = onConcertStage ? 60 : 48;
-			const count = window.spkmodCrowdFpsBoost ? Math.round(baseConfCount * 0.55) : baseConfCount;
+			const count = window.spkmodIsPerfThrottled?.() ? Math.round(baseConfCount * 0.55) : baseConfCount;
 			for (let i = 0; i < count; i++) {
 				const mat = new THREE.MeshBasicMaterial({
 					color: palette[i % palette.length],
@@ -2033,6 +2033,7 @@ const spkmodSocialHub = (() => {
 	};
 
 	setInterval(() => {
+		if (typeof document !== "undefined" && document.hidden) return;
 		const now = Date.now();
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		const myPos = gs?.playerContainer?.position;
@@ -2951,19 +2952,7 @@ const spkmodSocialHub = (() => {
 		const now = Date.now();
 		if (now - lastChatAlertAt < 3000) return;
 		lastChatAlertAt = now;
-		try {
-			const AC = window.AudioContext || window.webkitAudioContext;
-			if (AC) {
-				const ac = window.__spkAlertAc || (window.__spkAlertAc = new AC());
-				if (ac.state === "suspended") ac.resume().catch(() => {});
-				const osc = ac.createOscillator(), g = ac.createGain();
-				osc.type = "sine"; osc.frequency.setValueAtTime(660, ac.currentTime);
-				osc.frequency.setValueAtTime(880, ac.currentTime + 0.08);
-				g.gain.value = 0.05;
-				osc.connect(g); g.connect(ac.destination);
-				osc.start(); osc.stop(ac.currentTime + 0.18);
-			}
-		} catch (_) {}
+		window.spkmodPlayUiTone?.([660, 880], 0.18, 0.05);
 		const toast = document.createElement("div");
 		toast.style.cssText = "position:fixed;top:64px;right:14px;z-index:2147483645;max-width:300px;background:rgba(15,23,42,0.95);border:1.5px solid #fbbf24;border-radius:10px;padding:7px 11px;color:#fef3c7;font-size:11px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.65);pointer-events:none;";
 		toast.textContent = `🔔 [${matched}] ${sender ? sender + ": " : ""}${String(text).slice(0, 80)}`;
@@ -3115,7 +3104,7 @@ const spkmodSocialHub = (() => {
 		});
 		chatHistObserver.observe(el, { childList: true, subtree: true });
 	}
-	setInterval(ensureChatHistoryObserver, 3000);
+	setInterval(() => { if (!document.hidden) ensureChatHistoryObserver(); }, 3000);
 	ensureChatHistoryObserver();
 
 	// --- Social Hub Modal ---
@@ -3243,7 +3232,7 @@ const spkmodSocialHub = (() => {
 		if (hudSel && hudSel.value !== v) hudSel.value = v;
 	});
 	setTimeout(ensureHudStatusDropdown, 600);
-	setInterval(ensureHudStatusDropdown, 2500);
+	setInterval(() => { if (!document.hidden) ensureHudStatusDropdown(); }, 2500);
 
 	const fwLabel = document.createElement("div");
 	fwLabel.style.cssText = "font-size:11px;font-weight:700;color:#cbd5e1;";
@@ -4372,7 +4361,12 @@ const spkmodSocialHub = (() => {
 			row.type = "button";
 			const sel = idx === cmdSelIdx;
 			row.style.cssText = `display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 10px;border-radius:7px;border:1px solid ${sel ? "#f472b6" : "transparent"};background:${sel ? "rgba(157,23,77,0.45)" : "rgba(30,41,59,0.55)"};color:#f8fafc;font-size:12px;cursor:pointer;`;
-			row.innerHTML = `<span>${it.label}</span><span style="font-size:10px;color:#94a3b8;">${it.cat}</span>`;
+			const lblSpan = document.createElement("span");
+			lblSpan.textContent = it.label;
+			const catSpan = document.createElement("span");
+			catSpan.style.cssText = "font-size:10px;color:#94a3b8;";
+			catSpan.textContent = it.cat;
+			row.append(lblSpan, catSpan);
 			row.onmouseenter = () => { cmdSelIdx = idx; renderCmdList(); };
 			row.onclick = () => { toggleCmdPalette(false); it.run(); };
 			cmdList.appendChild(row);
