@@ -1723,7 +1723,7 @@ function spkmodAuraLoop(ms) {
 	if (spkmodAuraPreview && ms >= spkmodAuraPreview.expires) spkmodStopAuraPreview();
 	if (spkmodAuraPreview) spkmodEnsureAuraInstance("preview", game?.playerContainer, spkmodAuraPreview.tier, []);
 	const self = spkmodAuraInstances.get("self");
-	if (self) self.root.visible = !spkmodAuraPreview;
+	if (self) self.root.visible = !spkmodAuraPreview && !window.spkmodSuppressLocalAura;
 	if (!document.hidden) for (const inst of spkmodAuraInstances.values()) inst.draw(ms);
 	if (spkmodAuraState || spkmodAuraPreview || spkmodRemoteAuras.size) spkmodAuraFrame = requestAnimationFrame(spkmodAuraLoop);
 }

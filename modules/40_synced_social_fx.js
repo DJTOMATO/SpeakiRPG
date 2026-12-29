@@ -68,7 +68,9 @@ const spkmodSyncedSocialFx = (function () {
 		{ id: "mic", icon: "🎤", label: "Microphone" },
 		{ id: "signboard", icon: "📌", label: "Signboard" },
 		{ id: "boba", icon: "🧋", label: "Boba Cup" },
-		{ id: "sparkler", icon: "🎇", label: "Sparkler" }
+		{ id: "sparkler", icon: "🎇", label: "Sparkler" },
+		{ id: "hotteok", icon: "🥞", label: "Hotteok" },
+		{ id: "winter_cake", icon: "🍰", label: "Winter Cake" }
 	];
 	const HELD_TOY_SET = new Set(HELD_TOYS.map(t => t.id));
 	const PAIRED_LABELS = {
@@ -1534,6 +1536,79 @@ const spkmodSyncedSocialFx = (function () {
 			tip.userData.core = core;
 			tip.userData.halo = halo;
 			g.add(stick, charTip, tip);
+		} else if (toyId === "hotteok") {
+			// Korean hotteok (warm golden pan-fried pancake tucked in a folded paper sleeve)
+			const sleeve = new THREE.Mesh(
+				new THREE.BoxGeometry(0.22, 0.16, 0.068),
+				new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+			);
+			sleeve.position.y = 0.09;
+			const sleeveFold = new THREE.Mesh(
+				new THREE.BoxGeometry(0.226, 0.03, 0.072),
+				new THREE.MeshBasicMaterial({ color: 0xfde68a })
+			);
+			sleeveFold.position.y = 0.165;
+			const patty = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.115, 0.115, 0.044, 16),
+				new THREE.MeshBasicMaterial({ color: 0xd97706 })
+			);
+			patty.rotation.x = Math.PI / 2;
+			patty.position.set(0, 0.21, 0);
+			const crust = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.118, 0.118, 0.018, 16),
+				new THREE.MeshBasicMaterial({ color: 0xb45309 })
+			);
+			crust.rotation.x = Math.PI / 2;
+			crust.position.set(0, 0.21, 0);
+			const searMat = new THREE.MeshBasicMaterial({ color: 0x78350f });
+			for (const [sx, sy, sr] of [[-0.035, 0.23, 0.03], [0.04, 0.20, 0.025], [0.0, 0.25, 0.022]]) {
+				for (const sz of [0.023, -0.023]) {
+					const spot = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr, 0.006, 8), searMat);
+					spot.rotation.x = Math.PI / 2;
+					spot.position.set(sx, sy, sz);
+					g.add(spot);
+				}
+			}
+			g.add(sleeve, sleeveFold, patty, crust);
+		} else if (toyId === "winter_cake") {
+			// Cute frosted strawberry shortcake slice on a gold paper plate
+			const plate = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.14, 0.12, 0.016, 14),
+				new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+			);
+			plate.position.y = 0.06;
+			const cakeBase = new THREE.Mesh(
+				new THREE.BoxGeometry(0.18, 0.06, 0.16),
+				new THREE.MeshBasicMaterial({ color: 0xfde68a })
+			);
+			cakeBase.position.y = 0.098;
+			const berryLayer = new THREE.Mesh(
+				new THREE.BoxGeometry(0.184, 0.035, 0.164),
+				new THREE.MeshBasicMaterial({ color: 0xfda4af })
+			);
+			berryLayer.position.y = 0.145;
+			const cakeTop = new THREE.Mesh(
+				new THREE.BoxGeometry(0.186, 0.065, 0.166),
+				new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+			);
+			cakeTop.position.y = 0.195;
+			const cream = new THREE.Mesh(
+				new THREE.SphereGeometry(0.038, 8, 8),
+				new THREE.MeshBasicMaterial({ color: 0xffffff })
+			);
+			cream.position.y = 0.24;
+			const berry = new THREE.Mesh(
+				new THREE.ConeGeometry(0.032, 0.065, 8),
+				new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+			);
+			berry.rotation.x = Math.PI;
+			berry.position.set(0, 0.285, 0);
+			const leaf = new THREE.Mesh(
+				new THREE.CylinderGeometry(0.028, 0.01, 0.012, 6),
+				new THREE.MeshBasicMaterial({ color: 0x16a34a })
+			);
+			leaf.position.set(0, 0.318, 0);
+			g.add(plate, cakeBase, berryLayer, cakeTop, cream, berry, leaf);
 		} else {
 			return null;
 		}
