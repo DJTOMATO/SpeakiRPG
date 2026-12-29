@@ -93,7 +93,8 @@ const spkmodWinter = (function () {
 			}
 			if (!v) {
 				const ctrl = isLocal ? localCtrl() : ((pl && pl.avatar && pl.avatar.animationController) || c.controller || null);
-				if (ctrl && ctrl.mountSitPlaying) v = true;
+				const isSyncedSit = isLocal && typeof window.spkmodGetActiveSyncedEmote === "function" && window.spkmodGetActiveSyncedEmote() === "sit";
+				if (ctrl && ctrl.mountSitPlaying && !isSyncedSit) v = true;
 			}
 			if (!v && typeof spkmodRemoteCarInstances !== "undefined" && spkmodRemoteCarInstances) for (const e of spkmodRemoteCarInstances.values()) if (e && e.root && e.root.parent === c) { v = true; break; }
 			if (!v && typeof _lunBurgerCarState !== "undefined" && _lunBurgerCarState && _lunBurgerCarState.root && _lunBurgerCarState.root.parent === c) v = true;

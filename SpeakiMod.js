@@ -74326,7 +74326,8 @@ const spkmodWinter = (function () {
 			}
 			if (!v) {
 				const ctrl = isLocal ? localCtrl() : ((pl && pl.avatar && pl.avatar.animationController) || c.controller || null);
-				if (ctrl && ctrl.mountSitPlaying) v = true;
+				const isSyncedSit = isLocal && typeof window.spkmodGetActiveSyncedEmote === "function" && window.spkmodGetActiveSyncedEmote() === "sit";
+				if (ctrl && ctrl.mountSitPlaying && !isSyncedSit) v = true;
 			}
 			if (!v && typeof spkmodRemoteCarInstances !== "undefined" && spkmodRemoteCarInstances) for (const e of spkmodRemoteCarInstances.values()) if (e && e.root && e.root.parent === c) { v = true; break; }
 			if (!v && typeof _lunBurgerCarState !== "undefined" && _lunBurgerCarState && _lunBurgerCarState.root && _lunBurgerCarState.root.parent === c) v = true;
@@ -93735,9 +93736,9 @@ const spkmodSyncedSocialFx = (function () {
 			visualTrueBaseTransform.set(visual, {
 				px: visual.position.x,
 				py: getTrueBaseY(visual),
-				rx: visual.rotation.x,
+				rx: 0,
 				ry: visual.rotation.y,
-				rz: visual.rotation.z,
+				rz: 0,
 				sx: visual.scale.x,
 				sy: visual.scale.y,
 				sz: visual.scale.z
@@ -93948,6 +93949,11 @@ const spkmodSyncedSocialFx = (function () {
 					try { st.container.updateMatrixWorld(true); } catch (_) {}
 					aimPair(1, 0.72, 0.78, 0.18, 0.32 + w * 0.38, 0.90, 0.22);
 					aimPair(-1, 0.42, -0.82, 0.12, 0.32, -0.78, 0.22);
+					for (const ab of arms) {
+						if (ab.role === "hand" && ab.side === 1) {
+							ab.bone.rotation.set(ab.rx, ab.ry + 1.35, ab.rz + w * 0.22);
+						}
+					}
 					posed = true;
 				} else if (st.id === "clap") {
 					const c = Math.pow(Math.abs(Math.sin(t * 7.2)), 0.6);
