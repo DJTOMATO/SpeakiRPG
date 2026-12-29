@@ -770,6 +770,7 @@ const spkmodMusicJam = (() => {
 		})(),
 		hearOthers: lsGet("spkmod-jam-hear", "true") !== "false",
 		pcKeysEnabled: false,
+		bigKeys: lsGet("spkmod-jam-big-keys", "false") === "true",
 		listeners: 0,
 		mutedPlayers: new Set(),
 		focusedPlayerKey: "",
@@ -1538,6 +1539,8 @@ const spkmodMusicJam = (() => {
 		if (typeof midiBtn !== "undefined" && midiBtn) midiBtn.style.display = inConcertArea ? "none" : "";
 		if (typeof rhythmToggleBtn !== "undefined" && rhythmToggleBtn) rhythmToggleBtn.style.display = inConcertArea ? "none" : "";
 		if (typeof keysBtn !== "undefined" && keysBtn) keysBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof bigKeysBtn !== "undefined" && bigKeysBtn) bigKeysBtn.style.display = inConcertArea ? "none" : "";
+		if (typeof modal !== "undefined" && modal) modal.classList.toggle("spkmod-jam-big-keys", !!state.bigKeys && !inConcertArea);
 		if (typeof pianoEl !== "undefined" && pianoEl) pianoEl.style.display = inConcertArea ? "none" : "";
 		if (typeof octWrap !== "undefined" && octWrap) octWrap.style.display = inConcertArea ? "none" : "";
 		if (typeof syncWrap !== "undefined" && syncWrap) {
@@ -2409,7 +2412,7 @@ const spkmodMusicJam = (() => {
 				position: fixed;
 				top: 18%;
 				left: 50%;
-				width: 560px;
+				width: 640px;
 				max-width: 96vw;
 				color: #f8fafc;
 				background: rgba(18, 22, 34, 0.96);
@@ -2430,6 +2433,7 @@ const spkmodMusicJam = (() => {
 				max-height: 90vh;
 			}
 			#spkmod-jam-modal.hidden { display: none !important; }
+			#spkmod-jam-modal.spkmod-jam-big-keys { width: min(94vw, 960px); }
 			#spkmod-rhythm-modal {
 				position: fixed;
 				top: 7vh;
@@ -2517,11 +2521,20 @@ const spkmodMusicJam = (() => {
 			.spkmod-jam-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
 			.spkmod-jam-ctrl { background: #262b3d; border: 1px solid #475569; color: #e2e8f0; border-radius: 6px; padding: 2px 6px; font-size: 11px; cursor: pointer; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; }
 			.spkmod-jam-ctrl.active { background: rgba(244,148,212,0.28); border-color: #f494d4; color: #fff; }
-			.spkmod-jam-piano { position: relative; display: flex; height: 116px; width: 100%; background: #0f172a; border-radius: 8px; padding: 4px; box-sizing: border-box; overflow: hidden; border: 1px solid #334155; }
-			.spkmod-jam-white { flex: 1 1 0; height: 100%; background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%); border: 1px solid #94a3b8; border-radius: 0 0 5px 5px; position: relative; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; box-sizing: border-box; color: #475569; font-size: 9px; font-weight: 700; }
+			.spkmod-jam-piano { position: relative; display: flex; flex: 0 0 auto; height: 156px; width: 100%; background: #0f172a; border-radius: 8px; padding: 4px; box-sizing: border-box; overflow: hidden; border: 1px solid #334155; touch-action: none; }
+			#spkmod-jam-modal.spkmod-jam-big-keys .spkmod-jam-piano { height: 236px; }
+			.spkmod-jam-white { flex: 1 1 0; height: 100%; background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%); border: 1px solid #94a3b8; border-radius: 0 0 5px 5px; position: relative; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding-bottom: 6px; box-sizing: border-box; color: #475569; font-size: 11px; font-weight: 700; transition: background 0.06s; }
+			.spkmod-jam-white:hover { background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); }
 			.spkmod-jam-white.spkmod-jam-key-active, .spkmod-jam-white:active { background: linear-gradient(180deg, #fbcfe8 0%, #f472b6 100%); color: #1e1b24; }
-			.spkmod-jam-black { position: absolute; top: 4px; width: 4.4%; height: 60%; background: linear-gradient(180deg, #334155 0%, #0f172a 100%); border: 1px solid #020617; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; color: #cbd5e1; font-size: 8px; font-weight: 700; box-sizing: border-box; }
+			.spkmod-jam-big-keys .spkmod-jam-white { font-size: 13px; padding-bottom: 8px; }
+			.spkmod-jam-black { position: absolute; top: 4px; width: 4.8%; height: 62%; background: linear-gradient(180deg, #334155 0%, #0f172a 100%); border: 1px solid #020617; border-radius: 0 0 4px 4px; z-index: 2; cursor: pointer; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding-bottom: 5px; color: #cbd5e1; font-size: 9.5px; font-weight: 700; box-sizing: border-box; box-shadow: 0 3px 6px rgba(0,0,0,0.45); transition: background 0.06s; }
 			.spkmod-jam-black.spkmod-jam-key-active, .spkmod-jam-black:active { background: linear-gradient(180deg, #f472b6 0%, #be185d 100%); color: #fff; }
+			.spkmod-jam-big-keys .spkmod-jam-black { width: 5.0%; height: 63%; font-size: 11px; padding-bottom: 7px; }
+			.spkmod-jam-key-note { font-size: 8.5px; font-weight: 600; opacity: 0.62; line-height: 1; pointer-events: none; }
+			.spkmod-jam-black .spkmod-jam-key-note { font-size: 7.5px; opacity: 0.72; }
+			.spkmod-jam-big-keys .spkmod-jam-key-note { font-size: 10.5px; opacity: 0.75; }
+			.spkmod-jam-big-keys .spkmod-jam-black .spkmod-jam-key-note { font-size: 9px; }
+			.spkmod-jam-key-kbd { line-height: 1; pointer-events: none; }
 			.spkmod-jam-songs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; }
 			.spkmod-jam-library { display: flex; flex-direction: column; align-items: stretch; gap: 6px; background: rgba(11, 16, 32, 0.72); border: 1px solid #334155; border-radius: 8px; padding: 6px; flex: 1 1 auto; min-height: 0; }
 			.spkmod-jam-lib-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -2679,6 +2692,29 @@ const spkmodMusicJam = (() => {
 	updateKeysBtn();
 	keysBtn.onclick = (e) => { e.stopPropagation(); state.pcKeysEnabled = !state.pcKeysEnabled; updateKeysBtn(); };
 
+	const bigKeysBtn = document.createElement("button");
+	bigKeysBtn.type = "button";
+	const updateBigKeysBtn = () => {
+		bigKeysBtn.className = "spkmod-jam-ctrl spkmod-jam-piano-only" + (state.bigKeys ? " active" : "");
+		bigKeysBtn.textContent = "🔍 " + (typeof tCustom === "function" ? tCustom("jamBigKeys", "Big Keys") : "Big Keys");
+		bigKeysBtn.title = typeof tCustom === "function" ? tCustom("jamBigKeysTip", "Toggle larger piano keys for easier manual playing") : "Toggle larger piano keys for easier manual playing";
+		const inConcertArea = isLocalOnConcertStage() || isBlockedByConcertHall();
+		modal.classList.toggle("spkmod-jam-big-keys", !!state.bigKeys && !inConcertArea);
+	};
+	updateBigKeysBtn();
+	bigKeysBtn.onclick = (e) => {
+		e.stopPropagation();
+		state.bigKeys = !state.bigKeys;
+		lsSet("spkmod-jam-big-keys", state.bigKeys ? "true" : "false");
+		modal.style.width = "";
+		updateBigKeysBtn();
+		const targetW = state.bigKeys ? Math.min(window.innerWidth * 0.94, 960) : Math.min(window.innerWidth * 0.96, 640);
+		const curLeft = parseFloat(modal.style.left);
+		if (Number.isFinite(curLeft) && curLeft + targetW > window.innerWidth - 12) {
+			modal.style.left = Math.max(12, Math.round((window.innerWidth - targetW) / 2)) + "px";
+		}
+	};
+
 	const syncWrap = document.createElement("label");
 	syncWrap.className = "spkmod-jam-ctrl spkmod-jam-piano-only";
 	const syncChk = document.createElement("input");
@@ -2718,7 +2754,7 @@ const spkmodMusicJam = (() => {
 		lsSet("spkmod-jam-role", state.bandRole);
 	};
 
-	controls.append(instSel, roleSel, octWrap, volWrap, keysBtn, syncWrap, rhythmToggleBtn);
+	controls.append(instSel, roleSel, octWrap, volWrap, keysBtn, bigKeysBtn, syncWrap, rhythmToggleBtn);
 
 	// --- Piano Rhythm Minigame Panel (4K & 5K + Rankings) ---
 	const RHYTHM_MODES = {
@@ -3564,18 +3600,33 @@ const spkmodMusicJam = (() => {
 		state.activeKeyEls.get(midi).add(el);
 	}
 
+	const KEY_NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+	const fmtMidiNote = (m) => KEY_NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+
 	function buildKeys() {
 		pianoEl.innerHTML = "";
 		state.activeKeyEls.clear();
 		const baseMidi = 60 + state.octaveShift * 12;
 		const totalWhite = WHITE_LAYOUT.length;
+		const appendKeyLabels = (el, midi, kbdLabel) => {
+			const noteEl = document.createElement("span");
+			noteEl.className = "spkmod-jam-key-note";
+			noteEl.textContent = fmtMidiNote(midi);
+			const kbdEl = document.createElement("span");
+			kbdEl.className = "spkmod-jam-key-kbd";
+			kbdEl.textContent = kbdLabel;
+			el.append(noteEl, kbdEl);
+		};
 		for (const k of WHITE_LAYOUT) {
 			const midi = baseMidi + k.offset;
 			const el = document.createElement("div");
 			el.className = "spkmod-jam-white";
-			el.textContent = k.label;
+			appendKeyLabels(el, midi, k.label);
 			const hit = (e) => { e.preventDefault(); e.stopPropagation(); triggerLocalNote(midi); };
 			el.addEventListener("pointerdown", hit);
+			el.addEventListener("pointerenter", (e) => {
+				if (e.buttons === 1) { e.preventDefault(); e.stopPropagation(); triggerLocalNote(midi); }
+			});
 			registerKeyEl(midi, el);
 			pianoEl.appendChild(el);
 		}
@@ -3584,9 +3635,12 @@ const spkmodMusicJam = (() => {
 			const el = document.createElement("div");
 			el.className = "spkmod-jam-black";
 			el.style.left = `${((b.afterWhite + 1) / totalWhite) * 100}%`;
-			el.textContent = b.label;
+			appendKeyLabels(el, midi, b.label);
 			const hit = (e) => { e.preventDefault(); e.stopPropagation(); triggerLocalNote(midi); };
 			el.addEventListener("pointerdown", hit);
+			el.addEventListener("pointerenter", (e) => {
+				if (e.buttons === 1) { e.preventDefault(); e.stopPropagation(); triggerLocalNote(midi); }
+			});
 			registerKeyEl(midi, el);
 			pianoEl.appendChild(el);
 		}
@@ -4561,7 +4615,8 @@ const spkmodMusicJam = (() => {
 			syncStageUi();
 			if (typeof bringToFront === "function") bringToFront(modal);
 			if (!modal.dataset.userDragged) {
-				modal.style.left = Math.max(12, Math.round((window.innerWidth - 560) / 2)) + "px";
+				const initW = modal.classList.contains("spkmod-jam-big-keys") ? Math.min(window.innerWidth * 0.94, 960) : Math.min(window.innerWidth * 0.96, 640);
+				modal.style.left = Math.max(12, Math.round((window.innerWidth - initW) / 2)) + "px";
 				modal.style.top = Math.max(48, Math.round(window.innerHeight * 0.18)) + "px";
 			}
 			ensureAudioCtx();
@@ -4587,6 +4642,7 @@ const spkmodMusicJam = (() => {
 		if (typeof rhythmTitleEl !== "undefined") rhythmTitleEl.textContent = "🎼 " + tJam("jamRhythm") + " (4K/5K)";
 		updateOctLabel();
 		updateKeysBtn();
+		updateBigKeysBtn();
 		syncLabel.textContent = tJam("jamLiveSync");
 		updateSongTabLabels();
 		songSearchInput.placeholder = tJam("jamSearchPlaceholder");
