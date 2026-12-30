@@ -3528,6 +3528,7 @@ function isHideSeekMinigameActive() {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (gs?.currentMinigame?.gameKey === "hide_seek") return true;
 		if (typeof gs?.parts?.minigameHideSeek?.isHideSeekActive === "function" && gs.parts.minigameHideSeek.isHideSeekActive()) return true;
+		if (gs?.visualZoneId === 915) return true;
 		if (typeof gs?.zoneId === "number" && (gs.zoneId === 915 || (gs.zoneId % 10000) === 915)) return true;
 		if (typeof document !== "undefined" && document.body?.classList?.contains("sr-minigame-hideseek")) return true;
 	} catch (_) {}
@@ -3537,13 +3538,8 @@ window.spkmodIsHideSeekActive = isHideSeekMinigameActive;
 function isPvpSiegeMinigameActive() {
 	try {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
-		const pvp = gs?.parts?.pvp;
-		if (pvp) {
-			if (typeof pvp.isArenaZone === "function" && pvp.isArenaZone()) return true;
-			if (pvp.isArenaZone === true) return true;
-		}
-		if (typeof gs?.zoneId === "number" && (gs.zoneId === 8872 || (gs.zoneId % 10000) === 8872)) return true;
-		if (typeof document !== "undefined" && document.querySelector && document.querySelector(".sr-pvp-hud, .sr-pvp-board")) return true;
+		if (typeof gs?.parts?.pvp?.isArenaZone === "function" && gs.parts.pvp.isArenaZone()) return true;
+		if (gs?.visualZoneId === 916) return true;
 	} catch (_) {}
 	return false;
 }
