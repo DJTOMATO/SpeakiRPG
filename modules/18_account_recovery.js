@@ -786,20 +786,24 @@ window.addEventListener("keydown", e => {
 		return;
 	}
 	if (lunDroneModeActive) {
-		const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
-		if (tag !== "input" && tag !== "textarea" && !document.activeElement.isContentEditable) {
-			let handled = false;
-			if (e.code === "Space") { window.spkmodDroneKeys.up = true; handled = true; }
-			if (e.code === "ControlLeft") { window.spkmodDroneKeys.down = true; handled = true; }
-			if (e.code === "KeyW" || e.code === "ArrowUp") { window.spkmodDroneKeys.w = true; handled = true; }
-			if (e.code === "KeyS" || e.code === "ArrowDown") { window.spkmodDroneKeys.s = true; handled = true; }
-			if (e.code === "KeyA" || e.code === "ArrowLeft") { window.spkmodDroneKeys.a = true; handled = true; }
-			if (e.code === "KeyD" || e.code === "ArrowRight") { window.spkmodDroneKeys.d = true; handled = true; }
-			if (handled) {
-				e.preventDefault();
-				e.stopPropagation();
-				e.stopImmediatePropagation();
-				return;
+		if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+			if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+		} else {
+			const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+			if (tag !== "input" && tag !== "textarea" && !document.activeElement.isContentEditable) {
+				let handled = false;
+				if (e.code === "Space") { window.spkmodDroneKeys.up = true; handled = true; }
+				if (e.code === "ControlLeft") { window.spkmodDroneKeys.down = true; handled = true; }
+				if (e.code === "KeyW" || e.code === "ArrowUp") { window.spkmodDroneKeys.w = true; handled = true; }
+				if (e.code === "KeyS" || e.code === "ArrowDown") { window.spkmodDroneKeys.s = true; handled = true; }
+				if (e.code === "KeyA" || e.code === "ArrowLeft") { window.spkmodDroneKeys.a = true; handled = true; }
+				if (e.code === "KeyD" || e.code === "ArrowRight") { window.spkmodDroneKeys.d = true; handled = true; }
+				if (handled) {
+					e.preventDefault();
+					e.stopPropagation();
+					e.stopImmediatePropagation();
+					return;
+				}
 			}
 		}
 	}
@@ -827,25 +831,29 @@ window.addEventListener("keydown", e => {
 		}
 	}
 	if (lunDroneModeActive) {
-		if (e.code === "NumpadAdd" || (e.key === "+" && !e.ctrlKey && !e.altKey && !e.metaKey)) {
-			e.preventDefault();
-			lunDroneSpeed = Math.min(2.0, lunDroneSpeed + 0.05);
-			window.lunDroneSpeed = lunDroneSpeed;
-			if (window.localStorage) localStorage.setItem("spkmod-drone-speed", lunDroneSpeed);
-			if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedInput) lunPanelElements.droneSpeedInput.value = lunDroneSpeed.toFixed(2);
-			if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedLabel) lunPanelElements.droneSpeedLabel.innerText = (typeof t === "function" ? (t("droneSpeedLabel") || "Drone Speed") : "Drone Speed") + ": x" + lunDroneSpeed.toFixed(2);
-			if (typeof chatLog === "function") chatLog("Drone Speed: " + lunDroneSpeed.toFixed(2));
-			return;
-		}
-		if (e.code === "NumpadSubtract" || (e.key === "-" && !e.ctrlKey && !e.altKey && !e.metaKey)) {
-			e.preventDefault();
-			lunDroneSpeed = Math.max(0.01, lunDroneSpeed - 0.05);
-			window.lunDroneSpeed = lunDroneSpeed;
-			if (window.localStorage) localStorage.setItem("spkmod-drone-speed", lunDroneSpeed);
-			if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedInput) lunPanelElements.droneSpeedInput.value = lunDroneSpeed.toFixed(2);
-			if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedLabel) lunPanelElements.droneSpeedLabel.innerText = (typeof t === "function" ? (t("droneSpeedLabel") || "Drone Speed") : "Drone Speed") + ": x" + lunDroneSpeed.toFixed(2);
-			if (typeof chatLog === "function") chatLog("Drone Speed: " + lunDroneSpeed.toFixed(2));
-			return;
+		if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+			if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+		} else {
+			if (e.code === "NumpadAdd" || (e.key === "+" && !e.ctrlKey && !e.altKey && !e.metaKey)) {
+				e.preventDefault();
+				lunDroneSpeed = Math.min(2.0, lunDroneSpeed + 0.05);
+				window.lunDroneSpeed = lunDroneSpeed;
+				if (window.localStorage) localStorage.setItem("spkmod-drone-speed", lunDroneSpeed);
+				if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedInput) lunPanelElements.droneSpeedInput.value = lunDroneSpeed.toFixed(2);
+				if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedLabel) lunPanelElements.droneSpeedLabel.innerText = (typeof t === "function" ? (t("droneSpeedLabel") || "Drone Speed") : "Drone Speed") + ": x" + lunDroneSpeed.toFixed(2);
+				if (typeof chatLog === "function") chatLog("Drone Speed: " + lunDroneSpeed.toFixed(2));
+				return;
+			}
+			if (e.code === "NumpadSubtract" || (e.key === "-" && !e.ctrlKey && !e.altKey && !e.metaKey)) {
+				e.preventDefault();
+				lunDroneSpeed = Math.max(0.01, lunDroneSpeed - 0.05);
+				window.lunDroneSpeed = lunDroneSpeed;
+				if (window.localStorage) localStorage.setItem("spkmod-drone-speed", lunDroneSpeed);
+				if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedInput) lunPanelElements.droneSpeedInput.value = lunDroneSpeed.toFixed(2);
+				if (typeof lunPanelElements !== "undefined" && lunPanelElements.droneSpeedLabel) lunPanelElements.droneSpeedLabel.innerText = (typeof t === "function" ? (t("droneSpeedLabel") || "Drone Speed") : "Drone Speed") + ": x" + lunDroneSpeed.toFixed(2);
+				if (typeof chatLog === "function") chatLog("Drone Speed: " + lunDroneSpeed.toFixed(2));
+				return;
+			}
 		}
 	}
 	if ((e.key === "n" || e.key === "N") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
@@ -883,7 +891,7 @@ window.addEventListener("keydown", e => {
 		}
 	}
 
-	if (e.key === "F4" && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+	if ((e.key === "F4" || e.code === "F4") && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
 		if (e.repeat) return;
 		const inEditable = typeof window.spkmodIsEditableEventTarget === "function"
 			? window.spkmodIsEditableEventTarget(e)
@@ -895,8 +903,13 @@ window.addEventListener("keydown", e => {
 			if (typeof window.spkmodHandleMiningFreeCamF4 === "function" && window.spkmodHandleMiningFreeCamF4(e)) {
 				return;
 			}
+			if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+				e.preventDefault();
+				if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+				return;
+			}
 			e.preventDefault();
-			if (typeof lunPanelElements !== "undefined" && lunPanelElements.freeCamBtn) {
+			if (typeof lunPanelElements !== "undefined" && lunPanelElements.freeCamBtn && !lunPanelElements.freeCamBtn.disabled) {
 				lunPanelElements.freeCamBtn.click();
 				if (typeof chatLog === "function") chatLog(lunDroneModeActive ? "Free Camera Mode ON" : "Free Camera Mode OFF");
 			}

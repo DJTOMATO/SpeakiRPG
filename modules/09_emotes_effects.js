@@ -1125,7 +1125,7 @@ function executeGamepadAction(actionName) {
 			break;
 		case "zoomOut":
 			if (gameState.cameraController) {
-				const maxZoom = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? 12 : (typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90);
+				const maxZoom = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? (typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12) : (typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90);
 				const cur = gameState.cameraController.cameraZoomDistance || 12;
 				const step = cur > 12 ? Math.max(1, cur / 12) : 1;
 				gameState.cameraController.cameraZoomDistance = Math.min(maxZoom, cur + step);

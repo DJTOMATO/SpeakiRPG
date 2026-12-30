@@ -263,6 +263,9 @@ window.spkmodForceNametagRedraw = function() {
 
 function tick() {
 	if (window.__spkmodPauseTick) return;
+	if (typeof syncDroneButtonForHideSeek === "function") {
+		syncDroneButtonForHideSeek();
+	}
 	if (lunTickCount % 20 === 0) {
 		spkmodUpdateGmBossButton();
 		spkmodAuraTick();

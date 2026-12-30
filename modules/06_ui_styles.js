@@ -203,7 +203,7 @@ function updateDynamicStyles() {
 			text-shadow: 1px 1px 2px rgba(0,0,0,0.8), -1px -1px 2px rgba(0,0,0,0.8) !important;
 		}
 		.spkmod-panel-btn:not(:disabled):hover { background: var(--spkmod-bg) !important; box-shadow: inset 0 0 0 999px rgba(255,255,255,0.14) !important; }
-		.spkmod-panel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+		.spkmod-panel-btn:disabled { opacity: 0.45; filter: grayscale(1); cursor: not-allowed; }
 		.spkmod-custom-emoji { position: relative; display: inline-block; cursor: pointer; }
 	`;
 	if (!document.getElementById("spkmod-dynamic-styles")) {
@@ -271,6 +271,68 @@ function syncRitualDanceButtonsForArea(zoneId, pos) {
 		lunPanelElements.partnerDanceBtn.disabled = blocked;
 	}
 }
+
+function spkmodDisableDroneMode(silent = false) {
+	const wasActive = !!lunDroneModeActive;
+	lunDroneModeActive = false;
+	if (window.spkmodDroneKeys) {
+		window.spkmodDroneKeys.up = false;
+		window.spkmodDroneKeys.down = false;
+		window.spkmodDroneKeys.w = false;
+		window.spkmodDroneKeys.a = false;
+		window.spkmodDroneKeys.s = false;
+		window.spkmodDroneKeys.d = false;
+	}
+	window.lunDroneVX = 0;
+	window.lunDroneVZ = 0;
+	window.lunDroneVY = 0;
+	window.lunDroneLastFrame = 0;
+	if (typeof gameState !== "undefined" && gameState?.cameraController && gameState?.playerContainer) {
+		if (!window.spkmodDroneTarget || gameState.cameraController.target === window.spkmodDroneTarget) {
+			gameState.cameraController.target = gameState.playerContainer;
+		}
+	}
+	window.spkmodDroneTarget = null;
+	if (typeof lunPanelElements !== "undefined" && lunPanelElements.freeCamBtn) {
+		setText(lunPanelElements.freeCamBtn, t("freeCamOff"));
+	}
+	if (wasActive && !silent) {
+		console.log("[DroneMode] Deactivated. Target restored to player.");
+		if (typeof chatLog === "function") chatLog("Drone Mode OFF");
+	}
+	return wasActive;
+}
+window.spkmodDisableDroneMode = spkmodDisableDroneMode;
+
+function syncDroneButtonForHideSeek() {
+	const blocked = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+	if (blocked) {
+		if (lunDroneModeActive) {
+			spkmodDisableDroneMode(false);
+		}
+		if (typeof gameState !== "undefined" && gameState?.cameraController) {
+			const maxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
+			if (Number.isFinite(gameState.cameraController.cameraZoomDistance) && gameState.cameraController.cameraZoomDistance > maxZoom) {
+				gameState.cameraController.cameraZoomDistance = maxZoom;
+				if (typeof window.updateZoomButtonText === "function") window.updateZoomButtonText();
+			}
+		}
+	}
+	if (typeof lunPanelElements !== "undefined" && lunPanelElements.freeCamBtn) {
+		if (lunPanelElements.freeCamBtn.disabled !== blocked) {
+			lunPanelElements.freeCamBtn.disabled = blocked;
+		}
+		if (blocked) {
+			if (!lunPanelElements.freeCamBtn.title) {
+				lunPanelElements.freeCamBtn.title = "Disabled during Hide & Seek";
+			}
+		} else if (lunPanelElements.freeCamBtn.title === "Disabled during Hide & Seek") {
+			lunPanelElements.freeCamBtn.title = "";
+		}
+	}
+	return blocked;
+}
+window.syncDroneButtonForHideSeek = syncDroneButtonForHideSeek;
 
 function updateHudBgDropdown() {
 	if (!lunPanelElements.hudBgSelect) return;

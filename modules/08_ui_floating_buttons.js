@@ -213,6 +213,13 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
     pinBadge.style.cssText = "font-size: 9px; opacity: 0.65; cursor: grab;";
     floatingBtn.appendChild(pinBadge);
 
+    const syncFloatingDisabled = () => {
+        const isDisabled = !!sourceBtn.disabled;
+        floatingBtn.style.opacity = isDisabled ? "0.45" : "1";
+        floatingBtn.style.filter = isDisabled ? "grayscale(1)" : "";
+        floatingBtn.style.cursor = isDisabled ? "not-allowed" : "grab";
+    };
+
     // Dynamic state synchronizer: keep label and style updated in real-time
     const observer = new MutationObserver(() => {
         if (sourceBtn) {
@@ -228,9 +235,10 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
             if (sourceBtn.style.borderColor) {
                 floatingBtn.style.borderColor = sourceBtn.style.borderColor;
             }
+            syncFloatingDisabled();
         }
     });
-    observer.observe(sourceBtn, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    observer.observe(sourceBtn, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'disabled'] });
 
     floatingBtn.__spkmodSourceBtn = sourceBtn;
     floatingBtn.__spkmodObserver = observer;
@@ -282,6 +290,7 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
             if (spkmodTouchPinTriggered || floatingBtn.__spkmodDismissed || !floatingBtn.parentNode) {
                 return;
             }
+            if (sourceBtn.disabled) return;
             // Click animation
             floatingBtn.style.transform = "scale(0.92)";
             setTimeout(() => {
@@ -319,7 +328,8 @@ function spkmodSpawnFloatingButton(sourceBtn, initialX, initialY, isRestoring = 
     requestAnimationFrame(() => {
         floatingBtn.style.transition = "transform 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.18s ease";
         floatingBtn.style.transform = "scale(1)";
-        floatingBtn.style.opacity = "1";
+        floatingBtn.style.opacity = sourceBtn.disabled ? "0.45" : "1";
+        syncFloatingDisabled();
     });
 
     const btnName = (sourceBtn.innerText || sourceBtn.textContent || "Button").trim();

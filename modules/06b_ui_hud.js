@@ -409,9 +409,28 @@ document.body.appendChild(
 					className: "spkmod-panel-btn",
 					innerText: t("freeCamOff"),
 					style: "flex: 1;",
+					disabled: typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive(),
 					onclick: e => {
-						lunDroneModeActive = !lunDroneModeActive;
-						setText(e.target, t(lunDroneModeActive ? "freeCamOn" : "freeCamOff"));
+						if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+							if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+							return;
+						}
+						if (lunDroneModeActive) {
+							if (typeof spkmodDisableDroneMode === "function") {
+								spkmodDisableDroneMode(false);
+							} else {
+								lunDroneModeActive = false;
+								if (lunPanelElements.freeCamBtn) setText(lunPanelElements.freeCamBtn, t("freeCamOff"));
+								if (gameState.cameraController && gameState.playerContainer) {
+									gameState.cameraController.target = gameState.playerContainer;
+									console.log("[DroneMode] Deactivated. Target restored to player.");
+									chatLog("Drone Mode OFF");
+								}
+							}
+							return;
+						}
+						lunDroneModeActive = true;
+						setText(lunPanelElements.freeCamBtn || e.target, t("freeCamOn"));
 						if (lunDroneModeActive) {
 							lunFirstPersonActive = false;
 							if (lunPanelElements.firstPersonBtn) setText(lunPanelElements.firstPersonBtn, t("firstPersonOff"));
@@ -435,6 +454,14 @@ document.body.appendChild(
 								if (!gameState.cameraController._spkmodPatchedUpdate) {
 									const origUpdate = gameState.cameraController.update;
 									gameState.cameraController.update = function(dt) {
+										if (lunDroneModeActive && typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+											if (typeof syncDroneButtonForHideSeek === "function") {
+												syncDroneButtonForHideSeek();
+											} else {
+												lunDroneModeActive = false;
+												if (gameState.playerContainer) this.target = gameState.playerContainer;
+											}
+										}
 										if (lunDroneModeActive && window.spkmodDroneTarget) {
 											const now = performance.now();
 											window.lunDroneLastFrame = window.lunDroneLastFrame || now;
@@ -512,12 +539,6 @@ document.body.appendChild(
 									console.log("Drone Keys:", window.spkmodDroneKeys);
 								};
 								chatLog("Drone Mode ON (Run spkmodDebugCamera() in console to debug)");
-							}
-						} else {
-							if (gameState.cameraController && gameState.playerContainer) {
-								gameState.cameraController.target = gameState.playerContainer;
-								console.log("[DroneMode] Deactivated. Target restored to player.");
-								chatLog("Drone Mode OFF");
 							}
 						}
 					}
@@ -646,7 +667,8 @@ document.body.appendChild(
 						if (typeof chatLog !== "undefined") chatLog("Camera not ready.");
 						return;
 					}
-					const steps = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? [5, 10, 12] : window.LUN_ZOOM_STEPS;
+					const hideSeekMaxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
+					const steps = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? [5, 10, hideSeekMaxZoom] : window.LUN_ZOOM_STEPS;
 					const curZoom = Math.round(gameState.cameraController.cameraZoomDistance || 12);
 					const matchIdx = steps.indexOf(curZoom);
 					if (matchIdx !== -1) {
@@ -797,8 +819,12 @@ document.body.appendChild(
 								if (window.lunInvisibilityActive && typeof window.spkmodToggleInvisibility === "function") window.spkmodToggleInvisibility();
 								if (lunPanelElements.trueFirstPersonBtn) setText(lunPanelElements.trueFirstPersonBtn, t("trueFirstPersonOff"));
 							}
-							lunDroneModeActive = false;
-							if (lunPanelElements.freeCamBtn) setText(lunPanelElements.freeCamBtn, t("freeCamOff"));
+							if (typeof spkmodDisableDroneMode === "function") {
+								spkmodDisableDroneMode(true);
+							} else {
+								lunDroneModeActive = false;
+								if (lunPanelElements.freeCamBtn) setText(lunPanelElements.freeCamBtn, t("freeCamOff"));
+							}
 							if (typeof gameState !== "undefined" && gameState?.cameraController) {
 								gameState.cameraController.cameraZoomDistance = 3;
 								gameState.cameraController.cameraPitch = lunFirstPersonPitch;
@@ -840,8 +866,12 @@ document.body.appendChild(
 								lunFirstPersonActive = false;
 								if (lunPanelElements.firstPersonBtn) setText(lunPanelElements.firstPersonBtn, t("firstPersonOff"));
 							}
-							lunDroneModeActive = false;
-							if (lunPanelElements.freeCamBtn) setText(lunPanelElements.freeCamBtn, t("freeCamOff"));
+							if (typeof spkmodDisableDroneMode === "function") {
+								spkmodDisableDroneMode(true);
+							} else {
+								lunDroneModeActive = false;
+								if (lunPanelElements.freeCamBtn) setText(lunPanelElements.freeCamBtn, t("freeCamOff"));
+							}
 
 							// Enable 👻 invisibility
 							if (!window.lunInvisibilityActive && typeof window.spkmodToggleInvisibility === "function") {

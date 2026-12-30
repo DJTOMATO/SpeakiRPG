@@ -1121,7 +1121,7 @@ function isHideSeekMinigameActive() {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
 		if (gs?.currentMinigame?.gameKey === "hide_seek") return true;
 		if (typeof gs?.parts?.minigameHideSeek?.isHideSeekActive === "function" && gs.parts.minigameHideSeek.isHideSeekActive()) return true;
-		if (gs?.zoneId === 915) return true;
+		if (typeof gs?.zoneId === "number" && (gs.zoneId === 915 || (gs.zoneId % 10000) === 915)) return true;
 		if (typeof document !== "undefined" && document.body?.classList?.contains("sr-minigame-hideseek")) return true;
 	} catch (_) {}
 	return false;

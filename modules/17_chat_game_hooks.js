@@ -88,7 +88,11 @@ function hookGameStateOnce() {
 			let baseMove = origCombatAssistUpdate(e);
 			
 			if (lunDroneModeActive) {
-				return { moveDir: { x: 0, z: 0 }, castSkillId: null };
+				if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+					if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+				} else {
+					return { moveDir: { x: 0, z: 0 }, castSkillId: null };
+				}
 			}
 			
 			if (gamepadMoveVector) {
