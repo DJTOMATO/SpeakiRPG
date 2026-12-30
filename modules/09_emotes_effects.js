@@ -2907,9 +2907,9 @@ window.spkmodActiveDyedMaterials = window.spkmodActiveDyedMaterials || new Map()
 
 // Safely ensure Material.prototype has a resilient userData getter/setter to prevent OutlineEffect crashes
 function spkmodEnsureMaterialPrototypeSafety(sampleMat) {
-	if (!sampleMat || window.__spkmodMaterialSafetyHooked) return;
+	if (!sampleMat) return;
 	try {
-		const targetMat = Array.isArray(sampleMat) ? sampleMat[0] : sampleMat;
+		const targetMat = Array.isArray(sampleMat) ? sampleMat.find(Boolean) : sampleMat;
 		if (!targetMat) return;
 		let proto = Object.getPrototypeOf(targetMat);
 		let baseProto = null;
@@ -2934,6 +2934,7 @@ function spkmodEnsureMaterialPrototypeSafety(sampleMat) {
 		}
 	} catch (_) {}
 }
+window.spkmodEnsureMaterialPrototypeSafety = spkmodEnsureMaterialPrototypeSafety;
 
 function spkmodIsOutlineMaterial(mat) {
 	if (!mat) return false;

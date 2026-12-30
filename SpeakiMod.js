@@ -22490,9 +22490,9 @@ window.spkmodActiveDyedMaterials = window.spkmodActiveDyedMaterials || new Map()
 
 // Safely ensure Material.prototype has a resilient userData getter/setter to prevent OutlineEffect crashes
 function spkmodEnsureMaterialPrototypeSafety(sampleMat) {
-	if (!sampleMat || window.__spkmodMaterialSafetyHooked) return;
+	if (!sampleMat) return;
 	try {
-		const targetMat = Array.isArray(sampleMat) ? sampleMat[0] : sampleMat;
+		const targetMat = Array.isArray(sampleMat) ? sampleMat.find(Boolean) : sampleMat;
 		if (!targetMat) return;
 		let proto = Object.getPrototypeOf(targetMat);
 		let baseProto = null;
@@ -22517,6 +22517,7 @@ function spkmodEnsureMaterialPrototypeSafety(sampleMat) {
 		}
 	} catch (_) {}
 }
+window.spkmodEnsureMaterialPrototypeSafety = spkmodEnsureMaterialPrototypeSafety;
 
 function spkmodIsOutlineMaterial(mat) {
 	if (!mat) return false;
@@ -98784,6 +98785,42 @@ const spkmodConcertStage = (() => {
 		return mat;
 	}
 
+	function noOutline(mat) {
+		if (!mat || typeof mat !== "object") return mat;
+		if (!mat.userData) mat.userData = {};
+		mat.userData.outlineParameters = { visible: false };
+		return mat;
+	}
+
+	function sanitizeOutlineSubtree(root) {
+		if (!root || typeof root.traverse !== "function") return;
+		const ensureProto = typeof window.spkmodEnsureMaterialPrototypeSafety === "function"
+			? window.spkmodEnsureMaterialPrototypeSafety
+			: (typeof spkmodEnsureMaterialPrototypeSafety === "function" ? spkmodEnsureMaterialPrototypeSafety : null);
+		root.traverse(obj => {
+			if (!obj || !obj.isMesh) return;
+			if (Array.isArray(obj.material)) {
+				const clean = obj.material.filter(m => m && typeof m === "object");
+				if (clean.length === 0) {
+					obj.visible = false;
+					obj.material = undefined;
+					return;
+				}
+				if (clean.length !== obj.material.length) obj.material = clean;
+				for (const m of clean) {
+					if (!m.userData) m.userData = {};
+					if (ensureProto) ensureProto(m);
+				}
+			} else if (obj.material == null) {
+				obj.visible = false;
+				obj.material = undefined;
+			} else if (typeof obj.material === "object") {
+				if (!obj.material.userData) obj.material.userData = {};
+				if (ensureProto) ensureProto(obj.material);
+			}
+		});
+	}
+
 	function buildConcertStage(THREE) {
 		const g = new THREE.Group();
 		g.name = "spkmod-monatium-concert-stage";
@@ -99087,7 +99124,7 @@ const spkmodConcertStage = (() => {
 			const pivot = new THREE.Group();
 			pivot.position.set(sp.x, sp.y, sp.z);
 			pivot.rotation.set(sp.rx, 0, sp.rz);
-			const bMat = new THREE.MeshBasicMaterial({
+			const bMat = noOutline(new THREE.MeshBasicMaterial({
 				map: downBeamTex,
 				color: sp.col,
 				transparent: true,
@@ -99095,7 +99132,7 @@ const spkmodConcertStage = (() => {
 				depthWrite: false,
 				blending: THREE.AdditiveBlending,
 				side: THREE.DoubleSide
-			});
+			}));
 			const mesh = new THREE.Mesh(downBeamGeo, bMat);
 			mesh.renderOrder = 10;
 			pivot.add(mesh);
@@ -99200,7 +99237,7 @@ const spkmodConcertStage = (() => {
 		drawLedBackdrop(null);
 		const mTex = new THREE.CanvasTexture(mc);
 		if (THREE.SRGBColorSpace) mTex.colorSpace = THREE.SRGBColorSpace;
-		mascotScreenMat = new THREE.MeshBasicMaterial({ map: mTex, transparent: true, opacity: 0.78 });
+		mascotScreenMat = noOutline(new THREE.MeshBasicMaterial({ map: mTex, transparent: true, opacity: 0.78 }));
 		const mascotScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 3.15), mascotScreenMat);
 		mascotScreen.position.set(2.85, STAGE_H + 1.80, 1.755);
 		mascotScreen.rotation.y = Math.PI;
@@ -99220,7 +99257,7 @@ const spkmodConcertStage = (() => {
 
 		const eqColors = [0xf472b6, 0xfbbf24, 0x38bdf8, 0x4ade80, 0xc084fc, 0xfb7185];
 		for (let i = 0; i < 12; i++) {
-			const barMat = new THREE.MeshBasicMaterial({ color: eqColors[i % eqColors.length], transparent: true, opacity: 0.85 });
+			const barMat = noOutline(new THREE.MeshBasicMaterial({ color: eqColors[i % eqColors.length], transparent: true, opacity: 0.85 }));
 			const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.08), barMat);
 			bar.position.set(-3.3 + i * 0.6, STAGE_H + 0.55, 1.72);
 			bar.scale.y = 0.16;
@@ -99322,7 +99359,7 @@ const spkmodConcertStage = (() => {
 
 		// --- 7. Two-State Lighting (Simple Idle Bulbs + Active Spotlights) ---
 		for (let i = 0; i < 10; i++) {
-			const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78 });
+			const bulbMat = noOutline(new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78 }));
 			const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), bulbMat);
 			bulb.position.set(-3.8 + i * 0.84, 5.24, -1.9);
 			idleBulbs.push(bulb);
@@ -99336,7 +99373,7 @@ const spkmodConcertStage = (() => {
 			const fx = -3.85 + (fi / 11) * 7.7;
 			const fBulb = new THREE.Mesh(
 				footGeo,
-				new THREE.MeshBasicMaterial({ color: footCols[fi % footCols.length], transparent: true, opacity: 0.78 })
+				noOutline(new THREE.MeshBasicMaterial({ color: footCols[fi % footCols.length], transparent: true, opacity: 0.78 }))
 			);
 			fBulb.position.set(fx, STAGE_H + 0.05, -1.96);
 			idleBulbs.push(fBulb);
@@ -99358,14 +99395,14 @@ const spkmodConcertStage = (() => {
 			const sx = -3.4 + i * 1.36;
 			const pivot = new THREE.Group();
 			pivot.position.set(sx, 5.28, -1.65);
-			const coneMat = new THREE.MeshBasicMaterial({
+			const coneMat = noOutline(new THREE.MeshBasicMaterial({
 				color: spotCols[i % spotCols.length],
 				transparent: true,
 				opacity: 0.16,
 				side: THREE.DoubleSide,
 				depthWrite: false,
 				blending: THREE.AdditiveBlending
-			});
+			}));
 			const cone = new THREE.Mesh(new THREE.ConeGeometry(1.35, 5.0, 20, 1, true), coneMat);
 			cone.position.y = -2.5;
 			pivot.add(cone);
@@ -99377,14 +99414,14 @@ const spkmodConcertStage = (() => {
 		for (const [osIdx, osx] of [[0, -4.5], [1, 4.5]]) {
 			const pivot = new THREE.Group();
 			pivot.position.set(osx, 5.1, -1.85);
-			const coneMat = new THREE.MeshBasicMaterial({
+			const coneMat = noOutline(new THREE.MeshBasicMaterial({
 				color: osIdx === 0 ? 0x38bdf8 : 0xf472b6,
 				transparent: true,
 				opacity: 0.15,
 				side: THREE.DoubleSide,
 				depthWrite: false,
 				blending: THREE.AdditiveBlending
-			});
+			}));
 			const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, 5.4, 18, 1, true), coneMat);
 			cone.position.y = -2.7;
 			pivot.add(cone);
@@ -99406,14 +99443,14 @@ const spkmodConcertStage = (() => {
 			const [bx, by, bz, col] = skyMounts[i];
 			const pivot = new THREE.Group();
 			pivot.position.set(bx, by, bz);
-			const beamMat = new THREE.MeshBasicMaterial({
+			const beamMat = noOutline(new THREE.MeshBasicMaterial({
 				color: col,
 				transparent: true,
 				opacity: 0.12,
 				side: THREE.DoubleSide,
 				depthWrite: false,
 				blending: THREE.AdditiveBlending
-			});
+			}));
 			const beam = new THREE.Mesh(new THREE.ConeGeometry(1.25, 15.0, 16, 1, true), beamMat);
 			beam.rotation.x = Math.PI;
 			beam.position.y = 7.5;
@@ -99611,7 +99648,7 @@ const spkmodConcertStage = (() => {
 			upPole.position.set(ux, 1.1, uz);
 			const upBulb = new THREE.Mesh(uplightBulbGeo, new THREE.MeshBasicMaterial({ color: uc }));
 			upBulb.position.set(ux, 2.28, uz);
-			const upPool = new THREE.Mesh(uplightPoolGeo, new THREE.MeshBasicMaterial({ color: uc, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+			const upPool = new THREE.Mesh(uplightPoolGeo, noOutline(new THREE.MeshBasicMaterial({ color: uc, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })));
 			upPool.rotation.x = -Math.PI / 2;
 			upPool.position.set(ux, 0.03, uz);
 			g.add(upPole, upBulb, upPool);
@@ -99718,6 +99755,10 @@ const spkmodConcertStage = (() => {
 			wooferCones.push(wMesh);
 		}
 
+		if (typeof window.spkmodEnsureMaterialPrototypeSafety === "function") {
+			window.spkmodEnsureMaterialPrototypeSafety(deckMat);
+		}
+		sanitizeOutlineSubtree(g);
 		return g;
 	}
 
@@ -99936,10 +99977,13 @@ const spkmodConcertStage = (() => {
 			// Restore vanilla material if modded; tint only plain vanilla Speakis so native & mod skins stay crisp
 			const tintHex = tintPalette[idx % tintPalette.length];
 			const tintOneMat = (mat) => {
-				if (!mat || typeof mat.clone !== "function") return mat;
-				const m = mat.clone();
+				if (!mat || typeof mat !== "object") return null;
+				if (mat.type === "OutlineEffect" || mat.name === "OutlineEffect") return null;
+				const m = typeof mat.clone === "function" ? mat.clone() : mat;
+				if (!m || typeof m !== "object") return null;
+				if (!m.userData) m.userData = {};
 				if (!chosenIsNative && !applyModSkinId && m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
-				npcCrowdOwnedResources.push(m);
+				if (m !== mat) npcCrowdOwnedResources.push(m);
 				return m;
 			};
 			cloned.traverse(obj => {
@@ -99949,16 +99993,23 @@ const spkmodConcertStage = (() => {
 					? obj.userData.__spkmodSkinOrigMat
 					: obj.material;
 				if (Array.isArray(baseMat)) {
-					obj.material = baseMat.map(tintOneMat);
+					const mapped = baseMat.map(tintOneMat).filter(Boolean);
+					if (mapped.length > 0) obj.material = mapped;
 				} else if (baseMat) {
-					obj.material = tintOneMat(baseMat);
+					const mapped = tintOneMat(baseMat);
+					if (mapped) obj.material = mapped;
 				}
 			});
+			sanitizeOutlineSubtree(cloned);
 
 			if (applyModSkinId) {
 				const ownerKey = "concert_npc_" + idx;
 				npcCrowdSkinOwners.push(ownerKey);
-				try { Promise.resolve(spkmodApplySkinToAvatar(ownerKey, applyModSkinId, cloned, null)).catch(() => {}); } catch (_) {}
+				try {
+					Promise.resolve(spkmodApplySkinToAvatar(ownerKey, applyModSkinId, cloned, null))
+						.then(() => sanitizeOutlineSubtree(cloned))
+						.catch(() => {});
+				} catch (_) {}
 			}
 
 			const npc = new THREE.Group();
@@ -100037,6 +100088,7 @@ const spkmodConcertStage = (() => {
 				const epParts = [];
 				const epInner = new THREE.Group();
 				spkmodBuildEpicon(THREE, epInner, epParts, color => spkmodVehMat(THREE, color).clone());
+				sanitizeOutlineSubtree(epInner);
 				if (typeof spkmodNormalizeObjectSize === "function") {
 					spkmodNormalizeObjectSize(epInner, 0.86);
 				} else {
@@ -101103,7 +101155,7 @@ const spkmodConcertStage = (() => {
 			if (!fxSparksGeo) fxSparksGeo = pool ? pool.sphere(THREE, 0.11, 6, 6) : new THREE.SphereGeometry(0.11, 6, 6);
 			for (const sx of [-5.2, 5.2]) {
 				for (let j = 0; j < 5; j++) {
-					const mat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+					const mat = noOutline(new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
 					const mesh = new THREE.Mesh(fxSparksGeo, mat);
 					mesh.position.set(sx + (Math.random() - 0.5) * 0.25, STAGE_H + j * 0.3, 1.8);
 					stageGroup.add(mesh);
@@ -101120,7 +101172,7 @@ const spkmodConcertStage = (() => {
 			const per = throttled ? 5 : 9;
 			for (const cx of cannons) {
 				for (let i = 0; i < per; i++) {
-					const mat = new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 });
+					const mat = noOutline(new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 }));
 					const mesh = new THREE.Mesh(fxConfGeo, mat);
 					mesh.position.set(cx + (Math.random() - 0.5) * 0.4, STAGE_H + 0.35, -1.85);
 					stageGroup.add(mesh);
@@ -101139,13 +101191,13 @@ const spkmodConcertStage = (() => {
 			const per = throttled ? 3 : 5;
 			for (const nx of nozzles) {
 				for (let j = 0; j < per; j++) {
-					const mat = new THREE.MeshBasicMaterial({
+					const mat = noOutline(new THREE.MeshBasicMaterial({
 						color: j % 2 === 0 ? 0xfef08a : 0xffffff,
 						transparent: true,
 						opacity: 1,
 						blending: THREE.AdditiveBlending,
 						depthWrite: false
-					});
+					}));
 					const mesh = new THREE.Mesh(fxSparksGeo, mat);
 					mesh.position.set(nx + (Math.random() - 0.5) * 0.14, STAGE_H + 0.08 + j * 0.08, -1.94);
 					stageGroup.add(mesh);
@@ -101163,7 +101215,7 @@ const spkmodConcertStage = (() => {
 			for (const nx of nozzles) {
 				const n = throttled ? 3 : 5;
 				for (let j = 0; j < n; j++) {
-					const mat = new THREE.MeshBasicMaterial({ color: j % 2 === 0 ? 0xfb923c : 0xfde047, transparent: true, opacity: 0.95 });
+					const mat = noOutline(new THREE.MeshBasicMaterial({ color: j % 2 === 0 ? 0xfb923c : 0xfde047, transparent: true, opacity: 0.95 }));
 					const mesh = new THREE.Mesh(fxPyroGeo, mat);
 					mesh.position.set(nx + (Math.random() - 0.5) * 0.22, STAGE_H + 0.15 + j * 0.15, -1.9);
 					stageGroup.add(mesh);
@@ -101179,7 +101231,7 @@ const spkmodConcertStage = (() => {
 			if (!fxFogGeo) fxFogGeo = pool ? pool.sphere(THREE, 0.62, 8, 6) : new THREE.SphereGeometry(0.62, 8, 6);
 			const n = throttled ? 8 : 14;
 			for (let i = 0; i < n; i++) {
-				const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.44, depthWrite: false });
+				const mat = noOutline(new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.44, depthWrite: false }));
 				const mesh = new THREE.Mesh(fxFogGeo, mat);
 				mesh.position.set((Math.random() - 0.5) * 8.6, STAGE_H + 0.26, -2.1 + Math.random() * 1.4);
 				stageGroup.add(mesh);
