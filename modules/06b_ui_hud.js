@@ -409,9 +409,9 @@ document.body.appendChild(
 					className: "spkmod-panel-btn",
 					innerText: t("freeCamOff"),
 					style: "flex: 1;",
-					disabled: typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive(),
+					disabled: (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()),
 					onclick: e => {
-						if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+						if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 							if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 							return;
 						}
@@ -454,7 +454,7 @@ document.body.appendChild(
 								if (!gameState.cameraController._spkmodPatchedUpdate) {
 									const origUpdate = gameState.cameraController.update;
 									gameState.cameraController.update = function(dt) {
-										if (lunDroneModeActive && typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+										if (lunDroneModeActive && ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()))) {
 											if (typeof syncDroneButtonForHideSeek === "function") {
 												syncDroneButtonForHideSeek();
 											} else {
@@ -663,6 +663,10 @@ document.body.appendChild(
 				window.lunZoomIndex = -1;
 
 				window.cycleCameraZoom = function() {
+					if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) {
+						if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+						return;
+					}
 					if (typeof gameState === "undefined" || !gameState?.cameraController) {
 						if (typeof chatLog !== "undefined") chatLog("Camera not ready.");
 						return;
@@ -781,7 +785,9 @@ document.body.appendChild(
 					className: "spkmod-panel-btn",
 					innerText: t("zoomBtn", (typeof gameState !== "undefined" && gameState?.cameraController?.cameraZoomDistance) ? Math.round(gameState.cameraController.cameraZoomDistance) : 12),
 					value: "",
+					disabled: typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive(),
 					onclick: () => {
+						if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) return;
 						if (typeof window.cycleCameraZoom === "function") window.cycleCameraZoom();
 					}
 				}),
@@ -810,7 +816,12 @@ document.body.appendChild(
 				lunPanelElements.firstPersonBtn = buildElement("button", {
 					className: "spkmod-panel-btn",
 					innerText: t("firstPersonOff"),
+					disabled: typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive(),
 					onclick: e => {
+						if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) {
+							if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+							return;
+						}
 						lunFirstPersonActive = !lunFirstPersonActive;
 						setText(e.target, t(lunFirstPersonActive ? "firstPersonOn" : "firstPersonOff"));
 						if (lunFirstPersonActive) {
@@ -858,7 +869,12 @@ document.body.appendChild(
 				lunPanelElements.trueFirstPersonBtn = buildElement("button", {
 					className: "spkmod-panel-btn",
 					innerText: t("trueFirstPersonOff"),
+					disabled: typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive(),
 					onclick: e => {
+						if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) {
+							if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
+							return;
+						}
 						lunTrueFirstPersonActive = !lunTrueFirstPersonActive;
 						setText(e.target, t(lunTrueFirstPersonActive ? "trueFirstPersonOn" : "trueFirstPersonOff"));
 						if (lunTrueFirstPersonActive) {

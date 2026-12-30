@@ -88,7 +88,7 @@ function hookGameStateOnce() {
 			let baseMove = origCombatAssistUpdate(e);
 			
 			if (lunDroneModeActive) {
-				if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+				if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 					if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 				} else {
 					return { moveDir: { x: 0, z: 0 }, castSkillId: null };
@@ -269,6 +269,14 @@ function hookGameStateOnce() {
 	if (gameState.cameraController && typeof gameState.cameraController.applyInput === "function" && !gameState.cameraController.__speakiZoomHooked) {
 		const origApplyInput = gameState.cameraController.applyInput.bind(gameState.cameraController);
 		gameState.cameraController.applyInput = function(input) {
+			const pvpSiegeActive = typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive();
+			if (pvpSiegeActive) {
+				const res = origApplyInput(input);
+				if (input && input.zoomDeltaY && typeof window.updateZoomButtonText === "function") {
+					window.updateZoomButtonText();
+				}
+				return res;
+			}
 			const hideSeekActive = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
 			if (hideSeekActive) {
 				let clamped = false;
@@ -664,13 +672,17 @@ function hookGameStateOnce() {
 						}
 						break;
 					case "zoom":
+						if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) {
+							chatLog("Zoom is disabled during Siege Battle.");
+							break;
+						}
 						if (!cmd[1]) {
 							chatLog(t("zoomUsage1Msg"));
 							chatLog(t("zoomUsage2Msg"));
 							return;
 						}
 						let reqZoom = Number.parseInt(cmd[1], 10) || 12;
-						if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+						if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 							reqZoom = Math.min(LUN_VANILLA_MAX_ZOOM, Math.max(3, reqZoom));
 						}
 						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = reqZoom));
@@ -697,6 +709,10 @@ function hookGameStateOnce() {
 						break;
 					case "firstperson":
 					case "fp":
+						if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) {
+							chatLog("First Person is disabled during Siege Battle.");
+							break;
+						}
 						if (lunPanelElements.firstPersonBtn) lunPanelElements.firstPersonBtn.click();
 						break;
 					case "camlock":

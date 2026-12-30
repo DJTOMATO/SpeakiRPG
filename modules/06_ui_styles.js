@@ -304,12 +304,55 @@ function spkmodDisableDroneMode(silent = false) {
 }
 window.spkmodDisableDroneMode = spkmodDisableDroneMode;
 
-function syncDroneButtonForHideSeek() {
-	const blocked = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
-	if (blocked) {
-		if (lunDroneModeActive) {
-			spkmodDisableDroneMode(false);
+function spkmodDisableFirstPersonModes(keepVanillaZoom = false) {
+	let changed = false;
+	if (lunFirstPersonActive) {
+		lunFirstPersonActive = false;
+		changed = true;
+		if (typeof gameState !== "undefined" && gameState?.playerContainer) {
+			const remoteContainers = gameState.remotePlayers?.remotePlayers ?
+				Array.from(gameState.remotePlayers.remotePlayers.values()).map(rp => rp.container) : [];
+			gameState.playerContainer.children.forEach(c => {
+				if (remoteContainers.includes(c) || c === gameState.selfMinigameRing) return;
+				c.visible = true;
+			});
 		}
+		if (typeof gameState !== "undefined" && gameState?.cameraController && !keepVanillaZoom) {
+			gameState.cameraController.cameraZoomDistance = 12;
+		}
+		lunViewClip = false;
+		if (typeof lunPanelElements !== "undefined") {
+			if (lunPanelElements.firstPersonBtn) setText(lunPanelElements.firstPersonBtn, t("firstPersonOff"));
+			if (lunPanelElements.viewClipBtn) setText(lunPanelElements.viewClipBtn, t("viewClipOff"));
+		}
+	}
+	if (lunTrueFirstPersonActive) {
+		lunTrueFirstPersonActive = false;
+		changed = true;
+		if (window.lunInvisibilityActive && typeof window.spkmodToggleInvisibility === "function") {
+			window.spkmodToggleInvisibility();
+		}
+		if (typeof gameState !== "undefined" && gameState?.cameraController && !keepVanillaZoom) {
+			gameState.cameraController.cameraZoomDistance = 12;
+		}
+		lunViewClip = false;
+		if (typeof lunPanelElements !== "undefined") {
+			if (lunPanelElements.trueFirstPersonBtn) setText(lunPanelElements.trueFirstPersonBtn, t("trueFirstPersonOff"));
+			if (lunPanelElements.viewClipBtn) setText(lunPanelElements.viewClipBtn, t("viewClipOff"));
+		}
+	}
+	return changed;
+}
+window.spkmodDisableFirstPersonModes = spkmodDisableFirstPersonModes;
+
+function syncDroneButtonForHideSeek() {
+	const hideSeek = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+	const pvpSiege = typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive();
+	const blocked = hideSeek || pvpSiege;
+	if (blocked && lunDroneModeActive) {
+		spkmodDisableDroneMode(false);
+	}
+	if (hideSeek && !pvpSiege) {
 		if (typeof gameState !== "undefined" && gameState?.cameraController) {
 			const maxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
 			if (Number.isFinite(gameState.cameraController.cameraZoomDistance) && gameState.cameraController.cameraZoomDistance > maxZoom) {
@@ -318,17 +361,25 @@ function syncDroneButtonForHideSeek() {
 			}
 		}
 	}
-	if (typeof lunPanelElements !== "undefined" && lunPanelElements.freeCamBtn) {
-		if (lunPanelElements.freeCamBtn.disabled !== blocked) {
-			lunPanelElements.freeCamBtn.disabled = blocked;
-		}
-		if (blocked) {
-			if (!lunPanelElements.freeCamBtn.title) {
-				lunPanelElements.freeCamBtn.title = "Disabled during Hide & Seek";
+	if (pvpSiege && (lunFirstPersonActive || lunTrueFirstPersonActive)) {
+		spkmodDisableFirstPersonModes(true);
+	}
+	const syncBtnLock = (btn, isLocked, lockTitle) => {
+		if (!btn) return;
+		if (btn.disabled !== isLocked) btn.disabled = isLocked;
+		if (isLocked) {
+			if (!btn.title || btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Siege Battle") {
+				btn.title = lockTitle;
 			}
-		} else if (lunPanelElements.freeCamBtn.title === "Disabled during Hide & Seek") {
-			lunPanelElements.freeCamBtn.title = "";
+		} else if (btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Siege Battle") {
+			btn.title = "";
 		}
+	};
+	if (typeof lunPanelElements !== "undefined") {
+		syncBtnLock(lunPanelElements.freeCamBtn, blocked, pvpSiege ? "Disabled during Siege Battle" : "Disabled during Hide & Seek");
+		syncBtnLock(lunPanelElements.zoomBtn, pvpSiege, "Disabled during Siege Battle");
+		syncBtnLock(lunPanelElements.firstPersonBtn, pvpSiege, "Disabled during Siege Battle");
+		syncBtnLock(lunPanelElements.trueFirstPersonBtn, pvpSiege, "Disabled during Siege Battle");
 	}
 	return blocked;
 }

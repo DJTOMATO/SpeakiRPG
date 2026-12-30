@@ -887,7 +887,7 @@ function hookAvatarLabel(entity, explicitContainer) {
 			if (targetContainer && typeof targetContainer.traverse === 'function') {
 				targetContainer.traverse(obj => {
 					// Position check ensures we only hit the floating nametag sprite above the player (never mod sprites like vehicle !/? alerts)
-					if (obj && obj.isSprite && !obj.userData?.spkmodSkipNametagClear && !obj.userData?.spkmodVehicleAlert && obj.name !== "spkmod_vehicle_alert_sprite" && obj.material && obj.material.map && obj.position && obj.position.y > 1.0) {
+					if (obj && obj.isSprite && !obj.userData?.spkmodSkipNametagClear && !obj.userData?.__spkmodFx && !obj.userData?.spkmodVehicleAlert && obj.name !== "spkmod_vehicle_alert_sprite" && obj.material && obj.material.map && !obj.material.map.userData?.spkmodSharedTex && obj.position && obj.position.y > 1.0) {
 						obj.material.map.dispose();
 
 						if (obj.material.map.image && typeof obj.material.map.image.getContext === 'function') {
@@ -1127,6 +1127,20 @@ function isHideSeekMinigameActive() {
 	return false;
 }
 window.spkmodIsHideSeekActive = isHideSeekMinigameActive;
+function isPvpSiegeMinigameActive() {
+	try {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const pvp = gs?.parts?.pvp;
+		if (pvp) {
+			if (typeof pvp.isArenaZone === "function" && pvp.isArenaZone()) return true;
+			if (pvp.isArenaZone === true) return true;
+		}
+		if (typeof gs?.zoneId === "number" && (gs.zoneId === 8872 || (gs.zoneId % 10000) === 8872)) return true;
+		if (typeof document !== "undefined" && document.querySelector && document.querySelector(".sr-pvp-hud, .sr-pvp-board")) return true;
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsPvpSiegeActive = isPvpSiegeMinigameActive;
 var lunWheelZoomEnabled = (window.localStorage && localStorage.getItem("spkmod-wheel-zoom-enabled")) !== "false";
 function parseLunMaxZoom(raw, fallback = LUN_DEFAULT_MAX_ZOOM) {
 	const n = parseFloat(raw);

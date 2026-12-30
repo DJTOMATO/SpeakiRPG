@@ -1115,6 +1115,7 @@ function executeGamepadAction(actionName) {
 			stopStare();
 			break;
 		case "zoomIn":
+			if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) break;
 			if (gameState.cameraController) {
 				const minZoom = typeof window.LUN_MIN_ZOOM === "number" ? window.LUN_MIN_ZOOM : 3;
 				const cur = gameState.cameraController.cameraZoomDistance || 12;
@@ -1124,6 +1125,7 @@ function executeGamepadAction(actionName) {
 			}
 			break;
 		case "zoomOut":
+			if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) break;
 			if (gameState.cameraController) {
 				const maxZoom = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? (typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12) : (typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90);
 				const cur = gameState.cameraController.cameraZoomDistance || 12;
@@ -1550,6 +1552,7 @@ function spkmodGetAuraGlowTex(T) {
 	gradient.addColorStop(1, "rgba(255,255,255,0)");
 	ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32);
 	spkmodSharedAuraGlowTex = new T.CanvasTexture(canvas);
+	spkmodSharedAuraGlowTex.userData = { spkmodSharedTex: true };
 	return spkmodSharedAuraGlowTex;
 }
 function spkmodCreateAuraInstance(T, container, tier) {
@@ -1571,7 +1574,9 @@ function spkmodCreateAuraInstance(T, container, tier) {
 	sparks.frustumCulled = false;
 	root.add(sparks);
 	function ring(radius, color) {
-		const mesh = new T.Mesh(new T.RingGeometry(radius, radius + 0.01 + power * 0.025, 48), new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide }));
+		const mat = new T.MeshBasicMaterial({ ...blend, color, side: T.DoubleSide });
+		mat.userData = Object.assign(mat.userData || {}, { outlineParameters: { visible: false } });
+		const mesh = new T.Mesh(new T.RingGeometry(radius, radius + 0.01 + power * 0.025, 48), mat);
 		mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.04;
 		root.add(mesh); return mesh;
 	}
@@ -1588,10 +1593,12 @@ function spkmodCreateAuraInstance(T, container, tier) {
 		rays.frustumCulled = false; root.add(rays);
 	}
 	const halo = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[1] }));
+	halo.userData = Object.assign(halo.userData || {}, { spkmodSkipNametagClear: true });
 	halo.position.y = 0.9; root.add(halo);
 	// Orbiting wisp orbs for extra visual polish on Lv 10+ auras (auto-hidden in Crowd FPS Boost)
 	const orbitOrbs = level >= 10 ? [0, 1].map(oi => {
 		const orb = new T.Sprite(new T.SpriteMaterial({ ...blend, map: glow, color: theme.colors[oi % 2], opacity: 0.72 }));
+		orb.userData = Object.assign(orb.userData || {}, { spkmodSkipNametagClear: true });
 		orb.scale.setScalar(0.26 + power * 0.2);
 		root.add(orb);
 		return orb;
@@ -2546,7 +2553,7 @@ function hijackAndRename(player, newName, newLevel) {
 		// We must explicitly dispose the old map to force three.js to reallocate a fresh one.
 		if (!player.avatar.__spkmodLabelPatched) {
 			player.container.traverse(obj => {
-				if (obj && obj.isSprite && !obj.userData?.spkmodSkipNametagClear && !obj.userData?.spkmodVehicleAlert && obj.name !== "spkmod_vehicle_alert_sprite" && obj.material && obj.material.map && obj.position && obj.position.y > 1.0) {
+				if (obj && obj.isSprite && !obj.userData?.spkmodSkipNametagClear && !obj.userData?.__spkmodFx && !obj.userData?.spkmodVehicleAlert && obj.name !== "spkmod_vehicle_alert_sprite" && obj.material && obj.material.map && !obj.material.map.userData?.spkmodSharedTex && obj.position && obj.position.y > 1.0) {
 					obj.material.map.dispose();
 				}
 			});
@@ -2641,7 +2648,7 @@ window.spkmodResetNames = function() {
 					
 					if (entity.container && !entity.avatar.__spkmodLabelPatched) {
 						entity.container.traverse(obj => {
-							if (obj && obj.isSprite && !obj.userData?.spkmodSkipNametagClear && !obj.userData?.spkmodVehicleAlert && obj.name !== "spkmod_vehicle_alert_sprite" && obj.material && obj.material.map && obj.position && obj.position.y > 1.0) {
+							if (obj && obj.isSprite && !obj.userData?.spkmodSkipNametagClear && !obj.userData?.__spkmodFx && !obj.userData?.spkmodVehicleAlert && obj.name !== "spkmod_vehicle_alert_sprite" && obj.material && obj.material.map && !obj.material.map.userData?.spkmodSharedTex && obj.position && obj.position.y > 1.0) {
 								obj.material.map.dispose();
 							}
 						});

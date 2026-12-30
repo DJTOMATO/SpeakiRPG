@@ -786,7 +786,7 @@ window.addEventListener("keydown", e => {
 		return;
 	}
 	if (lunDroneModeActive) {
-		if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+		if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 			if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 		} else {
 			const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
@@ -831,7 +831,7 @@ window.addEventListener("keydown", e => {
 		}
 	}
 	if (lunDroneModeActive) {
-		if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+		if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 			if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 		} else {
 			if (e.code === "NumpadAdd" || (e.key === "+" && !e.ctrlKey && !e.altKey && !e.metaKey)) {
@@ -903,7 +903,7 @@ window.addEventListener("keydown", e => {
 			if (typeof window.spkmodHandleMiningFreeCamF4 === "function" && window.spkmodHandleMiningFreeCamF4(e)) {
 				return;
 			}
-			if (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) {
+			if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 				e.preventDefault();
 				if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 				return;
