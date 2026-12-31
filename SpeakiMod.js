@@ -83872,7 +83872,8 @@ const spkmodSocialHub = (() => {
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		if (!baseUrl) return;
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		const socialPayload = { kind, value: String(value ?? "").slice(0, 32) };
+		const maxLen = kind === "announce" ? 180 : 32;
+		const socialPayload = { kind, value: String(value ?? "").slice(0, maxLen) };
 		if (extra && typeof extra === "object") Object.assign(socialPayload, extra);
 		safeFetch(`${baseUrl}/api/jam/play`, {
 			method: "POST",
@@ -86994,7 +86995,7 @@ const spkmodSocialHub = (() => {
 		const el = document.createElement("div");
 		el.id = "spkmod-announce-banner";
 		el.textContent = "📣 " + text;
-		el.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:2147483645;max-width:90vw;padding:8px 18px;border-radius:999px;background:rgba(30,22,12,0.96);border:2px solid #fde047;color:#fef08a;font-size:13px;font-weight:900;box-shadow:0 8px 26px rgba(0,0,0,0.72);cursor:pointer;text-align:center;";
+		el.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:2147483645;max-width:90vw;padding:8px 18px;border-radius:14px;background:rgba(30,22,12,0.96);border:2px solid #fde047;color:#fef08a;font-size:13px;font-weight:900;line-height:1.35;white-space:normal;word-break:break-word;box-shadow:0 8px 26px rgba(0,0,0,0.72);cursor:pointer;text-align:center;";
 		el.onclick = () => el.remove();
 		document.body.appendChild(el);
 		setTimeout(() => { if (el.isConnected) el.remove(); }, 7000);
