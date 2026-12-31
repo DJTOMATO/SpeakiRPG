@@ -2594,7 +2594,14 @@
       "Dedicated": "Dedicated",
       "Marathoner": "Marathoner",
       "Mythic": "Mythic",
-      "Speaki Legend": "Speaki Legend"
+      "Speaki Legend": "Speaki Legend",
+      "Shrine Wisher": "Shrine Wisher",
+      "Fortune Seeker": "Fortune Seeker",
+      "Lucky Drawer": "Lucky Drawer",
+      "Shrine Regular": "Shrine Regular",
+      "Shrine Oracle": "Shrine Oracle",
+      "Spirit Blessed": "Spirit Blessed",
+      "Cursed Luck": "Cursed Luck"
     },
     "socialHubToggleLabel": "Enable Social Hub & Emote Wheel",
     "socialHubToggleDesc": "Show or hide the Social Hub button (🎲) and Emote Wheel hotkey (Alt+E)",
@@ -2903,6 +2910,38 @@
     "wbPromptMarketSparkler": "🎇 Grab Hand Sparkler [F]",
     "wbPromptShrineBell": "🔔 Ring Wishing Bell [F]",
     "wbPromptShrineWish": "🙏 Make a Wish [F]",
+    "wbWishTitle": "Wishing Board",
+    "wbWishWriteHeader": "Write your wish",
+    "wbWishEditHeader": "Edit your wish",
+    "wbWishPlaceholder": "Write a wish for the village shrine...",
+    "wbWishSubmit": "Make Wish",
+    "wbWishUpdate": "Update Wish",
+    "wbWishSaving": "Saving...",
+    "wbWishDelete": "Delete",
+    "wbWishDeleteConfirm": "Remove your wish from the board?",
+    "wbWishEmojiPick": "Emoji",
+    "wbWishEmojiClear": "Clear emoji",
+    "wbWishEmojiSearch": "Search emojis...",
+    "wbWishEmojiTabStd": "Standard",
+    "wbWishEmojiTabCustom": "Custom",
+    "wbWishTranslateTo": "Translate to",
+    "wbWishTranslateAll": "Translate",
+    "wbWishShowOriginal": "Original",
+    "wbWishEmpty": "No wishes yet — be the first to hang a wish!",
+    "wbWishLoading": "Loading wishes...",
+    "wbWishErrorLoad": "Couldn't reach the wishing board right now.",
+    "wbWishErrorSave": "Couldn't save your wish. Please try again.",
+    "wbWishErrorEmpty": "Please write a wish first.",
+    "wbWishErrorAnon": "Unable to detect your character name.",
+    "wbWishSavedNew": "Your wish has been hung on the board!",
+    "wbWishSavedEdit": "Your wish has been updated!",
+    "wbWishDeleted": "Your wish was removed.",
+    "wbWishYou": "You",
+    "wbWishEdited": "edited",
+    "wbWishFortuneBtn": "Daily Fortune",
+    "wbWishRefresh": "Refresh",
+    "wbWishClose": "Close",
+    "wbWishTranslating": "...",
     "wbToastOnsenPool": "Warm hot-spring steam wraps around you!",
     "wbToastOnsenTea": "Fresh hot onsen tea! Enjoy while soaking.",
     "wbToastOnsenBench": "Relaxing on the cozy wooden bench!",
@@ -3024,7 +3063,296 @@
     "jamRestoreTip": "Restore",
     "jamBroadcastCooldown": "Please wait {s}s before starting another jam broadcast.",
     "jamFocusTip": "Click to listen only to this performer (click again to mute)",
-    "emote_crawl": "Crawl"
+    "emote_crawl": "Crawl",
+    "wbPromptShrineOmikuji": "🎋 Draw Omikuji [F]",
+    "wbWishCooldown": "Please wait {sec}s...",
+    "wbOmiTitle": "Omikuji Shrine",
+    "wbOmiTabDraw": "Daily Draw",
+    "wbOmiTabCollection": "Collection",
+    "wbOmiShakeHint": "Shake the wooden cylinder to draw today's fortune!",
+    "wbOmiDrawBtn": "Shake & Draw",
+    "wbOmiShaking": "Shaking...",
+    "wbOmiAlreadyDrawn": "Today's fortune is drawn. Come back tomorrow!",
+    "wbOmiNewBadge": "NEW!",
+    "wbOmiLuckyTip": "Lucky Tip",
+    "wbOmiFilterAll": "All",
+    "wbOmiLocked": "Undiscovered",
+    "wbOmiTotalDraws": "Total draws: {n}",
+    "wbOmiBackToDraw": "Back",
+    "wbOmiTier_daikichi": "Great Blessing",
+    "wbOmiTier_chukichi": "Middle Blessing",
+    "wbOmiTier_shokichi": "Small Blessing",
+    "wbOmiTier_kichi": "Good Luck",
+    "wbOmiTier_hankichi": "Half Blessing",
+    "wbOmiTier_suekichi": "Future Blessing",
+    "wbOmiTier_kyo": "Bad Luck",
+    "wbOmiTier_daikyo": "Great Curse",
+    "ach_shrine_wish_name": "Shrine Wisher",
+    "ach_shrine_wish_desc": "Hang a wish on the Beastfolk Village Wishing Board",
+    "ach_omikuji_first_name": "First Fortune",
+    "ach_omikuji_first_desc": "Draw your first Omikuji at the Beastfolk Shrine",
+    "ach_omikuji_10_name": "Lucky Drawer",
+    "ach_omikuji_10_desc": "Collect 10 unique Omikuji fortunes",
+    "ach_omikuji_25_name": "Shrine Regular",
+    "ach_omikuji_25_desc": "Collect 25 unique Omikuji fortunes",
+    "ach_omikuji_50_name": "Oracle of Beastfolk",
+    "ach_omikuji_50_desc": "Collect all 50 Omikuji fortunes",
+    "ach_omikuji_daikichi_name": "Blessed by Spirits",
+    "ach_omikuji_daikichi_desc": "Draw a Great Blessing (Daikichi) Omikuji",
+    "ach_omikuji_daikyo_name": "Cursed Luck",
+    "ach_omikuji_daikyo_desc": "Draw a Great Curse (Daikyo) Omikuji",
+    "wbOmikujiFortunes": {
+      "1": [
+        "Radiant Dawn",
+        "Every path ahead shines with golden light. Bold steps bring joyful rewards today.",
+        "Golden bell chime"
+      ],
+      "2": [
+        "Howling Prosperity",
+        "The Beastfolk spirits cheer behind you. Unexpected treasure waits around the corner.",
+        "Warm tea at dusk"
+      ],
+      "3": [
+        "Blossom Miracle",
+        "A long-held wish begins to bloom faster than you dreamed.",
+        "Pink petal ribbon"
+      ],
+      "4": [
+        "Starlit Triumph",
+        "Your timing is spotless today. Battles, crafts, and music all strike gold.",
+        "Lantern light"
+      ],
+      "5": [
+        "Twin Moon Blessing",
+        "Friendship doubles your luck. Share a smile with someone nearby.",
+        "Sitting by the hearth"
+      ],
+      "6": [
+        "Supreme Harvest",
+        "Generous fortune fills your satchel. Kindness you gave returns tenfold.",
+        "Hotteok snack"
+      ],
+      "7": [
+        "Crown of Fortune",
+        "Even the shrine bell rings clearer for you. Trust your instincts completely.",
+        "North breeze"
+      ],
+      "8": [
+        "Steady Tailwind",
+        "Progress flows smoothly if you stay patient and keep your pace.",
+        "Wooden comb"
+      ],
+      "9": [
+        "Cozy Hearth Luck",
+        "Comfort and good news find you when you pause to breathe.",
+        "Onsen steam"
+      ],
+      "10": [
+        "Silver Pawprint",
+        "A helpful friend or clue appears right when you need it most.",
+        "Paw emblem"
+      ],
+      "11": [
+        "Clear Melody",
+        "Harmony surrounds your efforts. Try something creative today.",
+        "Soft piano chord"
+      ],
+      "12": [
+        "Lantern Glow",
+        "What felt uncertain yesterday becomes easy to see tonight.",
+        "Paper lantern"
+      ],
+      "13": [
+        "Sweet Reward",
+        "Small acts of effort add up to a surprisingly nice prize.",
+        "Strawberry cake"
+      ],
+      "14": [
+        "Rising Tide",
+        "Your momentum is building—don't rush the best part.",
+        "Blue scarf"
+      ],
+      "15": [
+        "Forest Guide",
+        "Trust the quieter trail; it holds the better view.",
+        "Pine cone"
+      ],
+      "16": [
+        "Pocket Sunshine",
+        "A modest spark brightens the whole afternoon.",
+        "Hand sparkler"
+      ],
+      "17": [
+        "Warm Cup",
+        "Simple joys beat grand plans today. Enjoy the moment.",
+        "Roasted barley tea"
+      ],
+      "18": [
+        "Gentle Breeze",
+        "Worries drift away slowly as you focus on one step at a time.",
+        "Wind chime"
+      ],
+      "19": [
+        "Neat Knot",
+        "Tying up a tiny loose end brings big peace of mind.",
+        "Red twine"
+      ],
+      "20": [
+        "Quiet Smile",
+        "Someone remembers a kind word you shared earlier.",
+        "Small bell"
+      ],
+      "21": [
+        "Fresh Snow",
+        "A clean slate lets you restart a habit with ease.",
+        "Snowball"
+      ],
+      "22": [
+        "Tiny Coin",
+        "Save a little energy now and spend it on what you love.",
+        "Copper charm"
+      ],
+      "23": [
+        "Pebble Path",
+        "Steady footing keeps you smiling all the way home.",
+        "Smooth river stone"
+      ],
+      "24": [
+        "Balanced Scales",
+        "Neither too loud nor too quiet—today rewards calm balance.",
+        "Wooden spoon"
+      ],
+      "25": [
+        "Open Window",
+        "Fresh ideas drift in when you look at things from a new angle.",
+        "Morning sky"
+      ],
+      "26": [
+        "Kind Echo",
+        "Speak warmly and the village echoes it right back.",
+        "Wave emote"
+      ],
+      "27": [
+        "Good Timing",
+        "Arriving just in time turns an ordinary walk into a treat.",
+        "Station clock"
+      ],
+      "28": [
+        "Drifting Cloud",
+        "Plans may bend slightly, yet still land somewhere pleasant.",
+        "White ribbon"
+      ],
+      "29": [
+        "Shared Song",
+        "Humming along with friends brings effortless cheer.",
+        "Music box"
+      ],
+      "30": [
+        "Bright Trail",
+        "Keep your eyes up; you'll spot a neat secret nearby.",
+        "Torchlight"
+      ],
+      "31": [
+        "Cozy Blanket",
+        "Rest counts as progress too. Recharge without guilt.",
+        "Fluffy pillow"
+      ],
+      "32": [
+        "Friendly Nod",
+        "A short chat leads to a helpful tip.",
+        "Warm mittens"
+      ],
+      "33": [
+        "Half Moon",
+        "Only half the picture is lit—wait before making big promises.",
+        "Silver coin"
+      ],
+      "34": [
+        "Split Road",
+        "Both routes work, so pick the one that feels calmer.",
+        "Compass"
+      ],
+      "35": [
+        "Delayed Letter",
+        "Good news is traveling slowly but hasn't gotten lost.",
+        "Envelope"
+      ],
+      "36": [
+        "Quiet Ember",
+        "Momentum naps right now; feed it slowly and it warms up.",
+        "Matchstick"
+      ],
+      "37": [
+        "Cloudy Peak",
+        "Keep your step light and the fog will lift by evening.",
+        "Wool cap"
+      ],
+      "38": [
+        "Half-Filled Bowl",
+        "Leave room for a surprise instead of packing every minute.",
+        "Ceramic bowl"
+      ],
+      "39": [
+        "Late Bloomer",
+        "Patience pays off later—what starts slow finishes sweet.",
+        "Seed pouch"
+      ],
+      "40": [
+        "Distant Star",
+        "Keep walking; the best glow arrives toward the end of the day.",
+        "Telescope"
+      ],
+      "41": [
+        "Slow Simmer",
+        "Don't rush the stew. Good luck needs a little more time.",
+        "Bamboo ladle"
+      ],
+      "42": [
+        "Hidden Bud",
+        "Tomorrow holds a brighter surprise than today's morning.",
+        "Green leaf"
+      ],
+      "43": [
+        "Winding Stream",
+        "Detours aren't wasted—they gather better luck downstream.",
+        "Origami boat"
+      ],
+      "44": [
+        "Evening Spark",
+        "What feels quiet early picks up cheerfully after sunset.",
+        "Warm lantern"
+      ],
+      "45": [
+        "Slippery Step",
+        "Watch your footing today and double-check small details.",
+        "Tie this slip"
+      ],
+      "46": [
+        "Chilly Gust",
+        "Keep your coat close and avoid impatient shortcuts.",
+        "Hot soup"
+      ],
+      "47": [
+        "Tangled String",
+        "Step back before pulling harder—calm hands undo knots.",
+        "Deep breath"
+      ],
+      "48": [
+        "Spilled Tea",
+        "Tiny hiccups happen. Laugh them off and pour a fresh cup.",
+        "Clean cloth"
+      ],
+      "49": [
+        "Midnight Crow",
+        "Bold gambles backfire today—stay cozy at the shrine and let the storm pass!",
+        "Ring the bell"
+      ],
+      "50": [
+        "Reversed Charm",
+        "Bottom of the barrel means luck can only climb upward from here!",
+        "Soak in onsen"
+      ]
+    }
   },
   "ja": {
     "cosmeticUnlockToast": "🎉 レベル{0}で解放：{1}",
@@ -5651,7 +5979,14 @@
       "Dedicated": "熱心なプレイヤー",
       "Marathoner": "マラソン勢",
       "Mythic": "神話級",
-      "Speaki Legend": "スピーキーの伝説"
+      "Speaki Legend": "スピーキーの伝説",
+      "Shrine Wisher": "絵馬の願い人",
+      "Fortune Seeker": "運勢探求者",
+      "Lucky Drawer": "幸運の引き出し手",
+      "Shrine Regular": "神社の常連",
+      "Shrine Oracle": "獣人の巫女",
+      "Spirit Blessed": "精霊の祝福",
+      "Cursed Luck": "呪われた幸運"
     },
     "socialHubToggleLabel": "ソーシャル＆エモートホイールを有効化",
     "socialHubToggleDesc": "ソーシャルハブボタン(🎲)とエモートホイール(Alt+E)の表示・無効化を切り替えます",
@@ -5959,6 +6294,38 @@
     "wbPromptMarketSparkler": "🎇 線香花火を持つ [F]",
     "wbPromptShrineBell": "🔔 願いの鐘を鳴らす [F]",
     "wbPromptShrineWish": "🙏 願い事をする [F]",
+    "wbWishTitle": "絵馬ボード",
+    "wbWishWriteHeader": "願い事を書く",
+    "wbWishEditHeader": "願い事を編集",
+    "wbWishPlaceholder": "村の神社への願い事を書いてね...",
+    "wbWishSubmit": "願いをかける",
+    "wbWishUpdate": "更新する",
+    "wbWishSaving": "保存中...",
+    "wbWishDelete": "削除",
+    "wbWishDeleteConfirm": "ボードから願い事を外しますか？",
+    "wbWishEmojiPick": "絵文字",
+    "wbWishEmojiClear": "絵文字を外す",
+    "wbWishEmojiSearch": "絵文字を検索...",
+    "wbWishEmojiTabStd": "標準",
+    "wbWishEmojiTabCustom": "カスタム",
+    "wbWishTranslateTo": "翻訳先",
+    "wbWishTranslateAll": "翻訳",
+    "wbWishShowOriginal": "原文",
+    "wbWishEmpty": "まだ願い事はありません。最初の1枚を掛けよう！",
+    "wbWishLoading": "願い事を読み込み中...",
+    "wbWishErrorLoad": "絵馬ボードに接続できませんでした。",
+    "wbWishErrorSave": "願い事を保存できませんでした。もう一度お試しください。",
+    "wbWishErrorEmpty": "先に願い事を入力してください。",
+    "wbWishErrorAnon": "キャラクター名を取得できませんでした。",
+    "wbWishSavedNew": "願い事をボードに掛けました！",
+    "wbWishSavedEdit": "願い事を更新しました！",
+    "wbWishDeleted": "願い事を削除しました。",
+    "wbWishYou": "自分",
+    "wbWishEdited": "編集済",
+    "wbWishFortuneBtn": "今日の運勢",
+    "wbWishRefresh": "更新",
+    "wbWishClose": "閉じる",
+    "wbWishTranslating": "...",
     "wbToastOnsenPool": "温かい湯気が体を包み込みます！",
     "wbToastOnsenTea": "淹れたての温泉茶を手に入れました！",
     "wbToastOnsenBench": "木のベンチでひと休み！",
@@ -6080,7 +6447,296 @@
     "jamRestoreTip": "元に戻す",
     "jamBroadcastCooldown": "次のジャム配信まであと{s}秒お待ちください。",
     "jamFocusTip": "クリックでこの演奏者にフォーカス（もう一度でミュート）",
-    "emote_crawl": "はいはい"
+    "emote_crawl": "はいはい",
+    "wbPromptShrineOmikuji": "🎋 おみくじを引く [F]",
+    "wbWishCooldown": "{sec}秒お待ちください...",
+    "wbOmiTitle": "おみくじ処",
+    "wbOmiTabDraw": "今日の運勢",
+    "wbOmiTabCollection": "コレクション",
+    "wbOmiShakeHint": "木の筒を振って今日の運勢を引こう！",
+    "wbOmiDrawBtn": "振って引く",
+    "wbOmiShaking": "シャカシャカ...",
+    "wbOmiAlreadyDrawn": "今日のおみくじは引きました。また明日来てね！",
+    "wbOmiNewBadge": "NEW!",
+    "wbOmiLuckyTip": "ラッキーアイテム",
+    "wbOmiFilterAll": "すべて",
+    "wbOmiLocked": "未発見",
+    "wbOmiTotalDraws": "累計回数: {n}回",
+    "wbOmiBackToDraw": "戻る",
+    "wbOmiTier_daikichi": "大吉",
+    "wbOmiTier_chukichi": "中吉",
+    "wbOmiTier_shokichi": "小吉",
+    "wbOmiTier_kichi": "吉",
+    "wbOmiTier_hankichi": "半吉",
+    "wbOmiTier_suekichi": "末吉",
+    "wbOmiTier_kyo": "凶",
+    "wbOmiTier_daikyo": "大凶",
+    "ach_shrine_wish_name": "絵馬の願い人",
+    "ach_shrine_wish_desc": "獣人村の絵馬ボードに願い事を掛ける",
+    "ach_omikuji_first_name": "初めてのおみくじ",
+    "ach_omikuji_first_desc": "獣人神社で初めておみくじを引く",
+    "ach_omikuji_10_name": "幸運の引き出し手",
+    "ach_omikuji_10_desc": "おみくじを10種類集める",
+    "ach_omikuji_25_name": "神社の常連",
+    "ach_omikuji_25_desc": "おみくじを25種類集める",
+    "ach_omikuji_50_name": "獣人の巫女",
+    "ach_omikuji_50_desc": "全50種類のおみくじを集める",
+    "ach_omikuji_daikichi_name": "精霊の祝福",
+    "ach_omikuji_daikichi_desc": "おみくじで大吉を引く",
+    "ach_omikuji_daikyo_name": "呪われた幸運",
+    "ach_omikuji_daikyo_desc": "おみくじで大凶を引く",
+    "wbOmikujiFortunes": {
+      "1": [
+        "光輝の夜明け",
+        "進む道すべてが黄金の光に包まれています。思い切った一歩が大きな実りを呼びます。",
+        "金の鈴の音"
+      ],
+      "2": [
+        "吠える繁栄",
+        "獣人の精霊があなたの背中を押しています。思いがけない宝がすぐそこに。",
+        "夕暮れの温かいお茶"
+      ],
+      "3": [
+        "桜の奇跡",
+        "長く願っていた想いが、想像より早く花開き始めます。",
+        "桃色のリボン"
+      ],
+      "4": [
+        "星夜の凱歌",
+        "今日のタイミングは完璧。冒険も製作も音楽も大成功。",
+        "提灯の灯り"
+      ],
+      "5": [
+        "双月の祝福",
+        "友情が幸運を二倍にします。近くの人に笑顔を分けよう。",
+        "囲炉裏のそば"
+      ],
+      "6": [
+        "大豊作",
+        "鞄いっぱいに実りが舞い込みます。優しさが十倍になって返ってきます。",
+        "ホットク"
+      ],
+      "7": [
+        "幸運の王冠",
+        "神社の鐘もあなたのために澄んで鳴ります。直感を信じて。",
+        "北風"
+      ],
+      "8": [
+        "穏やかな追い風",
+        "焦らず自分のペースを守れば、物事は順調に進みます。",
+        "木の櫛"
+      ],
+      "9": [
+        "温もり炉の運",
+        "一息ついたとき、心地よさと良い便りが訪れます。",
+        "温泉の湯気"
+      ],
+      "10": [
+        "銀の肉球",
+        "本当に必要なとき、頼れる仲間やヒントが現れます。",
+        "肉球の紋章"
+      ],
+      "11": [
+        "澄んだ旋律",
+        "あなたの努力に調和が宿ります。今日は創作に挑戦してみよう。",
+        "優しいピアノ和音"
+      ],
+      "12": [
+        "灯籠の輝き",
+        "昨日まで迷っていたことが、今夜すっきりと見えてきます。",
+        "紙提灯"
+      ],
+      "13": [
+        "甘いご褒美",
+        "小さな積み重ねが、思わぬ嬉しい報酬になります。",
+        "いちごケーキ"
+      ],
+      "14": [
+        "満ちる潮",
+        "勢いが乗ってきています。一番いい瞬間を急がずに。",
+        "青いマフラー"
+      ],
+      "15": [
+        "森の道案内",
+        "静かな小道を選んでみて。そこにもっと綺麗な景色があります。",
+        "松ぼっくり"
+      ],
+      "16": [
+        "ポケットの陽光",
+        "小さなきらめきが午後全体を明るく照らします。",
+        "線香花火"
+      ],
+      "17": [
+        "温かい一杯",
+        "大きな計画よりささやかな幸せが勝る日。今を楽しもう。",
+        "麦茶"
+      ],
+      "18": [
+        "そよ風",
+        "一歩ずつ集中すれば、心配ごとはゆっくり流れていきます。",
+        "風鈴"
+      ],
+      "19": [
+        "綺麗な結び目",
+        "小さなやり残しを片づけると、心がすっと軽くなります。",
+        "赤い紐"
+      ],
+      "20": [
+        "静かな微笑み",
+        "以前あなたがかけた優しい言葉を、誰かが覚えています。",
+        "小さな鈴"
+      ],
+      "21": [
+        "新雪",
+        "真っさらな気持ちで新しい習慣を気軽に始められます。",
+        "雪玉"
+      ],
+      "22": [
+        "小さな硬貨",
+        "少し力を温存して、本当に好きなことに使おう。",
+        "銅のお守り"
+      ],
+      "23": [
+        "小石の道",
+        "安定した歩みなら、帰り道までずっと笑顔でいられます。",
+        "滑らかな川石"
+      ],
+      "24": [
+        "釣り合う天秤",
+        "派手すぎず静かすぎず、今日は穏やかな均衡が吉。",
+        "木のスプーン"
+      ],
+      "25": [
+        "開いた窓",
+        "角度を変えて眺めると、新しいアイデアが風のように舞い込みます。",
+        "朝の空"
+      ],
+      "26": [
+        "優しいこだま",
+        "温かな言葉をかければ、村じゅうが優しさで応えてくれます。",
+        "手振りエモート"
+      ],
+      "27": [
+        "ちょうどいい時間",
+        "絶妙なタイミングで着くことで、普通の散歩が特別に。",
+        "駅の時計"
+      ],
+      "28": [
+        "流れる雲",
+        "予定が少し曲がっても、最後は気持ちいい場所に着地します。",
+        "白いリボン"
+      ],
+      "29": [
+        "一緒に歌う曲",
+        "友達と鼻歌を合わせるだけで、自然と元気が湧きます。",
+        "オルゴール"
+      ],
+      "30": [
+        "明るい小道",
+        "視線を上げて歩けば、近くに素敵な秘密が見つかります。",
+        "たいまつ"
+      ],
+      "31": [
+        "ふわふわ毛布",
+        "休むことも立派な前進。罪悪感なしで充電しよう。",
+        "やわらかい枕"
+      ],
+      "32": [
+        "気さくな会釈",
+        "短いおしゃべりが役立つヒントにつながります。",
+        "温かい手袋"
+      ],
+      "33": [
+        "半月",
+        "まだ半分しか見えていません。大きな約束は少し待とう。",
+        "銀貨"
+      ],
+      "34": [
+        "分かれ道",
+        "どちらの道もうまくいきます。心が落ち着く方を選んで。",
+        "コンパス"
+      ],
+      "35": [
+        "遅れた手紙",
+        "良い便りはゆっくり届いているだけで、迷子ではありません。",
+        "封筒"
+      ],
+      "36": [
+        "静かな残り火",
+        "勢いは今ひと休み中。少しずつ育てればまた温まります。",
+        "マッチ棒"
+      ],
+      "37": [
+        "曇りの山頂",
+        "足取りを軽くしておけば、夕方には霧が晴れます。",
+        "毛糸の帽子"
+      ],
+      "38": [
+        "半分入った器",
+        "予定を詰め込まず、嬉しい驚きの余白を残そう。",
+        "陶器の器"
+      ],
+      "39": [
+        "遅咲きの花",
+        "忍耐は後で報われます。ゆっくり始まるほど甘く実ります。",
+        "種の袋"
+      ],
+      "40": [
+        "遠い星",
+        "歩き続けよう。いちばん綺麗な輝きは一日の終わりに。",
+        "望遠鏡"
+      ],
+      "41": [
+        "じっくり煮込み",
+        "シチューは急がないで。幸運にももう少し時間が必要です。",
+        "竹のおたま"
+      ],
+      "42": [
+        "隠れたつぼみ",
+        "明日は今朝よりもっと明るい驚きが待っています。",
+        "緑の葉"
+      ],
+      "43": [
+        "曲がりくねった川",
+        "寄り道は無駄じゃない。下流でもっと良い運を集めてきます。",
+        "折り紙の船"
+      ],
+      "44": [
+        "夕暮れの火花",
+        "朝は静かでも、日没後から楽しく弾み出します。",
+        "温かい提灯"
+      ],
+      "45": [
+        "滑りやすい一歩",
+        "今日は足元に気をつけて、細かいところももう一度確認。",
+        "おみくじを結ぶ"
+      ],
+      "46": [
+        "冷たい突風",
+        "上着をしっかり羽織って、焦る近道は避けよう。",
+        "温かいスープ"
+      ],
+      "47": [
+        "絡まった糸",
+        "強く引く前に一呼吸。落ち着いた手ならほどけます。",
+        "深呼吸"
+      ],
+      "48": [
+        "こぼれたお茶",
+        "小さな失敗は誰にでもあるもの。笑い飛ばして淹れ直そう。",
+        "清潔な布"
+      ],
+      "49": [
+        "真夜中のカラス",
+        "無謀な賭けは裏目に出る日。神社で温かくして嵐が過ぎるのを待とう！",
+        "鐘を鳴らす"
+      ],
+      "50": [
+        "逆さまのお守り",
+        "底に着いたなら、あとは運気がぐんぐん上がるだけ！",
+        "温泉につかる"
+      ]
+    }
   },
   "ko": {
     "cosmeticUnlockToast": "🎉 레벨 {0} 달성으로 해제: {1}",
@@ -8677,7 +9333,14 @@
       "Dedicated": "열정 플레이어",
       "Marathoner": "마라토너",
       "Mythic": "신화급",
-      "Speaki Legend": "스피키 전설"
+      "Speaki Legend": "스피키 전설",
+      "Shrine Wisher": "신사의 소원꾼",
+      "Fortune Seeker": "운세 탐구자",
+      "Lucky Drawer": "행운의 서랍장",
+      "Shrine Regular": "신사 단골손님",
+      "Shrine Oracle": "수인의 신탁",
+      "Spirit Blessed": "정령의 축복",
+      "Cursed Luck": "저주받은 행운"
     },
     "socialHubToggleLabel": "소셜 허브 & 이모트 휠 활성화",
     "socialHubToggleDesc": "소셜 허브 버튼(🎲)과 이모트 휠 단축키(Alt+E) 표시 여부를 설정합니다",
@@ -8985,6 +9648,38 @@
     "wbPromptMarketSparkler": "🎇 손 불꽃놀이 들기 [F]",
     "wbPromptShrineBell": "🔔 소원 종 울리기 [F]",
     "wbPromptShrineWish": "🙏 소원 빌기 [F]",
+    "wbWishTitle": "소원 게시판",
+    "wbWishWriteHeader": "소원 작성하기",
+    "wbWishEditHeader": "소원 수정하기",
+    "wbWishPlaceholder": "마을 신사에 빌 소원을 적어보세요...",
+    "wbWishSubmit": "소원 남기기",
+    "wbWishUpdate": "소원 수정",
+    "wbWishSaving": "저장 중...",
+    "wbWishDelete": "삭제",
+    "wbWishDeleteConfirm": "게시판에서 소원을 지울까요?",
+    "wbWishEmojiPick": "이모지",
+    "wbWishEmojiClear": "이모지 제거",
+    "wbWishEmojiSearch": "이모지 검색...",
+    "wbWishEmojiTabStd": "기본",
+    "wbWishEmojiTabCustom": "커스텀",
+    "wbWishTranslateTo": "번역 언어",
+    "wbWishTranslateAll": "번역",
+    "wbWishShowOriginal": "원문",
+    "wbWishEmpty": "아직 소원이 없어요 — 첫 번째 소원을 걸어보세요!",
+    "wbWishLoading": "소원을 불러오는 중...",
+    "wbWishErrorLoad": "지금은 소원 게시판에 연결할 수 없어요.",
+    "wbWishErrorSave": "소원을 저장하지 못했어요. 다시 시도해주세요.",
+    "wbWishErrorEmpty": "먼저 소원을 입력해주세요.",
+    "wbWishErrorAnon": "캐릭터 이름을 확인할 수 없어요.",
+    "wbWishSavedNew": "소원을 게시판에 걸었어요!",
+    "wbWishSavedEdit": "소원이 수정되었어요!",
+    "wbWishDeleted": "소원이 삭제되었어요.",
+    "wbWishYou": "나",
+    "wbWishEdited": "수정됨",
+    "wbWishFortuneBtn": "오늘의 운세",
+    "wbWishRefresh": "새로고침",
+    "wbWishClose": "닫기",
+    "wbWishTranslating": "...",
     "wbToastOnsenPool": "따뜻한 온천 김이 몸을 감쌉니다!",
     "wbToastOnsenTea": "따끈한 온천차를 들었습니다!",
     "wbToastOnsenBench": "포근한 나무 벤치에서 쉬어갑니다!",
@@ -9106,7 +9801,296 @@
     "jamRestoreTip": "복원",
     "jamBroadcastCooldown": "다음 합주 방송까지 {s}초만 기다려 주세요.",
     "jamFocusTip": "클릭하여 이 연주자만 듣기 (다시 클릭하면 음소거)",
-    "emote_crawl": "기어가기"
+    "emote_crawl": "기어가기",
+    "wbPromptShrineOmikuji": "🎋 오미쿠지 뽑기 [F]",
+    "wbWishCooldown": "{sec}초만 기다려주세요...",
+    "wbOmiTitle": "오미쿠지 신사",
+    "wbOmiTabDraw": "오늘의 운세",
+    "wbOmiTabCollection": "도감",
+    "wbOmiShakeHint": "나무 통을 흔들어 오늘의 운세를 뽑아보세요!",
+    "wbOmiDrawBtn": "흔들고 뽑기",
+    "wbOmiShaking": "흔드는 중...",
+    "wbOmiAlreadyDrawn": "오늘의 오미쿠지를 이미 뽑았어요. 내일 다시 오세요!",
+    "wbOmiNewBadge": "NEW!",
+    "wbOmiLuckyTip": "행운 팁",
+    "wbOmiFilterAll": "전체",
+    "wbOmiLocked": "미발견",
+    "wbOmiTotalDraws": "총 뽑기: {n}회",
+    "wbOmiBackToDraw": "돌아가기",
+    "wbOmiTier_daikichi": "대길",
+    "wbOmiTier_chukichi": "중길",
+    "wbOmiTier_shokichi": "소길",
+    "wbOmiTier_kichi": "길",
+    "wbOmiTier_hankichi": "반길",
+    "wbOmiTier_suekichi": "말길",
+    "wbOmiTier_kyo": "흉",
+    "wbOmiTier_daikyo": "대흉",
+    "ach_shrine_wish_name": "신사의 소원꾼",
+    "ach_shrine_wish_desc": "수인마을 소원 게시판에 소원을 남기기",
+    "ach_omikuji_first_name": "첫 번째 운세",
+    "ach_omikuji_first_desc": "수인 신사에서 첫 오미쿠지 뽑기",
+    "ach_omikuji_10_name": "행운의 서랍장",
+    "ach_omikuji_10_desc": "오미쿠지 10종 수집하기",
+    "ach_omikuji_25_name": "신사 단골손님",
+    "ach_omikuji_25_desc": "오미쿠지 25종 수집하기",
+    "ach_omikuji_50_name": "수인의 신탁",
+    "ach_omikuji_50_desc": "오미쿠지 50종 모두 수집하기",
+    "ach_omikuji_daikichi_name": "정령의 축복",
+    "ach_omikuji_daikichi_desc": "오미쿠지에서 대길 뽑기",
+    "ach_omikuji_daikyo_name": "저주받은 행운",
+    "ach_omikuji_daikyo_desc": "오미쿠지에서 대흉 뽑기",
+    "wbOmikujiFortunes": {
+      "1": [
+        "찬란한 여명",
+        "앞으로 나아가는 모든 길이 황금빛으로 빛납니다. 과감한 한 걸음이 큰 기쁨을 부릅니다.",
+        "황금 종소리"
+      ],
+      "2": [
+        "포효하는 번영",
+        "수인의 정령들이 당신 뒤에서 응원합니다. 뜻밖의 보물이 모퉁이 너머에 있어요.",
+        "해질녘 따뜻한 차"
+      ],
+      "3": [
+        "꽃잎의 기적",
+        "오래 품어온 소원이 생각보다 빠르게 피어나기 시작합니다.",
+        "분홍 꽃잎 리본"
+      ],
+      "4": [
+        "별빛의 승리",
+        "오늘 타이밍은 완벽합니다. 전투도 제작도 음악도 모두 대성공!",
+        "등불 빛"
+      ],
+      "5": [
+        "쌍월의 축복",
+        "우정이 행운을 두 배로 만듭니다. 가까운 사람과 미소를 나눠요.",
+        "화로 곁에 앉기"
+      ],
+      "6": [
+        "풍성한 수확",
+        "가방 가득 행운이 들어옵니다. 베푼 친절이 열 배로 돌아와요.",
+        "따끈한 호떡"
+      ],
+      "7": [
+        "행운의 왕관",
+        "신사의 종소리조차 유난히 맑게 울립니다. 직감을 온전히 믿어보세요.",
+        "북쪽 바람"
+      ],
+      "8": [
+        "순조로운 순풍",
+        "서두르지 않고 내 페이스를 지키면 일이 매끄럽게 흘러갑니다.",
+        "나무 빗"
+      ],
+      "9": [
+        "포근한 화로 운",
+        "잠시 숨을 고르면 편안함과 반가운 소식이 찾아옵니다.",
+        "온천 수증기"
+      ],
+      "10": [
+        "은빛 발자국",
+        "딱 필요한 순간에 든든한 친구나 단서가 나타납니다.",
+        "발바닥 문양"
+      ],
+      "11": [
+        "맑은 선율",
+        "당신의 노력에 조화가 깃듭니다. 오늘은 창의적인 일에 도전해보세요.",
+        "부드러운 피아노 화음"
+      ],
+      "12": [
+        "등롱의 불빛",
+        "어제까지 막막하던 일이 오늘 밤 선명하게 보입니다.",
+        "종이 등불"
+      ],
+      "13": [
+        "달콤한 보상",
+        "작은 노력들이 모여 의외로 근사한 선물이 됩니다.",
+        "딸기 케이크"
+      ],
+      "14": [
+        "차오르는 밀물",
+        "기세가 올라오고 있어요. 가장 좋은 순간을 서두르지 마세요.",
+        "파란 목도리"
+      ],
+      "15": [
+        "숲의 길잡이",
+        "조용한 오솔길을 믿어보세요. 훨씬 멋진 풍경이 숨어 있습니다.",
+        "솔방울"
+      ],
+      "16": [
+        "주머니 속 햇살",
+        "작은 반짝임이 오후 내내 기분을 환하게 밝혀줍니다.",
+        "손 불꽃놀이"
+      ],
+      "17": [
+        "따뜻한 한 잔",
+        "거창한 계획보다 소소한 즐거움이 빛나는 날. 지금을 즐겨요.",
+        "구수한 보리차"
+      ],
+      "18": [
+        "산들바람",
+        "한 걸음씩 집중하면 걱정은 천천히 흩어져 사라집니다.",
+        "풍경 소리"
+      ],
+      "19": [
+        "단정한 매듭",
+        "사소한 미룬 일을 정리하면 마음이 훨씬 가벼워집니다.",
+        "붉은 실"
+      ],
+      "20": [
+        "잔잔한 미소",
+        "당신이 전에 건넨 따뜻한 한마디를 누군가 기억하고 있어요.",
+        "작은 방울"
+      ],
+      "21": [
+        "갓 내린 눈",
+        "깨끗한 도화지처럼 새로운 습관을 가볍게 시작하기 좋은 날입니다.",
+        "눈뭉치"
+      ],
+      "22": [
+        "작은 동전",
+        "에너지를 조금 아껴서 정말 좋아하는 일에 써보세요.",
+        "구리 부적"
+      ],
+      "23": [
+        "조약돌 길",
+        "차분한 발걸음으로 집까지 내내 미소 지을 수 있어요.",
+        "매끈한 강돌"
+      ],
+      "24": [
+        "균형 잡힌 저울",
+        "너무 시끄럽지도 조용하지도 않은 차분한 균형이 복을 부릅니다.",
+        "나무 숟가락"
+      ],
+      "25": [
+        "열린 창문",
+        "조금 다른 각도에서 바라보면 신선한 아이디어가 바람처럼 들어옵니다.",
+        "아침 하늘"
+      ],
+      "26": [
+        "다정한 메아리",
+        "따뜻하게 말하면 마을 전체가 다정함으로 화답합니다.",
+        "손인사 이모트"
+      ],
+      "27": [
+        "딱 맞는 시간",
+        "절묘한 타이밍 덕분에 평범한 산책도 특별한 선물이 됩니다.",
+        "기차역 시계"
+      ],
+      "28": [
+        "흘러가는 구름",
+        "계획이 살짝 휘어도 결국 기분 좋은 곳에 닿게 됩니다.",
+        "하얀 리본"
+      ],
+      "29": [
+        "함께 부르는 노래",
+        "친구와 콧노래를 맞추기만 해도 저절로 기운이 납니다.",
+        "오르골"
+      ],
+      "30": [
+        "밝은 오솔길",
+        "고개를 들고 걸어보세요. 근처에서 멋진 비밀을 발견할지도 몰라요.",
+        "횃불"
+      ],
+      "31": [
+        "포근한 담요",
+        "휴식도 분명한 전진입니다. 죄책감 없이 푹 충전하세요.",
+        "푹신한 베개"
+      ],
+      "32": [
+        "반가운 눈인사",
+        "짧은 대화가 유용한 꿀팁으로 이어집니다.",
+        "따뜻한 벙어리장갑"
+      ],
+      "33": [
+        "반달",
+        "아직 절반만 비춰지고 있어요. 큰 약속은 잠시 미뤄두세요.",
+        "은화"
+      ],
+      "34": [
+        "갈림길",
+        "어느 길로 가도 괜찮으니 마음이 더 편안한 쪽을 고르세요.",
+        "나침반"
+      ],
+      "35": [
+        "늦어진 편지",
+        "좋은 소식이 천천히 오고 있을 뿐 길을 잃은 게 아니에요.",
+        "편지 봉투"
+      ],
+      "36": [
+        "조용한 불씨",
+        "기세가 잠시 낮잠 중이에요. 천천히 돌보면 다시 따뜻해집니다.",
+        "성냥개비"
+      ],
+      "37": [
+        "구름 낀 봉우리",
+        "발걸음을 가볍게 하면 저녁 무렵 안개가 걷힙니다.",
+        "털모자"
+      ],
+      "38": [
+        "반쯤 찬 그릇",
+        "모든 분을 채우려 하지 말고 기분 좋은 깜짝 선물의 여백을 남기세요.",
+        "도자기 그릇"
+      ],
+      "39": [
+        "늦게 피는 꽃",
+        "인내는 나중에 빛납니다. 느리게 시작할수록 달콤하게 맺혀요.",
+        "씨앗 주머니"
+      ],
+      "40": [
+        "먼 곳의 별",
+        "계속 걸어가세요. 가장 아름다운 빛은 하루의 끝자락에 찾아옵니다.",
+        "망원경"
+      ],
+      "41": [
+        "은근한 뜸",
+        "스튜를 서두르지 마세요. 행운도 조금 더 익힐 시간이 필요합니다.",
+        "대나무 국자"
+      ],
+      "42": [
+        "숨은 꽃봉오리",
+        "오늘 아침보다 내일이 훨씬 밝은 놀라움을 품고 있어요.",
+        "초록 잎사귀"
+      ],
+      "43": [
+        "굽이치는 시내",
+        "돌아가는 길도 헛되지 않아요. 하류에서 더 큰 행운을 모아옵니다.",
+        "종이배"
+      ],
+      "44": [
+        "저녁의 불꽃",
+        "이른 시간엔 조용해도 해가 지면 기분 좋게 살아납니다.",
+        "따뜻한 등불"
+      ],
+      "45": [
+        "미끄러운 발걸음",
+        "오늘은 발밑을 조심하고 작은 디테일을 한 번 더 확인하세요.",
+        "운세 종이 묶기"
+      ],
+      "46": [
+        "쌀쌀한 돌풍",
+        "외투를 단단히 챙기고 성급한 지름길은 피하세요.",
+        "따뜻한 국물"
+      ],
+      "47": [
+        "엉킨 실",
+        "세게 당기기 전에 한 걸음 물러나세요. 차분한 손이 매듭을 풉니다.",
+        "깊은 숨"
+      ],
+      "48": [
+        "쏟아진 차",
+        "작은 실수는 누구나 하는 법. 웃어넘기고 새로 한 잔 따르세요.",
+        "깨끗한 행주"
+      ],
+      "49": [
+        "한밤중의 까마귀",
+        "과감한 도박은 역효과인 날! 신사에서 따뜻하게 쉬며 폭풍이 지나가길 기다리세요!",
+        "종 울리기"
+      ],
+      "50": [
+        "뒤집힌 부적",
+        "바닥을 찍었다는 건 이제 운이 위로 오를 일만 남았다는 뜻이에요!",
+        "온천에 몸 담그기"
+      ]
+    }
   },
   "zh-TW": {
     "cosmeticUnlockToast": "🎉 等級 {0} 解鎖：{1}",
@@ -11594,7 +12578,14 @@
       "Dedicated": "忠實玩家",
       "Marathoner": "馬拉松玩家",
       "Mythic": "神話",
-      "Speaki Legend": "史皮基傳說"
+      "Speaki Legend": "史皮基傳說",
+      "Shrine Wisher": "神社許願者",
+      "Fortune Seeker": "尋運旅人",
+      "Lucky Drawer": "幸運抽屜",
+      "Shrine Regular": "神社常客",
+      "Shrine Oracle": "獸人神諭者",
+      "Spirit Blessed": "精靈眷顧",
+      "Cursed Luck": "厄運臨頭"
     },
     "socialHubToggleLabel": "啟用社交中心與動作轉盤",
     "socialHubToggleDesc": "顯示或隱藏社交中心按鈕(🎲)與動作轉盤快捷鍵(Alt+E)",
@@ -11903,6 +12894,38 @@
     "wbPromptMarketSparkler": "🎇 拿仙女棒 [F]",
     "wbPromptShrineBell": "🔔 敲許願鐘 [F]",
     "wbPromptShrineWish": "🙏 許願 [F]",
+    "wbWishTitle": "許願板",
+    "wbWishWriteHeader": "寫下你的願望",
+    "wbWishEditHeader": "編輯你的願望",
+    "wbWishPlaceholder": "在村莊神社寫下一個願望...",
+    "wbWishSubmit": "許下願望",
+    "wbWishUpdate": "更新願望",
+    "wbWishSaving": "儲存中...",
+    "wbWishDelete": "刪除",
+    "wbWishDeleteConfirm": "要從許願板上移除你的願望嗎？",
+    "wbWishEmojiPick": "表情",
+    "wbWishEmojiClear": "清除表情",
+    "wbWishEmojiSearch": "搜尋表情...",
+    "wbWishEmojiTabStd": "標準",
+    "wbWishEmojiTabCustom": "自訂",
+    "wbWishTranslateTo": "翻譯成",
+    "wbWishTranslateAll": "翻譯",
+    "wbWishShowOriginal": "原文",
+    "wbWishEmpty": "還沒有願望 — 成為第一個掛上願望的人吧！",
+    "wbWishLoading": "正在載入願望...",
+    "wbWishErrorLoad": "目前無法連線到許願板。",
+    "wbWishErrorSave": "無法儲存願望，請再試一次。",
+    "wbWishErrorEmpty": "請先寫下你的願望。",
+    "wbWishErrorAnon": "無法取得角色名稱。",
+    "wbWishSavedNew": "你的願望已掛上許願板！",
+    "wbWishSavedEdit": "你的願望已更新！",
+    "wbWishDeleted": "你的願望已移除。",
+    "wbWishYou": "你",
+    "wbWishEdited": "已編輯",
+    "wbWishFortuneBtn": "今日運勢",
+    "wbWishRefresh": "重新整理",
+    "wbWishClose": "關閉",
+    "wbWishTranslating": "...",
     "wbToastOnsenPool": "溫暖的溫泉蒸氣包圍著你！",
     "wbToastOnsenTea": "拿到熱騰騰的溫泉茶了！",
     "wbToastOnsenBench": "在木長椅上放鬆休息！",
@@ -12024,7 +13047,296 @@
     "jamRestoreTip": "還原",
     "jamBroadcastCooldown": "請等待 {s} 秒再開始下一次演奏廣播。",
     "jamFocusTip": "點擊專注聆聽此演奏者（再次點擊靜音）",
-    "emote_crawl": "爬行"
+    "emote_crawl": "爬行",
+    "wbPromptShrineOmikuji": "🎋 抽御神籤 [F]",
+    "wbWishCooldown": "請稍候 {sec} 秒...",
+    "wbOmiTitle": "御神籤神社",
+    "wbOmiTabDraw": "每日抽籤",
+    "wbOmiTabCollection": "收集圖鑑",
+    "wbOmiShakeHint": "搖晃木籤筒來抽出今天的運勢吧！",
+    "wbOmiDrawBtn": "搖籤抽出",
+    "wbOmiShaking": "搖晃中...",
+    "wbOmiAlreadyDrawn": "今天的運勢已經抽過了，明天再來吧！",
+    "wbOmiNewBadge": "NEW!",
+    "wbOmiLuckyTip": "幸運提示",
+    "wbOmiFilterAll": "全部",
+    "wbOmiLocked": "未發現",
+    "wbOmiTotalDraws": "總抽數：{n}",
+    "wbOmiBackToDraw": "返回",
+    "wbOmiTier_daikichi": "大吉",
+    "wbOmiTier_chukichi": "中吉",
+    "wbOmiTier_shokichi": "小吉",
+    "wbOmiTier_kichi": "吉",
+    "wbOmiTier_hankichi": "半吉",
+    "wbOmiTier_suekichi": "末吉",
+    "wbOmiTier_kyo": "凶",
+    "wbOmiTier_daikyo": "大凶",
+    "ach_shrine_wish_name": "神社許願者",
+    "ach_shrine_wish_desc": "在獸人村許願板上掛上願望",
+    "ach_omikuji_first_name": "初次抽籤",
+    "ach_omikuji_first_desc": "在獸人神社抽出第一支御神籤",
+    "ach_omikuji_10_name": "幸運抽屜",
+    "ach_omikuji_10_desc": "收集 10 種不同的御神籤",
+    "ach_omikuji_25_name": "神社常客",
+    "ach_omikuji_25_desc": "收集 25 種不同的御神籤",
+    "ach_omikuji_50_name": "獸人神諭者",
+    "ach_omikuji_50_desc": "收集全部 50 種御神籤",
+    "ach_omikuji_daikichi_name": "精靈眷顧",
+    "ach_omikuji_daikichi_desc": "抽中大吉御神籤",
+    "ach_omikuji_daikyo_name": "厄運臨頭",
+    "ach_omikuji_daikyo_desc": "抽中大凶御神籤",
+    "wbOmikujiFortunes": {
+      "1": [
+        "光輝黎明",
+        "前方的每條路都閃耀著金光。勇敢踏出一步將迎來喜悅收穫。",
+        "金鈴聲"
+      ],
+      "2": [
+        "群狼繁榮",
+        "獸人精靈在身後為你喝采，意想不到的寶物就在轉角。",
+        "黃昏熱茶"
+      ],
+      "3": [
+        "花瓣奇蹟",
+        "長久以來的願望比想像中更快開始綻放。",
+        "粉色絲帶"
+      ],
+      "4": [
+        "星夜凱歌",
+        "今天的時機完美無瑕，戰鬥、製作與音樂都會大成功。",
+        "燈籠微光"
+      ],
+      "5": [
+        "雙月祝福",
+        "友情讓好運加倍。對身邊的人分享一個微笑吧。",
+        "圍爐而坐"
+      ],
+      "6": [
+        "大豐收",
+        "行囊裝滿豐厚好運，你付出的善意會十倍奉還。",
+        "糖餅點心"
+      ],
+      "7": [
+        "幸運之冠",
+        "就連神社的鐘聲都為你敲得更清亮，相信直覺吧。",
+        "北風輕拂"
+      ],
+      "8": [
+        "穩定順風",
+        "保持耐心與自己的步調，事情會順利推進。",
+        "木梳"
+      ],
+      "9": [
+        "暖爐小運",
+        "停下腳步深呼吸時，舒適與好消息就會找上門。",
+        "溫泉蒸氣"
+      ],
+      "10": [
+        "銀色肉球",
+        "在最需要的時刻，可靠的夥伴或線索會出現。",
+        "肉球徽章"
+      ],
+      "11": [
+        "清澈旋律",
+        "和諧圍繞著你的努力，今天試著創作吧。",
+        "輕柔鋼琴和弦"
+      ],
+      "12": [
+        "燈火通明",
+        "昨天感到迷惘的事情，今晚將變得一目了然。",
+        "紙燈籠"
+      ],
+      "13": [
+        "甜蜜回報",
+        "小小的累積將匯聚成意想不到的好獎勵。",
+        "草莓蛋糕"
+      ],
+      "14": [
+        "漲潮之勢",
+        "氣勢正在累積，別急著錯過最棒的部分。",
+        "藍色圍巾"
+      ],
+      "15": [
+        "森林嚮導",
+        "相信較安靜的小徑，那裡有更美的風景。",
+        "松果"
+      ],
+      "16": [
+        "口袋陽光",
+        "一點小火花就足以點亮整個午後。",
+        "仙女棒"
+      ],
+      "17": [
+        "暖心熱茶",
+        "今天簡單的快樂勝過宏大計畫，享受當下吧。",
+        "麥茶"
+      ],
+      "18": [
+        "溫柔微風",
+        "專注眼前一步，煩惱會慢慢隨風飄散。",
+        "風鈴"
+      ],
+      "19": [
+        "整齊繩結",
+        "收拾好一件小收尾，心裡會格外踏實。",
+        "紅繩"
+      ],
+      "20": [
+        "靜謐微笑",
+        "有人還記得你先前分享過的那句溫暖的話。",
+        "小鈴鐺"
+      ],
+      "21": [
+        "初雪如新",
+        "全新的一頁讓你輕鬆重啟好習慣。",
+        "雪球"
+      ],
+      "22": [
+        "小小銅幣",
+        "先保留一些體力，留給真正喜歡的事物。",
+        "銅製護符"
+      ],
+      "23": [
+        "鵝卵石徑",
+        "穩健的腳步讓你一路笑著回家。",
+        "圓潤溪石"
+      ],
+      "24": [
+        "平衡天秤",
+        "不吵不靜，今天平穩的平衡最招福。",
+        "木湯匙"
+      ],
+      "25": [
+        "敞開之窗",
+        "換個角度看世界，新點子會隨微風飄進來。",
+        "晨空"
+      ],
+      "26": [
+        "善意迴響",
+        "溫柔開口，整座村莊都會以溫柔回應你。",
+        "揮手表情"
+      ],
+      "27": [
+        "剛好趕上",
+        "絕佳的時機讓普通散步變成一場驚喜。",
+        "車站時鐘"
+      ],
+      "28": [
+        "悠遊浮雲",
+        "計畫即使稍微轉彎，仍會落在令人愉悅的地方。",
+        "白色緞帶"
+      ],
+      "29": [
+        "合唱之歌",
+        "和朋友一起哼唱，輕鬆就能收穫好心情。",
+        "音樂盒"
+      ],
+      "30": [
+        "明亮小徑",
+        "抬起頭往前走，附近藏著有趣的小秘密。",
+        "火把微光"
+      ],
+      "31": [
+        "溫暖毛毯",
+        "休息也是一種前進，安心充電吧。",
+        "蓬鬆枕頭"
+      ],
+      "32": [
+        "親切點頭",
+        "簡短的聊天會帶來超實用的提示。",
+        "保暖手套"
+      ],
+      "33": [
+        "半月之影",
+        "畫面只照亮了一半，先等等再做大承諾。",
+        "銀幣"
+      ],
+      "34": [
+        "岔路口",
+        "兩條路都走得通，選讓你感到平靜的那條吧。",
+        "指南針"
+      ],
+      "35": [
+        "遲到的信",
+        "好消息只是走得慢一點，並沒有迷路。",
+        "信封"
+      ],
+      "36": [
+        "靜靜餘燼",
+        "氣勢正在小睡，慢慢添柴就會重新暖起來。",
+        "火柴"
+      ],
+      "37": [
+        "雲霧山巔",
+        "保持輕快腳步，到了傍晚濃霧就會散開。",
+        "毛線帽"
+      ],
+      "38": [
+        "半滿之碗",
+        "別把每分鐘都塞滿，留點空間給驚喜吧。",
+        "陶瓷碗"
+      ],
+      "39": [
+        "晚開之花",
+        "耐心終會獲得回報，慢熱的開始格外甘甜。",
+        "種子袋"
+      ],
+      "40": [
+        "遙遠星辰",
+        "繼續前行，最美的光芒會在一天將盡時到來。",
+        "望遠鏡"
+      ],
+      "41": [
+        "慢火細燉",
+        "別催促燉湯，好運也需要多一點時間醞釀。",
+        "竹湯勺"
+      ],
+      "42": [
+        "隱藏花苞",
+        "明天藏著比今晨更明亮的驚喜。",
+        "綠葉"
+      ],
+      "43": [
+        "蜿蜒溪流",
+        "繞路並非浪費，下游反而會匯聚更多好運。",
+        "紙船"
+      ],
+      "44": [
+        "黃昏火花",
+        "早上即使安靜，日落後就會熱鬧起來。",
+        "暖色燈籠"
+      ],
+      "45": [
+        "濕滑階梯",
+        "今天留意腳下，也多檢查一次小細節。",
+        "把籤綁起來"
+      ],
+      "46": [
+        "微冷陣風",
+        "穿好外套，避免急躁走捷徑。",
+        "熱湯"
+      ],
+      "47": [
+        "打結的線",
+        "用力拉之前先退一步，冷靜的雙手才能解開結。",
+        "深呼吸"
+      ],
+      "48": [
+        "打翻的茶",
+        "難免有小插曲，笑一笑再倒一杯新的吧。",
+        "乾淨的布"
+      ],
+      "49": [
+        "午夜烏鴉",
+        "大膽冒險今天容易反噬，待在神社取暖等風雨過去吧！",
+        "敲響神鐘"
+      ],
+      "50": [
+        "倒置護符",
+        "跌到谷底代表接下來的運勢只會一路往上升！",
+        "去泡溫泉"
+      ]
+    }
   },
   "zh-CN": {
     "cosmeticUnlockToast": "🎉 等级 {0} 解锁：{1}",
@@ -14574,7 +15886,14 @@
       "Dedicated": "忠实玩家",
       "Marathoner": "马拉松玩家",
       "Mythic": "神话",
-      "Speaki Legend": "史皮基传说"
+      "Speaki Legend": "史皮基传说",
+      "Shrine Wisher": "神社许愿者",
+      "Fortune Seeker": "寻运旅人",
+      "Lucky Drawer": "幸运抽屉",
+      "Shrine Regular": "神社常客",
+      "Shrine Oracle": "兽人神谕者",
+      "Spirit Blessed": "精灵眷顾",
+      "Cursed Luck": "厄运临头"
     },
     "socialHubToggleLabel": "启用社交中心与动作转盘",
     "socialHubToggleDesc": "显示或隐藏社交中心按钮(🎲)与动作转盘快捷键(Alt+E)",
@@ -14882,6 +16201,38 @@
     "wbPromptMarketSparkler": "🎇 拿仙女棒 [F]",
     "wbPromptShrineBell": "🔔 敲许愿钟 [F]",
     "wbPromptShrineWish": "🙏 许愿 [F]",
+    "wbWishTitle": "许愿板",
+    "wbWishWriteHeader": "写下你的愿望",
+    "wbWishEditHeader": "编辑你的愿望",
+    "wbWishPlaceholder": "在村庄神社写下一个愿望...",
+    "wbWishSubmit": "许下愿望",
+    "wbWishUpdate": "更新愿望",
+    "wbWishSaving": "保存中...",
+    "wbWishDelete": "删除",
+    "wbWishDeleteConfirm": "要从许愿板上移除你的愿望吗？",
+    "wbWishEmojiPick": "表情",
+    "wbWishEmojiClear": "清除表情",
+    "wbWishEmojiSearch": "搜索表情...",
+    "wbWishEmojiTabStd": "标准",
+    "wbWishEmojiTabCustom": "自定义",
+    "wbWishTranslateTo": "翻译成",
+    "wbWishTranslateAll": "翻译",
+    "wbWishShowOriginal": "原文",
+    "wbWishEmpty": "还没有愿望 — 成为第一个挂上愿望的人吧！",
+    "wbWishLoading": "正在加载愿望...",
+    "wbWishErrorLoad": "目前无法连接到许愿板。",
+    "wbWishErrorSave": "无法保存愿望，请再试一次。",
+    "wbWishErrorEmpty": "请先写下你的愿望。",
+    "wbWishErrorAnon": "无法获取角色名称。",
+    "wbWishSavedNew": "你的愿望已挂上许愿板！",
+    "wbWishSavedEdit": "你的愿望已更新！",
+    "wbWishDeleted": "你的愿望已移除。",
+    "wbWishYou": "你",
+    "wbWishEdited": "已编辑",
+    "wbWishFortuneBtn": "今日运势",
+    "wbWishRefresh": "刷新",
+    "wbWishClose": "关闭",
+    "wbWishTranslating": "...",
     "wbToastOnsenPool": "温暖的温泉蒸汽包围着你！",
     "wbToastOnsenTea": "拿到热腾腾的温泉茶了！",
     "wbToastOnsenBench": "在木长椅上放松休息！",
@@ -15003,7 +16354,296 @@
     "jamRestoreTip": "还原",
     "jamBroadcastCooldown": "请等待 {s} 秒再开始下一次演奏广播。",
     "jamFocusTip": "点击专注聆听此演奏者（再次点击静音）",
-    "emote_crawl": "爬行"
+    "emote_crawl": "爬行",
+    "wbPromptShrineOmikuji": "🎋 抽御神签 [F]",
+    "wbWishCooldown": "请稍候 {sec} 秒...",
+    "wbOmiTitle": "御神签神社",
+    "wbOmiTabDraw": "每日抽签",
+    "wbOmiTabCollection": "收集图鉴",
+    "wbOmiShakeHint": "摇晃木签筒来抽出今天的运势吧！",
+    "wbOmiDrawBtn": "摇签抽出",
+    "wbOmiShaking": "摇晃中...",
+    "wbOmiAlreadyDrawn": "今天的运势已经抽过了，明天再来吧！",
+    "wbOmiNewBadge": "NEW!",
+    "wbOmiLuckyTip": "幸运提示",
+    "wbOmiFilterAll": "全部",
+    "wbOmiLocked": "未发现",
+    "wbOmiTotalDraws": "总抽数：{n}",
+    "wbOmiBackToDraw": "返回",
+    "wbOmiTier_daikichi": "大吉",
+    "wbOmiTier_chukichi": "中吉",
+    "wbOmiTier_shokichi": "小吉",
+    "wbOmiTier_kichi": "吉",
+    "wbOmiTier_hankichi": "半吉",
+    "wbOmiTier_suekichi": "末吉",
+    "wbOmiTier_kyo": "凶",
+    "wbOmiTier_daikyo": "大凶",
+    "ach_shrine_wish_name": "神社许愿者",
+    "ach_shrine_wish_desc": "在兽人村许愿板上挂上愿望",
+    "ach_omikuji_first_name": "初次抽签",
+    "ach_omikuji_first_desc": "在兽人神社抽出第一支御神签",
+    "ach_omikuji_10_name": "幸运抽屉",
+    "ach_omikuji_10_desc": "收集 10 种不同的御神签",
+    "ach_omikuji_25_name": "神社常客",
+    "ach_omikuji_25_desc": "收集 25 种不同的御神签",
+    "ach_omikuji_50_name": "兽人神谕者",
+    "ach_omikuji_50_desc": "收集全部 50 种御神签",
+    "ach_omikuji_daikichi_name": "精灵眷顾",
+    "ach_omikuji_daikichi_desc": "抽中大吉御神签",
+    "ach_omikuji_daikyo_name": "厄运临头",
+    "ach_omikuji_daikyo_desc": "抽中大凶御神签",
+    "wbOmikujiFortunes": {
+      "1": [
+        "光辉黎明",
+        "前方的每条路都闪耀着金光。勇敢踏出一步将迎来喜悦收获。",
+        "金铃声"
+      ],
+      "2": [
+        "群狼繁荣",
+        "兽人精灵在身后为你喝彩，意想不到的宝物就在转角。",
+        "黄昏热茶"
+      ],
+      "3": [
+        "花瓣奇迹",
+        "长久以来的愿望比想象中更快开始绽放。",
+        "粉色丝带"
+      ],
+      "4": [
+        "星夜凯歌",
+        "今天的时机完美无瑕，战斗、制作与音乐都会大成功。",
+        "灯笼微光"
+      ],
+      "5": [
+        "双月祝福",
+        "友情让好运加倍。对身边的人分享一个微笑吧。",
+        "围炉而坐"
+      ],
+      "6": [
+        "大丰收",
+        "行囊装满丰厚好运，你付出的善意会十倍奉还。",
+        "糖饼点心"
+      ],
+      "7": [
+        "幸运之冠",
+        "就连神社的钟声都为你敲得更清亮，相信直觉吧。",
+        "北风轻拂"
+      ],
+      "8": [
+        "稳定顺风",
+        "保持耐心与自己的步调，事情会顺利推进。",
+        "木梳"
+      ],
+      "9": [
+        "暖炉小运",
+        "停下脚步深呼吸时，舒适与好消息就会找上门。",
+        "温泉蒸气"
+      ],
+      "10": [
+        "银色肉球",
+        "在最需要的时刻，可靠的伙伴或线索会出现。",
+        "肉球徽章"
+      ],
+      "11": [
+        "清澈旋律",
+        "和谐围绕着你的努力，今天试着创作吧。",
+        "轻柔钢琴和弦"
+      ],
+      "12": [
+        "灯火通明",
+        "昨天感到迷惘的事情，今晚将变得一目了然。",
+        "纸灯笼"
+      ],
+      "13": [
+        "甜蜜回报",
+        "小小的积累将汇聚成意想不到的好奖励。",
+        "草莓蛋糕"
+      ],
+      "14": [
+        "涨潮之势",
+        "气势正在累积，别急着错过最棒的部分。",
+        "蓝色围巾"
+      ],
+      "15": [
+        "森林向导",
+        "相信较安静的小径，那里有更美的风景。",
+        "松果"
+      ],
+      "16": [
+        "口袋阳光",
+        "一点小火花就足以点亮整个午后。",
+        "仙女棒"
+      ],
+      "17": [
+        "暖心热茶",
+        "今天简单的快乐胜过宏大计划，享受当下吧。",
+        "麦茶"
+      ],
+      "18": [
+        "温柔微风",
+        "专注眼前一步，烦恼会慢慢随风飘散。",
+        "风铃"
+      ],
+      "19": [
+        "整齐绳结",
+        "收拾好一件小收尾，心里会格外踏实。",
+        "红绳"
+      ],
+      "20": [
+        "静谧微笑",
+        "有人还记得你先前分享过的那句温暖的话。",
+        "小铃铛"
+      ],
+      "21": [
+        "初雪如新",
+        "全新的一页让你轻松重启好习惯。",
+        "雪球"
+      ],
+      "22": [
+        "小小铜币",
+        "先保留一些体力，留给真正喜欢的事物。",
+        "铜制护符"
+      ],
+      "23": [
+        "鹅卵石径",
+        "稳健的脚步让你一路笑着回家。",
+        "圆润溪石"
+      ],
+      "24": [
+        "平衡天秤",
+        "不吵不静，今天平稳的平衡最招福。",
+        "木汤勺"
+      ],
+      "25": [
+        "敞开之窗",
+        "换个角度看世界，新点子会随微风飘进来。",
+        "晨空"
+      ],
+      "26": [
+        "善意回响",
+        "温柔开口，整座村庄都会以温柔回应你。",
+        "挥手表情"
+      ],
+      "27": [
+        "刚好赶上",
+        "绝佳的时机让普通散步变成一场惊喜。",
+        "车站时钟"
+      ],
+      "28": [
+        "悠游浮云",
+        "计划即使稍微转弯，仍会落在令人愉悦的地方。",
+        "白色缎带"
+      ],
+      "29": [
+        "合唱之歌",
+        "和朋友一起哼唱，轻松就能收获好心情。",
+        "音乐盒"
+      ],
+      "30": [
+        "明亮小径",
+        "抬起头往前走，附近藏着有趣的小秘密。",
+        "火把微光"
+      ],
+      "31": [
+        "温暖毛毯",
+        "休息也是一种前进，安心充电吧。",
+        "蓬松枕头"
+      ],
+      "32": [
+        "亲切点头",
+        "简短的聊天会带来超实用的提示。",
+        "保暖手套"
+      ],
+      "33": [
+        "半月之影",
+        "画面只照亮了一半，先等等再做大承诺。",
+        "银币"
+      ],
+      "34": [
+        "岔路口",
+        "两条路都走得通，选让你感到平静的那条吧。",
+        "指南针"
+      ],
+      "35": [
+        "迟到的信",
+        "好消息只是走得慢一点，并没有迷路。",
+        "信封"
+      ],
+      "36": [
+        "静静余烬",
+        "气势正在小睡，慢慢添柴就会重新暖起来。",
+        "火柴"
+      ],
+      "37": [
+        "云雾山巅",
+        "保持轻快脚步，到了傍晚浓雾就会散开。",
+        "毛线帽"
+      ],
+      "38": [
+        "半满之碗",
+        "别把每分钟都塞满，留点空间给惊喜吧。",
+        "陶瓷碗"
+      ],
+      "39": [
+        "晚开之花",
+        "耐心终会获得回报，慢热的开始格外甘甜。",
+        "种子袋"
+      ],
+      "40": [
+        "遥远星辰",
+        "继续前行，最美的光芒会在一天将尽时到来。",
+        "望远镜"
+      ],
+      "41": [
+        "慢火细炖",
+        "别催促炖汤，好运也需要多一点时间酝酿。",
+        "竹汤勺"
+      ],
+      "42": [
+        "隐藏花苞",
+        "明天藏着比今晨更明亮的惊喜。",
+        "绿叶"
+      ],
+      "43": [
+        "蜿蜒溪流",
+        "绕路并非浪费，下游反而会汇聚更多好运。",
+        "纸船"
+      ],
+      "44": [
+        "黄昏火花",
+        "早上即使安静，日落后就会热闹起来。",
+        "暖色灯笼"
+      ],
+      "45": [
+        "湿滑阶梯",
+        "今天留意脚下，也多检查一次小细节。",
+        "把签绑起来"
+      ],
+      "46": [
+        "微冷阵风",
+        "穿好外套，避免急躁走捷径。",
+        "热汤"
+      ],
+      "47": [
+        "打结的线",
+        "用力拉之前先退一步，冷静的双手才能解开结。",
+        "深呼吸"
+      ],
+      "48": [
+        "打翻的茶",
+        "难免有小插曲，笑一笑再倒一杯新的吧。",
+        "干净的布"
+      ],
+      "49": [
+        "午夜乌鸦",
+        "大胆冒险今天容易反噬，待在神社取暖等风雨过去吧！",
+        "敲响神钟"
+      ],
+      "50": [
+        "倒置护符",
+        "跌到谷底代表接下来的运势只会一路往上升！",
+        "去泡温泉"
+      ]
+    }
   },
   "es-419": {
     "cosmeticUnlockToast": "🎉 Nivel {0}, desbloqueaste: {1}",
@@ -17598,7 +19238,14 @@
       "Dedicated": "Dedicado",
       "Marathoner": "Maratonista",
       "Mythic": "Mítico",
-      "Speaki Legend": "Leyenda Speaki"
+      "Speaki Legend": "Leyenda Speaki",
+      "Shrine Wisher": "Deseador del Santuario",
+      "Fortune Seeker": "Buscador de Fortuna",
+      "Lucky Drawer": "Cajón de la Suerte",
+      "Shrine Regular": "Habitual del Santuario",
+      "Shrine Oracle": "Oráculo Beastfolk",
+      "Spirit Blessed": "Bendecido por Espíritus",
+      "Cursed Luck": "Suerte Maldita"
     },
     "socialHubToggleLabel": "Activar Centro Social y Rueda de Emotes",
     "socialHubToggleDesc": "Muestra u oculta el botón del Centro Social (🎲) y la tecla de Rueda de Emotes (Alt+E)",
@@ -17906,6 +19553,38 @@
     "wbPromptMarketSparkler": "🎇 Tomar bengala [F]",
     "wbPromptShrineBell": "🔔 Tocar la campana [F]",
     "wbPromptShrineWish": "🙏 Pedir un deseo [F]",
+    "wbWishTitle": "Tablón de Deseos",
+    "wbWishWriteHeader": "Escribe tu deseo",
+    "wbWishEditHeader": "Edita tu deseo",
+    "wbWishPlaceholder": "Escribe un deseo para el santuario de la aldea...",
+    "wbWishSubmit": "Dejar deseo",
+    "wbWishUpdate": "Actualizar",
+    "wbWishSaving": "Guardando...",
+    "wbWishDelete": "Eliminar",
+    "wbWishDeleteConfirm": "¿Quitar tu deseo del tablón?",
+    "wbWishEmojiPick": "Emoji",
+    "wbWishEmojiClear": "Quitar emoji",
+    "wbWishEmojiSearch": "Buscar emojis...",
+    "wbWishEmojiTabStd": "Estándar",
+    "wbWishEmojiTabCustom": "Propios",
+    "wbWishTranslateTo": "Traducir a",
+    "wbWishTranslateAll": "Traducir",
+    "wbWishShowOriginal": "Original",
+    "wbWishEmpty": "Aún no hay deseos — ¡sé el primero en colgar uno!",
+    "wbWishLoading": "Cargando deseos...",
+    "wbWishErrorLoad": "No se pudo conectar con el tablón de deseos.",
+    "wbWishErrorSave": "No se pudo guardar tu deseo. Inténtalo de nuevo.",
+    "wbWishErrorEmpty": "Primero escribe un deseo.",
+    "wbWishErrorAnon": "No se pudo detectar el nombre de tu personaje.",
+    "wbWishSavedNew": "¡Tu deseo se colgó en el tablón!",
+    "wbWishSavedEdit": "¡Tu deseo ha sido actualizado!",
+    "wbWishDeleted": "Tu deseo fue eliminado.",
+    "wbWishYou": "Tú",
+    "wbWishEdited": "editado",
+    "wbWishFortuneBtn": "Fortuna diaria",
+    "wbWishRefresh": "Actualizar",
+    "wbWishClose": "Cerrar",
+    "wbWishTranslating": "...",
     "wbToastOnsenPool": "¡El vapor cálido del onsen te envuelve!",
     "wbToastOnsenTea": "¡Té caliente recién servido!",
     "wbToastOnsenBench": "¡Descansando en el banco de madera!",
@@ -18027,6 +19706,295 @@
     "jamRestoreTip": "Restaurar",
     "jamBroadcastCooldown": "Espera {s}s antes de iniciar otra transmisión musical.",
     "jamFocusTip": "Clic para escuchar solo a este músico (otro clic para silenciar)",
-    "emote_crawl": "Gatear"
+    "emote_crawl": "Gatear",
+    "wbPromptShrineOmikuji": "🎋 Sacar Omikuji [F]",
+    "wbWishCooldown": "Espera {sec}s...",
+    "wbOmiTitle": "Santuario Omikuji",
+    "wbOmiTabDraw": "Suerte diaria",
+    "wbOmiTabCollection": "Colección",
+    "wbOmiShakeHint": "¡Agita el cilindro de madera para sacar tu fortuna de hoy!",
+    "wbOmiDrawBtn": "Agitar y sacar",
+    "wbOmiShaking": "Agitando...",
+    "wbOmiAlreadyDrawn": "Ya sacaste tu fortuna de hoy. ¡Vuelve mañana!",
+    "wbOmiNewBadge": "¡NUEVA!",
+    "wbOmiLuckyTip": "Consejo de suerte",
+    "wbOmiFilterAll": "Todas",
+    "wbOmiLocked": "Sin descubrir",
+    "wbOmiTotalDraws": "Tiradas totales: {n}",
+    "wbOmiBackToDraw": "Volver",
+    "wbOmiTier_daikichi": "Gran Bendición",
+    "wbOmiTier_chukichi": "Bendición Media",
+    "wbOmiTier_shokichi": "Pequeña Bendición",
+    "wbOmiTier_kichi": "Buena Suerte",
+    "wbOmiTier_hankichi": "Media Bendición",
+    "wbOmiTier_suekichi": "Bendición Futura",
+    "wbOmiTier_kyo": "Mala Suerte",
+    "wbOmiTier_daikyo": "Gran Maldición",
+    "ach_shrine_wish_name": "Deseador del Santuario",
+    "ach_shrine_wish_desc": "Cuelga un deseo en el tablón de la Aldea Beastfolk",
+    "ach_omikuji_first_name": "Primera Fortuna",
+    "ach_omikuji_first_desc": "Saca tu primer Omikuji en el Santuario Beastfolk",
+    "ach_omikuji_10_name": "Cajón de la Suerte",
+    "ach_omikuji_10_desc": "Colecciona 10 fortunas Omikuji únicas",
+    "ach_omikuji_25_name": "Habitual del Santuario",
+    "ach_omikuji_25_desc": "Colecciona 25 fortunas Omikuji únicas",
+    "ach_omikuji_50_name": "Oráculo Beastfolk",
+    "ach_omikuji_50_desc": "Colecciona las 50 fortunas Omikuji",
+    "ach_omikuji_daikichi_name": "Bendecido por Espíritus",
+    "ach_omikuji_daikichi_desc": "Saca una Gran Bendición (Daikichi)",
+    "ach_omikuji_daikyo_name": "Suerte Maldita",
+    "ach_omikuji_daikyo_desc": "Saca una Gran Maldición (Daikyo)",
+    "wbOmikujiFortunes": {
+      "1": [
+        "Amanecer Radiante",
+        "Cada camino brilla con luz dorada. Los pasos valientes traen grandes alegrías hoy.",
+        "Sonido de campana dorada"
+      ],
+      "2": [
+        "Prosperidad Aullante",
+        "Los espíritus Beastfolk te animan. Un tesoro inesperado te espera cerca.",
+        "Té tibio al anochecer"
+      ],
+      "3": [
+        "Milagro en Flor",
+        "Un deseo guardado por mucho tiempo empieza a florecer antes de lo que soñaste.",
+        "Cinta de pétalos rosa"
+      ],
+      "4": [
+        "Triunfo Estelar",
+        "Tu ritmo es perfecto hoy. Batallas, oficios y música dan en el clavo.",
+        "Luz de linterna"
+      ],
+      "5": [
+        "Bendición de Dos Lunas",
+        "La amistad duplica tu suerte. Comparte una sonrisa con alguien cercano.",
+        "Sentarse junto al fuego"
+      ],
+      "6": [
+        "Cosecha Suprema",
+        "La buena fortuna llena tu bolsa. Tu amabilidad regresa multiplicada.",
+        "Hotteok recién hecho"
+      ],
+      "7": [
+        "Corona de Fortuna",
+        "Hasta la campana del santuario suena más clara para ti. Confía en tu instinto.",
+        "Brisa del norte"
+      ],
+      "8": [
+        "Viento a Favor",
+        "Todo fluye con suavidad si tienes paciencia y sigues tu ritmo.",
+        "Peine de madera"
+      ],
+      "9": [
+        "Suerte del Hogar",
+        "La calma y las buenas noticias te encuentran cuando respiras hondo.",
+        "Vapor del onsen"
+      ],
+      "10": [
+        "Huella Plateada",
+        "Un amigo útil o una pista aparecerá justo cuando más lo necesites.",
+        "Emblema de huella"
+      ],
+      "11": [
+        "Melodía Clara",
+        "La armonía rodea tus esfuerzos. Prueba algo creativo hoy.",
+        "Acorde suave de piano"
+      ],
+      "12": [
+        "Brillo de Linterna",
+        "Lo que ayer parecía incierto se verá con claridad esta noche.",
+        "Linterna de papel"
+      ],
+      "13": [
+        "Dulce Recompensa",
+        "Los pequeños esfuerzos se suman en un premio sorprendentemente lindo.",
+        "Pastel de fresa"
+      ],
+      "14": [
+        "Marea Creciente",
+        "Tu impulso está subiendo; no apresures la mejor parte.",
+        "Bufanda azul"
+      ],
+      "15": [
+        "Guía del Bosque",
+        "Confía en el sendero tranquilo; tiene la mejor vista.",
+        "Piña de pino"
+      ],
+      "16": [
+        "Sol de Bolsillo",
+        "Una chispa modesta ilumina toda la tarde.",
+        "Bengala de mano"
+      ],
+      "17": [
+        "Taza Caliente",
+        "Las alegrías simples superan a los grandes planes hoy. Disfruta el momento.",
+        "Té de cebada tostada"
+      ],
+      "18": [
+        "Brisa Suave",
+        "Las preocupaciones se alejan mientras te enfocas en un paso a la vez.",
+        "Campanilla de viento"
+      ],
+      "19": [
+        "Nudo Prolijo",
+        "Cerrar un pequeño pendiente trae una gran paz mental.",
+        "Cordón rojo"
+      ],
+      "20": [
+        "Sonrisa Tranquila",
+        "Alguien recuerda una palabra amable que dijiste hace poco.",
+        "Campanita"
+      ],
+      "21": [
+        "Nieve Fresca",
+        "Una página en blanco te permite retomar un buen hábito con facilidad.",
+        "Bola de nieve"
+      ],
+      "22": [
+        "Monedita de Cobre",
+        "Ahorra algo de energía ahora y úsala en lo que amas.",
+        "Amuleto de cobre"
+      ],
+      "23": [
+        "Camino de Piedras",
+        "Un paso firme te mantendrá sonriendo todo el regreso.",
+        "Piedra lisa de río"
+      ],
+      "24": [
+        "Balanza Equilibrada",
+        "Ni muy ruidoso ni muy callado; hoy premia el equilibrio sereno.",
+        "Cuchara de madera"
+      ],
+      "25": [
+        "Ventana Abierta",
+        "Nuevas ideas entran cuando miras las cosas desde otro ángulo.",
+        "Cielo matutino"
+      ],
+      "26": [
+        "Eco Amable",
+        "Habla con calidez y la aldea te responderá igual.",
+        "Saludo con la mano"
+      ],
+      "27": [
+        "Buen Momento",
+        "Llegar justo a tiempo convierte un paseo común en un gusto.",
+        "Reloj de estación"
+      ],
+      "28": [
+        "Nube Errante",
+        "Los planes pueden doblarse un poco, pero aterrizarán bien.",
+        "Listón blanco"
+      ],
+      "29": [
+        "Canción Compartida",
+        "Tararear con amigos trae alegría sin esfuerzo.",
+        "Caja de música"
+      ],
+      "30": [
+        "Sendero Luminoso",
+        "Mira hacia adelante; verás un pequeño secreto cerca.",
+        "Antorcha"
+      ],
+      "31": [
+        "Manta Acogedora",
+        "Descansar también es avanzar. Recarga sin culpa.",
+        "Almohada esponjosa"
+      ],
+      "32": [
+        "Saludo Amistoso",
+        "Una charla breve te llevará a un consejo muy útil.",
+        "Guantes tibios"
+      ],
+      "33": [
+        "Media Luna",
+        "Solo la mitad se ve aún; espera antes de hacer grandes promesas.",
+        "Moneda de plata"
+      ],
+      "34": [
+        "Camino Dividido",
+        "Ambas rutas funcionan; elige la que te dé más calma.",
+        "Brújula"
+      ],
+      "35": [
+        "Carta Demorada",
+        "Las buenas noticias vienen despacio, pero no se han perdido.",
+        "Sobre"
+      ],
+      "36": [
+        "Brasa Tranquila",
+        "El impulso duerme un poco; aliméntalo despacio y volverá a calentar.",
+        "Cerillo"
+      ],
+      "37": [
+        "Cima Nublada",
+        "Mantén el paso ligero y la niebla se despejará al anochecer.",
+        "Gorro de lana"
+      ],
+      "38": [
+        "Tazón a Medias",
+        "Deja espacio para una sorpresa en vez de llenar cada minuto.",
+        "Tazón de cerámica"
+      ],
+      "39": [
+        "Flor Tardía",
+        "La paciencia rinde frutos; lo que empieza lento termina dulce.",
+        "Bolsa de semillas"
+      ],
+      "40": [
+        "Estrella Lejana",
+        "Sigue caminando; el mejor brillo llega al final del día.",
+        "Telescopio"
+      ],
+      "41": [
+        "Fuego Lento",
+        "No apresures el guiso. La buena suerte necesita un poco más de tiempo.",
+        "Cucharón de bambú"
+      ],
+      "42": [
+        "Brote Oculto",
+        "Mañana guarda una sorpresa más luminosa que esta mañana.",
+        "Hoja verde"
+      ],
+      "43": [
+        "Arroyo Sinuoso",
+        "Los desvíos no son en vano; reúnen mejor suerte río abajo.",
+        "Barco de origami"
+      ],
+      "44": [
+        "Chispa Vespertina",
+        "Lo que parece quieto temprano se anima con alegría al atardecer.",
+        "Linterna cálida"
+      ],
+      "45": [
+        "Paso Resbaladizo",
+        "Cuida tus pisadas hoy y revisa dos veces los pequeños detalles.",
+        "Ata este papel"
+      ],
+      "46": [
+        "Ráfaga Fría",
+        "Lleva tu abrigo y evita los atajos impacientes.",
+        "Sopa caliente"
+      ],
+      "47": [
+        "Hilo Enredado",
+        "Retrocede antes de jalar más fuerte; manos tranquilas desatan nudos.",
+        "Respirar hondo"
+      ],
+      "48": [
+        "Té Derramado",
+        "Los pequeños tropiezos pasan. Ríete y sírvete otra taza.",
+        "Paño limpio"
+      ],
+      "49": [
+        "Cuervo de Medianoche",
+        "Las apuestas arriesgadas salen mal hoy; quédate cómodo en el santuario hasta que pase la tormenta.",
+        "Tocar la campana"
+      ],
+      "50": [
+        "Amuleto Invertido",
+        "¡Tocar fondo significa que tu suerte solo puede subir desde aquí!",
+        "Sumergirse en el onsen"
+      ]
+    }
   }
 }

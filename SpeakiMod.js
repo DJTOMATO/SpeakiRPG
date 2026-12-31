@@ -88885,7 +88885,14 @@ const spkmodProfileHub = (() => {
 		{ id: "session_1h", icon: "⏱️", name: "Dedicated", desc: "Play for 1 hour in one session", title: "Dedicated" },
 		{ id: "session_3h", icon: "🔥", name: "Marathoner", desc: "Play for 3 hours in one session", title: "Marathoner" },
 		{ id: "collector65", icon: "🌠", name: "Mythic Collector", desc: "Unlock 65 achievements", title: "Mythic" },
-		{ id: "collector80", icon: "👑", name: "Speaki Legend", desc: "Unlock 80 achievements", title: "Speaki Legend" }
+		{ id: "collector80", icon: "👑", name: "Speaki Legend", desc: "Unlock 80 achievements", title: "Speaki Legend" },
+		{ id: "shrine_wish", icon: "🙏", name: "Shrine Wisher", desc: "Hang a wish on the Beastfolk Village Wishing Board", title: "Shrine Wisher" },
+		{ id: "omikuji_first", icon: "🎋", name: "First Fortune", desc: "Draw your first Omikuji at the Beastfolk Shrine", title: "Fortune Seeker" },
+		{ id: "omikuji_10", icon: "📜", name: "Lucky Drawer", desc: "Collect 10 unique Omikuji fortunes", title: "Lucky Drawer" },
+		{ id: "omikuji_25", icon: "🏮", name: "Shrine Regular", desc: "Collect 25 unique Omikuji fortunes", title: "Shrine Regular" },
+		{ id: "omikuji_50", icon: "⛩️", name: "Oracle of Beastfolk", desc: "Collect all 50 Omikuji fortunes", title: "Shrine Oracle" },
+		{ id: "omikuji_daikichi", icon: "🌟", name: "Blessed by Spirits", desc: "Draw a Great Blessing (Daikichi) Omikuji", title: "Spirit Blessed" },
+		{ id: "omikuji_daikyo", icon: "💀", name: "Cursed Luck", desc: "Draw a Great Curse (Daikyo) Omikuji", title: "Cursed Luck" }
 	];
 
 	function getSpecialTitles(playerName) {
@@ -89065,6 +89072,7 @@ const spkmodProfileHub = (() => {
 			setlists: readJsonObj("spkmod-jam-setlists"),
 			wardrobeLoadouts: readJsonObj("spkmod-wardrobe-loadouts"),
 			propPresets: readJsonObj("spkmod-prop-presets"),
+			omikuji: readJsonObj("spkmod-wb-omikuji"),
 			forceCardSave: !!forceCardSave
 		};
 	}
@@ -89208,6 +89216,35 @@ const spkmodProfileHub = (() => {
 					hydrateMapIfEmpty("spkmod-jam-setlists", prof.setlists);
 					hydrateMapIfEmpty("spkmod-wardrobe-loadouts", prof.wardrobeLoadouts);
 					hydrateMapIfEmpty("spkmod-prop-presets", prof.propPresets);
+					if (prof.omikuji && typeof prof.omikuji === "object" && !Array.isArray(prof.omikuji)) {
+						let localOm = { collected: [], lastDrawDate: "", lastDrawId: 0, totalDraws: 0 };
+						try {
+							const parsed = JSON.parse(lsGet("spkmod-wb-omikuji", "{}") || "{}");
+							if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) localOm = parsed;
+						} catch (_) {}
+						const colSet = new Set();
+						for (const src of [localOm.collected, prof.omikuji.collected]) {
+							if (!Array.isArray(src)) continue;
+							for (const n of src) {
+								const id = parseInt(n, 10);
+								if (Number.isFinite(id) && id >= 1 && id <= 50) colSet.add(id);
+							}
+						}
+						const mergedCollected = [...colSet].sort((a, b) => a - b);
+						const localDate = (typeof localOm.lastDrawDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(localOm.lastDrawDate)) ? localOm.lastDrawDate : "";
+						const remoteDate = (typeof prof.omikuji.lastDrawDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(prof.omikuji.lastDrawDate)) ? prof.omikuji.lastDrawDate : "";
+						const useRemoteDate = remoteDate > localDate;
+						const mergedLastDate = useRemoteDate ? remoteDate : localDate;
+						const rawLastId = parseInt(useRemoteDate ? prof.omikuji.lastDrawId : localOm.lastDrawId, 10);
+						const mergedLastId = (Number.isFinite(rawLastId) && rawLastId >= 1 && rawLastId <= 50) ? rawLastId : 0;
+						const mergedTotal = Math.max(0, Math.min(100000, Math.max(parseInt(localOm.totalDraws, 10) || 0, parseInt(prof.omikuji.totalDraws, 10) || 0)));
+						lsSet("spkmod-wb-omikuji", JSON.stringify({
+							collected: mergedCollected,
+							lastDrawDate: mergedLastDate,
+							lastDrawId: mergedLastId,
+							totalDraws: mergedTotal
+						}));
+					}
 					if (cardRestored) {
 						syncOverheadTitles();
 						broadcastMyProfile();
@@ -93308,9 +93345,26 @@ const spkmodProfileHub = (() => {
 				const done = unlocked.has(a.id);
 				if (window.__spkmodAchFilter === "done" && !done) continue;
 				if (window.__spkmodAchFilter === "todo" && done) continue;
+				const aName = (typeof tCustom === "function") ? tCustom("ach_" + a.id + "_name", a.name) : a.name;
+				const aDesc = (typeof tCustom === "function") ? tCustom("ach_" + a.id + "_desc", a.desc) : a.desc;
 				const row = document.createElement("div");
 				row.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:${done ? "rgba(251,191,36,0.16)" : "rgba(255,255,255,0.04)"};border:1px solid ${done ? "#fbbf24" : "#3f3342"};opacity:${done ? "1" : "0.65"};`;
-				row.innerHTML = `<span style="font-size:18px;">${a.icon}</span><div style="flex:1;"><div style="font-weight:700;font-size:11.5px;color:${done ? "#fde68a" : "#e2e8f0"};">${a.name}</div><div style="font-size:10px;color:#cbd5e1;">${a.desc}</div></div><span style="font-size:12px;">${done ? "✅" : "🔒"}</span>`;
+				const iconSp = document.createElement("span");
+				iconSp.style.fontSize = "18px";
+				iconSp.textContent = a.icon;
+				const textWrap = document.createElement("div");
+				textWrap.style.flex = "1";
+				const nameDiv = document.createElement("div");
+				nameDiv.style.cssText = `font-weight:700;font-size:11.5px;color:${done ? "#fde68a" : "#e2e8f0"};`;
+				nameDiv.textContent = aName;
+				const descDiv = document.createElement("div");
+				descDiv.style.cssText = "font-size:10px;color:#cbd5e1;";
+				descDiv.textContent = aDesc;
+				textWrap.append(nameDiv, descDiv);
+				const stateSp = document.createElement("span");
+				stateSp.style.fontSize = "12px";
+				stateSp.textContent = done ? "✅" : "🔒";
+				row.append(iconSp, textWrap, stateSp);
 				body.appendChild(row);
 			}
 		}
@@ -93743,6 +93797,7 @@ const spkmodProfileHub = (() => {
 	});
 
 	window.spkmodRefreshOverheadTitles = syncOverheadTitles;
+	window.spkmodScheduleProfileSync = () => scheduleCloudProfileSave(false);
 	window.spkmodSetPropsSystemEnabled = (enabled) => {
 		const on = !!enabled;
 		window.spkmodPropsSystemEnabled = on;
@@ -101776,6 +101831,7 @@ const spkmodWerebeastVillage = (() => {
 
 		// Area 4 (Totem Shrine / Wishing Bell — wishing board moved clear of SW belfry pillar!)
 		{ minX: 725.3, maxX: 727.4, minZ: -53.35, maxZ: -52.15 }, // Wishing board (ema rack)
+		{ minX: 734.95, maxX: 736.65, minZ: -53.35, maxZ: -52.15 }, // Omikuji drawer stand
 		{ minX: 725.8, maxX: 726.8, minZ: -60.0, maxZ: -59.0 },   // Left totem pole
 		{ minX: 732.2, maxX: 733.2, minZ: -60.0, maxZ: -59.0 },   // Right totem pole
 		{ minX: 728.85, maxX: 730.15, minZ: -57.15, maxZ: -55.85 }, // Bell stone pedestal
@@ -101806,10 +101862,167 @@ const spkmodWerebeastVillage = (() => {
 		}
 	}
 
+	const WB_WISH_FALLBACK = {
+		wbWishTitle: "Wishing Board",
+		wbWishWriteHeader: "Write your wish",
+		wbWishEditHeader: "Edit your wish",
+		wbWishPlaceholder: "Write a wish for the village shrine...",
+		wbWishSubmit: "Make Wish",
+		wbWishUpdate: "Update Wish",
+		wbWishSaving: "Saving...",
+		wbWishDelete: "Delete",
+		wbWishDeleteConfirm: "Remove your wish from the board?",
+		wbWishEmojiPick: "Emoji",
+		wbWishEmojiClear: "Clear emoji",
+		wbWishEmojiSearch: "Search emojis...",
+		wbWishEmojiTabStd: "Standard",
+		wbWishEmojiTabCustom: "Custom",
+		wbWishTranslateTo: "Translate to",
+		wbWishTranslateAll: "Translate",
+		wbWishShowOriginal: "Original",
+		wbWishEmpty: "No wishes yet — be the first to hang a wish!",
+		wbWishLoading: "Loading wishes...",
+		wbWishErrorLoad: "Couldn't reach the wishing board right now.",
+		wbWishErrorSave: "Couldn't save your wish. Please try again.",
+		wbWishErrorEmpty: "Please write a wish first.",
+		wbWishErrorAnon: "Unable to detect your character name.",
+		wbWishSavedNew: "Your wish has been hung on the board!",
+		wbWishSavedEdit: "Your wish has been updated!",
+		wbWishDeleted: "Your wish was removed.",
+		wbWishYou: "You",
+		wbWishEdited: "edited",
+		wbWishFortuneBtn: "Daily Fortune",
+		wbWishRefresh: "Refresh",
+		wbWishClose: "Close",
+		wbWishTranslating: "...",
+		wbWishCooldown: "Please wait {sec}s...",
+		wbOmiTitle: "Omikuji Shrine",
+		wbOmiTabDraw: "Daily Draw",
+		wbOmiTabCollection: "Collection",
+		wbOmiShakeHint: "Shake the wooden cylinder to draw today's fortune!",
+		wbOmiDrawBtn: "Shake & Draw",
+		wbOmiShaking: "Shaking...",
+		wbOmiAlreadyDrawn: "Today's fortune is drawn. Come back tomorrow!",
+		wbOmiNewBadge: "NEW!",
+		wbOmiLuckyTip: "Lucky Tip",
+		wbOmiFilterAll: "All",
+		wbOmiLocked: "Undiscovered",
+		wbOmiTotalDraws: "Total draws: {n}",
+		wbOmiBackToDraw: "Back",
+		wbOmiTier_daikichi: "Great Blessing",
+		wbOmiTier_chukichi: "Middle Blessing",
+		wbOmiTier_shokichi: "Small Blessing",
+		wbOmiTier_kichi: "Good Luck",
+		wbOmiTier_hankichi: "Half Blessing",
+		wbOmiTier_suekichi: "Future Blessing",
+		wbOmiTier_kyo: "Bad Luck",
+		wbOmiTier_daikyo: "Great Curse"
+	};
+
+	const OMIKUJI_STORAGE_KEY = "spkmod-wb-omikuji";
+	const OMIKUJI_POS = { x: 735.8, z: -53.55 };
+	const OMIKUJI_MAX_DIST = 3.5;
+
+	const OMIKUJI_TIERS = [
+		{ id: "daikichi", kanji: "大吉", color: "#fbbf24", bg: "#fef3c7", ink: "#78350f", weight: 12 },
+		{ id: "chukichi", kanji: "中吉", color: "#f59e0b", bg: "#ffedd5", ink: "#7c2d12", weight: 16 },
+		{ id: "shokichi", kanji: "小吉", color: "#4ade80", bg: "#dcfce7", ink: "#14532d", weight: 18 },
+		{ id: "kichi",    kanji: "吉",   color: "#38bdf8", bg: "#e0f2fe", ink: "#0c4a6e", weight: 20 },
+		{ id: "hankichi", kanji: "半吉", color: "#a78bfa", bg: "#ede9fe", ink: "#4c1d95", weight: 14 },
+		{ id: "suekichi", kanji: "末吉", color: "#f472b6", bg: "#fce7f3", ink: "#831843", weight: 11 },
+		{ id: "kyo",      kanji: "凶",   color: "#94a3b8", bg: "#f1f5f9", ink: "#334155", weight: 6 },
+		{ id: "daikyo",   kanji: "大凶", color: "#ef4444", bg: "#fee2e2", ink: "#7f1d1d", weight: 3 }
+	];
+
+	const OMIKUJI_FORTUNES_EN = [
+		// 1-7: Daikichi
+		{ id: 1, tier: "daikichi", title: "Radiant Dawn", msg: "Every path ahead shines with golden light. Bold steps bring joyful rewards today.", lucky: "Golden bell chime" },
+		{ id: 2, tier: "daikichi", title: "Howling Prosperity", msg: "The Beastfolk spirits cheer behind you. Unexpected treasure waits around the corner.", lucky: "Warm tea at dusk" },
+		{ id: 3, tier: "daikichi", title: "Blossom Miracle", msg: "A long-held wish begins to bloom faster than you dreamed.", lucky: "Pink petal ribbon" },
+		{ id: 4, tier: "daikichi", title: "Starlit Triumph", msg: "Your timing is spotless today. Battles, crafts, and music all strike gold.", lucky: "Lantern light" },
+		{ id: 5, tier: "daikichi", title: "Twin Moon Blessing", msg: "Friendship doubles your luck. Share a smile with someone nearby.", lucky: "Sitting by the hearth" },
+		{ id: 6, tier: "daikichi", title: "Supreme Harvest", msg: "Generous fortune fills your satchel. Kindness you gave returns tenfold.", lucky: "Hotteok snack" },
+		{ id: 7, tier: "daikichi", title: "Crown of Fortune", msg: "Even the shrine bell rings clearer for you. Trust your instincts completely.", lucky: "North breeze" },
+		// 8-15: Chukichi
+		{ id: 8, tier: "chukichi", title: "Steady Tailwind", msg: "Progress flows smoothly if you stay patient and keep your pace.", lucky: "Wooden comb" },
+		{ id: 9, tier: "chukichi", title: "Cozy Hearth Luck", msg: "Comfort and good news find you when you pause to breathe.", lucky: "Onsen steam" },
+		{ id: 10, tier: "chukichi", title: "Silver Pawprint", msg: "A helpful friend or clue appears right when you need it most.", lucky: "Paw emblem" },
+		{ id: 11, tier: "chukichi", title: "Clear Melody", msg: "Harmony surrounds your efforts. Try something creative today.", lucky: "Soft piano chord" },
+		{ id: 12, tier: "chukichi", title: "Lantern Glow", msg: "What felt uncertain yesterday becomes easy to see tonight.", lucky: "Paper lantern" },
+		{ id: 13, tier: "chukichi", title: "Sweet Reward", msg: "Small acts of effort add up to a surprisingly nice prize.", lucky: "Strawberry cake" },
+		{ id: 14, tier: "chukichi", title: "Rising Tide", msg: "Your momentum is building—don't rush the best part.", lucky: "Blue scarf" },
+		{ id: 15, tier: "chukichi", title: "Forest Guide", msg: "Trust the quieter trail; it holds the better view.", lucky: "Pine cone" },
+		// 16-23: Shokichi
+		{ id: 16, tier: "shokichi", title: "Pocket Sunshine", msg: "A modest spark brightens the whole afternoon.", lucky: "Hand sparkler" },
+		{ id: 17, tier: "shokichi", title: "Warm Cup", msg: "Simple joys beat grand plans today. Enjoy the moment.", lucky: "Roasted barley tea" },
+		{ id: 18, tier: "shokichi", title: "Gentle Breeze", msg: "Worries drift away slowly as you focus on one step at a time.", lucky: "Wind chime" },
+		{ id: 19, tier: "shokichi", title: "Neat Knot", msg: "Tying up a tiny loose end brings big peace of mind.", lucky: "Red twine" },
+		{ id: 20, tier: "shokichi", title: "Quiet Smile", msg: "Someone remembers a kind word you shared earlier.", lucky: "Small bell" },
+		{ id: 21, tier: "shokichi", title: "Fresh Snow", msg: "A clean slate lets you restart a habit with ease.", lucky: "Snowball" },
+		{ id: 22, tier: "shokichi", title: "Tiny Coin", msg: "Save a little energy now and spend it on what you love.", lucky: "Copper charm" },
+		{ id: 23, tier: "shokichi", title: "Pebble Path", msg: "Steady footing keeps you smiling all the way home.", lucky: "Smooth river stone" },
+		// 24-32: Kichi
+		{ id: 24, tier: "kichi", title: "Balanced Scales", msg: "Neither too loud nor too quiet—today rewards calm balance.", lucky: "Wooden spoon" },
+		{ id: 25, tier: "kichi", title: "Open Window", msg: "Fresh ideas drift in when you look at things from a new angle.", lucky: "Morning sky" },
+		{ id: 26, tier: "kichi", title: "Kind Echo", msg: "Speak warmly and the village echoes it right back.", lucky: "Wave emote" },
+		{ id: 27, tier: "kichi", title: "Good Timing", msg: "Arriving just in time turns an ordinary walk into a treat.", lucky: "Station clock" },
+		{ id: 28, tier: "kichi", title: "Drifting Cloud", msg: "Plans may bend slightly, yet still land somewhere pleasant.", lucky: "White ribbon" },
+		{ id: 29, tier: "kichi", title: "Shared Song", msg: "Humming along with friends brings effortless cheer.", lucky: "Music box" },
+		{ id: 30, tier: "kichi", title: "Bright Trail", msg: "Keep your eyes up; you'll spot a neat secret nearby.", lucky: "Torchlight" },
+		{ id: 31, tier: "kichi", title: "Cozy Blanket", msg: "Rest counts as progress too. Recharge without guilt.", lucky: "Fluffy pillow" },
+		{ id: 32, tier: "kichi", title: "Friendly Nod", msg: "A short chat leads to a helpful tip.", lucky: "Warm mittens" },
+		// 33-38: Hankichi
+		{ id: 33, tier: "hankichi", title: "Half Moon", msg: "Only half the picture is lit—wait before making big promises.", lucky: "Silver coin" },
+		{ id: 34, tier: "hankichi", title: "Split Road", msg: "Both routes work, so pick the one that feels calmer.", lucky: "Compass" },
+		{ id: 35, tier: "hankichi", title: "Delayed Letter", msg: "Good news is traveling slowly but hasn't gotten lost.", lucky: "Envelope" },
+		{ id: 36, tier: "hankichi", title: "Quiet Ember", msg: "Momentum naps right now; feed it slowly and it warms up.", lucky: "Matchstick" },
+		{ id: 37, tier: "hankichi", title: "Cloudy Peak", msg: "Keep your step light and the fog will lift by evening.", lucky: "Wool cap" },
+		{ id: 38, tier: "hankichi", title: "Half-Filled Bowl", msg: "Leave room for a surprise instead of packing every minute.", lucky: "Ceramic bowl" },
+		// 39-44: Suekichi
+		{ id: 39, tier: "suekichi", title: "Late Bloomer", msg: "Patience pays off later—what starts slow finishes sweet.", lucky: "Seed pouch" },
+		{ id: 40, tier: "suekichi", title: "Distant Star", msg: "Keep walking; the best glow arrives toward the end of the day.", lucky: "Telescope" },
+		{ id: 41, tier: "suekichi", title: "Slow Simmer", msg: "Don't rush the stew. Good luck needs a little more time.", lucky: "Bamboo ladle" },
+		{ id: 42, tier: "suekichi", title: "Hidden Bud", msg: "Tomorrow holds a brighter surprise than today's morning.", lucky: "Green leaf" },
+		{ id: 43, tier: "suekichi", title: "Winding Stream", msg: "Detours aren't wasted—they gather better luck downstream.", lucky: "Origami boat" },
+		{ id: 44, tier: "suekichi", title: "Evening Spark", msg: "What feels quiet early picks up cheerfully after sunset.", lucky: "Warm lantern" },
+		// 45-48: Kyo
+		{ id: 45, tier: "kyo", title: "Slippery Step", msg: "Watch your footing today and double-check small details.", lucky: "Tie this slip" },
+		{ id: 46, tier: "kyo", title: "Chilly Gust", msg: "Keep your coat close and avoid impatient shortcuts.", lucky: "Hot soup" },
+		{ id: 47, tier: "kyo", title: "Tangled String", msg: "Step back before pulling harder—calm hands undo knots.", lucky: "Deep breath" },
+		{ id: 48, tier: "kyo", title: "Spilled Tea", msg: "Tiny hiccups happen. Laugh them off and pour a fresh cup.", lucky: "Clean cloth" },
+		// 49-50: Daikyo
+		{ id: 49, tier: "daikyo", title: "Midnight Crow", msg: "Bold gambles backfire today—stay cozy at the shrine and let the storm pass!", lucky: "Ring the bell" },
+		{ id: 50, tier: "daikyo", title: "Reversed Charm", msg: "Bottom of the barrel means luck can only climb upward from here!", lucky: "Soak in onsen" }
+	];
+
+	const WISH_BOARD_POS = { x: 726.6, z: -52.5 };
+	const WISH_BOARD_MAX_DIST = 3.5;
+	const WISH_MAX_LEN = 160;
+	const WISH_COLORS = [
+		{ id: "yellow", bg: "#fef08a", border: "#eab308", ink: "#3f2c0b" },
+		{ id: "pink",   bg: "#fbcfe8", border: "#ec4899", ink: "#4a1932" },
+		{ id: "blue",   bg: "#bae6fd", border: "#38bdf8", ink: "#0c3547" },
+		{ id: "green",  bg: "#bbf7d0", border: "#4ade80", ink: "#123c24" },
+		{ id: "orange", bg: "#fed7aa", border: "#fb923c", ink: "#4a220b" }
+	];
+	const WISH_UNICODE_EMOJIS = [
+		"⭐", "✨", "🌸", "🍀", "💖", "🌙", "🐺", "🐾",
+		"🎯", "🔥", "🎉", "🙏", "💎", "🍜", "🎵", "🌈"
+	];
+	const WISH_LANG_OPTIONS = [
+		{ code: "en", label: "English" },
+		{ code: "ko", label: "한국어" },
+		{ code: "ja", label: "日本語" },
+		{ code: "zh-TW", label: "繁體中文" },
+		{ code: "zh-CN", label: "简体中文" },
+		{ code: "es-419", label: "Español" }
+	];
+
 	function tWb(key, vars = null) {
-		let str = key;
+		const fallback = Object.prototype.hasOwnProperty.call(WB_WISH_FALLBACK, key) ? WB_WISH_FALLBACK[key] : key;
+		let str = fallback;
 		try {
-			if (typeof tCustom === "function") str = tCustom(key, key);
+			if (typeof tCustom === "function") str = tCustom(key, fallback);
 		} catch (_) {}
 		if (vars) {
 			for (const [k, v] of Object.entries(vars)) str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
@@ -102003,6 +102216,13 @@ const spkmodWerebeastVillage = (() => {
 			toastKey: "", toy: "", dailyWish: true
 		},
 		{
+			id: "shrine_omikuji",
+			areaId: "shrine",
+			x: 735.8, y: 0, z: -53.55, radius: 1.55,
+			promptKey: "wbPromptShrineOmikuji",
+			toastKey: "", toy: "", omikuji: true
+		},
+		{
 			id: "shrine_bench",
 			areaId: "shrine",
 			x: 736.5, y: 0, z: -59.4, radius: 1.5,
@@ -102049,6 +102269,1287 @@ const spkmodWerebeastVillage = (() => {
 	let camMainBtn = null;
 	let camExitBtn = null;
 	let lastCamUiSig = "";
+
+	// Wishing Board modal state
+	let wishModalEl = null;
+	let wishModalOpen = false;
+	let wishItems = [];
+	let wishLoading = false;
+	let wishError = "";
+	let wishSelectedEmoji = "";
+	let wishSelectedColor = "yellow";
+	let wishDraftDirty = false;
+	let wishDraftLoaded = false;
+	let wishEmojiPopOpen = false;
+	let wishEmojiTab = "std";
+	let wishEmojiFilter = "";
+	let wishTranslateTarget = "";
+	let wishTranslatedMap = {}; // wishId -> { text, lang }
+	let wishAllTranslatedLang = "";
+	let wishStatusTimer = 0;
+	let wishUiRefs = null;
+	let wishLastLang = "";
+	let wishCooldownUntil = 0;
+
+	function escapeWishHtml(text) {
+		if (!text) return "";
+		return String(text)
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;")
+			.replace(/'/g, "&#39;");
+	}
+
+	function getWishColorMeta(colorId) {
+		return WISH_COLORS.find(c => c.id === colorId) || WISH_COLORS[0];
+	}
+
+	function getWishUserInfo() {
+		try {
+			if (typeof getMyBbsInfo === "function") {
+				const info = getMyBbsInfo();
+				if (info && info.username) return info;
+			}
+		} catch (_) {}
+		const gs = getGs();
+		let username = "";
+		let playerId = "";
+		try {
+			username = String(gs?.myPlayerName || gs?.playerName || localStorage.getItem("spkmod-last-player-name") || "").trim();
+			playerId = String(gs?.myPlayerId || localStorage.getItem("spkmod-last-player-id") || "").trim();
+		} catch (_) {}
+		const n = username.toLowerCase();
+		const isStaff = n === "glas" || n === "sp1cky" || n === "spk41i" || n === "gmdt" || n === "peiyu" || n === "obagi" || playerId === "17086812" || playerId === "17125820";
+		return { username, playerId, isStaff };
+	}
+
+	function isMyWish(w, me) {
+		if (!w || !me) return false;
+		if (me.playerId && w.playerId && String(w.playerId) === String(me.playerId)) return true;
+		if (!me.playerId && !w.playerId && me.username && w.username && String(w.username).toLowerCase() === String(me.username).toLowerCase()) return true;
+		if (me.username && w.username && String(w.username).toLowerCase() === String(me.username).toLowerCase() && (!me.playerId || !w.playerId)) return true;
+		return false;
+	}
+
+	function getWishServerUrl() {
+		return (typeof SPKMOD_SERVER_URL === "string" && SPKMOD_SERVER_URL) ? SPKMOD_SERVER_URL : "https://spk.lena.moe";
+	}
+
+	function getDefaultWishTranslateLang() {
+		if (typeof lunTranslateTarget === "string" && lunTranslateTarget) return lunTranslateTarget;
+		const active = getActiveLang();
+		return WISH_LANG_OPTIONS.some(l => l.code === active) ? active : "en";
+	}
+
+	function renderWishEmojiHtml(emoji, sizePx = 20) {
+		if (!emoji) return "";
+		const trimmed = String(emoji).trim();
+		if (/^:[a-zA-Z0-9_+-]{1,32}:$/.test(trimmed)) {
+			const safe = escapeWishHtml(trimmed);
+			if (typeof parseCustomEmojisToHtml === "function") {
+				const rendered = parseCustomEmojisToHtml(safe);
+				if (rendered !== safe) {
+					return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${sizePx + 4}px;height:${sizePx + 4}px;vertical-align:middle;">${rendered}</span>`;
+				}
+			}
+			return `<span style="font-size:11px;font-weight:700;">${safe}</span>`;
+		}
+		return `<span style="font-size:${sizePx}px;line-height:1;">${escapeWishHtml(trimmed)}</span>`;
+	}
+
+	function collectCustomWishEmojis(filterText) {
+		const sources = [
+			typeof lunCustomEmojis !== "undefined" ? lunCustomEmojis : null,
+			typeof lunTrickcalEmojis !== "undefined" ? lunTrickcalEmojis : null,
+			typeof lunTrickcal2Emojis !== "undefined" ? lunTrickcal2Emojis : null,
+			typeof lunTrickcal3Emojis !== "undefined" ? lunTrickcal3Emojis : null
+		];
+		const q = String(filterText || "").trim().toLowerCase();
+		const out = [];
+		const seen = new Set();
+		for (const src of sources) {
+			if (!src || typeof src !== "object") continue;
+			for (const [name, url] of Object.entries(src)) {
+				if (typeof url !== "string" || !url || seen.has(name)) continue;
+				if (q && !name.toLowerCase().includes(q)) continue;
+				seen.add(name);
+				out.push({ name, url });
+				if (out.length >= 60) return out;
+			}
+		}
+		return out;
+	}
+
+	function setWishStatus(msg, isError = false) {
+		if (!wishUiRefs?.statusEl) return;
+		if (wishStatusTimer) {
+			clearTimeout(wishStatusTimer);
+			wishStatusTimer = 0;
+		}
+		wishUiRefs.statusEl.textContent = msg || "";
+		wishUiRefs.statusEl.style.color = isError ? "#fca5a5" : "#fde68a";
+		wishUiRefs.statusEl.style.display = msg ? "block" : "none";
+		if (msg) {
+			wishStatusTimer = setTimeout(() => {
+				if (wishUiRefs?.statusEl) {
+					wishUiRefs.statusEl.textContent = "";
+					wishUiRefs.statusEl.style.display = "none";
+				}
+			}, 3200);
+		}
+	}
+
+	function updateWishCharCount() {
+		if (!wishUiRefs?.textarea || !wishUiRefs?.charCount) return;
+		const len = wishUiRefs.textarea.value.length;
+		wishUiRefs.charCount.textContent = `${len}/${WISH_MAX_LEN}`;
+	}
+
+	function updateWishEmojiButton() {
+		if (!wishUiRefs?.emojiBtn || !wishUiRefs?.emojiClearBtn) return;
+		if (wishSelectedEmoji) {
+			wishUiRefs.emojiBtn.innerHTML = renderWishEmojiHtml(wishSelectedEmoji, 16);
+			wishUiRefs.emojiClearBtn.style.display = "inline-flex";
+		} else {
+			wishUiRefs.emojiBtn.textContent = `😊 ${tWb("wbWishEmojiPick")}`;
+			wishUiRefs.emojiClearBtn.style.display = "none";
+		}
+	}
+
+	function updateWishColorDots() {
+		if (!wishUiRefs?.colorDots) return;
+		for (const c of WISH_COLORS) {
+			const dot = wishUiRefs.colorDots[c.id];
+			if (!dot) continue;
+			const active = wishSelectedColor === c.id;
+			dot.style.outline = active ? "2px solid #fef3c7" : "1px solid rgba(0,0,0,0.35)";
+			dot.style.outlineOffset = active ? "1px" : "0px";
+			dot.style.transform = active ? "scale(1.16)" : "scale(1)";
+		}
+	}
+
+	function renderWishEmojiPopover() {
+		if (!wishUiRefs?.emojiPop) return;
+		if (!wishEmojiPopOpen) {
+			wishUiRefs.emojiPop.style.display = "none";
+			return;
+		}
+		wishUiRefs.emojiPop.style.display = "flex";
+		const grid = wishUiRefs.emojiGrid;
+		const search = wishUiRefs.emojiSearch;
+		const tabStd = wishUiRefs.emojiTabStd;
+		const tabCustom = wishUiRefs.emojiTabCustom;
+		const hasCustom = collectCustomWishEmojis("").length > 0;
+		tabCustom.style.display = hasCustom ? "inline-flex" : "none";
+		if (!hasCustom && wishEmojiTab === "custom") wishEmojiTab = "std";
+		tabStd.style.background = wishEmojiTab === "std" ? "rgba(251,191,36,0.28)" : "rgba(255,255,255,0.08)";
+		tabCustom.style.background = wishEmojiTab === "custom" ? "rgba(251,191,36,0.28)" : "rgba(255,255,255,0.08)";
+		search.style.display = wishEmojiTab === "custom" ? "block" : "none";
+		grid.innerHTML = "";
+		if (wishEmojiTab === "std") {
+			for (const em of WISH_UNICODE_EMOJIS) {
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.textContent = em;
+				btn.style.cssText = "width:32px;height:32px;border-radius:7px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;";
+				btn.onclick = (e) => {
+					e.stopPropagation();
+					wishSelectedEmoji = em;
+					wishDraftDirty = true;
+					wishEmojiPopOpen = false;
+					updateWishEmojiButton();
+					renderWishEmojiPopover();
+				};
+				grid.appendChild(btn);
+			}
+		} else {
+			const list = collectCustomWishEmojis(wishEmojiFilter);
+			for (const item of list) {
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.title = `:${item.name}:`;
+				btn.style.cssText = "width:32px;height:32px;border-radius:7px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:2px;";
+				const img = document.createElement("img");
+				img.src = item.url;
+				img.alt = `:${item.name}:`;
+				img.loading = "lazy";
+				img.style.cssText = "width:24px;height:24px;object-fit:contain;pointer-events:none;";
+				btn.appendChild(img);
+				btn.onclick = (e) => {
+					e.stopPropagation();
+					wishSelectedEmoji = `:${item.name}:`;
+					wishDraftDirty = true;
+					wishEmojiPopOpen = false;
+					updateWishEmojiButton();
+					renderWishEmojiPopover();
+				};
+				grid.appendChild(btn);
+			}
+		}
+	}
+
+	function formatWishDate(ts) {
+		if (!ts) return "";
+		try {
+			const d = new Date(ts);
+			if (isNaN(d.getTime())) return "";
+			return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+		} catch (_) {
+			return "";
+		}
+	}
+
+	function refreshWishComposerHeader() {
+		if (!wishUiRefs) return;
+		const me = getWishUserInfo();
+		const mine = wishItems.find(w => isMyWish(w, me)) || null;
+		wishUiRefs.composerTitle.textContent = mine ? tWb("wbWishEditHeader") : tWb("wbWishWriteHeader");
+		wishUiRefs.submitBtn.textContent = mine ? tWb("wbWishUpdate") : tWb("wbWishSubmit");
+		wishUiRefs.deleteBtn.style.display = mine ? "inline-flex" : "none";
+		if (mine && !wishDraftLoaded && !wishDraftDirty) {
+			wishUiRefs.textarea.value = mine.message || "";
+			wishSelectedEmoji = mine.emoji || "";
+			wishSelectedColor = mine.color || "yellow";
+			wishDraftLoaded = true;
+			updateWishCharCount();
+			updateWishEmojiButton();
+			updateWishColorDots();
+		}
+	}
+
+	function refreshWishModalTexts() {
+		if (!wishUiRefs) return;
+		wishUiRefs.titleEl.textContent = `🙏 ${tWb("wbWishTitle")}`;
+		wishUiRefs.fortuneBtn.title = tWb("wbWishFortuneBtn");
+		wishUiRefs.refreshBtn.title = tWb("wbWishRefresh");
+		wishUiRefs.closeBtn.title = tWb("wbWishClose");
+		wishUiRefs.translateLabel.textContent = `🌐 ${tWb("wbWishTranslateTo")}`;
+		const allActive = wishAllTranslatedLang && wishAllTranslatedLang === wishTranslateTarget;
+		wishUiRefs.translateAllBtn.textContent = allActive ? tWb("wbWishShowOriginal") : tWb("wbWishTranslateAll");
+		wishUiRefs.textarea.placeholder = tWb("wbWishPlaceholder");
+		wishUiRefs.deleteBtn.title = tWb("wbWishDelete");
+		wishUiRefs.emojiClearBtn.title = tWb("wbWishEmojiClear");
+		wishUiRefs.emojiSearch.placeholder = tWb("wbWishEmojiSearch");
+		wishUiRefs.emojiTabStd.textContent = tWb("wbWishEmojiTabStd");
+		wishUiRefs.emojiTabCustom.textContent = tWb("wbWishEmojiTabCustom");
+		updateWishEmojiButton();
+		refreshWishComposerHeader();
+	}
+
+	async function translateSingleWish(w, targetLang) {
+		if (!w || !w.id || !w.message) return;
+		const existing = wishTranslatedMap[w.id];
+		if (existing && existing.lang === targetLang) {
+			delete wishTranslatedMap[w.id];
+			wishAllTranslatedLang = "";
+			refreshWishModalTexts();
+			renderWishList();
+			return;
+		}
+		if (typeof translateTextToLang !== "function") return;
+		try {
+			const res = await translateTextToLang(w.message, targetLang);
+			if (res) {
+				wishTranslatedMap[w.id] = { text: res, lang: targetLang };
+			}
+		} catch (_) {}
+		renderWishList();
+	}
+
+	async function toggleTranslateAllWishes() {
+		if (!wishItems.length) return;
+		const target = wishTranslateTarget || getDefaultWishTranslateLang();
+		wishTranslateTarget = target;
+		if (wishAllTranslatedLang === target) {
+			wishTranslatedMap = {};
+			wishAllTranslatedLang = "";
+			refreshWishModalTexts();
+			renderWishList();
+			return;
+		}
+		if (typeof translateTextToLang !== "function") return;
+		wishUiRefs.translateAllBtn.disabled = true;
+		wishUiRefs.translateAllBtn.textContent = tWb("wbWishTranslating");
+		try {
+			await Promise.all(wishItems.map(async (w) => {
+				if (!w || !w.id || !w.message) return;
+				const cached = wishTranslatedMap[w.id];
+				if (cached && cached.lang === target) return;
+				try {
+					const translated = await translateTextToLang(w.message, target);
+					if (translated) wishTranslatedMap[w.id] = { text: translated, lang: target };
+				} catch (_) {}
+			}));
+			wishAllTranslatedLang = target;
+		} finally {
+			if (wishUiRefs?.translateAllBtn) {
+				wishUiRefs.translateAllBtn.disabled = false;
+			}
+			refreshWishModalTexts();
+			renderWishList();
+		}
+	}
+
+	function renderWishList() {
+		if (!wishUiRefs?.gridEl || !wishUiRefs?.countEl) return;
+		wishUiRefs.countEl.textContent = String(wishItems.length);
+		const grid = wishUiRefs.gridEl;
+		grid.innerHTML = "";
+		if (wishLoading && !wishItems.length) {
+			const el = document.createElement("div");
+			el.style.cssText = "grid-column:1/-1;text-align:center;color:#e7d3bc;padding:24px 8px;font-size:12px;";
+			el.textContent = tWb("wbWishLoading");
+			grid.appendChild(el);
+			return;
+		}
+		if (wishError && !wishItems.length) {
+			const el = document.createElement("div");
+			el.style.cssText = "grid-column:1/-1;text-align:center;color:#fca5a5;padding:24px 8px;font-size:12px;";
+			el.textContent = wishError;
+			grid.appendChild(el);
+			return;
+		}
+		if (!wishItems.length) {
+			const el = document.createElement("div");
+			el.style.cssText = "grid-column:1/-1;text-align:center;color:#e7d3bc;padding:24px 8px;font-size:12px;";
+			el.textContent = tWb("wbWishEmpty");
+			grid.appendChild(el);
+			return;
+		}
+
+		const me = getWishUserInfo();
+		for (const w of wishItems) {
+			const col = getWishColorMeta(w.color);
+			const mine = isMyWish(w, me);
+			const tr = wishTranslatedMap[w.id];
+			const showTr = Boolean(tr && tr.lang === wishTranslateTarget && tr.text);
+			const displayMsg = showTr ? tr.text : (w.message || "");
+			const edited = w.updatedAt && w.createdAt && (w.updatedAt > w.createdAt + 1000);
+
+			const card = document.createElement("div");
+			card.style.cssText = `background:${col.bg};color:${col.ink};border:${mine ? "2.5px solid #92400e" : "1.5px solid " + col.border};border-radius:6px;padding:8px 10px;box-shadow:0 3px 8px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:5px;min-height:74px;box-sizing:border-box;`;
+
+			const top = document.createElement("div");
+			top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;";
+
+			const authorWrap = document.createElement("div");
+			authorWrap.style.cssText = "display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;";
+			const nameSpan = document.createElement("span");
+			nameSpan.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+			nameSpan.textContent = w.username || "Player";
+			authorWrap.appendChild(nameSpan);
+			if (mine) {
+				const youTag = document.createElement("span");
+				youTag.textContent = tWb("wbWishYou");
+				youTag.style.cssText = "font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(120,53,15,0.2);color:#78350f;flex-shrink:0;";
+				authorWrap.appendChild(youTag);
+			}
+			top.appendChild(authorWrap);
+
+			const actionsWrap = document.createElement("div");
+			actionsWrap.style.cssText = "display:flex;align-items:center;gap:3px;flex-shrink:0;";
+			if (w.emoji) {
+				const emBox = document.createElement("span");
+				emBox.style.cssText = "display:inline-flex;align-items:center;margin-right:2px;";
+				emBox.innerHTML = renderWishEmojiHtml(w.emoji, 16);
+				actionsWrap.appendChild(emBox);
+			}
+			const trBtn = document.createElement("button");
+			trBtn.type = "button";
+			trBtn.textContent = showTr ? "↺" : "🌐";
+			trBtn.title = showTr ? tWb("wbWishShowOriginal") : `${tWb("wbWishTranslateTo")} ${wishTranslateTarget}`;
+			trBtn.style.cssText = "border:1px solid rgba(0,0,0,0.18);background:rgba(255,255,255,0.55);color:#2b1d12;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;cursor:pointer;";
+			trBtn.onclick = async (e) => {
+				e.stopPropagation();
+				trBtn.disabled = true;
+				await translateSingleWish(w, wishTranslateTarget || getDefaultWishTranslateLang());
+			};
+			actionsWrap.appendChild(trBtn);
+			if (me.isStaff && !mine) {
+				const staffDel = document.createElement("button");
+				staffDel.type = "button";
+				staffDel.textContent = "×";
+				staffDel.title = tWb("wbWishDelete");
+				staffDel.style.cssText = "border:1px solid rgba(153,27,27,0.35);background:rgba(239,68,68,0.2);color:#7f1d1d;border-radius:4px;padding:0 4px;font-size:11px;font-weight:800;line-height:16px;cursor:pointer;";
+				staffDel.onclick = (e) => {
+					e.stopPropagation();
+					deleteWish(w.id);
+				};
+				actionsWrap.appendChild(staffDel);
+			}
+			top.appendChild(actionsWrap);
+			card.appendChild(top);
+
+			const body = document.createElement("div");
+			body.style.cssText = "font-size:12px;line-height:1.38;white-space:pre-wrap;word-break:break-word;flex:1;";
+			body.textContent = displayMsg;
+			card.appendChild(body);
+
+			const meta = document.createElement("div");
+			meta.style.cssText = "display:flex;align-items:center;justify-content:space-between;font-size:9.5px;opacity:0.72;";
+			const dateStr = formatWishDate(w.updatedAt || w.createdAt);
+			meta.textContent = edited ? `${dateStr} · ${tWb("wbWishEdited")}` : dateStr;
+			if (showTr) {
+				const langBadge = document.createElement("span");
+				langBadge.textContent = `🌐 ${tr.lang}`;
+				meta.appendChild(langBadge);
+			}
+			card.appendChild(meta);
+
+			grid.appendChild(card);
+		}
+	}
+
+	async function fetchWishes() {
+		wishLoading = true;
+		wishError = "";
+		renderWishList();
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${getWishServerUrl()}/api/wishes`, { cache: "no-cache" }, 6000);
+			if (!res || !res.ok) throw new Error(`HTTP ${res?.status || 0}`);
+			const data = await res.json();
+			if (data && data.success && Array.isArray(data.wishes)) {
+				wishItems = data.wishes;
+			} else {
+				throw new Error("Invalid response");
+			}
+		} catch (_) {
+			wishError = tWb("wbWishErrorLoad");
+		} finally {
+			wishLoading = false;
+			refreshWishComposerHeader();
+			renderWishList();
+		}
+	}
+
+	async function submitWish() {
+		if (!wishUiRefs?.textarea || !wishUiRefs?.submitBtn) return;
+		const me = getWishUserInfo();
+		if (!me.username || me.username.toLowerCase() === "anonymous") {
+			setWishStatus(tWb("wbWishErrorAnon"), true);
+			return;
+		}
+		const msg = wishUiRefs.textarea.value.trim();
+		if (!msg) {
+			setWishStatus(tWb("wbWishErrorEmpty"), true);
+			return;
+		}
+		if (Date.now() < wishCooldownUntil && !me.isStaff) {
+			const sec = Math.ceil((wishCooldownUntil - Date.now()) / 1000);
+			setWishStatus(tWb("wbWishCooldown", { sec }), true);
+			return;
+		}
+		wishUiRefs.submitBtn.disabled = true;
+		wishUiRefs.submitBtn.textContent = tWb("wbWishSaving");
+		try {
+			const headers = { "Content-Type": "application/json" };
+			let adminSecret = "";
+			try {
+				adminSecret = (me.isStaff && localStorage.getItem("spkmod-admin-secret")) || "";
+			} catch (_) {}
+			if (adminSecret) headers["Authorization"] = `Bearer ${adminSecret}`;
+			const payload = {
+				username: me.username,
+				playerId: me.playerId,
+				message: msg.slice(0, WISH_MAX_LEN),
+				emoji: wishSelectedEmoji || "",
+				color: wishSelectedColor || "yellow"
+			};
+			if (adminSecret) payload.adminSecret = adminSecret;
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${getWishServerUrl()}/api/wishes`, {
+				method: "POST",
+				headers,
+				body: JSON.stringify(payload)
+			}, 7000);
+			const data = await res.json();
+			if (!res.ok || !data?.success) {
+				setWishStatus(data?.error || tWb("wbWishErrorSave"), true);
+				return;
+			}
+			const saved = data.wish;
+			if (saved && saved.id) {
+				delete wishTranslatedMap[saved.id];
+				wishAllTranslatedLang = "";
+				const idx = wishItems.findIndex(w => w.id === saved.id || isMyWish(w, me));
+				if (idx >= 0) wishItems.splice(idx, 1);
+				wishItems.unshift(saved);
+			}
+			wishDraftDirty = false;
+			wishDraftLoaded = true;
+			wishCooldownUntil = Date.now() + 5000;
+			setWishStatus(data.updated ? tWb("wbWishSavedEdit") : tWb("wbWishSavedNew"), false);
+			refreshWishComposerHeader();
+			renderWishList();
+			try { window.spkmodUnlockAchievement?.("shrine_wish"); } catch (_) {}
+			if (!data.updated) {
+				const gs = getGs();
+				const THREE = getThree();
+				if (gs && THREE) {
+					clearBuildingBuff(true);
+					attachBuildingAura(gs, THREE, "shrine", "");
+				}
+			}
+		} catch (_) {
+			setWishStatus(tWb("wbWishErrorSave"), true);
+		} finally {
+			if (wishUiRefs?.submitBtn) {
+				wishUiRefs.submitBtn.disabled = false;
+				refreshWishComposerHeader();
+			}
+		}
+	}
+
+	async function deleteWish(targetWishId = "") {
+		const me = getWishUserInfo();
+		const mine = wishItems.find(w => isMyWish(w, me));
+		const idToDelete = targetWishId || mine?.id || "";
+		if (!idToDelete) return;
+		if (!targetWishId && typeof window.confirm === "function" && !window.confirm(tWb("wbWishDeleteConfirm"))) return;
+		try {
+			const headers = { "Content-Type": "application/json" };
+			let adminSecret = "";
+			try {
+				adminSecret = (me.isStaff && localStorage.getItem("spkmod-admin-secret")) || "";
+			} catch (_) {}
+			if (adminSecret) headers["Authorization"] = `Bearer ${adminSecret}`;
+			const payload = { username: me.username, playerId: me.playerId, wishId: idToDelete };
+			if (adminSecret) payload.adminSecret = adminSecret;
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${getWishServerUrl()}/api/wishes/delete`, {
+				method: "POST",
+				headers,
+				body: JSON.stringify(payload)
+			}, 7000);
+			const data = await res.json();
+			if (!res.ok || !data?.success) {
+				setWishStatus(data?.error || tWb("wbWishErrorSave"), true);
+				return;
+			}
+			wishItems = wishItems.filter(w => w.id !== idToDelete);
+			delete wishTranslatedMap[idToDelete];
+			if (!targetWishId || (mine && mine.id === idToDelete)) {
+				wishDraftDirty = false;
+				wishDraftLoaded = false;
+				wishSelectedEmoji = "";
+				wishSelectedColor = "yellow";
+				if (wishUiRefs?.textarea) wishUiRefs.textarea.value = "";
+				updateWishCharCount();
+				updateWishEmojiButton();
+				updateWishColorDots();
+			}
+			setWishStatus(tWb("wbWishDeleted"), false);
+			refreshWishComposerHeader();
+			renderWishList();
+		} catch (_) {
+			setWishStatus(tWb("wbWishErrorSave"), true);
+		}
+	}
+
+	function ensureWishBoardModal() {
+		if (wishModalEl && wishModalEl.isConnected) return wishModalEl;
+		if (!document.body) return null;
+
+		const modal = document.createElement("div");
+		modal.id = "spkmod-wb-wish-modal";
+		modal.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483641;width:min(560px,94vw);max-height:82vh;display:none;flex-direction:column;background:#2c1b12;color:#fef3c7;border:2.5px solid #8b5a2b;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.68);font-family:Pretendard,system-ui,sans-serif;overflow:hidden;box-sizing:border-box;";
+
+		// Header
+		const header = document.createElement("div");
+		header.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#3d2517;border-bottom:1.5px solid #6b4226;";
+
+		const titleGroup = document.createElement("div");
+		titleGroup.style.cssText = "display:flex;align-items:center;gap:6px;";
+		const titleEl = document.createElement("span");
+		titleEl.style.cssText = "font-size:14px;font-weight:800;color:#fde68a;";
+		const countEl = document.createElement("span");
+		countEl.textContent = "0";
+		countEl.style.cssText = "font-size:10.5px;font-weight:700;background:rgba(251,191,36,0.2);color:#fde68a;border:1px solid rgba(251,191,36,0.4);border-radius:999px;padding:1px 7px;";
+		titleGroup.append(titleEl, countEl);
+
+		const ctrlGroup = document.createElement("div");
+		ctrlGroup.style.cssText = "display:flex;align-items:center;gap:5px;flex-wrap:wrap;";
+
+		const translateLabel = document.createElement("span");
+		translateLabel.style.cssText = "font-size:11px;color:#e7d3bc;white-space:nowrap;";
+		const translateSelect = document.createElement("select");
+		translateSelect.style.cssText = "background:#1e120b;color:#fef3c7;border:1px solid #8b5a2b;border-radius:6px;padding:2px 5px;font-size:11px;cursor:pointer;";
+		for (const opt of WISH_LANG_OPTIONS) {
+			const o = document.createElement("option");
+			o.value = opt.code;
+			o.textContent = opt.label;
+			translateSelect.appendChild(o);
+		}
+		translateSelect.onchange = () => {
+			wishTranslateTarget = translateSelect.value;
+			wishAllTranslatedLang = "";
+			refreshWishModalTexts();
+			renderWishList();
+		};
+		const translateAllBtn = document.createElement("button");
+		translateAllBtn.type = "button";
+		translateAllBtn.style.cssText = "background:rgba(251,191,36,0.2);color:#fde68a;border:1px solid rgba(251,191,36,0.45);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;";
+		translateAllBtn.onclick = (e) => {
+			e.stopPropagation();
+			toggleTranslateAllWishes();
+		};
+
+		const iconBtnCss = "background:rgba(255,255,255,0.08);color:#fef3c7;border:1px solid rgba(255,255,255,0.18);border-radius:6px;width:26px;height:26px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;";
+		const fortuneBtn = document.createElement("button");
+		fortuneBtn.type = "button";
+		fortuneBtn.textContent = "🎋";
+		fortuneBtn.style.cssText = iconBtnCss;
+		fortuneBtn.onclick = (e) => {
+			e.stopPropagation();
+			const rolled = rollDailyWish();
+			if (rolled) {
+				const gs = getGs();
+				const THREE = getThree();
+				if (gs && THREE) {
+					clearBuildingBuff(true);
+					attachBuildingAura(gs, THREE, "shrine", "");
+				}
+			}
+		};
+		const refreshBtn = document.createElement("button");
+		refreshBtn.type = "button";
+		refreshBtn.textContent = "↻";
+		refreshBtn.style.cssText = iconBtnCss;
+		refreshBtn.onclick = (e) => {
+			e.stopPropagation();
+			fetchWishes();
+		};
+		const closeBtn = document.createElement("button");
+		closeBtn.type = "button";
+		closeBtn.textContent = "×";
+		closeBtn.style.cssText = iconBtnCss + "font-size:16px;font-weight:700;";
+		closeBtn.onclick = (e) => {
+			e.stopPropagation();
+			closeWishBoardModal();
+		};
+
+		ctrlGroup.append(translateLabel, translateSelect, translateAllBtn, fortuneBtn, refreshBtn, closeBtn);
+		header.append(titleGroup, ctrlGroup);
+
+		// Composer
+		const composer = document.createElement("div");
+		composer.style.cssText = "padding:10px 12px;background:#24160e;border-bottom:1.5px solid #5c3a21;display:flex;flex-direction:column;gap:6px;";
+
+		const composerTop = document.createElement("div");
+		composerTop.style.cssText = "display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:#fde68a;";
+		const composerTitle = document.createElement("span");
+		const charCount = document.createElement("span");
+		charCount.textContent = `0/${WISH_MAX_LEN}`;
+		charCount.style.cssText = "font-size:10.5px;color:#d6b88c;font-weight:600;";
+		composerTop.append(composerTitle, charCount);
+
+		const textarea = document.createElement("textarea");
+		textarea.rows = 2;
+		textarea.maxLength = WISH_MAX_LEN;
+		textarea.style.cssText = "width:100%;box-sizing:border-box;resize:none;border-radius:7px;border:1px solid #6b4226;background:#1a0f0a;color:#fef3c7;padding:7px 9px;font-size:12px;line-height:1.35;font-family:inherit;outline:none;";
+		textarea.addEventListener("input", () => {
+			wishDraftDirty = true;
+			updateWishCharCount();
+		});
+		textarea.addEventListener("keydown", (e) => {
+			e.stopPropagation();
+		});
+
+		const bar = document.createElement("div");
+		bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;";
+
+		const leftBar = document.createElement("div");
+		leftBar.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+
+		const emojiBtn = document.createElement("button");
+		emojiBtn.type = "button";
+		emojiBtn.style.cssText = "display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.08);color:#fef3c7;border:1px solid #6b4226;border-radius:6px;padding:3px 8px;font-size:11.5px;cursor:pointer;min-height:26px;";
+		emojiBtn.onclick = (e) => {
+			e.stopPropagation();
+			wishEmojiPopOpen = !wishEmojiPopOpen;
+			renderWishEmojiPopover();
+		};
+		const emojiClearBtn = document.createElement("button");
+		emojiClearBtn.type = "button";
+		emojiClearBtn.textContent = "×";
+		emojiClearBtn.style.cssText = "display:none;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fde68a;font-size:12px;cursor:pointer;padding:0;";
+		emojiClearBtn.onclick = (e) => {
+			e.stopPropagation();
+			wishSelectedEmoji = "";
+			wishDraftDirty = true;
+			updateWishEmojiButton();
+		};
+
+		const colorDots = {};
+		const colorWrap = document.createElement("div");
+		colorWrap.style.cssText = "display:flex;align-items:center;gap:5px;margin-left:4px;";
+		for (const c of WISH_COLORS) {
+			const dot = document.createElement("button");
+			dot.type = "button";
+			dot.style.cssText = `width:18px;height:18px;border-radius:50%;border:none;background:${c.bg};cursor:pointer;padding:0;transition:transform 0.12s;`;
+			dot.onclick = (e) => {
+				e.stopPropagation();
+				wishSelectedColor = c.id;
+				wishDraftDirty = true;
+				updateWishColorDots();
+			};
+			colorDots[c.id] = dot;
+			colorWrap.appendChild(dot);
+		}
+		leftBar.append(emojiBtn, emojiClearBtn, colorWrap);
+
+		const rightBar = document.createElement("div");
+		rightBar.style.cssText = "display:flex;align-items:center;gap:6px;";
+		const deleteBtn = document.createElement("button");
+		deleteBtn.type = "button";
+		deleteBtn.textContent = "🗑️";
+		deleteBtn.style.cssText = "display:none;align-items:center;justify-content:center;background:rgba(239,68,68,0.16);color:#fecaca;border:1px solid rgba(239,68,68,0.45);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;";
+		deleteBtn.onclick = (e) => {
+			e.stopPropagation();
+			deleteWish("");
+		};
+		const submitBtn = document.createElement("button");
+		submitBtn.type = "button";
+		submitBtn.style.cssText = "background:#d97706;color:#fffbeb;border:1px solid #fbbf24;border-radius:6px;padding:4px 12px;font-size:11.5px;font-weight:800;cursor:pointer;";
+		submitBtn.onclick = (e) => {
+			e.stopPropagation();
+			submitWish();
+		};
+		rightBar.append(deleteBtn, submitBtn);
+		bar.append(leftBar, rightBar);
+
+		// Inline 1-emoji picker popover
+		const emojiPop = document.createElement("div");
+		emojiPop.style.cssText = "display:none;flex-direction:column;gap:6px;background:#1a0f0a;border:1px solid #6b4226;border-radius:8px;padding:7px;";
+		const emojiTabRow = document.createElement("div");
+		emojiTabRow.style.cssText = "display:flex;align-items:center;gap:6px;";
+		const emojiTabStd = document.createElement("button");
+		emojiTabStd.type = "button";
+		emojiTabStd.style.cssText = "border:1px solid rgba(255,255,255,0.16);color:#fef3c7;border-radius:5px;padding:2px 8px;font-size:11px;cursor:pointer;display:inline-flex;";
+		emojiTabStd.onclick = (e) => { e.stopPropagation(); wishEmojiTab = "std"; renderWishEmojiPopover(); };
+		const emojiTabCustom = document.createElement("button");
+		emojiTabCustom.type = "button";
+		emojiTabCustom.style.cssText = "border:1px solid rgba(255,255,255,0.16);color:#fef3c7;border-radius:5px;padding:2px 8px;font-size:11px;cursor:pointer;display:inline-flex;";
+		emojiTabCustom.onclick = (e) => { e.stopPropagation(); wishEmojiTab = "custom"; renderWishEmojiPopover(); };
+		emojiTabRow.append(emojiTabStd, emojiTabCustom);
+		const emojiSearch = document.createElement("input");
+		emojiSearch.type = "text";
+		emojiSearch.style.cssText = "display:none;width:100%;box-sizing:border-box;background:#2c1b12;color:#fef3c7;border:1px solid #6b4226;border-radius:5px;padding:3px 7px;font-size:11px;outline:none;";
+		emojiSearch.addEventListener("input", () => {
+			wishEmojiFilter = emojiSearch.value;
+			renderWishEmojiPopover();
+		});
+		emojiSearch.addEventListener("keydown", (e) => e.stopPropagation());
+		const emojiGrid = document.createElement("div");
+		emojiGrid.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow-y:auto;";
+		emojiPop.append(emojiTabRow, emojiSearch, emojiGrid);
+
+		const statusEl = document.createElement("div");
+		statusEl.style.cssText = "display:none;font-size:11px;font-weight:700;";
+
+		composer.append(composerTop, textarea, bar, emojiPop, statusEl);
+
+		// Wishes sticky-note grid
+		const bodyWrap = document.createElement("div");
+		bodyWrap.style.cssText = "padding:10px 12px;overflow-y:auto;flex:1;min-height:120px;background:#362115;";
+		const gridEl = document.createElement("div");
+		gridEl.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;";
+		bodyWrap.appendChild(gridEl);
+
+		modal.append(header, composer, bodyWrap);
+		modal.addEventListener("mousedown", (e) => e.stopPropagation());
+		modal.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+		document.body.appendChild(modal);
+
+		wishModalEl = modal;
+		wishUiRefs = {
+			titleEl, countEl, translateLabel, translateSelect, translateAllBtn,
+			fortuneBtn, refreshBtn, closeBtn, composerTitle, charCount,
+			textarea, emojiBtn, emojiClearBtn, colorDots, deleteBtn, submitBtn,
+			emojiPop, emojiTabStd, emojiTabCustom, emojiSearch, emojiGrid,
+			statusEl, gridEl
+		};
+		return modal;
+	}
+
+	function openWishBoardModal() {
+		closeOmikujiModal();
+		const modal = ensureWishBoardModal();
+		if (!modal) return;
+		wishModalOpen = true;
+		wishEmojiPopOpen = false;
+		wishTranslateTarget = wishTranslateTarget || getDefaultWishTranslateLang();
+		wishUiRefs.translateSelect.value = wishTranslateTarget;
+		wishLastLang = getActiveLang();
+		modal.style.display = "flex";
+		updateWishColorDots();
+		updateWishCharCount();
+		renderWishEmojiPopover();
+		refreshWishModalTexts();
+		fetchWishes();
+	}
+
+	function closeWishBoardModal() {
+		wishModalOpen = false;
+		wishEmojiPopOpen = false;
+		if (wishUiRefs?.emojiPop) wishUiRefs.emojiPop.style.display = "none";
+		if (wishModalEl) wishModalEl.style.display = "none";
+	}
+
+	// --- OMIKUJI SHRINE (Daily Draw + 50 Collectible Fortunes + Achievements) ---
+	let omikujiModalEl = null;
+	let omikujiModalOpen = false;
+	let omikujiActiveTab = "draw"; // "draw" | "collection"
+	let omikujiFilterTier = "all";
+	let omikujiViewId = 0;
+	let omikujiIsNewDraw = false;
+	let omikujiShaking = false;
+	let omikujiUiRefs = null;
+
+	function getOmikujiTierMeta(tierId) {
+		return OMIKUJI_TIERS.find(t => t.id === tierId) || OMIKUJI_TIERS[3];
+	}
+
+	function getOmikujiFortuneBase(id) {
+		return OMIKUJI_FORTUNES_EN.find(f => f.id === id) || OMIKUJI_FORTUNES_EN[0];
+	}
+
+	function getOmikujiFortuneText(id) {
+		const base = getOmikujiFortuneBase(id);
+		const lang = getActiveLang();
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		const fromLang = tr[lang]?.wbOmikujiFortunes?.[String(id)];
+		const fromEn = tr.en?.wbOmikujiFortunes?.[String(id)];
+		const arr = Array.isArray(fromLang) && fromLang.length >= 3
+			? fromLang
+			: (Array.isArray(fromEn) && fromEn.length >= 3 ? fromEn : null);
+		if (arr) return { id: base.id, tier: base.tier, title: arr[0], msg: arr[1], lucky: arr[2] };
+		return base;
+	}
+
+	function loadOmikujiState() {
+		try {
+			const raw = localStorage.getItem(OMIKUJI_STORAGE_KEY);
+			if (raw) {
+				const parsed = JSON.parse(raw);
+				const colSet = new Set();
+				if (Array.isArray(parsed.collected)) {
+					for (const n of parsed.collected) {
+						const id = parseInt(n, 10);
+						if (Number.isFinite(id) && id >= 1 && id <= 50) colSet.add(id);
+					}
+				}
+				const lastDrawId = parseInt(parsed.lastDrawId, 10);
+				return {
+					collected: [...colSet].sort((a, b) => a - b),
+					lastDrawDate: typeof parsed.lastDrawDate === "string" ? parsed.lastDrawDate : "",
+					lastDrawId: (Number.isFinite(lastDrawId) && lastDrawId >= 1 && lastDrawId <= 50) ? lastDrawId : 0,
+					totalDraws: Math.max(0, parseInt(parsed.totalDraws, 10) || 0)
+				};
+			}
+		} catch (_) {}
+		return { collected: [], lastDrawDate: "", lastDrawId: 0, totalDraws: 0 };
+	}
+
+	function saveOmikujiState(st) {
+		try {
+			localStorage.setItem(OMIKUJI_STORAGE_KEY, JSON.stringify(st));
+		} catch (_) {}
+		try { window.spkmodScheduleProfileSync?.(); } catch (_) {}
+	}
+
+	function checkOmikujiAchievements(st, drawnTier) {
+		const unlock = (id) => { try { window.spkmodUnlockAchievement?.(id); } catch (_) {} };
+		if (st.collected.length >= 1) unlock("omikuji_first");
+		if (st.collected.length >= 10) unlock("omikuji_10");
+		if (st.collected.length >= 25) unlock("omikuji_25");
+		if (st.collected.length >= 50) unlock("omikuji_50");
+		if (drawnTier === "daikichi") unlock("omikuji_daikichi");
+		if (drawnTier === "daikyo") unlock("omikuji_daikyo");
+	}
+
+	function playOmikujiRattleSound() {
+		try {
+			const ctx = getAudioCtx();
+			if (!ctx) return;
+			const base = ctx.currentTime;
+			for (let i = 0; i < 6; i++) {
+				const osc = ctx.createOscillator();
+				const g = ctx.createGain();
+				osc.type = "triangle";
+				osc.frequency.setValueAtTime(220 + Math.random() * 140, base + i * 0.085);
+				g.gain.setValueAtTime(0.001, base + i * 0.085);
+				g.gain.exponentialRampToValueAtTime(0.11, base + i * 0.085 + 0.01);
+				g.gain.exponentialRampToValueAtTime(0.001, base + i * 0.085 + 0.06);
+				osc.connect(g);
+				g.connect(ctx.destination);
+				osc.start(base + i * 0.085);
+				osc.stop(base + i * 0.085 + 0.07);
+			}
+		} catch (_) {}
+	}
+
+	function pickWeightedOmikuji(collectedIds) {
+		const colSet = new Set(collectedIds);
+		const missing = OMIKUJI_FORTUNES_EN.filter(f => !colSet.has(f.id));
+		const pool = (missing.length > 0 && Math.random() < 0.7) ? missing : OMIKUJI_FORTUNES_EN;
+		const weights = pool.map(f => getOmikujiTierMeta(f.tier).weight);
+		const total = weights.reduce((a, b) => a + b, 0);
+		let r = Math.random() * total;
+		for (let i = 0; i < pool.length; i++) {
+			r -= weights[i];
+			if (r <= 0) return pool[i];
+		}
+		return pool[0];
+	}
+
+	function ensureOmikujiStyles() {
+		if (document.getElementById("spkmod-wb-omikuji-style")) return;
+		const st = document.createElement("style");
+		st.id = "spkmod-wb-omikuji-style";
+		st.textContent = `@keyframes spkmodOmiShake{0%,100%{transform:rotate(0deg) translateY(0);}15%{transform:rotate(-14deg) translateY(-3px);}35%{transform:rotate(13deg) translateY(2px);}55%{transform:rotate(-11deg) translateY(-2px);}75%{transform:rotate(9deg) translateY(1px);}}`;
+		document.head.appendChild(st);
+	}
+
+	function renderOmikujiSlipInto(container, id, isNew, showAlreadyNote) {
+		container.innerHTML = "";
+		const f = getOmikujiFortuneText(id);
+		const tier = getOmikujiTierMeta(f.tier);
+
+		const slip = document.createElement("div");
+		slip.style.cssText = `background:#fffbeb;color:#2b1d12;border:2.5px solid #b91c1c;outline:1px solid ${tier.color};outline-offset:-6px;border-radius:10px;padding:16px 18px;box-shadow:0 8px 22px rgba(0,0,0,0.35);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;position:relative;`;
+
+		const topRow = document.createElement("div");
+		topRow.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:#7c2d12;";
+		const numEl = document.createElement("span");
+		numEl.textContent = `#${String(f.id).padStart(2, "0")} / 50`;
+		topRow.appendChild(numEl);
+		if (isNew) {
+			const newBadge = document.createElement("span");
+			newBadge.textContent = `✨ ${tWb("wbOmiNewBadge")}`;
+			newBadge.style.cssText = "background:#dc2626;color:#fef3c7;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;";
+			topRow.appendChild(newBadge);
+		}
+		slip.appendChild(topRow);
+
+		const tierWrap = document.createElement("div");
+		tierWrap.style.cssText = `display:inline-flex;flex-direction:column;align-items:center;gap:2px;background:${tier.bg};color:${tier.ink};border:2px solid ${tier.color};border-radius:8px;padding:6px 18px;`;
+		const kanjiEl = document.createElement("span");
+		kanjiEl.textContent = tier.kanji;
+		kanjiEl.style.cssText = "font-size:24px;font-weight:900;letter-spacing:3px;line-height:1.1;";
+		const tierNameEl = document.createElement("span");
+		tierNameEl.textContent = tWb(`wbOmiTier_${tier.id}`);
+		tierNameEl.style.cssText = "font-size:11px;font-weight:800;";
+		tierWrap.append(kanjiEl, tierNameEl);
+		slip.appendChild(tierWrap);
+
+		const titleEl = document.createElement("div");
+		titleEl.textContent = f.title;
+		titleEl.style.cssText = "font-size:15px;font-weight:800;color:#451a03;margin-top:2px;";
+		slip.appendChild(titleEl);
+
+		const msgEl = document.createElement("div");
+		msgEl.textContent = f.msg;
+		msgEl.style.cssText = "font-size:12.5px;line-height:1.5;color:#3f2c0b;max-width:340px;";
+		slip.appendChild(msgEl);
+
+		const luckyEl = document.createElement("div");
+		luckyEl.textContent = `🍀 ${tWb("wbOmiLuckyTip")}: ${f.lucky}`;
+		luckyEl.style.cssText = "font-size:11.5px;font-weight:700;color:#14532d;background:#dcfce7;border:1px solid #86efac;border-radius:999px;padding:3px 12px;margin-top:2px;";
+		slip.appendChild(luckyEl);
+
+		container.appendChild(slip);
+
+		if (showAlreadyNote) {
+			const note = document.createElement("div");
+			note.textContent = tWb("wbOmiAlreadyDrawn");
+			note.style.cssText = "margin-top:8px;font-size:11px;color:#fde68a;text-align:center;opacity:0.9;";
+			container.appendChild(note);
+		}
+	}
+
+	function renderOmikujiContent() {
+		if (!omikujiUiRefs) return;
+		const st = loadOmikujiState();
+		const today = todayStr();
+		const drawnToday = st.lastDrawDate === today && st.lastDrawId >= 1 && st.lastDrawId <= 50;
+
+		omikujiUiRefs.titleEl.textContent = `🎋 ${tWb("wbOmiTitle")}`;
+		omikujiUiRefs.countEl.textContent = `${st.collected.length}/50`;
+		omikujiUiRefs.closeBtn.title = tWb("wbWishClose");
+		omikujiUiRefs.tabDrawBtn.textContent = `🎋 ${tWb("wbOmiTabDraw")}`;
+		omikujiUiRefs.tabColBtn.textContent = `📜 ${tWb("wbOmiTabCollection")} (${st.collected.length}/50)`;
+		omikujiUiRefs.tabDrawBtn.style.background = omikujiActiveTab === "draw" ? "#92400e" : "rgba(255,255,255,0.08)";
+		omikujiUiRefs.tabDrawBtn.style.borderColor = omikujiActiveTab === "draw" ? "#fbbf24" : "rgba(255,255,255,0.18)";
+		omikujiUiRefs.tabColBtn.style.background = omikujiActiveTab === "collection" ? "#92400e" : "rgba(255,255,255,0.08)";
+		omikujiUiRefs.tabColBtn.style.borderColor = omikujiActiveTab === "collection" ? "#fbbf24" : "rgba(255,255,255,0.18)";
+
+		const body = omikujiUiRefs.bodyEl;
+		body.innerHTML = "";
+
+		if (omikujiActiveTab === "draw") {
+			const wrap = document.createElement("div");
+			wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px 4px;";
+			if (omikujiViewId && omikujiViewId !== (drawnToday ? st.lastDrawId : 0)) {
+				renderOmikujiSlipInto(wrap, omikujiViewId, false, false);
+				const backBtn = document.createElement("button");
+				backBtn.type = "button";
+				backBtn.textContent = `← ${tWb("wbOmiBackToDraw")}`;
+				backBtn.style.cssText = "margin-top:6px;background:rgba(255,255,255,0.1);color:#fef3c7;border:1px solid #8b5a2b;border-radius:7px;padding:5px 14px;font-size:11.5px;font-weight:700;cursor:pointer;";
+				backBtn.onclick = (e) => {
+					e.stopPropagation();
+					omikujiViewId = 0;
+					omikujiActiveTab = "collection";
+					renderOmikujiContent();
+				};
+				wrap.appendChild(backBtn);
+			} else if (drawnToday && !omikujiShaking) {
+				renderOmikujiSlipInto(wrap, st.lastDrawId, omikujiIsNewDraw, true);
+			} else {
+				const hint = document.createElement("div");
+				hint.textContent = tWb("wbOmiShakeHint");
+				hint.style.cssText = "font-size:12px;color:#e7d3bc;text-align:center;";
+				wrap.appendChild(hint);
+
+				const shaker = document.createElement("div");
+				shaker.textContent = "🎋";
+				shaker.style.cssText = `width:88px;height:112px;border-radius:14px;background:linear-gradient(135deg,#92400e 0%,#b45309 50%,#78350f 100%);border:2.5px solid #fbbf24;box-shadow:0 10px 24px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font-size:44px;cursor:pointer;${omikujiShaking ? "animation:spkmodOmiShake 0.55s ease-in-out infinite;" : ""}`;
+				shaker.onclick = (e) => { e.stopPropagation(); performDailyOmikujiDraw(); };
+				wrap.appendChild(shaker);
+
+				const drawBtn = document.createElement("button");
+				drawBtn.type = "button";
+				drawBtn.disabled = omikujiShaking;
+				drawBtn.textContent = omikujiShaking ? tWb("wbOmiShaking") : `🙏 ${tWb("wbOmiDrawBtn")}`;
+				drawBtn.style.cssText = "background:#d97706;color:#fffbeb;border:1.5px solid #fbbf24;border-radius:8px;padding:7px 20px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);";
+				drawBtn.onclick = (e) => { e.stopPropagation(); performDailyOmikujiDraw(); };
+				wrap.appendChild(drawBtn);
+			}
+			const statsLine = document.createElement("div");
+			statsLine.textContent = tWb("wbOmiTotalDraws", { n: st.totalDraws });
+			statsLine.style.cssText = "font-size:10.5px;color:#d6b88c;opacity:0.85;margin-top:4px;";
+			wrap.appendChild(statsLine);
+			body.appendChild(wrap);
+			return;
+		}
+
+		// Collection tab (50 numbered drawers)
+		const pct = Math.round((st.collected.length / 50) * 100);
+		const prog = document.createElement("div");
+		prog.style.cssText = "display:flex;flex-direction:column;gap:4px;margin-bottom:8px;";
+		const pTop = document.createElement("div");
+		pTop.style.cssText = "display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#fde68a;";
+		const pLeft = document.createElement("span");
+		pLeft.textContent = `${st.collected.length} / 50`;
+		const pRight = document.createElement("span");
+		pRight.textContent = `${pct}%`;
+		pTop.append(pLeft, pRight);
+		const pBar = document.createElement("div");
+		pBar.style.cssText = "height:7px;border-radius:999px;background:#1a0f0a;border:1px solid #6b4226;overflow:hidden;";
+		const pFill = document.createElement("div");
+		pFill.style.cssText = `height:100%;width:${pct}%;background:linear-gradient(90deg,#f59e0b,#fde047);transition:width 0.25s;`;
+		pBar.appendChild(pFill);
+		prog.append(pTop, pBar);
+		body.appendChild(prog);
+
+		const filterRow = document.createElement("div");
+		filterRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;";
+		const makeFilterBtn = (fid, label, borderCol) => {
+			const act = omikujiFilterTier === fid;
+			const b = document.createElement("button");
+			b.type = "button";
+			b.textContent = label;
+			b.style.cssText = `font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;cursor:pointer;color:${act ? "#fffbeb" : "#e7d3bc"};background:${act ? "#92400e" : "rgba(255,255,255,0.06)"};border:1px solid ${act ? borderCol : "rgba(255,255,255,0.16)"};`;
+			b.onclick = (e) => {
+				e.stopPropagation();
+				omikujiFilterTier = fid;
+				renderOmikujiContent();
+			};
+			return b;
+		};
+		filterRow.appendChild(makeFilterBtn("all", tWb("wbOmiFilterAll"), "#fbbf24"));
+		for (const tier of OMIKUJI_TIERS) {
+			filterRow.appendChild(makeFilterBtn(tier.id, `${tier.kanji} ${tWb(`wbOmiTier_${tier.id}`)}`, tier.color));
+		}
+		body.appendChild(filterRow);
+
+		const colSet = new Set(st.collected);
+		const grid = document.createElement("div");
+		grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;";
+		for (const base of OMIKUJI_FORTUNES_EN) {
+			if (omikujiFilterTier !== "all" && base.tier !== omikujiFilterTier) continue;
+			const unlocked = colSet.has(base.id);
+			const tier = getOmikujiTierMeta(base.tier);
+			const tile = document.createElement("button");
+			tile.type = "button";
+			tile.style.cssText = unlocked
+				? `background:${tier.bg};color:${tier.ink};border:1.5px solid ${tier.color};border-radius:7px;padding:6px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 2px 5px rgba(0,0,0,0.25);min-height:56px;`
+				: "background:#22140c;color:#a89078;border:1px solid #4a2e1d;border-radius:7px;padding:6px 5px;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;opacity:0.72;";
+			const nEl = document.createElement("span");
+			nEl.textContent = unlocked ? `#${String(base.id).padStart(2, "0")} ${tier.kanji}` : `🔒 #${String(base.id).padStart(2, "0")}`;
+			nEl.style.cssText = "font-size:10px;font-weight:800;";
+			tile.appendChild(nEl);
+			if (unlocked) {
+				const f = getOmikujiFortuneText(base.id);
+				const tEl = document.createElement("span");
+				tEl.textContent = f.title;
+				tEl.style.cssText = "font-size:9.5px;font-weight:700;line-height:1.15;text-align:center;word-break:break-word;";
+				tile.appendChild(tEl);
+				tile.onclick = (e) => {
+					e.stopPropagation();
+					omikujiViewId = base.id;
+					omikujiActiveTab = "draw";
+					renderOmikujiContent();
+				};
+			} else {
+				const lEl = document.createElement("span");
+				lEl.textContent = tWb("wbOmiLocked");
+				lEl.style.cssText = "font-size:9px;opacity:0.7;";
+				tile.appendChild(lEl);
+			}
+			grid.appendChild(tile);
+		}
+		body.appendChild(grid);
+	}
+
+	function performDailyOmikujiDraw() {
+		if (omikujiShaking) return;
+		const st = loadOmikujiState();
+		const today = todayStr();
+		if (st.lastDrawDate === today && st.lastDrawId >= 1 && st.lastDrawId <= 50) {
+			renderOmikujiContent();
+			return;
+		}
+		ensureOmikujiStyles();
+		omikujiShaking = true;
+		playOmikujiRattleSound();
+		renderOmikujiContent();
+		setTimeout(() => {
+			const picked = pickWeightedOmikuji(st.collected);
+			const isNew = !st.collected.includes(picked.id);
+			if (isNew) st.collected.push(picked.id);
+			st.collected.sort((a, b) => a - b);
+			st.lastDrawDate = today;
+			st.lastDrawId = picked.id;
+			st.totalDraws = (st.totalDraws || 0) + 1;
+			saveOmikujiState(st);
+			omikujiShaking = false;
+			omikujiIsNewDraw = isNew;
+			omikujiViewId = 0;
+
+			if (picked.tier === "daikichi" || picked.tier === "chukichi") {
+				playFortuneSound("great");
+				const gs = getGs();
+				const THREE = getThree();
+				if (gs && THREE) {
+					clearBuildingBuff(true);
+					attachBuildingAura(gs, THREE, "shrine", "");
+				}
+			} else if (picked.tier === "shokichi" || picked.tier === "kichi") {
+				playFortuneSound("good");
+			} else if (picked.tier === "hankichi" || picked.tier === "suekichi") {
+				playFortuneSound("small");
+			} else {
+				playFortuneSound("chilly");
+			}
+
+			checkOmikujiAchievements(st, picked.tier);
+			renderOmikujiContent();
+		}, 600);
+	}
+
+	function ensureOmikujiModal() {
+		if (omikujiModalEl && omikujiModalEl.isConnected) return omikujiModalEl;
+		if (!document.body) return null;
+		ensureOmikujiStyles();
+
+		const modal = document.createElement("div");
+		modal.id = "spkmod-wb-omikuji-modal";
+		modal.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483641;width:min(560px,94vw);max-height:84vh;display:none;flex-direction:column;background:#2c1b12;color:#fef3c7;border:2.5px solid #8b5a2b;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.68);font-family:Pretendard,system-ui,sans-serif;overflow:hidden;box-sizing:border-box;";
+
+		const header = document.createElement("div");
+		header.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#3d2517;border-bottom:1.5px solid #6b4226;";
+		const titleGroup = document.createElement("div");
+		titleGroup.style.cssText = "display:flex;align-items:center;gap:6px;";
+		const titleEl = document.createElement("span");
+		titleEl.style.cssText = "font-size:14px;font-weight:800;color:#fde68a;";
+		const countEl = document.createElement("span");
+		countEl.style.cssText = "font-size:10.5px;font-weight:700;background:rgba(251,191,36,0.2);color:#fde68a;border:1px solid rgba(251,191,36,0.4);border-radius:999px;padding:1px 7px;";
+		titleGroup.append(titleEl, countEl);
+		const closeBtn = document.createElement("button");
+		closeBtn.type = "button";
+		closeBtn.textContent = "×";
+		closeBtn.style.cssText = "background:rgba(255,255,255,0.08);color:#fef3c7;border:1px solid rgba(255,255,255,0.18);border-radius:6px;width:26px;height:26px;font-size:16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;";
+		closeBtn.onclick = (e) => { e.stopPropagation(); closeOmikujiModal(); };
+		header.append(titleGroup, closeBtn);
+
+		const tabs = document.createElement("div");
+		tabs.style.cssText = "display:flex;gap:6px;padding:8px 12px;background:#24160e;border-bottom:1.5px solid #5c3a21;";
+		const tabDrawBtn = document.createElement("button");
+		tabDrawBtn.type = "button";
+		tabDrawBtn.style.cssText = "flex:1;color:#fef3c7;border:1px solid rgba(255,255,255,0.18);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;";
+		tabDrawBtn.onclick = (e) => { e.stopPropagation(); omikujiActiveTab = "draw"; omikujiViewId = 0; renderOmikujiContent(); };
+		const tabColBtn = document.createElement("button");
+		tabColBtn.type = "button";
+		tabColBtn.style.cssText = "flex:1;color:#fef3c7;border:1px solid rgba(255,255,255,0.18);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;";
+		tabColBtn.onclick = (e) => { e.stopPropagation(); omikujiActiveTab = "collection"; omikujiViewId = 0; renderOmikujiContent(); };
+		tabs.append(tabDrawBtn, tabColBtn);
+
+		const bodyEl = document.createElement("div");
+		bodyEl.style.cssText = "padding:12px;overflow-y:auto;flex:1;min-height:180px;background:#362115;";
+
+		modal.append(header, tabs, bodyEl);
+		modal.addEventListener("mousedown", (e) => e.stopPropagation());
+		modal.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+		document.body.appendChild(modal);
+
+		omikujiModalEl = modal;
+		omikujiUiRefs = { titleEl, countEl, closeBtn, tabDrawBtn, tabColBtn, bodyEl };
+		return modal;
+	}
+
+	function openOmikujiModal() {
+		closeWishBoardModal();
+		const modal = ensureOmikujiModal();
+		if (!modal) return;
+		omikujiModalOpen = true;
+		omikujiActiveTab = "draw";
+		omikujiViewId = 0;
+		omikujiIsNewDraw = false;
+		modal.style.display = "flex";
+		renderOmikujiContent();
+	}
+
+	function closeOmikujiModal() {
+		omikujiModalOpen = false;
+		omikujiShaking = false;
+		if (omikujiModalEl) omikujiModalEl.style.display = "none";
+	}
+
+	window.addEventListener("spkmod-cloud-profile-hydrated", () => {
+		const st = loadOmikujiState();
+		checkOmikujiAchievements(st, "");
+		if (omikujiModalOpen) renderOmikujiContent();
+	});
+
+	if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
+		spkmodI18nRenderers.push(() => {
+			lastLangSeen = "";
+			lastCamUiSig = "";
+			if (activeInteractable && promptEl && promptEl.style.display !== "none") {
+				promptEl.textContent = tWb(activeInteractable.promptKey);
+			}
+			if (wishModalOpen) {
+				refreshWishModalTexts();
+				renderWishList();
+			}
+			if (omikujiModalOpen) {
+				renderOmikujiContent();
+			}
+		});
+	}
 
 	const _glbCache = new Map();
 
@@ -103233,6 +104734,42 @@ const spkmodWerebeastVillage = (() => {
 		t329Art.position.set(726.31, 0.92, -52.86);
 		t329Art.rotation.y = 0.35 + Math.PI;
 		g.add(t329Art);
+
+		// Omikuji Stand (wooden fortune drawer cabinet + hexagonal shaker box) at X:735.8, Z:-52.75
+		const hinokiMat = new THREE.MeshStandardMaterial({ color: 0xebd3a7, roughness: 0.78 });
+		const drawerLineMat = new THREE.MeshStandardMaterial({ color: 0xc9a875, roughness: 0.85 });
+		const paperMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+		const redPaperMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
+		const ox = 735.8, oz = -52.75;
+		// Base counter & posts & small awning roof
+		addMesh(THREE, g, new THREE.BoxGeometry(1.55, 0.85, 0.72), darkWood, ox, 0.50, oz);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.62, 0.08, 0.82), midWood, ox, 0.94, oz);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.09, 0.95, 0.09), darkWood, ox - 0.70, 1.40, oz + 0.25);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.09, 0.95, 0.09), darkWood, ox + 0.70, 1.40, oz + 0.25);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.75, 0.12, 0.96), midWood, ox, 1.92, oz);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.68, 0.06, 0.88), snowMat, ox, 2.00, oz);
+		// Light hinoki fortune drawer cabinet (5x3 drawers with wooden pull knobs facing -Z)
+		addMesh(THREE, g, new THREE.BoxGeometry(1.38, 0.72, 0.28), hinokiMat, ox, 1.34, oz + 0.14);
+		for (let r = 0; r < 3; r++) {
+			for (let c = 0; c < 5; c++) {
+				const dx = ox + (c - 2) * 0.26;
+				const dy = 1.56 - r * 0.22;
+				addMesh(THREE, g, new THREE.BoxGeometry(0.22, 0.18, 0.025), drawerLineMat, dx, dy, oz - 0.005);
+				addMesh(THREE, g, new THREE.CylinderGeometry(0.022, 0.022, 0.05, 8), hinokiMat, dx, dy, oz - 0.032, Math.PI / 2, 0, 0);
+			}
+		}
+		// Hexagonal wooden Omikuji shaker box with white paper strip & bamboo stick peeking out
+		const shakerBox = new THREE.Group();
+		shakerBox.position.set(ox - 0.28, 1.15, oz - 0.22);
+		shakerBox.rotation.z = -0.14;
+		shakerBox.rotation.x = -0.08;
+		g.add(shakerBox);
+		addMesh(THREE, shakerBox, new THREE.CylinderGeometry(0.11, 0.11, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0x8b4a1f, roughness: 0.55 }), 0, 0, 0);
+		addMesh(THREE, shakerBox, new THREE.BoxGeometry(0.05, 0.22, 0.015), paperMat, 0, 0.02, -0.102);
+		addMesh(THREE, shakerBox, new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), hinokiMat, 0.02, 0.20, 0, 0, 0, -0.1);
+		// Folded fortune paper slip resting beside the shaker
+		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.015, 0.26), paperMat, ox + 0.18, 0.99, oz - 0.22, 0, 0.22, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.16, 0.018, 0.04), redPaperMat, ox + 0.18, 0.992, oz - 0.22, 0, 0.22, 0);
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -103379,13 +104916,14 @@ const spkmodWerebeastVillage = (() => {
 			lastBellRingAt = now;
 		}
 
-		// Daily Wishing Board (once per day, persisted locally!)
+		// Wishing Board: open interactive modal (Daily Fortune stays inside header button)
 		if (def.dailyWish) {
-			const rolled = rollDailyWish();
-			if (rolled) {
-				clearBuildingBuff(true);
-				attachBuildingAura(gs, THREE, "shrine", "");
-			}
+			openWishBoardModal();
+			return;
+		}
+		// Omikuji Stand: open daily fortune & 50-fortune collection modal
+		if (def.omikuji) {
+			openOmikujiModal();
 			return;
 		}
 
@@ -103448,6 +104986,8 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	function disposeVillage() {
+		closeWishBoardModal();
+		closeOmikujiModal();
 		clearBuildingBuff(true);
 		setVillageCam(null);
 		if (camBarEl) camBarEl.style.display = "none";
@@ -103662,6 +105202,22 @@ const spkmodWerebeastVillage = (() => {
 
 			const curLang = getActiveLang();
 			updateCamUi(p, curLang);
+			if (wishModalOpen) {
+				const distBoard = Math.hypot(p.x - WISH_BOARD_POS.x, p.z - WISH_BOARD_POS.z);
+				if (distBoard > WISH_BOARD_MAX_DIST) {
+					closeWishBoardModal();
+				} else if (wishLastLang !== curLang) {
+					wishLastLang = curLang;
+					refreshWishModalTexts();
+					renderWishList();
+				}
+			}
+			if (omikujiModalOpen) {
+				const distOmi = Math.hypot(p.x - OMIKUJI_POS.x, p.z - OMIKUJI_POS.z);
+				if (distOmi > OMIKUJI_MAX_DIST) {
+					closeOmikujiModal();
+				}
+			}
 			let best = null;
 			let bestD = Infinity;
 			for (const def of INTERACTABLES) {
@@ -103687,6 +105243,14 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	window.addEventListener("keydown", (e) => {
+		if (e.code === "Escape" && omikujiModalOpen) {
+			closeOmikujiModal();
+			return;
+		}
+		if (e.code === "Escape" && wishModalOpen) {
+			closeWishBoardModal();
+			return;
+		}
 		if (e.code === "Escape" && camActiveArea && isInWerebeastVillage()) {
 			setVillageCam(null);
 			return;

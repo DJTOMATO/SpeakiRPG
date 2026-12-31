@@ -1,6 +1,15 @@
 {
   "releases": [
       {
+        "id": "3.7.4",
+        "version": "SpeakiMod+ 3.7.4",
+        "notes": [
+          "Added Beastfolk Village Wishing Board with editable wishes, emoji & translate",
+          "Added Beastfolk Shrine Omikuji with daily draws, 50 fortunes & collection",
+          "Added 7 new Shrine & Omikuji achievements"
+        ]
+      },
+      {
         "id": "3.7.3",
         "version": "SpeakiMod+ 3.7.3",
         "notes": [

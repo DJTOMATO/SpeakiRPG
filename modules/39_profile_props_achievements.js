@@ -110,7 +110,14 @@ const spkmodProfileHub = (() => {
 		{ id: "session_1h", icon: "⏱️", name: "Dedicated", desc: "Play for 1 hour in one session", title: "Dedicated" },
 		{ id: "session_3h", icon: "🔥", name: "Marathoner", desc: "Play for 3 hours in one session", title: "Marathoner" },
 		{ id: "collector65", icon: "🌠", name: "Mythic Collector", desc: "Unlock 65 achievements", title: "Mythic" },
-		{ id: "collector80", icon: "👑", name: "Speaki Legend", desc: "Unlock 80 achievements", title: "Speaki Legend" }
+		{ id: "collector80", icon: "👑", name: "Speaki Legend", desc: "Unlock 80 achievements", title: "Speaki Legend" },
+		{ id: "shrine_wish", icon: "🙏", name: "Shrine Wisher", desc: "Hang a wish on the Beastfolk Village Wishing Board", title: "Shrine Wisher" },
+		{ id: "omikuji_first", icon: "🎋", name: "First Fortune", desc: "Draw your first Omikuji at the Beastfolk Shrine", title: "Fortune Seeker" },
+		{ id: "omikuji_10", icon: "📜", name: "Lucky Drawer", desc: "Collect 10 unique Omikuji fortunes", title: "Lucky Drawer" },
+		{ id: "omikuji_25", icon: "🏮", name: "Shrine Regular", desc: "Collect 25 unique Omikuji fortunes", title: "Shrine Regular" },
+		{ id: "omikuji_50", icon: "⛩️", name: "Oracle of Beastfolk", desc: "Collect all 50 Omikuji fortunes", title: "Shrine Oracle" },
+		{ id: "omikuji_daikichi", icon: "🌟", name: "Blessed by Spirits", desc: "Draw a Great Blessing (Daikichi) Omikuji", title: "Spirit Blessed" },
+		{ id: "omikuji_daikyo", icon: "💀", name: "Cursed Luck", desc: "Draw a Great Curse (Daikyo) Omikuji", title: "Cursed Luck" }
 	];
 
 	function getSpecialTitles(playerName) {
@@ -290,6 +297,7 @@ const spkmodProfileHub = (() => {
 			setlists: readJsonObj("spkmod-jam-setlists"),
 			wardrobeLoadouts: readJsonObj("spkmod-wardrobe-loadouts"),
 			propPresets: readJsonObj("spkmod-prop-presets"),
+			omikuji: readJsonObj("spkmod-wb-omikuji"),
 			forceCardSave: !!forceCardSave
 		};
 	}
@@ -433,6 +441,35 @@ const spkmodProfileHub = (() => {
 					hydrateMapIfEmpty("spkmod-jam-setlists", prof.setlists);
 					hydrateMapIfEmpty("spkmod-wardrobe-loadouts", prof.wardrobeLoadouts);
 					hydrateMapIfEmpty("spkmod-prop-presets", prof.propPresets);
+					if (prof.omikuji && typeof prof.omikuji === "object" && !Array.isArray(prof.omikuji)) {
+						let localOm = { collected: [], lastDrawDate: "", lastDrawId: 0, totalDraws: 0 };
+						try {
+							const parsed = JSON.parse(lsGet("spkmod-wb-omikuji", "{}") || "{}");
+							if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) localOm = parsed;
+						} catch (_) {}
+						const colSet = new Set();
+						for (const src of [localOm.collected, prof.omikuji.collected]) {
+							if (!Array.isArray(src)) continue;
+							for (const n of src) {
+								const id = parseInt(n, 10);
+								if (Number.isFinite(id) && id >= 1 && id <= 50) colSet.add(id);
+							}
+						}
+						const mergedCollected = [...colSet].sort((a, b) => a - b);
+						const localDate = (typeof localOm.lastDrawDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(localOm.lastDrawDate)) ? localOm.lastDrawDate : "";
+						const remoteDate = (typeof prof.omikuji.lastDrawDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(prof.omikuji.lastDrawDate)) ? prof.omikuji.lastDrawDate : "";
+						const useRemoteDate = remoteDate > localDate;
+						const mergedLastDate = useRemoteDate ? remoteDate : localDate;
+						const rawLastId = parseInt(useRemoteDate ? prof.omikuji.lastDrawId : localOm.lastDrawId, 10);
+						const mergedLastId = (Number.isFinite(rawLastId) && rawLastId >= 1 && rawLastId <= 50) ? rawLastId : 0;
+						const mergedTotal = Math.max(0, Math.min(100000, Math.max(parseInt(localOm.totalDraws, 10) || 0, parseInt(prof.omikuji.totalDraws, 10) || 0)));
+						lsSet("spkmod-wb-omikuji", JSON.stringify({
+							collected: mergedCollected,
+							lastDrawDate: mergedLastDate,
+							lastDrawId: mergedLastId,
+							totalDraws: mergedTotal
+						}));
+					}
 					if (cardRestored) {
 						syncOverheadTitles();
 						broadcastMyProfile();
@@ -4533,9 +4570,26 @@ const spkmodProfileHub = (() => {
 				const done = unlocked.has(a.id);
 				if (window.__spkmodAchFilter === "done" && !done) continue;
 				if (window.__spkmodAchFilter === "todo" && done) continue;
+				const aName = (typeof tCustom === "function") ? tCustom("ach_" + a.id + "_name", a.name) : a.name;
+				const aDesc = (typeof tCustom === "function") ? tCustom("ach_" + a.id + "_desc", a.desc) : a.desc;
 				const row = document.createElement("div");
 				row.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:${done ? "rgba(251,191,36,0.16)" : "rgba(255,255,255,0.04)"};border:1px solid ${done ? "#fbbf24" : "#3f3342"};opacity:${done ? "1" : "0.65"};`;
-				row.innerHTML = `<span style="font-size:18px;">${a.icon}</span><div style="flex:1;"><div style="font-weight:700;font-size:11.5px;color:${done ? "#fde68a" : "#e2e8f0"};">${a.name}</div><div style="font-size:10px;color:#cbd5e1;">${a.desc}</div></div><span style="font-size:12px;">${done ? "✅" : "🔒"}</span>`;
+				const iconSp = document.createElement("span");
+				iconSp.style.fontSize = "18px";
+				iconSp.textContent = a.icon;
+				const textWrap = document.createElement("div");
+				textWrap.style.flex = "1";
+				const nameDiv = document.createElement("div");
+				nameDiv.style.cssText = `font-weight:700;font-size:11.5px;color:${done ? "#fde68a" : "#e2e8f0"};`;
+				nameDiv.textContent = aName;
+				const descDiv = document.createElement("div");
+				descDiv.style.cssText = "font-size:10px;color:#cbd5e1;";
+				descDiv.textContent = aDesc;
+				textWrap.append(nameDiv, descDiv);
+				const stateSp = document.createElement("span");
+				stateSp.style.fontSize = "12px";
+				stateSp.textContent = done ? "✅" : "🔒";
+				row.append(iconSp, textWrap, stateSp);
 				body.appendChild(row);
 			}
 		}
@@ -4968,6 +5022,7 @@ const spkmodProfileHub = (() => {
 	});
 
 	window.spkmodRefreshOverheadTitles = syncOverheadTitles;
+	window.spkmodScheduleProfileSync = () => scheduleCloudProfileSave(false);
 	window.spkmodSetPropsSystemEnabled = (enabled) => {
 		const on = !!enabled;
 		window.spkmodPropsSystemEnabled = on;
