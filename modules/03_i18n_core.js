@@ -1311,14 +1311,23 @@ function applyServerBotList(serverBots, allowPromoteCheck = true) {
 	}
 }
 
+let _spkmodBotsListEtag = "";
+
 async function fetchRemoteBotList() {
 	if (lunBotSyncInFlight) return;
 	if (window.spkmodServerHealth && !window.spkmodServerHealth.isAvailable()) return;
 	lunBotSyncInFlight = true;
 	try {
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		const res = await safeFetch(`${SPKMOD_SERVER_URL}/api/bots/list`, {}, 5000);
+		const headers = _spkmodBotsListEtag ? { "If-None-Match": _spkmodBotsListEtag } : {};
+		const res = await safeFetch(`${SPKMOD_SERVER_URL}/api/bots/list`, { headers }, 5000);
+		if (res.status === 304) {
+			if (window.spkmodServerHealth) window.spkmodServerHealth.recordSuccess();
+			return;
+		}
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+		const et = res.headers && typeof res.headers.get === "function" ? res.headers.get("etag") : "";
+		if (et) _spkmodBotsListEtag = et;
 		const data = await res.json();
 		if (window.spkmodServerHealth) window.spkmodServerHealth.recordSuccess();
 		if (data && data.success && Array.isArray(data.bots)) {

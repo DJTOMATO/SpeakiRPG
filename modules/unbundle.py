@@ -252,6 +252,7 @@ MODULE_SPECS = [
     {
         "name": "21d_pets_sync_ui.js",
         "anchors": [
+            "// ============================================================================\n// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>_h<N>:)",
             "// ============================================================================\n// 8. UNIFIED COMPACT HIDDEN CHAT SYNC (:m_p<N>_s<N>_f<N>_c<N>_v<MC>_t<N>_a<TIER>:)"
         ]
     },
@@ -385,6 +386,14 @@ MODULE_SPECS = [
     {
         "name": "41_concert_stage.js",
         "anchors": ["const spkmodConcertStage = (() => {"]
+    },
+    {
+        "name": "42_werebeast_village.js",
+        "anchors": ["const spkmodWerebeastVillage = (() => {"]
+    },
+    {
+        "name": "43_ghost_village.js",
+        "anchors": ["const spkmodGhostVillage = (() => {"]
     }
 ]
 

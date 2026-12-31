@@ -71,6 +71,7 @@ const spkmodConcertStage = (() => {
 		{ icon: "💜", hex: "#c084fc" }
 	];
 	let stageThemeIdx = 0;
+	let pendingRemoteStageTheme = "";
 	const STAGE_THEMES = [
 		{ name: "Neon", colors: [0xf472b6, 0x38bdf8, 0xa855f7, 0x4ade80] },
 		{ name: "Gold", colors: [0xfbbf24, 0xfde047, 0xf59e0b, 0xfef3c7] },
@@ -2544,6 +2545,11 @@ const spkmodConcertStage = (() => {
 			hideEntranceStones(gs, THREE);
 			setTimeout(() => { if (stageGroup && stageScene === gs.scene) hideEntranceStones(gs, THREE); }, 1500);
 			syncNpcCrowd(isConcertActive());
+			if (pendingRemoteStageTheme) {
+				const tName = pendingRemoteStageTheme;
+				pendingRemoteStageTheme = "";
+				triggerStageFx("theme", tName, true);
+			}
 			animRaf = requestAnimationFrame(tickConcertStage);
 			return;
 		}
@@ -2971,6 +2977,12 @@ const spkmodConcertStage = (() => {
 		}
 		return false;
 	}
+	window.addEventListener("spkmod-jam-hello", (e) => {
+		const themeName = e?.detail?.stageTheme;
+		if (typeof themeName !== "string" || !themeName.trim()) return;
+		if (stageGroup) triggerStageFx("theme", themeName.trim(), true);
+		else pendingRemoteStageTheme = themeName.trim();
+	});
 	window.addEventListener("spkmod-social-event", (e) => {
 		const d = e?.detail;
 		if (!d || d.social?.kind !== "stagefx") return;
@@ -3029,7 +3041,11 @@ const spkmodConcertStage = (() => {
 				const g = AUDIENCE_GLOW_COLORS[audienceGlowIdx];
 				b.textContent = g.icon;
 				window.spkmodSetHeldToy?.("glowstick");
-				window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: g.hex } }));
+				if (window.spkmodSocialHub?.broadcastLightstickWave) {
+					window.spkmodSocialHub.broadcastLightstickWave(g.hex, false);
+				} else {
+					window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: g.hex } }));
+				}
 			}),
 			mkAud("cam", "🎥", tCs("audienceCamToggle", "Toggle Stage Cam"), () => cycleConcertCam())
 		);

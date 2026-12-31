@@ -1,6 +1,17 @@
 {
   "releases": [
       {
+        "id": "3.7.3",
+        "version": "SpeakiMod+ 3.7.3",
+        "notes": [
+          "Fixed custom MIDI broadcast sync drift with lookahead & jitter buffer",
+          "Added server sync for new instruments, emotes, toys, props & fireworks",
+          "Added Concert Stage FX, Ghost Village lanterns & Lightstick Wave sync",
+          "Added instant SSE room presence & late-join stage theme sync",
+          "Added cloud sync for rhythm grades, setlists, loadouts & prop presets"
+        ]
+      },
+      {
         "id": "3.5.4",
         "version": "SpeakiMod+ 3.5.4",
         "notes": [

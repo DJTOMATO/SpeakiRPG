@@ -260,6 +260,12 @@ const spkmodProfileHub = (() => {
 
 	function buildLocalCloudPayload(forceCardSave = false) {
 		const ctx = getRoomCtx();
+		const readJsonObj = (k) => {
+			try {
+				const parsed = JSON.parse(lsGet(k, "{}") || "{}");
+				return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+			} catch (_) { return {}; }
+		};
 		return {
 			username: ctx.username,
 			playerId: ctx.playerId,
@@ -280,6 +286,10 @@ const spkmodProfileHub = (() => {
 			},
 			outfitPresets,
 			propFavs: [...favProps],
+			rhythmGrades: readJsonObj("spkmod-jam-rhythm-grades"),
+			setlists: readJsonObj("spkmod-jam-setlists"),
+			wardrobeLoadouts: readJsonObj("spkmod-wardrobe-loadouts"),
+			propPresets: readJsonObj("spkmod-prop-presets"),
 			forceCardSave: !!forceCardSave
 		};
 	}
@@ -303,16 +313,28 @@ const spkmodProfileHub = (() => {
 		}, 2500);
 	}
 
+	let hydratedAccountKey = "";
+	let firstIdentitySeenAt = 0;
+
 	async function hydrateCloudProfile() {
-		if (cloudProfileHydrated || cloudProfileFetchInFlight) return;
+		if (cloudProfileFetchInFlight) return;
 		const ctx = getRoomCtx();
-		if (!ctx.username || ctx.username === "Anonymous" || !ctx.baseUrl) return;
+		const accKey = ctx.playerId || (ctx.username && ctx.username !== "Anonymous" ? ctx.username.toLowerCase() : "");
+		if (!accKey || !ctx.baseUrl) return;
+		if (cloudProfileHydrated && hydratedAccountKey === accKey) return;
+		if (hydratedAccountKey && hydratedAccountKey !== accKey) {
+			cloudProfileHydrated = false;
+			firstIdentitySeenAt = Date.now();
+		}
+		if (!firstIdentitySeenAt) firstIdentitySeenAt = Date.now();
 		cloudProfileFetchInFlight = true;
+		let fetchSucceeded = false;
 		try {
 			const safeFetch = window.spkmodSafeFetch || window.fetch;
 			const qs = `username=${encodeURIComponent(ctx.username)}&playerId=${encodeURIComponent(ctx.playerId || "")}`;
 			const res = await safeFetch(`${ctx.baseUrl}/api/profile/sync?${qs}`, {}, 8000);
 			if (res && res.ok) {
+				fetchSucceeded = true;
 				const data = await res.json();
 				const prof = data && data.profile;
 				if (prof && typeof prof === "object") {
@@ -378,34 +400,68 @@ const spkmodProfileHub = (() => {
 						for (const f of prof.propFavs) if (typeof f === "string") favProps.add(f);
 						lsSet("spkmod-prop-favorites", JSON.stringify([...favProps]));
 					}
+					if (prof.rhythmGrades && typeof prof.rhythmGrades === "object" && !Array.isArray(prof.rhythmGrades)) {
+						const GRADE_RANK = { S: 4, A: 3, B: 2, C: 1 };
+						let localRg = {};
+						try {
+							const parsed = JSON.parse(lsGet("spkmod-jam-rhythm-grades", "{}") || "{}");
+							if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) localRg = parsed;
+						} catch (_) {}
+						let changed = false;
+						for (const [sid, gr] of Object.entries(prof.rhythmGrades)) {
+							const g = String(gr || "").toUpperCase();
+							if (!GRADE_RANK[g]) continue;
+							if (!localRg[sid] || GRADE_RANK[g] > (GRADE_RANK[localRg[sid]] || 0)) {
+								localRg[sid] = g;
+								changed = true;
+							}
+						}
+						if (changed) lsSet("spkmod-jam-rhythm-grades", JSON.stringify(localRg));
+					}
+					const hydrateMapIfEmpty = (lsKey, remoteObj) => {
+						if (!remoteObj || typeof remoteObj !== "object" || Array.isArray(remoteObj)) return;
+						if (Object.keys(remoteObj).length === 0) return;
+						let localObj = {};
+						try {
+							const parsed = JSON.parse(lsGet(lsKey, "{}") || "{}");
+							if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) localObj = parsed;
+						} catch (_) {}
+						if (Object.keys(localObj).length === 0) {
+							lsSet(lsKey, JSON.stringify(remoteObj));
+						}
+					};
+					hydrateMapIfEmpty("spkmod-jam-setlists", prof.setlists);
+					hydrateMapIfEmpty("spkmod-wardrobe-loadouts", prof.wardrobeLoadouts);
+					hydrateMapIfEmpty("spkmod-prop-presets", prof.propPresets);
 					if (cardRestored) {
 						syncOverheadTitles();
 						broadcastMyProfile();
 					}
+					window.dispatchEvent(new CustomEvent("spkmod-cloud-profile-hydrated", { detail: prof }));
 				}
 			}
 		} catch (_) {
 		} finally {
 			cloudProfileFetchInFlight = false;
-			cloudProfileHydrated = true;
-			checkPassiveAchievements(true);
-			if (tabBtns?.ach) tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
-			if (modal && !modal.classList.contains("hidden")) renderActiveTab();
-			scheduleCloudProfileSave(false);
+			if (fetchSucceeded || (firstIdentitySeenAt && Date.now() - firstIdentitySeenAt > 12000)) {
+				cloudProfileHydrated = true;
+				hydratedAccountKey = accKey;
+				checkPassiveAchievements(true);
+				if (tabBtns?.ach) tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+				if (modal && !modal.classList.contains("hidden")) renderActiveTab();
+				scheduleCloudProfileSave(false);
+			}
 		}
 	}
 
-	const hydrateTimer = setInterval(() => {
-		if (cloudProfileHydrated || Date.now() - moduleBootAt > 12000) {
-			if (!cloudProfileHydrated) {
-				cloudProfileHydrated = true;
-				checkPassiveAchievements(true);
-			}
-			clearInterval(hydrateTimer);
-			return;
+	setInterval(() => {
+		const ctx = getRoomCtx();
+		const accKey = ctx.playerId || (ctx.username && ctx.username !== "Anonymous" ? ctx.username.toLowerCase() : "");
+		if (!accKey || !ctx.baseUrl) return;
+		if (!cloudProfileHydrated || hydratedAccountKey !== accKey) {
+			void hydrateCloudProfile();
 		}
-		void hydrateCloudProfile();
-	}, 2000);
+	}, 3000);
 
 	const remoteTitles = new Map(); // key -> { playerId, username, level, title, color, status, theme, avatar, bio, achCount }
 	const knownModUsers = new Set();
@@ -930,7 +986,7 @@ const spkmodProfileHub = (() => {
 
 	function broadcastMyProfile() {
 		const ctx = getRoomCtx();
-		if (!ctx.username || ctx.username === "Anonymous" || ctx.level < 3 || !ctx.baseUrl) return;
+		if (!ctx.username || ctx.username === "Anonymous" || ctx.level < 3 || !ctx.baseUrl) return false;
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
 		safeFetch(`${ctx.baseUrl}/api/jam/play`, {
 			method: "POST",
@@ -954,6 +1010,7 @@ const spkmodProfileHub = (() => {
 				}
 			})
 		}).catch(() => {});
+		return true;
 	}
 	const broadcastMyTitle = broadcastMyProfile;
 
@@ -1381,6 +1438,15 @@ const spkmodProfileHub = (() => {
 		return "";
 	};
 
+	window.addEventListener("spkmod-cloud-data-changed", () => {
+		scheduleCloudProfileSave(true);
+	});
+	window.addEventListener("spkmod-jam-presence", (e) => {
+		const d = e?.detail;
+		if (d && d.action === "join") {
+			markKnownModUser(d.playerId, d.username);
+		}
+	});
 	window.addEventListener("spkmod-jam-hello", (e) => {
 		const d = e.detail;
 		remoteTitles.clear();
@@ -1422,11 +1488,11 @@ const spkmodProfileHub = (() => {
 			}
 		}
 		syncOverheadTitles();
-		setTimeout(broadcastMyProfile, 600);
 		setTimeout(() => {
-			const ctx = getRoomCtx();
-			if (ctx.username && ctx.username !== "Anonymous" && ctx.level >= 3) broadcastMyProfile();
-		}, 3500);
+			if (!broadcastMyProfile()) {
+				setTimeout(() => { broadcastMyProfile(); }, 2900);
+			}
+		}, 600);
 		if (activeProps.length > 0) {
 			setTimeout(broadcastMyProps, 900);
 		}
@@ -4793,6 +4859,7 @@ const spkmodProfileHub = (() => {
 				sign: p.sign || ""
 			}));
 			savePresets(ps);
+			window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 			syncPresetSel();
 			presetSel.value = nm;
 		};
@@ -4832,6 +4899,7 @@ const spkmodProfileHub = (() => {
 			const ps = loadPresets();
 			delete ps[nm];
 			savePresets(ps);
+			window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 			syncPresetSel();
 		};
 		presetRow.append(presetSel, savePresetBtn, loadPresetBtn, delPresetBtn);

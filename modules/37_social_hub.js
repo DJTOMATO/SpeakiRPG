@@ -590,18 +590,38 @@ const spkmodSocialHub = (() => {
 		const maxLen = kind === "announce" ? 180 : 32;
 		const socialPayload = { kind, value: String(value ?? "").slice(0, maxLen) };
 		if (extra && typeof extra === "object") Object.assign(socialPayload, extra);
+		const headers = { "Content-Type": "application/json" };
+		const bodyPayload = {
+			username: info.username,
+			playerId: info.playerId,
+			sessionId,
+			level: info.level,
+			channel: info.channel,
+			zone: info.zone,
+			social: socialPayload
+		};
+		const isAdminAction = kind === "announce" || kind === "stage_clear";
+		if (isAdminAction) {
+			let adminSecret = "";
+			try { adminSecret = localStorage.getItem("spkmod-admin-secret") || ""; } catch (_) {}
+			if (!adminSecret) {
+				const entered = window.prompt("Enter SpeakiMod Admin Secret:");
+				if (!entered || !entered.trim()) return;
+				adminSecret = entered.trim();
+				try { localStorage.setItem("spkmod-admin-secret", adminSecret); } catch (_) {}
+			}
+			headers["Authorization"] = `Bearer ${adminSecret}`;
+			bodyPayload.adminSecret = adminSecret;
+		}
 		safeFetch(`${baseUrl}/api/jam/play`, {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				username: info.username,
-				playerId: info.playerId,
-				sessionId,
-				level: info.level,
-				channel: info.channel,
-				zone: info.zone,
-				social: socialPayload
-			})
+			headers,
+			body: JSON.stringify(bodyPayload)
+		}).then((res) => {
+			if (isAdminAction && res && res.status === 403) {
+				try { localStorage.removeItem("spkmod-admin-secret"); } catch (_) {}
+				console.warn("[SpeakiMod Social] Admin action rejected (403); cleared saved admin secret.");
+			}
 		}).catch(() => {});
 	}
 
@@ -3462,10 +3482,15 @@ const spkmodSocialHub = (() => {
 	spectateRow.append(spectateChk, spectateLbl);
 
 	// --- Synced Lightstick Wave ---
+	function broadcastLightstickWave(color, triggerWota = true) {
+		const c = /^#[0-9a-fA-F]{6}$/.test(String(color || "")) ? String(color) : "#38bdf8";
+		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: c, triggerWota: !!triggerWota } }));
+		broadcastSocial("lightstick", c, { triggerWota: !!triggerWota });
+	}
 	const waveBtn = mkBtn(tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), "#0f766e", () => {
 		const cols = ["#f472b6", "#38bdf8", "#fde047", "#4ade80", "#c084fc"];
 		const color = cols[Math.floor(Math.random() * cols.length)];
-		window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color, triggerWota: true } }));
+		broadcastLightstickWave(color, true);
 		showOverheadBubble({ isLocal: true }, "🌈 Wave!", color);
 	});
 	waveBtn.id = "spkmod-soc-wave-btn";
@@ -3547,6 +3572,7 @@ const spkmodSocialHub = (() => {
 		}
 	};
 	syncOutfitSel();
+	window.addEventListener("spkmod-cloud-profile-hydrated", () => syncOutfitSel());
 	const saveOutfitBtn = mkBtn("💾", "#1e3a8a", () => {
 		const nm = (window.prompt(tSocFmt("socialWardrobePrompt", "Loadout name (saves Skin, Pet, Aura, Vehicle, Held Toy):")) || "").trim();
 		if (!nm) return;
@@ -3559,6 +3585,7 @@ const spkmodSocialHub = (() => {
 			toy: lsGet("spkmod-held-toy", "")
 		};
 		lsSet(LOADOUT_KEY, JSON.stringify(map));
+		window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 		syncOutfitSel(); outfitSel.value = nm;
 	});
 	saveOutfitBtn.title = tSocFmt("socialWardrobeSaveTip", "Save current outfit loadout");
@@ -3579,6 +3606,7 @@ const spkmodSocialHub = (() => {
 		if (!nm) return;
 		const map = loadOutfits(); delete map[nm];
 		lsSet(LOADOUT_KEY, JSON.stringify(map));
+		window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 		syncOutfitSel();
 	});
 	delOutfitBtn.style.cssText = "width:auto;background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:6px;padding:4px 7px;font-size:11px;font-weight:900;cursor:pointer;";
@@ -4331,7 +4359,7 @@ const spkmodSocialHub = (() => {
 		["💰 " + tSoc("socialCoin"), () => playMinigame("coin")],
 		["✊ " + tSoc("socialRps"), () => playMinigame("rps")],
 		[tSocFmt("socialLightstickWave", "🌈 Synced Lightstick Wave"), () => {
-			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", { detail: { color: "#38bdf8", triggerWota: true } }));
+			broadcastLightstickWave("#38bdf8", true);
 		}]
 	])), "socialQbMiniToys", "Mini-Toys & Lightstick Wave"), "soc"));
 	const qbFpsBtn = mkQbBtn("🚀", tSocFmt(window.spkmodCrowdFpsBoost ? "socialQbFpsOn" : "socialQbFpsOff", window.spkmodCrowdFpsBoost ? "Crowd / FPS Boost: ON (click to disable)" : "Crowd / FPS Boost: OFF (click to enable)"), () => {
@@ -4586,6 +4614,6 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEventsModal = toggleEventsModal;
 	const broadcastStageFx = (fx, extra = null) => { if (fx) broadcastSocial("stagefx", fx, extra); };
 	const broadcastVillageFx = (fx, extra = null) => { if (fx) broadcastSocial("villagefx", fx, extra); };
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx, broadcastLightstickWave };
 })();
 window.spkmodSocialHub = spkmodSocialHub;

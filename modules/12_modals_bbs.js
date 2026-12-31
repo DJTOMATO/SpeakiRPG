@@ -732,6 +732,8 @@ window.toggleBbsModal = function() {
 	}
 };
 
+let lunBbsLastEtag = "";
+
 async function fetchBbsPosts(isBackground) {
 	if (lunBbsLoading) return;
 	if (isBackground && window.spkmodServerHealth && !window.spkmodServerHealth.isAvailable()) return;
@@ -741,8 +743,15 @@ async function fetchBbsPosts(isBackground) {
 	try {
 		const sUrl = SPKMOD_SERVER_URL;
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
-		const res = await safeFetch(`${sUrl}/api/bbs/posts?limit=100`, {}, 5000);
+		const reqHeaders = (isBackground && lunBbsLastEtag) ? { "If-None-Match": lunBbsLastEtag } : {};
+		const res = await safeFetch(`${sUrl}/api/bbs/posts?limit=100`, { headers: reqHeaders }, 5000);
+		if (res.status === 304) {
+			if (window.spkmodServerHealth) window.spkmodServerHealth.recordSuccess();
+			return;
+		}
 		if (res.ok) {
+			const et = res.headers && typeof res.headers.get === "function" ? res.headers.get("etag") : "";
+			if (et) lunBbsLastEtag = et;
 			const data = await res.json();
 			if (window.spkmodServerHealth) window.spkmodServerHealth.recordSuccess();
 			if (data && data.success && Array.isArray(data.posts)) {
@@ -1939,6 +1948,7 @@ async function sendBbsPost() {
 					lunBbsExpandedThreadIds.add(rootNode.post.id);
 				}
 			}
+			lunBbsLastEtag = "";
 			await fetchBbsPosts();
 			const newPostId = data.post && data.post.id;
 			if (newPostId && bbsModalElements.postsContainer) {

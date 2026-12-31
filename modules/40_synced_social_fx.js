@@ -4627,6 +4627,16 @@ const spkmodSyncedSocialFx = (function () {
 			} else if (s.value === "join" && activeGroupPhoto && activeGroupPhoto.photoId === s.photoId) {
 				activeGroupPhoto.joined.add(k);
 			}
+		} else if (s.kind === "lightstick") {
+			window.dispatchEvent(new CustomEvent("spkmod-lightstick-wave", {
+				detail: {
+					color: s.value || "#38bdf8",
+					triggerWota: false,
+					fromRemote: true,
+					playerId: d.playerId || "",
+					username: d.username || ""
+				}
+			}));
 		}
 	});
 
@@ -4653,7 +4663,11 @@ const spkmodSyncedSocialFx = (function () {
 			if (ud.rightGlow?.color) ud.rightGlow.color.copy(compCol);
 			if (ud.rightTrail?.color) ud.rightTrail.color.copy(compCol);
 		}
-		const pc = gs.playerContainer?.position;
+		let pc = gs.playerContainer?.position;
+		if (e?.detail?.fromRemote) {
+			const remote = findRemotePlayer(e.detail.playerId, e.detail.username);
+			if (remote?.rp?.container?.position) pc = remote.rp.container.position;
+		}
 		if (!pc) return;
 		if (!waveRingGeo) waveRingGeo = new THREE.RingGeometry(0.65, 1.05, 48);
 		const mat = new THREE.MeshBasicMaterial({

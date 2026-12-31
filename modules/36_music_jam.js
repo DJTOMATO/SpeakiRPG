@@ -495,12 +495,18 @@ const spkmodMusicJam = (() => {
 	}
 
 	let midiBroadcast = null;
+	const remoteMidiStreams = new Map(); // key -> { streamId, anchor, lastAt }
 
 	function playNoteSequence(notes, opts = {}) {
 		if (!Array.isArray(notes) || notes.length === 0) return;
 		const isRemote = !!opts.isRemote;
 		const midiSession = !isRemote && opts.broadcastNotes ? {
-			origin: getMyInfo(), cursor: 0, nextAt: 0, failures: 0, requests: new Set(),
+			origin: getMyInfo(),
+			streamId: Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6),
+			cursor: 0,
+			nextAt: 0,
+			failures: 0,
+			requests: new Set(),
 			end: notes.reduce((end, [, offset, duration]) => Math.max(end, offset + duration), 0)
 		} : null;
 		if (!isRemote) {
@@ -638,7 +644,7 @@ const spkmodMusicJam = (() => {
 				)
 			);
 			const elapsed = performance.now() - startTime;
-			if (midiSession && midiSession === midiBroadcast && elapsed >= midiSession.nextAt) {
+			if (midiSession && midiSession === midiBroadcast && elapsed + 250 >= midiSession.nextAt) {
 				broadcastMidiNotes(midiSession, notes, elapsed, octaveShift);
 			}
 			if (!isRemote && opts.isLeaderBroadcast && opts.songId && !state.joinedLeaderKey) {
@@ -1349,26 +1355,29 @@ const spkmodMusicJam = (() => {
 		sendNoteBatch(state.pendingBatch.splice(0, 32)).catch(() => {});
 	}
 
-	async function sendNoteBatch(batch, signal) {
+	async function sendNoteBatch(batch, signal, meta = null) {
 		const info = getMyInfo();
 		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		if (!baseUrl) return;
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
+		const payload = {
+			username: info.username,
+			playerId: info.playerId,
+			sessionId: state.sessionId,
+			level: info.level,
+			channel: info.channel,
+			zone: info.zone,
+			instrument: state.instrument,
+			notes: batch
+		};
+		if (meta && meta.streamId) payload.streamId = meta.streamId;
+		if (meta && Number.isFinite(meta.baseMs)) payload.baseMs = Math.max(0, Math.round(meta.baseMs));
 		return safeFetch(`${baseUrl}/api/jam/play`, {
 			signal,
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				username: info.username,
-				playerId: info.playerId,
-				sessionId: state.sessionId,
-				level: info.level,
-				channel: info.channel,
-				zone: info.zone,
-				instrument: state.instrument,
-				notes: batch
-			})
+			body: JSON.stringify(payload)
 		});
 	}
 
@@ -2080,6 +2089,7 @@ const spkmodMusicJam = (() => {
 		}
 		if (evt.songId === "__stop__") {
 			bumpRemoteLoadSeq(key);
+			remoteMidiStreams.delete(key);
 			const prevId = state.remoteSongByPlayer.get(key);
 			if (prevId !== undefined) {
 				clearInterval(prevId);
@@ -2291,12 +2301,37 @@ const spkmodMusicJam = (() => {
 			state.activeRemoteLivePlayers.set(key, { playerId: evt.playerId || "", name: evt.username || "Player", lastAt: Date.now() });
 			const isLocalHosting = !state.joinedLeaderKey && state.songIntervals.size > 0;
 			const primaryKey = getPrimaryRemoteSongKey();
-			const allowLiveAudio = !isLocalHosting && spatial.gain > 0.005 && (!primaryKey || primaryKey === key);
+			const allowLiveAudio = !isLocalHosting && !document.hidden && state.volume > 0 && spatial.gain > 0.005 && (!primaryKey || primaryKey === key);
 			if (allowLiveAudio) {
-				for (const n of evt.notes) {
-					if (!Array.isArray(n)) continue;
-					const midi = n[0], off = n[1] || 0, dur = n[2] || 320;
-					playSynthNote(midi, dur, inst, spatial.gain, spatial.pan, off);
+				const hasStreamClock = typeof evt.streamId === "string" && evt.streamId.length > 0 && Number.isFinite(Number(evt.baseMs));
+				if (hasStreamClock) {
+					const baseMs = Number(evt.baseMs);
+					const JITTER_BUF_MS = 220;
+					const nowPerf = performance.now();
+					let entry = remoteMidiStreams.get(key);
+					if (!entry || entry.streamId !== evt.streamId || nowPerf - entry.lastAt > 8000) {
+						entry = { streamId: evt.streamId, anchor: receivedAt + JITTER_BUF_MS - baseMs, lastAt: nowPerf };
+						remoteMidiStreams.set(key, entry);
+					} else {
+						const expectedAt = entry.anchor + baseMs;
+						if (receivedAt - expectedAt > 450 || expectedAt - receivedAt > 750) {
+							entry.anchor = receivedAt + JITTER_BUF_MS - baseMs;
+						}
+						entry.lastAt = nowPerf;
+					}
+					for (const n of evt.notes) {
+						if (!Array.isArray(n)) continue;
+						const midi = n[0], off = n[1] || 0, dur = n[2] || 320;
+						const delay = (entry.anchor + baseMs + off) - performance.now();
+						if (delay < -150) continue;
+						playSynthNote(midi, dur, inst, spatial.gain, spatial.pan, Math.max(0, Math.round(delay)));
+					}
+				} else {
+					for (const n of evt.notes) {
+						if (!Array.isArray(n)) continue;
+						const midi = n[0], off = n[1] || 0, dur = n[2] || 320;
+						playSynthNote(midi, dur, inst, spatial.gain, spatial.pan, off);
+					}
 				}
 			}
 			if (spatial.worldPos) {
@@ -2335,14 +2370,14 @@ const spkmodMusicJam = (() => {
 			return;
 		}
 		const info = getMyInfo();
-		const room = `${info.channel}:${info.zone}`;
+		const room = `${info.channel}:${info.zone}:${info.username || ""}:${info.playerId || ""}`;
 		if (state.sse && state.sseRoom === room) return;
 		if (Date.now() < state.sseBackoffUntil) return;
 		closeSse();
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
 		if (!baseUrl) return;
 		try {
-			const es = new EventSource(`${baseUrl}/api/jam/stream?channel=${info.channel}&zone=${info.zone}`);
+			const es = new EventSource(`${baseUrl}/api/jam/stream?channel=${info.channel}&zone=${info.zone}&username=${encodeURIComponent(info.username || "")}&playerId=${encodeURIComponent(info.playerId || "")}`);
 			state.sse = es;
 			state.sseRoom = room;
 			es.addEventListener("hello", (e) => {
@@ -2362,6 +2397,19 @@ const spkmodMusicJam = (() => {
 							}
 						}, 250);
 					}
+				} catch (_) {}
+			});
+			es.addEventListener("presence", (e) => {
+				try {
+					const d = JSON.parse(e.data || "{}");
+					if (Number.isFinite(parseInt(d.listeners, 10))) {
+						state.listeners = Math.max(1, parseInt(d.listeners, 10) || 1);
+						if (listenerBadge) listenerBadge.textContent = `👥 ${state.listeners}`;
+					}
+					if (d.action === "join" && typeof window.spkmodMarkKnownModUser === "function") {
+						window.spkmodMarkKnownModUser(d.playerId, d.username);
+					}
+					window.dispatchEvent(new CustomEvent("spkmod-jam-presence", { detail: d }));
 				} catch (_) {}
 			});
 			es.addEventListener("jam", (e) => {
@@ -2388,6 +2436,8 @@ const spkmodMusicJam = (() => {
 		} catch (_) {}
 	}
 
+	window.addEventListener("pagehide", closeSse);
+
 	setInterval(() => {
 		if (typeof document !== "undefined" && document.hidden) return;
 		syncSse();
@@ -2399,6 +2449,10 @@ const spkmodMusicJam = (() => {
 				state.recentPlayers.delete(k);
 				pruned = true;
 			}
+		}
+		const nowPerf = performance.now();
+		for (const [k, entry] of remoteMidiStreams) {
+			if (!entry || nowPerf - entry.lastAt > 15000) remoteMidiStreams.delete(k);
 		}
 		if (pruned) renderPlayersList();
 	}, 2000);
@@ -2808,6 +2862,15 @@ const spkmodMusicJam = (() => {
 		if (typeof rhythmSongSel === "undefined") return;
 		for (const o of rhythmSongSel.options) o.textContent = formatRhythmSongOption(o.value);
 	};
+	window.addEventListener("spkmod-cloud-profile-hydrated", () => {
+		try {
+			const rg = JSON.parse(lsGet("spkmod-jam-rhythm-grades", "{}") || "{}");
+			if (rg && typeof rg === "object") {
+				rhythmGrades = rg;
+				refreshRhythmSongGrades();
+			}
+		} catch (_) {}
+	});
 	const getRhythmMode = () => RHYTHM_MODES[rhythmState.keyMode] || RHYTHM_MODES[4];
 	const getRhythmDiff = () => RHYTHM_DIFFS[rhythmState.diff] || RHYTHM_DIFFS.normal;
 
@@ -3519,6 +3582,7 @@ const spkmodMusicJam = (() => {
 				if (!prevGrade || (gradeRank[grade] || 0) > (gradeRank[prevGrade] || 0)) {
 					rhythmGrades[songId] = grade;
 					lsSet("spkmod-jam-rhythm-grades", JSON.stringify(rhythmGrades));
+					window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 					refreshRhythmSongGrades();
 				}
 				updateRhythmHud();
@@ -3785,20 +3849,21 @@ const spkmodMusicJam = (() => {
 				&& info.playerId === origin.playerId && info.username === origin.username));
 	}
 
-	// Use the piano transport with a 500ms batch window and gentle 429/error backoff.
+	// Use the piano transport with a 500ms window, 250ms lookahead, stream clock, and gentle 429/error backoff.
 	async function broadcastMidiNotes(session, notes, elapsed, octaveShift) {
 		if (!canBroadcastMidi(session.origin) || isBlockedByConcertHall() || findBlockingJamHost() || session.requests.size >= 3) {
 			stopMidiBroadcast(true);
 			return;
 		}
 		const WINDOW_MS = 500;
-		session.nextAt = elapsed + WINDOW_MS;
+		const windowStart = session.nextAt;
+		session.nextAt = windowStart + WINDOW_MS;
 		const batch = [];
 		while (session.cursor < notes.length && notes[session.cursor][1] < session.nextAt) {
 			const [pitch, offset, duration] = notes[session.cursor++];
-			if (offset < elapsed - 120 || batch.length >= 32) continue;
+			if (offset < windowStart - 120 || batch.length >= 48) continue;
 			const shifted = Math.max(36, Math.min(96, pitch + octaveShift * 12));
-			const relOffset = Math.max(0, Math.min(4000, Math.round(offset - elapsed)));
+			const relOffset = Math.max(0, Math.min(4000, Math.round(offset - windowStart)));
 			const clampedDur = Math.max(60, Math.min(2500, Math.round(Number(duration) || 320)));
 			batch.push([shifted, relOffset, clampedDur]);
 		}
@@ -3806,7 +3871,7 @@ const spkmodMusicJam = (() => {
 		const controller = new AbortController();
 		session.requests.add(controller);
 		try {
-			const response = await sendNoteBatch(batch, controller.signal);
+			const response = await sendNoteBatch(batch, controller.signal, { streamId: session.streamId, baseMs: Math.round(windowStart) });
 			if (midiBroadcast !== session) return;
 			if (response?.ok) {
 				session.failures = 0;
@@ -3817,18 +3882,18 @@ const spkmodMusicJam = (() => {
 				return;
 			}
 			session.failures = (session.failures || 0) + 1;
-			if (response && response.status === 429 && session.failures < 3) {
+			if (response && response.status === 429 && session.failures < 5) {
 				const ra = parseInt(response.headers?.get?.("Retry-After") || "", 10);
-				const backoffMs = Number.isFinite(ra) && ra > 0 ? Math.min(5000, Math.max(1000, ra * 1000)) : 1500;
+				const backoffMs = Number.isFinite(ra) && ra > 0 ? Math.min(2500, Math.max(500, ra * 1000)) : 900;
 				session.nextAt = Math.max(session.nextAt, elapsed + backoffMs);
 				return;
 			}
-			if (session.failures >= 3) stopMidiBroadcast(true);
+			if (session.failures >= 5) stopMidiBroadcast(true);
 		} catch (err) {
 			if (err && err.name === "AbortError") return;
 			if (midiBroadcast !== session) return;
 			session.failures = (session.failures || 0) + 1;
-			if (session.failures >= 3) stopMidiBroadcast(true);
+			if (session.failures >= 5) stopMidiBroadcast(true);
 		} finally {
 			session.requests.delete(controller);
 		}
@@ -4017,6 +4082,7 @@ const spkmodMusicJam = (() => {
 			if (!nm) return;
 			setlists[nm] = [...songQueue];
 			lsSet("spkmod-jam-setlists", JSON.stringify(setlists));
+			window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 			syncQueueUi();
 		};
 		slRow.appendChild(saveSlBtn);
@@ -4041,6 +4107,7 @@ const spkmodMusicJam = (() => {
 				ev.stopPropagation();
 				delete setlists[slName];
 				lsSet("spkmod-jam-setlists", JSON.stringify(setlists));
+				window.dispatchEvent(new CustomEvent("spkmod-cloud-data-changed"));
 				syncQueueUi();
 			};
 			pill.appendChild(delSl);
