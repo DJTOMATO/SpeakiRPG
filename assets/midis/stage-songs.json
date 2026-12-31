@@ -1,5 +1,15 @@
 [
   {
+    "id": "s_kana_hanazawa",
+    "label": "🎵 Renai Circulation",
+    "file": "Kana Hanazawa.mid"
+  },
+  {
+    "id": "s_piano",
+    "label": "🎵 ニコニコ動画 Piano",
+    "file": "ニコニコ動画 Piano.mid"
+  },
+  {
     "id": "s_the_biggest_dreamer",
     "label": "🎵 The Biggest Dreamer",
     "file": "The Biggest Dreamer.mid"
