@@ -88,7 +88,7 @@ function hookGameStateOnce() {
 			let baseMove = origCombatAssistUpdate(e);
 			
 			if (lunDroneModeActive) {
-				if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+				if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 					if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 				} else {
 					return { moveDir: { x: 0, z: 0 }, castSkillId: null };
@@ -277,7 +277,7 @@ function hookGameStateOnce() {
 				}
 				return res;
 			}
-			const hideSeekActive = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+			const hideSeekActive = (typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive());
 			if (hideSeekActive) {
 				let clamped = false;
 				if (Number.isFinite(this.cameraZoomDistance) && this.cameraZoomDistance > LUN_VANILLA_MAX_ZOOM) {
@@ -819,7 +819,7 @@ function hookGameStateOnce() {
 							return;
 						}
 						let reqZoom = Number.parseInt(cmd[1], 10) || 12;
-						if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+						if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 							reqZoom = Math.min(LUN_VANILLA_MAX_ZOOM, Math.max(3, reqZoom));
 						}
 						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = reqZoom));

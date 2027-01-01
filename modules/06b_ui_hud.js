@@ -409,9 +409,9 @@ document.body.appendChild(
 					className: "spkmod-panel-btn",
 					innerText: t("freeCamOff"),
 					style: "flex: 1;",
-					disabled: (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()),
+					disabled: (typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()),
 					onclick: e => {
-						if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+						if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 							if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 							return;
 						}
@@ -454,7 +454,7 @@ document.body.appendChild(
 								if (!gameState.cameraController._spkmodPatchedUpdate) {
 									const origUpdate = gameState.cameraController.update;
 									gameState.cameraController.update = function(dt) {
-										if (lunDroneModeActive && ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()))) {
+										if (lunDroneModeActive && ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()))) {
 											if (typeof syncDroneButtonForHideSeek === "function") {
 												syncDroneButtonForHideSeek();
 											} else {
@@ -672,7 +672,7 @@ document.body.appendChild(
 						return;
 					}
 					const hideSeekMaxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
-					const steps = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? [5, 10, hideSeekMaxZoom] : window.LUN_ZOOM_STEPS;
+					const steps = ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive())) ? [5, 10, hideSeekMaxZoom] : window.LUN_ZOOM_STEPS;
 					const curZoom = Math.round(gameState.cameraController.cameraZoomDistance || 12);
 					const matchIdx = steps.indexOf(curZoom);
 					if (matchIdx !== -1) {

@@ -3535,6 +3535,42 @@ function isHideSeekMinigameActive() {
 	return false;
 }
 window.spkmodIsHideSeekActive = isHideSeekMinigameActive;
+function isFakePumpkinMinigameActive() {
+	try {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.currentMinigame?.gameKey === "pumpkin") return true;
+		if (gs?.visualZoneId === 2723 || gs?.visualZoneId === 900) return true;
+		if (typeof gs?.zoneId === "number") {
+			const modZone = gs.zoneId % 10000;
+			if (gs.zoneId === 2723 || modZone === 2723 || gs.zoneId === 900 || modZone === 900) return true;
+		}
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsFakePumpkinActive = isFakePumpkinMinigameActive;
+function isAnyMinigameZoneActive() {
+	try {
+		if (isHideSeekMinigameActive() || isFakePumpkinMinigameActive()) return true;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs) {
+			if (typeof gs.isInMinigame === "function" && gs.isInMinigame()) return true;
+			if (gs.currentMinigame || gs.minigame || gs.inMinigame) return true;
+			if (gs.selfMinigameRing && gs.selfMinigameRing.visible === true) return true;
+			if (typeof gs.miningHost?.isActive === "function" && gs.miningHost.isActive()) return true;
+			if (typeof gs.speakovHost?.isActive === "function" && gs.speakovHost.isActive()) return true;
+			if (typeof gs.racingHost?.isActive === "function" && gs.racingHost.isActive()) return true;
+			if (typeof gs.obstacleHost?.isActive === "function" && gs.obstacleHost.isActive()) return true;
+			if (typeof gs.visualZoneId === "number" && ((gs.visualZoneId >= 900 && gs.visualZoneId <= 999) || gs.visualZoneId === 2723)) return true;
+			if (typeof gs.zoneId === "number") {
+				const modZone = gs.zoneId % 10000;
+				if ((gs.zoneId >= 900 && gs.zoneId <= 999) || (modZone >= 900 && modZone <= 999) || gs.zoneId === 2723 || modZone === 2723) return true;
+			}
+		}
+		if (typeof document !== "undefined" && document.body?.classList?.contains("sr-minigame-active")) return true;
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsAnyMinigameZoneActive = isAnyMinigameZoneActive;
 function isPvpSiegeMinigameActive() {
 	try {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -10454,13 +10490,13 @@ function spkmodDisableFirstPersonModes(keepVanillaZoom = false) {
 window.spkmodDisableFirstPersonModes = spkmodDisableFirstPersonModes;
 
 function syncDroneButtonForHideSeek() {
-	const hideSeek = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+	const anyMinigame = typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive();
 	const pvpSiege = typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive();
-	const blocked = hideSeek || pvpSiege;
+	const blocked = anyMinigame || pvpSiege;
 	if (blocked && lunDroneModeActive) {
 		spkmodDisableDroneMode(false);
 	}
-	if (hideSeek && !pvpSiege) {
+	if (anyMinigame && !pvpSiege) {
 		if (typeof gameState !== "undefined" && gameState?.cameraController) {
 			const maxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
 			if (Number.isFinite(gameState.cameraController.cameraZoomDistance) && gameState.cameraController.cameraZoomDistance > maxZoom) {
@@ -10476,15 +10512,15 @@ function syncDroneButtonForHideSeek() {
 		if (!btn) return;
 		if (btn.disabled !== isLocked) btn.disabled = isLocked;
 		if (isLocked) {
-			if (!btn.title || btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Siege Battle") {
+			if (!btn.title || btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Fake Pumpkin Dodge" || btn.title === "Disabled during Minigame" || btn.title === "Disabled during Siege Battle") {
 				btn.title = lockTitle;
 			}
-		} else if (btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Siege Battle") {
+		} else if (btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Fake Pumpkin Dodge" || btn.title === "Disabled during Minigame" || btn.title === "Disabled during Siege Battle") {
 			btn.title = "";
 		}
 	};
 	if (typeof lunPanelElements !== "undefined") {
-		syncBtnLock(lunPanelElements.freeCamBtn, blocked, pvpSiege ? "Disabled during Siege Battle" : "Disabled during Hide & Seek");
+		syncBtnLock(lunPanelElements.freeCamBtn, blocked, pvpSiege ? "Disabled during Siege Battle" : "Disabled during Minigame");
 		syncBtnLock(lunPanelElements.zoomBtn, pvpSiege, "Disabled during Siege Battle");
 		syncBtnLock(lunPanelElements.firstPersonBtn, pvpSiege, "Disabled during Siege Battle");
 		syncBtnLock(lunPanelElements.trueFirstPersonBtn, pvpSiege, "Disabled during Siege Battle");
@@ -11967,9 +12003,9 @@ document.body.appendChild(
 					className: "spkmod-panel-btn",
 					innerText: t("freeCamOff"),
 					style: "flex: 1;",
-					disabled: (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()),
+					disabled: (typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()),
 					onclick: e => {
-						if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+						if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 							if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 							return;
 						}
@@ -12012,7 +12048,7 @@ document.body.appendChild(
 								if (!gameState.cameraController._spkmodPatchedUpdate) {
 									const origUpdate = gameState.cameraController.update;
 									gameState.cameraController.update = function(dt) {
-										if (lunDroneModeActive && ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()))) {
+										if (lunDroneModeActive && ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()))) {
 											if (typeof syncDroneButtonForHideSeek === "function") {
 												syncDroneButtonForHideSeek();
 											} else {
@@ -12230,7 +12266,7 @@ document.body.appendChild(
 						return;
 					}
 					const hideSeekMaxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
-					const steps = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? [5, 10, hideSeekMaxZoom] : window.LUN_ZOOM_STEPS;
+					const steps = ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive())) ? [5, 10, hideSeekMaxZoom] : window.LUN_ZOOM_STEPS;
 					const curZoom = Math.round(gameState.cameraController.cameraZoomDistance || 12);
 					const matchIdx = steps.indexOf(curZoom);
 					if (matchIdx !== -1) {
@@ -20796,7 +20832,7 @@ function executeGamepadAction(actionName) {
 		case "zoomOut":
 			if (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive()) break;
 			if (gameState.cameraController) {
-				const maxZoom = (typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) ? (typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12) : (typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90);
+				const maxZoom = ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive())) ? (typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12) : (typeof window.LUN_MAX_ZOOM === "number" ? window.LUN_MAX_ZOOM : 90);
 				const cur = gameState.cameraController.cameraZoomDistance || 12;
 				const step = cur > 12 ? Math.max(1, cur / 12) : 1;
 				gameState.cameraController.cameraZoomDistance = Math.min(maxZoom, cur + step);
@@ -35944,7 +35980,7 @@ function hookGameStateOnce() {
 			let baseMove = origCombatAssistUpdate(e);
 			
 			if (lunDroneModeActive) {
-				if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+				if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 					if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 				} else {
 					return { moveDir: { x: 0, z: 0 }, castSkillId: null };
@@ -36133,7 +36169,7 @@ function hookGameStateOnce() {
 				}
 				return res;
 			}
-			const hideSeekActive = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+			const hideSeekActive = (typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive());
 			if (hideSeekActive) {
 				let clamped = false;
 				if (Number.isFinite(this.cameraZoomDistance) && this.cameraZoomDistance > LUN_VANILLA_MAX_ZOOM) {
@@ -36675,7 +36711,7 @@ function hookGameStateOnce() {
 							return;
 						}
 						let reqZoom = Number.parseInt(cmd[1], 10) || 12;
-						if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+						if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 							reqZoom = Math.min(LUN_VANILLA_MAX_ZOOM, Math.max(3, reqZoom));
 						}
 						chatLog(t("zoomSetMsg", gameState.cameraController.cameraZoomDistance = reqZoom));
@@ -39571,7 +39607,7 @@ window.addEventListener("keydown", e => {
 		return;
 	}
 	if (lunDroneModeActive) {
-		if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+		if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 			if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 		} else {
 			const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
@@ -39616,7 +39652,7 @@ window.addEventListener("keydown", e => {
 		}
 	}
 	if (lunDroneModeActive) {
-		if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+		if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 			if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 		} else {
 			if (e.code === "NumpadAdd" || (e.key === "+" && !e.ctrlKey && !e.altKey && !e.metaKey)) {
@@ -39688,7 +39724,7 @@ window.addEventListener("keydown", e => {
 			if (typeof window.spkmodHandleMiningFreeCamF4 === "function" && window.spkmodHandleMiningFreeCamF4(e)) {
 				return;
 			}
-			if ((typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
+			if ((typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive()) || (typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive())) {
 				e.preventDefault();
 				if (typeof syncDroneButtonForHideSeek === "function") syncDroneButtonForHideSeek();
 				return;
@@ -87677,7 +87713,7 @@ const spkmodSocialHub = (() => {
 		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, render, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
-			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel") {
+			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel" && c !== "egg") {
 				eventsUnread = Math.min(999, eventsUnread + 1);
 				updateEventsBadge();
 			}

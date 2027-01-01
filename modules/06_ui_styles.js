@@ -346,13 +346,13 @@ function spkmodDisableFirstPersonModes(keepVanillaZoom = false) {
 window.spkmodDisableFirstPersonModes = spkmodDisableFirstPersonModes;
 
 function syncDroneButtonForHideSeek() {
-	const hideSeek = typeof isHideSeekMinigameActive === "function" && isHideSeekMinigameActive();
+	const anyMinigame = typeof isAnyMinigameZoneActive === "function" && isAnyMinigameZoneActive();
 	const pvpSiege = typeof isPvpSiegeMinigameActive === "function" && isPvpSiegeMinigameActive();
-	const blocked = hideSeek || pvpSiege;
+	const blocked = anyMinigame || pvpSiege;
 	if (blocked && lunDroneModeActive) {
 		spkmodDisableDroneMode(false);
 	}
-	if (hideSeek && !pvpSiege) {
+	if (anyMinigame && !pvpSiege) {
 		if (typeof gameState !== "undefined" && gameState?.cameraController) {
 			const maxZoom = typeof LUN_VANILLA_MAX_ZOOM === "number" ? LUN_VANILLA_MAX_ZOOM : 12;
 			if (Number.isFinite(gameState.cameraController.cameraZoomDistance) && gameState.cameraController.cameraZoomDistance > maxZoom) {
@@ -368,15 +368,15 @@ function syncDroneButtonForHideSeek() {
 		if (!btn) return;
 		if (btn.disabled !== isLocked) btn.disabled = isLocked;
 		if (isLocked) {
-			if (!btn.title || btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Siege Battle") {
+			if (!btn.title || btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Fake Pumpkin Dodge" || btn.title === "Disabled during Minigame" || btn.title === "Disabled during Siege Battle") {
 				btn.title = lockTitle;
 			}
-		} else if (btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Siege Battle") {
+		} else if (btn.title === "Disabled during Hide & Seek" || btn.title === "Disabled during Fake Pumpkin Dodge" || btn.title === "Disabled during Minigame" || btn.title === "Disabled during Siege Battle") {
 			btn.title = "";
 		}
 	};
 	if (typeof lunPanelElements !== "undefined") {
-		syncBtnLock(lunPanelElements.freeCamBtn, blocked, pvpSiege ? "Disabled during Siege Battle" : "Disabled during Hide & Seek");
+		syncBtnLock(lunPanelElements.freeCamBtn, blocked, pvpSiege ? "Disabled during Siege Battle" : "Disabled during Minigame");
 		syncBtnLock(lunPanelElements.zoomBtn, pvpSiege, "Disabled during Siege Battle");
 		syncBtnLock(lunPanelElements.firstPersonBtn, pvpSiege, "Disabled during Siege Battle");
 		syncBtnLock(lunPanelElements.trueFirstPersonBtn, pvpSiege, "Disabled during Siege Battle");

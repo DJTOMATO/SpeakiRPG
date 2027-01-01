@@ -4080,7 +4080,7 @@ const spkmodSocialHub = (() => {
 		eventFeed.push({ cat: c, icon: icon || "📢", text: txt, render, time, ts, count: 1 });
 		if (eventFeed.length > 120) eventFeed.shift();
 		if (eventsModal.classList.contains("hidden")) {
-			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel") {
+			if (window.spkmodLiveEventsEnabled !== false && c !== "games" && c !== "duel" && c !== "egg") {
 				eventsUnread = Math.min(999, eventsUnread + 1);
 				updateEventsBadge();
 			}

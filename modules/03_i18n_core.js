@@ -1128,6 +1128,42 @@ function isHideSeekMinigameActive() {
 	return false;
 }
 window.spkmodIsHideSeekActive = isHideSeekMinigameActive;
+function isFakePumpkinMinigameActive() {
+	try {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs?.currentMinigame?.gameKey === "pumpkin") return true;
+		if (gs?.visualZoneId === 2723 || gs?.visualZoneId === 900) return true;
+		if (typeof gs?.zoneId === "number") {
+			const modZone = gs.zoneId % 10000;
+			if (gs.zoneId === 2723 || modZone === 2723 || gs.zoneId === 900 || modZone === 900) return true;
+		}
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsFakePumpkinActive = isFakePumpkinMinigameActive;
+function isAnyMinigameZoneActive() {
+	try {
+		if (isHideSeekMinigameActive() || isFakePumpkinMinigameActive()) return true;
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		if (gs) {
+			if (typeof gs.isInMinigame === "function" && gs.isInMinigame()) return true;
+			if (gs.currentMinigame || gs.minigame || gs.inMinigame) return true;
+			if (gs.selfMinigameRing && gs.selfMinigameRing.visible === true) return true;
+			if (typeof gs.miningHost?.isActive === "function" && gs.miningHost.isActive()) return true;
+			if (typeof gs.speakovHost?.isActive === "function" && gs.speakovHost.isActive()) return true;
+			if (typeof gs.racingHost?.isActive === "function" && gs.racingHost.isActive()) return true;
+			if (typeof gs.obstacleHost?.isActive === "function" && gs.obstacleHost.isActive()) return true;
+			if (typeof gs.visualZoneId === "number" && ((gs.visualZoneId >= 900 && gs.visualZoneId <= 999) || gs.visualZoneId === 2723)) return true;
+			if (typeof gs.zoneId === "number") {
+				const modZone = gs.zoneId % 10000;
+				if ((gs.zoneId >= 900 && gs.zoneId <= 999) || (modZone >= 900 && modZone <= 999) || gs.zoneId === 2723 || modZone === 2723) return true;
+			}
+		}
+		if (typeof document !== "undefined" && document.body?.classList?.contains("sr-minigame-active")) return true;
+	} catch (_) {}
+	return false;
+}
+window.spkmodIsAnyMinigameZoneActive = isAnyMinigameZoneActive;
 function isPvpSiegeMinigameActive() {
 	try {
 		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
