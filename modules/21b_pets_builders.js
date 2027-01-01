@@ -61,15 +61,39 @@ function spkmodDisableRaycastAndSanitize(root, hideSpritesAndRings = false) {
 	});
 }
 
-function spkmodCloneSceneWithSkins(source) {
+function spkmodCloneSceneWithSkins(source, outCloneToOrig = null) {
 	if (!source) return null;
 	const cloneToOrig = new Map();
 	const origToClone = new Map();
-	const cloned = source.clone(true);
+	const stashedUserData = new Map();
+	const nonSerializableKeys = ["__spkmodSkinOrigMat", "__spkmodOrigMat", "__spkmodBadAppleOrigMat"];
+	source.traverse(node => {
+		if (!node || !node.userData || typeof node.userData !== "object") return;
+		let saved = null;
+		for (const key of nonSerializableKeys) {
+			if (node.userData[key] !== undefined) {
+				if (!saved) saved = {};
+				saved[key] = node.userData[key];
+				delete node.userData[key];
+			}
+		}
+		if (saved) stashedUserData.set(node, saved);
+	});
+	let cloned;
+	try {
+		cloned = source.clone(true);
+	} finally {
+		for (const [node, saved] of stashedUserData.entries()) {
+			if (node.userData && typeof node.userData === "object") {
+				Object.assign(node.userData, saved);
+			}
+		}
+	}
 
 	function mapHierarchy(origNode, cloneNode) {
 		cloneToOrig.set(cloneNode, origNode);
 		origToClone.set(origNode, cloneNode);
+		if (outCloneToOrig instanceof Map) outCloneToOrig.set(cloneNode, origNode);
 		const count = origNode.children ? origNode.children.length : 0;
 		for (let i = 0; i < count; i++) {
 			if (origNode.children[i] && cloneNode.children[i]) {

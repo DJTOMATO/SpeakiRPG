@@ -1419,9 +1419,9 @@ const spkmodProfileHub = (() => {
 		av.innerHTML = avHtml;
 		const info = document.createElement("div");
 		info.style.cssText = "flex:1;min-width:0;";
-		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${localizeStatus(prof.status)}</span>` : "";
+		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="display:inline-block;white-space:nowrap;font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;">${localizeStatus(prof.status)}</span>` : "";
 		const dispTitle = prof.title ? localizeTitle(prof.title) : "";
-		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${dispTitle ? `« ${renderTitleRichHtml(dispTitle)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
+		info.innerHTML = `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-weight:900;font-size:14px;color:${th.name};"><span>${esc(prof.username)}</span><span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span>${stBadge}</div><div style="margin-top:2px;font-size:11px;line-height:1.3;${titleStyle}">${dispTitle ? `« ${renderTitleRichHtml(dispTitle)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}</div>`;
 		const xBtn = document.createElement("button");
 		xBtn.type = "button"; xBtn.textContent = "✕";
 		xBtn.style.cssText = "background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;align-self:flex-start;";

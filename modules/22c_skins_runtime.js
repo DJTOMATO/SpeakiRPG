@@ -18,6 +18,40 @@
 // ============================================================================
 const _spkmodAppliedSkins = new Map(); // ownerKey -> { skinId, root, ctrl, attachments, animParts, rainbowMats, hasSpeakovToggleParts, usedReviveHat, fxMode, seq }
 const _spkmodAvatarSkinOwner = new WeakMap(); // avatarRoot -> active entry (strict 1-skin-per-avatar lock)
+const _spkmodSkinOrigMats = new WeakMap(); // mesh -> live THREE.Material or THREE.Material[] (never stored in userData!)
+
+function spkmodSkinIsValidMat(mat) {
+	if (!mat || typeof mat !== "object") return false;
+	if (Array.isArray(mat)) {
+		return mat.length > 0 && mat.every(m => m && typeof m === "object" && m.isMaterial === true);
+	}
+	return mat.isMaterial === true;
+}
+
+function spkmodSkinGetOrigMat(mesh) {
+	if (!mesh) return undefined;
+	const wm = _spkmodSkinOrigMats.get(mesh);
+	if (wm !== undefined && spkmodSkinIsValidMat(wm)) return wm;
+	const ud = mesh.userData?.__spkmodSkinOrigMat;
+	if (ud !== undefined && spkmodSkinIsValidMat(ud)) return ud;
+	return undefined;
+}
+
+function spkmodSkinSetOrigMat(mesh, mat) {
+	if (mesh && !_spkmodSkinOrigMats.has(mesh) && spkmodSkinIsValidMat(mat)) {
+		_spkmodSkinOrigMats.set(mesh, mat);
+	}
+}
+
+function spkmodSkinDeleteOrigMat(mesh) {
+	if (!mesh) return;
+	_spkmodSkinOrigMats.delete(mesh);
+	if (mesh.userData && mesh.userData.__spkmodSkinOrigMat !== undefined) {
+		delete mesh.userData.__spkmodSkinOrigMat;
+	}
+}
+
+if (typeof window !== "undefined") window.spkmodSkinGetOrigMat = spkmodSkinGetOrigMat;
 let _spkmodSkinGlobalSeq = 0;
 const _spkmodRemoteSkinStates = new Map(); // canonicalOwnerKey -> { playerId, playerName, skinId, widthId, updatedAtMs }
 const _spkmodRemoteSkinPendingByName = new Map(); // lowerName -> { skinId, widthId }
@@ -78,18 +112,21 @@ function spkmodSkinRestoreMaterials(root) {
 	if (!root || typeof root.traverse !== "function") return;
 	root.traverse(child => {
 		if (!child || !child.isMesh || child.userData?.spkmodSkinAttachment) return;
-		if (child.userData && child.userData.__spkmodSkinOrigMat !== undefined) {
-			const orig = child.userData.__spkmodSkinOrigMat;
+		const hadOrig = _spkmodSkinOrigMats.has(child) || (child.userData && child.userData.__spkmodSkinOrigMat !== undefined);
+		if (hadOrig) {
+			const orig = spkmodSkinGetOrigMat(child);
 			const cur = child.material;
-			child.material = orig;
-			delete child.userData.__spkmodSkinOrigMat;
-			delete child.userData.__spkmodSkinFxCloned;
-			if (cur && cur !== orig) {
-				const arr = Array.isArray(cur) ? cur : [cur];
-				const origArr = Array.isArray(orig) ? orig : [orig];
-				for (const m of arr) {
-					if (m && !m.userData?.spkmodSkinSharedMat && !origArr.includes(m) && typeof m.dispose === "function") {
-						try { m.dispose(); } catch (_) {}
+			spkmodSkinDeleteOrigMat(child);
+			if (child.userData) delete child.userData.__spkmodSkinFxCloned;
+			if (orig !== undefined && spkmodSkinIsValidMat(orig)) {
+				child.material = orig;
+				if (cur && cur !== orig) {
+					const arr = Array.isArray(cur) ? cur : [cur];
+					const origArr = Array.isArray(orig) ? orig : [orig];
+					for (const m of arr) {
+						if (m && !m.userData?.spkmodSkinSharedMat && !origArr.includes(m) && typeof m.dispose === "function") {
+							try { m.dispose(); } catch (_) {}
+						}
 					}
 				}
 			}
@@ -430,9 +467,7 @@ function spkmodSkinApplyMaterialFx(root, fxMode) {
 	root.traverse(child => {
 		if (!child || !child.isMesh || !child.material || child.userData?.spkmodSkinAttachment) return;
 		if (typeof spkmodIsOutlineMaterial === "function" && spkmodIsOutlineMaterial(child.material)) return;
-		if (child.userData.__spkmodSkinOrigMat === undefined) {
-			child.userData.__spkmodSkinOrigMat = child.material;
-		}
+		spkmodSkinSetOrigMat(child, child.material);
 		child.material = Array.isArray(child.material)
 			? child.material.map(m => spkmodSkinSafeCloneMat(m) || m)
 			: (spkmodSkinSafeCloneMat(child.material) || child.material);
@@ -478,9 +513,7 @@ function spkmodSkinApplyRecolorTexture(root, tex) {
 		const mats = Array.isArray(child.material) ? child.material : [child.material];
 		const isBodyMat = (m) => m && typeof m.name === "string" && m.name.toLowerCase().includes("body") && m.map !== null;
 		if (!mats.some(isBodyMat)) return;
-		if (child.userData.__spkmodSkinOrigMat === undefined) {
-			child.userData.__spkmodSkinOrigMat = child.material;
-		}
+		spkmodSkinSetOrigMat(child, child.material);
 		const replaced = mats.map(m => {
 			if (!isBodyMat(m)) return m;
 			const cm = spkmodSkinSafeCloneMat(m);

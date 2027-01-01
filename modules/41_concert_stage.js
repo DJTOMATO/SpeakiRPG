@@ -528,7 +528,7 @@ const spkmodConcertStage = (() => {
 		root.traverse(obj => {
 			if (!obj || !obj.isMesh) return;
 			if (Array.isArray(obj.material)) {
-				const clean = obj.material.filter(m => m && typeof m === "object");
+				const clean = obj.material.filter(m => m && typeof m === "object" && m.isMaterial === true);
 				if (clean.length === 0) {
 					obj.visible = false;
 					obj.material = undefined;
@@ -539,10 +539,10 @@ const spkmodConcertStage = (() => {
 					if (!m.userData) m.userData = {};
 					if (ensureProto) ensureProto(m);
 				}
-			} else if (obj.material == null) {
+			} else if (obj.material == null || typeof obj.material !== "object" || obj.material.isMaterial !== true) {
 				obj.visible = false;
 				obj.material = undefined;
-			} else if (typeof obj.material === "object") {
+			} else {
 				if (!obj.material.userData) obj.material.userData = {};
 				if (ensureProto) ensureProto(obj.material);
 			}
@@ -1658,7 +1658,8 @@ const spkmodConcertStage = (() => {
 				chosenRoot = baseRoot || shuffledNative[0];
 			}
 			const chosenIsNative = chosenRoot?.userData?.skinAvatarRoot === true;
-			const cloned = spkmodCloneSceneWithSkins(chosenRoot);
+			const cloneToOrig = new Map();
+			const cloned = spkmodCloneSceneWithSkins(chosenRoot, cloneToOrig);
 			if (!cloned) return;
 			cloned.visible = true;
 			cloned.position.set(0, 0, 0);
@@ -1705,10 +1706,10 @@ const spkmodConcertStage = (() => {
 			// Restore vanilla material if modded; tint only plain vanilla Speakis so native & mod skins stay crisp
 			const tintHex = tintPalette[idx % tintPalette.length];
 			const tintOneMat = (mat) => {
-				if (!mat || typeof mat !== "object") return null;
+				if (!mat || typeof mat !== "object" || mat.isMaterial !== true || typeof mat.clone !== "function") return null;
 				if (mat.type === "OutlineEffect" || mat.name === "OutlineEffect") return null;
-				const m = typeof mat.clone === "function" ? mat.clone() : mat;
-				if (!m || typeof m !== "object") return null;
+				const m = mat.clone();
+				if (!m || typeof m !== "object" || m.isMaterial !== true) return null;
 				if (!m.userData) m.userData = {};
 				if (!chosenIsNative && !applyModSkinId && m.color && typeof m.color.setHex === "function") m.color.setHex(tintHex);
 				if (m !== mat) npcCrowdOwnedResources.push(m);
@@ -1717,9 +1718,13 @@ const spkmodConcertStage = (() => {
 			cloned.traverse(obj => {
 				if (!obj || !obj.isSkinnedMesh) return;
 				obj.visible = true;
-				const baseMat = (obj.userData && obj.userData.__spkmodSkinOrigMat !== undefined)
-					? obj.userData.__spkmodSkinOrigMat
-					: obj.material;
+				if (obj.userData) {
+					delete obj.userData.__spkmodSkinOrigMat;
+					delete obj.userData.__spkmodSkinFxCloned;
+				}
+				const origObj = cloneToOrig.get(obj);
+				const baseMat = (origObj && typeof spkmodSkinGetOrigMat === "function" && spkmodSkinGetOrigMat(origObj))
+					|| (origObj ? origObj.material : obj.material);
 				if (Array.isArray(baseMat)) {
 					const mapped = baseMat.map(tintOneMat).filter(Boolean);
 					if (mapped.length > 0) obj.material = mapped;
