@@ -102,6 +102,9 @@ const spkmodSocialHub = (() => {
 			socialEventRecord: "NEW RECORD! {0} scored {1} ({2}%) on {3}",
 			socialEventUnlocked: "{0} unlocked {1} ({2}/{3})",
 			socialEventLookingDuel: "{0} is looking for a {1} duel!",
+			socialEventWishNew: "{0} hung a wish at the Beastfolk Shrine!",
+			socialEventWishEdit: "{0} updated their wish at the Beastfolk Shrine!",
+			socialEventOmikuji: "{0} drew {1} — {2} at the Omikuji Shrine! ({3}/50)",
 			socialEventsClear: "Clear",
 			socialEventsEmpty: "No events yet.",
 			socialClose: "Close"
@@ -191,6 +194,9 @@ const spkmodSocialHub = (() => {
 			socialEventRecord: "新記録！ {0} が {3} で {1} ({2}%) を達成",
 			socialEventUnlocked: "{0} が {1} を解除 ({2}/{3})",
 			socialEventLookingDuel: "{0} が {1} の相手を募集中！",
+			socialEventWishNew: "{0} が獣人神社に願い事を掛けました！",
+			socialEventWishEdit: "{0} が獣人神社の願い事を更新しました！",
+			socialEventOmikuji: "{0} がおみくじで {1}「{2}」を引きました！（{3}/50）",
 			socialEventsClear: "消去",
 			socialEventsEmpty: "イベントはまだありません。",
 			socialClose: "閉じる"
@@ -280,6 +286,9 @@ const spkmodSocialHub = (() => {
 			socialEventRecord: "신기록! {0}님이 {3}에서 {1} ({2}%) 달성",
 			socialEventUnlocked: "{0}님이 {1} 달성 ({2}/{3})",
 			socialEventLookingDuel: "{0}님이 {1} 듀얼 상대를 찾고 있습니다!",
+			socialEventWishNew: "{0}님이 수인 신사에 소원을 걸었습니다!",
+			socialEventWishEdit: "{0}님이 수인 신사의 소원을 수정했습니다!",
+			socialEventOmikuji: "{0}님이 오미쿠지에서 {1} 「{2}」을(를) 뽑았습니다! ({3}/50)",
 			socialEventsClear: "지우기",
 			socialEventsEmpty: "아직 이벤트가 없습니다.",
 			socialClose: "닫기"
@@ -369,6 +378,9 @@ const spkmodSocialHub = (() => {
 			socialEventRecord: "新紀錄！{0} 在 {3} 獲得 {1} ({2}%)",
 			socialEventUnlocked: "{0} 解鎖了 {1} ({2}/{3})",
 			socialEventLookingDuel: "{0} 正在尋找 {1} 對決！",
+			socialEventWishNew: "{0} 在獸人神社掛上了願望！",
+			socialEventWishEdit: "{0} 更新了獸人神社的願望！",
+			socialEventOmikuji: "{0} 在御神籤抽到了 {1}「{2}」！（{3}/50）",
 			socialEventsClear: "清除",
 			socialEventsEmpty: "尚無動態。",
 			socialClose: "關閉"
@@ -458,6 +470,9 @@ const spkmodSocialHub = (() => {
 			socialEventRecord: "新纪录！{0} 在 {3} 获得 {1} ({2}%)",
 			socialEventUnlocked: "{0} 解锁了 {1} ({2}/{3})",
 			socialEventLookingDuel: "{0} 正在寻找 {1} 对决！",
+			socialEventWishNew: "{0} 在兽人神社挂上了愿望！",
+			socialEventWishEdit: "{0} 更新了兽人神社的愿望！",
+			socialEventOmikuji: "{0} 在御神签抽到了 {1}「{2}」！（{3}/50）",
 			socialEventsClear: "清除",
 			socialEventsEmpty: "暂无动态。",
 			socialClose: "关闭"
@@ -547,6 +562,9 @@ const spkmodSocialHub = (() => {
 			socialEventRecord: "¡RÉCORD! {0} logró {1} ({2}%) en {3}",
 			socialEventUnlocked: "{0} desbloqueó {1} ({2}/{3})",
 			socialEventLookingDuel: "¡{0} busca duelo de {1}!",
+			socialEventWishNew: "¡{0} colgó un deseo en el Santuario Beastfolk!",
+			socialEventWishEdit: "¡{0} actualizó su deseo en el Santuario Beastfolk!",
+			socialEventOmikuji: "¡{0} sacó {1} — {2} en el Santuario Omikuji! ({3}/50)",
 			socialEventsClear: "Limpiar",
 			socialEventsEmpty: "Aún no hay eventos.",
 			socialClose: "Cerrar"
@@ -2659,6 +2677,14 @@ const spkmodSocialHub = (() => {
 			pushEvent("concert", "🎸", () => formatConcertEventText(members));
 			return;
 		}
+		if (kind === "wish") {
+			pushEvent("shrine", "🙏", () => formatWishEventText(name, value === "edit", evt.social?.emoji || ""));
+			return;
+		}
+		if (kind === "omikuji") {
+			pushEvent("shrine", "🎋", () => formatOmikujiEventText(name, parseInt(value, 10) || 1, evt.social?.tier || "kichi", parseInt(evt.social?.collected, 10) || 1));
+			return;
+		}
 		if (kind === "announce") {
 			const txtFn = () => tSoc("socialEventAnnounce", value);
 			pushEvent("announce", "📣", txtFn);
@@ -3727,7 +3753,8 @@ const spkmodSocialHub = (() => {
 		duel: { bg: "rgba(244,63,94,0.14)", bd: "#fb7185" },
 		games: { bg: "rgba(56,189,248,0.12)", bd: "#38bdf8" },
 		concert: { bg: "rgba(236,72,153,0.22)", bd: "#f472b6" },
-		announce: { bg: "rgba(250,204,21,0.22)", bd: "#fde047" }
+		announce: { bg: "rgba(250,204,21,0.22)", bd: "#fde047" },
+		shrine: { bg: "rgba(251,146,60,0.16)", bd: "#fb923c" }
 	};
 
 	let lastConcertBroadcastAt = 0;
@@ -3747,6 +3774,52 @@ const spkmodSocialHub = (() => {
 	function formatConcertEventText(members) {
 		const base = tSoc("socialEventBandMonatium");
 		return Array.isArray(members) && members.length ? `${base} (${members.join(", ")})` : base;
+	}
+
+	const OMI_TIER_KANJI = {
+		daikichi: "大吉", chukichi: "中吉", shokichi: "小吉", kichi: "吉",
+		hankichi: "半吉", suekichi: "末吉", kyo: "凶", daikyo: "大凶"
+	};
+
+	function formatWishEventText(username, isEdit, emoji) {
+		const who = String(username || "Player");
+		const base = tSoc(isEdit ? "socialEventWishEdit" : "socialEventWishNew", who);
+		const em = (typeof emoji === "string" && emoji.trim() && !/^:[a-zA-Z0-9_+-]{1,32}:$/.test(emoji.trim()))
+			? ` ${emoji.trim()}`
+			: "";
+		return `${base}${em}`;
+	}
+
+	function formatOmikujiEventText(username, fortuneId, tier, collected) {
+		const who = String(username || "Player");
+		const tKey = String(tier || "kichi").toLowerCase();
+		const kanji = OMI_TIER_KANJI[tKey] || "吉";
+		const tierName = (typeof tCustom === "function") ? tCustom(`wbOmiTier_${tKey}`, tKey) : tKey;
+		const tierDisplay = (tierName && tierName !== kanji) ? `${kanji} ${tierName}` : kanji;
+		const lang = (typeof spkmodLang === "string" && spkmodLang) ? spkmodLang : "en";
+		const tr = (typeof spkmodTranslations !== "undefined" && spkmodTranslations) ? spkmodTranslations : {};
+		const fid = String(Math.max(1, Math.min(50, parseInt(fortuneId, 10) || 1)));
+		const entry = tr[lang]?.wbOmikujiFortunes?.[fid] || tr.en?.wbOmikujiFortunes?.[fid];
+		const titleDisplay = (Array.isArray(entry) && entry[0]) ? entry[0] : `#${fid}`;
+		const colCount = Math.max(1, Math.min(50, parseInt(collected, 10) || 1));
+		return tSoc("socialEventOmikuji", who, tierDisplay, titleDisplay, colCount);
+	}
+
+	function broadcastWishEvent(isEdit, emoji = "") {
+		const me = getMyInfo();
+		const cleanEmoji = (typeof emoji === "string") ? emoji.trim().slice(0, 32) : "";
+		const mode = isEdit ? "edit" : "new";
+		broadcastSocial("wish", mode, cleanEmoji ? { emoji: cleanEmoji } : null);
+		pushEvent("shrine", "🙏", () => formatWishEventText(me.username || "Player", !!isEdit, cleanEmoji));
+	}
+
+	function broadcastOmikujiEvent(fortuneId, tier, collected) {
+		const me = getMyInfo();
+		const fid = Math.max(1, Math.min(50, parseInt(fortuneId, 10) || 1));
+		const tKey = OMI_TIER_KANJI[String(tier || "").toLowerCase()] ? String(tier).toLowerCase() : "kichi";
+		const col = Math.max(1, Math.min(50, parseInt(collected, 10) || 1));
+		broadcastSocial("omikuji", String(fid), { tier: tKey, collected: col });
+		pushEvent("shrine", "🎋", () => formatOmikujiEventText(me.username || "Player", fid, tKey, col));
 	}
 
 	function broadcastConcertPlaying(membersOverride) {
@@ -4614,6 +4687,6 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEventsModal = toggleEventsModal;
 	const broadcastStageFx = (fx, extra = null) => { if (fx) broadcastSocial("stagefx", fx, extra); };
 	const broadcastVillageFx = (fx, extra = null) => { if (fx) broadcastSocial("villagefx", fx, extra); };
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx, broadcastLightstickWave };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx, broadcastLightstickWave, broadcastWishEvent, broadcastOmikujiEvent };
 })();
 window.spkmodSocialHub = spkmodSocialHub;

@@ -227,8 +227,8 @@ const spkmodWerebeastVillage = (() => {
 	};
 
 	const OMIKUJI_STORAGE_KEY = "spkmod-wb-omikuji";
-	const OMIKUJI_POS = { x: 735.8, z: -53.55 };
-	const OMIKUJI_MAX_DIST = 3.5;
+	const OMIKUJI_POS = { x: 735.8, z: -52.75 };
+	const OMIKUJI_MAX_DIST = 3.8;
 
 	const OMIKUJI_TIERS = [
 		{ id: "daikichi", kanji: "大吉", color: "#fbbf24", bg: "#fef3c7", ink: "#78350f", weight: 12 },
@@ -525,7 +525,7 @@ const spkmodWerebeastVillage = (() => {
 		{
 			id: "shrine_omikuji",
 			areaId: "shrine",
-			x: 735.8, y: 0, z: -53.55, radius: 1.55,
+			x: 735.8, y: 0, z: -52.75, radius: 1.95,
 			promptKey: "wbPromptShrineOmikuji",
 			toastKey: "", toy: "", omikuji: true
 		},
@@ -555,6 +555,82 @@ const spkmodWerebeastVillage = (() => {
 	let shrineBellHolder = null;
 	let shrineBellSwingAge = -1;
 	let lastBellRingAt = 0;
+	let shrineNameplates = [];
+	let lastNameplateLang = "";
+
+	function drawShrineNameplate(entry) {
+		const { canvas, icon, labelKey, tex } = entry;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		const text = `${icon} ${tWb(labelKey)} [F]`;
+		ctx.font = "800 34px Pretendard, system-ui, sans-serif";
+		const metrics = ctx.measureText(text);
+		const pillW = Math.min(492, Math.max(180, Math.ceil(metrics.width) + 56));
+		const pillH = 66;
+		const px = Math.round((canvas.width - pillW) / 2);
+		const py = Math.round((canvas.height - pillH) / 2);
+		const r = 33;
+
+		ctx.beginPath();
+		ctx.moveTo(px + r, py);
+		ctx.lineTo(px + pillW - r, py);
+		ctx.quadraticCurveTo(px + pillW, py, px + pillW, py + r);
+		ctx.lineTo(px + pillW, py + pillH - r);
+		ctx.quadraticCurveTo(px + pillW, py + pillH, px + pillW - r, py + pillH);
+		ctx.lineTo(px + r, py + pillH);
+		ctx.quadraticCurveTo(px, py + pillH, px, py + pillH - r);
+		ctx.lineTo(px, py + r);
+		ctx.quadraticCurveTo(px, py, px + r, py);
+		ctx.closePath();
+
+		ctx.fillStyle = "rgba(26, 16, 10, 0.88)";
+		ctx.fill();
+		ctx.lineWidth = 4;
+		ctx.strokeStyle = "#fbbf24";
+		ctx.stroke();
+
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.shadowColor = "rgba(0,0,0,0.85)";
+		ctx.shadowBlur = 6;
+		ctx.fillStyle = "#fef3c7";
+		ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1, pillW - 36);
+		if (tex) tex.needsUpdate = true;
+	}
+
+	function createShrineNameplate(THREE, parent, x, y, z, icon, labelKey, phase = 0) {
+		const canvas = document.createElement("canvas");
+		canvas.width = 512;
+		canvas.height = 96;
+		const tex = new THREE.CanvasTexture(canvas);
+		const entry = { canvas, tex, icon, labelKey, baseY: y, phase, sprite: null };
+		drawShrineNameplate(entry);
+		const mat = new THREE.SpriteMaterial({
+			map: tex,
+			transparent: true,
+			depthTest: false,
+			depthWrite: false
+		});
+		const sprite = new THREE.Sprite(mat);
+		sprite.name = `spkmod_wb_nameplate_${labelKey}`;
+		sprite.userData = { spkmodSkipNametagClear: true };
+		sprite.scale.set(2.25, 0.42, 1);
+		sprite.position.set(x, y, z);
+		sprite.renderOrder = 12;
+		sprite.raycast = NOOP_RAYCAST;
+		parent.add(sprite);
+		entry.sprite = sprite;
+		shrineNameplates.push(entry);
+		return sprite;
+	}
+
+	function refreshShrineNameplates() {
+		lastNameplateLang = getActiveLang();
+		for (const entry of shrineNameplates) {
+			drawShrineNameplate(entry);
+		}
+	}
 
 	let onsenWaterMat = null;
 	let steamPuffs = [];
@@ -1091,6 +1167,7 @@ const spkmodWerebeastVillage = (() => {
 			refreshWishComposerHeader();
 			renderWishList();
 			try { window.spkmodUnlockAchievement?.("shrine_wish"); } catch (_) {}
+			try { window.spkmodSocialHub?.broadcastWishEvent?.(!!data.updated, wishSelectedEmoji || ""); } catch (_) {}
 			if (!data.updated) {
 				const gs = getGs();
 				const THREE = getThree();
@@ -1763,6 +1840,7 @@ const spkmodWerebeastVillage = (() => {
 			}
 
 			checkOmikujiAchievements(st, picked.tier);
+			try { window.spkmodSocialHub?.broadcastOmikujiEvent?.(picked.id, picked.tier, st.collected.length); } catch (_) {}
 			renderOmikujiContent();
 		}, 600);
 	}
@@ -1845,6 +1923,7 @@ const spkmodWerebeastVillage = (() => {
 		spkmodI18nRenderers.push(() => {
 			lastLangSeen = "";
 			lastCamUiSig = "";
+			refreshShrineNameplates();
 			if (activeInteractable && promptEl && promptEl.style.display !== "none") {
 				promptEl.textContent = tWb(activeInteractable.promptKey);
 			}
@@ -3042,41 +3121,52 @@ const spkmodWerebeastVillage = (() => {
 		t329Art.rotation.y = 0.35 + Math.PI;
 		g.add(t329Art);
 
-		// Omikuji Stand (wooden fortune drawer cabinet + hexagonal shaker box) at X:735.8, Z:-52.75
+		// Double-sided Omikuji Stand (back-to-back wooden fortune drawer cabinets, cleared below string lights) at X:735.8, Z:-52.75
 		const hinokiMat = new THREE.MeshStandardMaterial({ color: 0xebd3a7, roughness: 0.78 });
 		const drawerLineMat = new THREE.MeshStandardMaterial({ color: 0xc9a875, roughness: 0.85 });
+		const shakerMat = new THREE.MeshStandardMaterial({ color: 0x8b4a1f, roughness: 0.55 });
 		const paperMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
 		const redPaperMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
 		const ox = 735.8, oz = -52.75;
-		// Base counter & posts & small awning roof
-		addMesh(THREE, g, new THREE.BoxGeometry(1.55, 0.85, 0.72), darkWood, ox, 0.50, oz);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.62, 0.08, 0.82), midWood, ox, 0.94, oz);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.09, 0.95, 0.09), darkWood, ox - 0.70, 1.40, oz + 0.25);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.09, 0.95, 0.09), darkWood, ox + 0.70, 1.40, oz + 0.25);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.75, 0.12, 0.96), midWood, ox, 1.92, oz);
-		addMesh(THREE, g, new THREE.BoxGeometry(1.68, 0.06, 0.88), snowMat, ox, 2.00, oz);
-		// Light hinoki fortune drawer cabinet (5x3 drawers with wooden pull knobs facing -Z)
-		addMesh(THREE, g, new THREE.BoxGeometry(1.38, 0.72, 0.28), hinokiMat, ox, 1.34, oz + 0.14);
-		for (let r = 0; r < 3; r++) {
-			for (let c = 0; c < 5; c++) {
-				const dx = ox + (c - 2) * 0.26;
-				const dy = 1.56 - r * 0.22;
-				addMesh(THREE, g, new THREE.BoxGeometry(0.22, 0.18, 0.025), drawerLineMat, dx, dy, oz - 0.005);
-				addMesh(THREE, g, new THREE.CylinderGeometry(0.022, 0.022, 0.05, 8), hinokiMat, dx, dy, oz - 0.032, Math.PI / 2, 0, 0);
-			}
+		// Base counter & top ledge (height lowered so roof sits cleanly beneath sagging string lights)
+		addMesh(THREE, g, new THREE.BoxGeometry(1.55, 0.70, 1.06), darkWood, ox, 0.43, oz);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.62, 0.07, 1.14), midWood, ox, 0.81, oz);
+		// Four corner posts + low pitched awning roof + snow cap
+		for (const [px, pz] of [[-0.70, -0.42], [0.70, -0.42], [-0.70, 0.42], [0.70, 0.42]]) {
+			addMesh(THREE, g, new THREE.BoxGeometry(0.08, 0.78, 0.08), darkWood, ox + px, 1.22, oz + pz);
 		}
-		// Hexagonal wooden Omikuji shaker box with white paper strip & bamboo stick peeking out
-		const shakerBox = new THREE.Group();
-		shakerBox.position.set(ox - 0.28, 1.15, oz - 0.22);
-		shakerBox.rotation.z = -0.14;
-		shakerBox.rotation.x = -0.08;
-		g.add(shakerBox);
-		addMesh(THREE, shakerBox, new THREE.CylinderGeometry(0.11, 0.11, 0.34, 6), new THREE.MeshStandardMaterial({ color: 0x8b4a1f, roughness: 0.55 }), 0, 0, 0);
-		addMesh(THREE, shakerBox, new THREE.BoxGeometry(0.05, 0.22, 0.015), paperMat, 0, 0.02, -0.102);
-		addMesh(THREE, shakerBox, new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), hinokiMat, 0.02, 0.20, 0, 0, 0, -0.1);
-		// Folded fortune paper slip resting beside the shaker
-		addMesh(THREE, g, new THREE.BoxGeometry(0.18, 0.015, 0.26), paperMat, ox + 0.18, 0.99, oz - 0.22, 0, 0.22, 0);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.16, 0.018, 0.04), redPaperMat, ox + 0.18, 0.992, oz - 0.22, 0, 0.22, 0);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.76, 0.10, 1.22), midWood, ox, 1.60, oz);
+		addMesh(THREE, g, new THREE.BoxGeometry(1.68, 0.05, 1.14), snowMat, ox, 1.665, oz);
+		// Centered hinoki fortune drawer cabinet (5x3 drawers + knobs on BOTH -Z and +Z faces)
+		addMesh(THREE, g, new THREE.BoxGeometry(1.38, 0.62, 0.34), hinokiMat, ox, 1.16, oz);
+		for (const side of [-1, 1]) {
+			for (let r = 0; r < 3; r++) {
+				for (let c = 0; c < 5; c++) {
+					const dx = ox + (c - 2) * 0.26;
+					const dy = 1.35 - r * 0.19;
+					addMesh(THREE, g, new THREE.BoxGeometry(0.22, 0.155, 0.025), drawerLineMat, dx, dy, oz + side * 0.175);
+					addMesh(THREE, g, new THREE.CylinderGeometry(0.02, 0.02, 0.045, 8), hinokiMat, dx, dy, oz + side * 0.20, Math.PI / 2, 0, 0);
+				}
+			}
+			// Hexagonal wooden Omikuji shaker box with white label & bamboo stick on each ledge
+			const shakerBox = new THREE.Group();
+			shakerBox.position.set(ox + side * 0.28, 1.005, oz + side * 0.38);
+			shakerBox.rotation.y = side === 1 ? Math.PI : 0;
+			shakerBox.rotation.z = -0.14;
+			shakerBox.rotation.x = -0.08;
+			g.add(shakerBox);
+			addMesh(THREE, shakerBox, new THREE.CylinderGeometry(0.10, 0.10, 0.31, 6), shakerMat, 0, 0, 0);
+			addMesh(THREE, shakerBox, new THREE.BoxGeometry(0.048, 0.20, 0.015), paperMat, 0, 0.015, -0.092);
+			addMesh(THREE, shakerBox, new THREE.CylinderGeometry(0.011, 0.011, 0.14, 6), hinokiMat, 0.02, 0.18, 0, 0, 0, -0.1);
+			// Folded fortune paper slip resting beside each shaker
+			addMesh(THREE, g, new THREE.BoxGeometry(0.17, 0.014, 0.23), paperMat, ox - side * 0.18, 0.855, oz + side * 0.38, 0, side * 0.22, 0);
+			addMesh(THREE, g, new THREE.BoxGeometry(0.15, 0.017, 0.036), redPaperMat, ox - side * 0.18, 0.857, oz + side * 0.38, 0, side * 0.22, 0);
+		}
+
+		// Floating live-mutating nameplates above Wishing Board & Omikuji Stand
+		createShrineNameplate(THREE, g, 726.35, 2.38, -52.75, "🙏", "wbWishTitle", 0);
+		createShrineNameplate(THREE, g, 735.8, 2.08, -52.75, "🎋", "wbOmiTitle", 1.7);
+		lastNameplateLang = getActiveLang();
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -3313,6 +3403,8 @@ const spkmodWerebeastVillage = (() => {
 		hidePrompt();
 		shrineBellHolder = null;
 		shrineBellSwingAge = -1;
+		shrineNameplates = [];
+		lastNameplateLang = "";
 		steamPuffs = [];
 		smokePuffs = [];
 		plazaSparkles = [];
@@ -3368,6 +3460,7 @@ const spkmodWerebeastVillage = (() => {
 		if (onsenWaterMat) exclude.add(onsenWaterMat);
 		for (const f of hearthFlames) exclude.add(f);
 		for (const sp of plazaSparkles) exclude.add(sp.mesh);
+		for (const np of shrineNameplates) exclude.add(np.sprite);
 		for (const child of villageGroup.children) {
 			optimizeStaticArea(THREE, child, exclude);
 		}
@@ -3411,6 +3504,9 @@ const spkmodWerebeastVillage = (() => {
 		});
 		for (const sp of plazaSparkles) {
 			sp.mesh.position.y = sp.y + Math.sin(t * 1.4 + sp.phase) * 0.35;
+		}
+		for (const np of shrineNameplates) {
+			if (np.sprite) np.sprite.position.y = np.baseY + Math.sin(t * 2.0 + np.phase) * 0.045;
 		}
 		if (shrineBellHolder && shrineBellSwingAge >= 0) {
 			shrineBellSwingAge += 0.016;
@@ -3508,6 +3604,9 @@ const spkmodWerebeastVillage = (() => {
 			}
 
 			const curLang = getActiveLang();
+			if (shrineNameplates.length && curLang !== lastNameplateLang) {
+				refreshShrineNameplates();
+			}
 			updateCamUi(p, curLang);
 			if (wishModalOpen) {
 				const distBoard = Math.hypot(p.x - WISH_BOARD_POS.x, p.z - WISH_BOARD_POS.z);
