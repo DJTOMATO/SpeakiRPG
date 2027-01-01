@@ -1,5 +1,15 @@
 [
   {
+    "id": "s_i_want_it_that_way",
+    "label": "🎵 I Want It That Way",
+    "file": "I Want It That Way.mid"
+  },
+  {
+    "id": "s_it_s_gonna_be_me",
+    "label": "🎵 It's Gonna Be Me",
+    "file": "It's Gonna Be Me.mid"
+  },
+  {
     "id": "s_kana_hanazawa",
     "label": "🎵 Renai Circulation",
     "file": "Kana Hanazawa.mid"
