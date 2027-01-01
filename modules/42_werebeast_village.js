@@ -557,6 +557,280 @@ const spkmodWerebeastVillage = (() => {
 	let lastBellRingAt = 0;
 	let shrineNameplates = [];
 	let lastNameplateLang = "";
+	let wishBoard3d = null;
+
+	function roundRectPath(ctx, x, y, w, h, r) {
+		ctx.beginPath();
+		ctx.moveTo(x + r, y);
+		ctx.lineTo(x + w - r, y);
+		ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+		ctx.lineTo(x + w, y + h - r);
+		ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+		ctx.lineTo(x + r, y + h);
+		ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+		ctx.lineTo(x, y + r);
+		ctx.quadraticCurveTo(x, y, x + r, y);
+		ctx.closePath();
+	}
+
+	function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+		const raw = String(text || "").replace(/\r\n|\r/g, "\n").trim();
+		if (!raw) return [""];
+		const lines = [];
+		for (const para of raw.split("\n")) {
+			const chars = Array.from(para);
+			let cur = "";
+			for (let i = 0; i < chars.length; i++) {
+				const test = cur + chars[i];
+				if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+					const lastSpace = cur.lastIndexOf(" ");
+					if (lastSpace > Math.floor(cur.length * 0.45)) {
+						lines.push(cur.slice(0, lastSpace));
+						cur = cur.slice(lastSpace + 1) + chars[i];
+					} else {
+						lines.push(cur);
+						cur = chars[i];
+					}
+					if (lines.length >= maxLines) {
+						lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+						return lines;
+					}
+				} else {
+					cur = test;
+				}
+			}
+			if (cur) lines.push(cur);
+			if (lines.length >= maxLines) return lines.slice(0, maxLines);
+		}
+		return lines.length ? lines : [""];
+	}
+
+	function drawWishScrollCanvas(dtSec = 0) {
+		if (!wishBoard3d || !wishBoard3d.ctx) return;
+		const { canvas, ctx, tex } = wishBoard3d;
+		const W = canvas.width;
+		const H = canvas.height;
+
+		// Rich dark-wood background with subtle warm golden shrine glow
+		ctx.fillStyle = "#24150d";
+		ctx.fillRect(0, 0, W, H);
+		const bgGlow = ctx.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, W * 0.62);
+		bgGlow.addColorStop(0, "rgba(251, 191, 36, 0.14)");
+		bgGlow.addColorStop(1, "rgba(26, 14, 8, 0)");
+		ctx.fillStyle = bgGlow;
+		ctx.fillRect(0, 0, W, H);
+
+		// Subtle inner border
+		ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+		ctx.lineWidth = 3;
+		ctx.strokeRect(8, 8, W - 16, H - 16);
+
+		// Scrollable viewport (y = 66..H-14)
+		const vpTop = 66;
+		const vpBottom = H - 14;
+		const vpH = vpBottom - vpTop;
+
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(12, vpTop, W - 24, vpH);
+		ctx.clip();
+
+		if (!wishItems || wishItems.length === 0) {
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.font = "700 24px Pretendard, system-ui, sans-serif";
+			ctx.fillStyle = "#fde68a";
+			ctx.fillText(`✨ ${tWb("wbWishEmpty")}`, W / 2, vpTop + vpH / 2, W - 80);
+		} else {
+			const padX = 28;
+			const cardW = W - padX * 2;
+			const gap = 14;
+
+			// Measure card heights once per frame
+			ctx.font = "600 21px Pretendard, system-ui, sans-serif";
+			const layouts = wishItems.map((w) => {
+				const lines = wrapCanvasText(ctx, w.message || "", cardW - 44, 3);
+				const cardH = 44 + lines.length * 26 + 14;
+				return { w, lines, cardH };
+			});
+			const totalH = layouts.reduce((s, it) => s + it.cardH + gap, 0);
+
+			if (dtSec > 0 && totalH > 0) {
+				wishBoard3d.scrollY = (wishBoard3d.scrollY + dtSec * 30) % totalH;
+			}
+			const offset = totalH > 0 ? wishBoard3d.scrollY : 0;
+
+			// Draw each card scrolling smoothly DOWNWARD (wrapped seamlessly)
+			const drawPass = (startY) => {
+				let y = startY;
+				for (const item of layouts) {
+					const { w, lines, cardH } = item;
+					if (y + cardH >= vpTop - 8 && y <= vpBottom + 8) {
+						const col = getWishColorMeta(w.color);
+						// Soft drop shadow
+						ctx.fillStyle = "rgba(0,0,0,0.32)";
+						roundRectPath(ctx, padX + 3, y + 4, cardW, cardH, 12);
+						ctx.fill();
+
+						// Pastel sticky-note card
+						ctx.fillStyle = col.bg;
+						roundRectPath(ctx, padX, y, cardW, cardH, 12);
+						ctx.fill();
+						ctx.lineWidth = 2.5;
+						ctx.strokeStyle = col.border;
+						ctx.stroke();
+
+						// Left accent stripe
+						ctx.fillStyle = col.border;
+						roundRectPath(ctx, padX, y, 10, cardH, 5);
+						ctx.fill();
+
+						// Author + optional Unicode emoji
+						ctx.textAlign = "left";
+						ctx.textBaseline = "middle";
+						ctx.font = "800 18px Pretendard, system-ui, sans-serif";
+						ctx.fillStyle = col.ink;
+						const authorName = String(w.username || "Player").slice(0, 26);
+						ctx.fillText(authorName, padX + 22, y + 24);
+
+						if (w.emoji && !/^:[a-zA-Z0-9_+-]{1,32}:$/.test(String(w.emoji).trim())) {
+							ctx.textAlign = "right";
+							ctx.font = "22px Pretendard, system-ui, sans-serif";
+							ctx.fillText(String(w.emoji).trim(), padX + cardW - 18, y + 24);
+						}
+
+						// Wish body lines
+						ctx.textAlign = "left";
+						ctx.font = "600 21px Pretendard, system-ui, sans-serif";
+						ctx.fillStyle = col.ink;
+						lines.forEach((ln, idx) => {
+							ctx.fillText(ln, padX + 22, y + 52 + idx * 26, cardW - 44);
+						});
+					}
+					y += cardH + gap;
+				}
+			};
+
+			// Scrolling DOWN: as offset increases, cards move downward (+Y)
+			if (totalH > 0) {
+				let startY = vpTop + offset - totalH;
+				while (startY < vpBottom) {
+					drawPass(startY);
+					startY += totalH;
+				}
+			}
+		}
+
+		// Soft top & bottom fade masks so cards glide in/out smoothly
+		const topFade = ctx.createLinearGradient(0, vpTop, 0, vpTop + 26);
+		topFade.addColorStop(0, "#24150d");
+		topFade.addColorStop(1, "rgba(36, 21, 13, 0)");
+		ctx.fillStyle = topFade;
+		ctx.fillRect(0, vpTop, W, 26);
+
+		const botFade = ctx.createLinearGradient(0, vpBottom - 30, 0, vpBottom);
+		botFade.addColorStop(0, "rgba(36, 21, 13, 0)");
+		botFade.addColorStop(1, "#24150d");
+		ctx.fillStyle = botFade;
+		ctx.fillRect(0, vpBottom - 30, W, 30);
+
+		ctx.restore();
+
+		// Fixed Header Bar
+		const hdrGrad = ctx.createLinearGradient(0, 0, W, 0);
+		hdrGrad.addColorStop(0, "#4a1d1f");
+		hdrGrad.addColorStop(0.5, "#7c2d12");
+		hdrGrad.addColorStop(1, "#4a1d1f");
+		ctx.fillStyle = hdrGrad;
+		ctx.fillRect(10, 10, W - 20, 52);
+		ctx.fillStyle = "#fbbf24";
+		ctx.fillRect(10, 62, W - 20, 3);
+
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.shadowColor = "rgba(0,0,0,0.7)";
+		ctx.shadowBlur = 5;
+		ctx.font = "800 26px Pretendard, system-ui, sans-serif";
+		ctx.fillStyle = "#fef3c7";
+		ctx.fillText(`🙏 ${tWb("wbWishTitle")} ✨  (${wishItems.length})`, W / 2, 37, W - 48);
+		ctx.shadowBlur = 0;
+
+		if (tex) tex.needsUpdate = true;
+	}
+
+	function buildWishScrollPanel(THREE, parent) {
+		const group = new THREE.Group();
+		group.name = "spkmod_wb_wish_scroll";
+		group.position.set(726.8, 3.95, -60.6);
+		group.rotation.y = 0.14;
+		group.rotation.x = 0.08;
+		parent.add(group);
+
+		const cedarMat = new THREE.MeshStandardMaterial({ color: 0x3f2314, roughness: 0.85 });
+		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.3 });
+		const orbMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+
+		// Decorative backing & gold trim
+		const back = addMesh(THREE, group, new THREE.BoxGeometry(4.78, 2.86, 0.10), cedarMat, 0, 0, 0);
+		back.raycast = NOOP_RAYCAST;
+		const trim = addMesh(THREE, group, new THREE.BoxGeometry(4.62, 2.70, 0.11), goldMat, 0, 0, 0);
+		trim.raycast = NOOP_RAYCAST;
+
+		// Top & bottom scroll rollers + shiny gold end-caps
+		for (const ry of [1.43, -1.43]) {
+			const roller = addMesh(THREE, group, new THREE.CylinderGeometry(0.11, 0.11, 5.15, 12), cedarMat, 0, ry, 0.04, 0, 0, Math.PI / 2);
+			roller.raycast = NOOP_RAYCAST;
+			for (const rx of [-2.62, 2.62]) {
+				const cap = addMesh(THREE, group, new THREE.CylinderGeometry(0.13, 0.13, 0.14, 12), goldMat, rx, ry, 0.04, 0, 0, Math.PI / 2);
+				cap.raycast = NOOP_RAYCAST;
+			}
+		}
+
+		// Subtle warm golden corner lantern orbs
+		for (const [ox, oy] of [[-2.38, 1.38], [2.38, 1.38], [-2.38, -1.38], [2.38, -1.38]]) {
+			const orb = addMesh(THREE, group, new THREE.SphereGeometry(0.08, 8, 8), orbMat, ox, oy, 0.12);
+			orb.raycast = NOOP_RAYCAST;
+		}
+
+		const canvas = document.createElement("canvas");
+		canvas.width = 768;
+		canvas.height = 436;
+		const ctx = canvas.getContext("2d");
+		const tex = new THREE.CanvasTexture(canvas);
+		const plane = new THREE.Mesh(
+			new THREE.PlaneGeometry(4.52, 2.58),
+			new THREE.MeshBasicMaterial({ map: tex })
+		);
+		plane.position.set(0, 0, 0.07);
+		plane.raycast = NOOP_RAYCAST;
+		group.add(plane);
+
+		wishBoard3d = { group, canvas, ctx, tex, scrollY: 0, lastDrawTs: 0, lastFetchTs: 0, fetching: false };
+		drawWishScrollCanvas(0);
+		return group;
+	}
+
+	async function fetchWishesForBoard3d(force = false) {
+		if (!wishBoard3d || wishBoard3d.fetching) return;
+		const now = Date.now();
+		if (!force && wishBoard3d.lastFetchTs && now - wishBoard3d.lastFetchTs < 60000) return;
+		wishBoard3d.fetching = true;
+		wishBoard3d.lastFetchTs = now;
+		try {
+			const safeFetch = window.spkmodSafeFetch || window.fetch;
+			const res = await safeFetch(`${getWishServerUrl()}/api/wishes`, { cache: "no-cache" }, 6000);
+			if (res && res.ok) {
+				const data = await res.json();
+				if (data && data.success && Array.isArray(data.wishes)) {
+					wishItems = data.wishes;
+					drawWishScrollCanvas(0);
+				}
+			}
+		} catch (_) {
+		} finally {
+			if (wishBoard3d) wishBoard3d.fetching = false;
+		}
+	}
 
 	function drawShrineNameplate(entry) {
 		const { canvas, icon, labelKey, tex } = entry;
@@ -1166,6 +1440,7 @@ const spkmodWerebeastVillage = (() => {
 			setWishStatus(data.updated ? tWb("wbWishSavedEdit") : tWb("wbWishSavedNew"), false);
 			refreshWishComposerHeader();
 			renderWishList();
+			if (wishBoard3d) { wishBoard3d.scrollY = 0; drawWishScrollCanvas(0); }
 			try { window.spkmodUnlockAchievement?.("shrine_wish"); } catch (_) {}
 			try { window.spkmodSocialHub?.broadcastWishEvent?.(!!data.updated, wishSelectedEmoji || ""); } catch (_) {}
 			if (!data.updated) {
@@ -1227,6 +1502,7 @@ const spkmodWerebeastVillage = (() => {
 			setWishStatus(tWb("wbWishDeleted"), false);
 			refreshWishComposerHeader();
 			renderWishList();
+			if (wishBoard3d) { wishBoard3d.scrollY = 0; drawWishScrollCanvas(0); }
 		} catch (_) {
 			setWishStatus(tWb("wbWishErrorSave"), true);
 		}
@@ -1924,6 +2200,7 @@ const spkmodWerebeastVillage = (() => {
 			lastLangSeen = "";
 			lastCamUiSig = "";
 			refreshShrineNameplates();
+			if (wishBoard3d) drawWishScrollCanvas(0);
 			if (activeInteractable && promptEl && promptEl.style.display !== "none") {
 				promptEl.textContent = tWb(activeInteractable.promptKey);
 			}
@@ -3167,6 +3444,9 @@ const spkmodWerebeastVillage = (() => {
 		createShrineNameplate(THREE, g, 726.35, 2.38, -52.75, "🙏", "wbWishTitle", 0);
 		createShrineNameplate(THREE, g, 735.8, 2.08, -52.75, "🎋", "wbOmiTitle", 1.7);
 		lastNameplateLang = getActiveLang();
+
+		// Floating 3D scrolling wish scroll panel above the shrine
+		buildWishScrollPanel(THREE, g);
 	}
 
 	function buildPlazaArea(THREE, root) {
@@ -3405,6 +3685,10 @@ const spkmodWerebeastVillage = (() => {
 		shrineBellSwingAge = -1;
 		shrineNameplates = [];
 		lastNameplateLang = "";
+		if (wishBoard3d) {
+			try { wishBoard3d.tex?.dispose?.(); } catch (_) {}
+			wishBoard3d = null;
+		}
 		steamPuffs = [];
 		smokePuffs = [];
 		plazaSparkles = [];
@@ -3461,6 +3745,7 @@ const spkmodWerebeastVillage = (() => {
 		for (const f of hearthFlames) exclude.add(f);
 		for (const sp of plazaSparkles) exclude.add(sp.mesh);
 		for (const np of shrineNameplates) exclude.add(np.sprite);
+		if (wishBoard3d?.group) exclude.add(wishBoard3d.group);
 		for (const child of villageGroup.children) {
 			optimizeStaticArea(THREE, child, exclude);
 		}
@@ -3508,6 +3793,20 @@ const spkmodWerebeastVillage = (() => {
 		for (const np of shrineNameplates) {
 			if (np.sprite) np.sprite.position.y = np.baseY + Math.sin(t * 2.0 + np.phase) * 0.045;
 		}
+		for (const np of shrineNameplates) {
+			if (np.sprite) np.sprite.position.y = np.baseY + Math.sin(t * 2.0 + np.phase) * 0.045;
+		}
+		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
+		if (wishBoard3d) {
+			wishBoard3d.group.position.y = 3.95 + Math.sin(t * 1.1) * 0.08;
+			const drawInterval = perfThrottled ? 90 : 50;
+			if (!wishBoard3d.lastDrawTs || ts - wishBoard3d.lastDrawTs >= drawInterval) {
+				const dtSec = wishBoard3d.lastDrawTs ? Math.min(0.25, (ts - wishBoard3d.lastDrawTs) * 0.001) : 0;
+				wishBoard3d.lastDrawTs = ts;
+				drawWishScrollCanvas(dtSec);
+			}
+			fetchWishesForBoard3d(false);
+		}
 		if (shrineBellHolder && shrineBellSwingAge >= 0) {
 			shrineBellSwingAge += 0.016;
 			const damp = Math.exp(-shrineBellSwingAge * 2.2);
@@ -3519,7 +3818,6 @@ const spkmodWerebeastVillage = (() => {
 				shrineBellSwingAge = -1;
 			}
 		}
-		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
 		if (ts - lastAmbientSpawn > (perfThrottled ? 560 : 260)) {
 			lastAmbientSpawn = ts;
 			// Rich warm vapor blanketing the whole expanded onsen pool
