@@ -102603,7 +102603,7 @@ const spkmodWerebeastVillage = (() => {
 		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
-		const text = `${icon} ${tWb(labelKey)} [F]`;
+		const text = icon ? `${icon} ${tWb(labelKey)} [F]` : tWb(labelKey);
 		ctx.font = "800 34px Pretendard, system-ui, sans-serif";
 		const metrics = ctx.measureText(text);
 		const pillW = Math.min(492, Math.max(180, Math.ceil(metrics.width) + 56));
@@ -105504,6 +105504,17 @@ const spkmodWerebeastVillage = (() => {
 		buildShrineArea(THREE, villageGroup);
 		buildPlazaArea(THREE, villageGroup);
 
+		// Floating live-mutating nameplates for the remaining main interactables across Beastfolk Village
+		createShrineNameplate(THREE, villageGroup, 772.25, 1.65, -64.5, "", "wbPromptOnsenTea", 0.4);
+		createShrineNameplate(THREE, villageGroup, 769.95, 1.95, -41.5, "", "wbPromptTavernCounter", 0.9);
+		createShrineNameplate(THREE, villageGroup, 766.2, 1.65, -45.4, "", "wbPromptTavernHearth", 1.3);
+		createShrineNameplate(THREE, villageGroup, 727.2, 2.15, -45.5, "", "wbPromptMarketHotteok", 1.9);
+		createShrineNameplate(THREE, villageGroup, 733.3, 2.15, -40.2, "", "wbPromptMarketCake", 2.4);
+		createShrineNameplate(THREE, villageGroup, 737.0, 1.75, -39.9, "", "wbPromptMarketGifts", 2.9);
+		createShrineNameplate(THREE, villageGroup, 732.2, 1.65, -43.8, "", "wbPromptMarketSparkler", 3.4);
+		createShrineNameplate(THREE, villageGroup, 729.5, 2.35, -56.5, "", "wbPromptShrineBell", 3.9);
+		lastNameplateLang = getActiveLang();
+
 		// Batch static procedural geometry per area to slash draw calls
 		const exclude = new Set();
 		if (shrineBellHolder) exclude.add(shrineBellHolder);
@@ -106078,6 +106089,91 @@ const spkmodGhostVillage = (() => {
 	let ledFrameParity = 0;
 	let lastAmbientSpawn = 0;
 	let lastLangSeen = "";
+	let gvNameplates = [];
+	let lastGvNameplateLang = "";
+
+	function drawGvNameplate(entry) {
+		const { canvas, labelKey, tex } = entry;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		const text = tGv(labelKey);
+		ctx.font = "800 34px Pretendard, system-ui, sans-serif";
+		const metrics = ctx.measureText(text);
+		const pillW = Math.min(492, Math.max(180, Math.ceil(metrics.width) + 56));
+		const pillH = 66;
+		const px = Math.round((canvas.width - pillW) / 2);
+		const py = Math.round((canvas.height - pillH) / 2);
+		const r = 33;
+
+		ctx.beginPath();
+		ctx.moveTo(px + r, py);
+		ctx.lineTo(px + pillW - r, py);
+		ctx.quadraticCurveTo(px + pillW, py, px + pillW, py + r);
+		ctx.lineTo(px + pillW, py + pillH - r);
+		ctx.quadraticCurveTo(px + pillW, py + pillH, px + pillW - r, py + pillH);
+		ctx.lineTo(px + r, py + pillH);
+		ctx.quadraticCurveTo(px, py + pillH, px, py + pillH - r);
+		ctx.lineTo(px, py + r);
+		ctx.quadraticCurveTo(px, py, px + r, py);
+		ctx.closePath();
+
+		ctx.fillStyle = "rgba(18, 12, 34, 0.88)";
+		ctx.fill();
+		ctx.lineWidth = 4;
+		ctx.strokeStyle = "#a78bfa";
+		ctx.stroke();
+
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.shadowColor = "rgba(0,0,0,0.85)";
+		ctx.shadowBlur = 6;
+		ctx.fillStyle = "#f5f3ff";
+		ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1, pillW - 36);
+		if (tex) tex.needsUpdate = true;
+	}
+
+	function createGvNameplate(THREE, parent, x, y, z, labelKey, phase = 0) {
+		const canvas = document.createElement("canvas");
+		canvas.width = 512;
+		canvas.height = 96;
+		const tex = new THREE.CanvasTexture(canvas);
+		const entry = { canvas, tex, labelKey, baseY: y, phase, sprite: null };
+		drawGvNameplate(entry);
+		const mat = new THREE.SpriteMaterial({
+			map: tex,
+			transparent: true,
+			depthTest: false,
+			depthWrite: false
+		});
+		const sprite = new THREE.Sprite(mat);
+		sprite.name = `spkmod_gv_nameplate_${labelKey}`;
+		sprite.userData = { spkmodSkipNametagClear: true };
+		sprite.scale.set(2.25, 0.42, 1);
+		sprite.position.set(x, y, z);
+		sprite.renderOrder = 12;
+		sprite.raycast = NOOP_RAYCAST;
+		parent.add(sprite);
+		entry.sprite = sprite;
+		gvNameplates.push(entry);
+		return sprite;
+	}
+
+	function refreshGvNameplates() {
+		lastGvNameplateLang = getActiveLang();
+		for (const entry of gvNameplates) drawGvNameplate(entry);
+	}
+
+	if (typeof spkmodI18nRenderers !== "undefined" && Array.isArray(spkmodI18nRenderers)) {
+		spkmodI18nRenderers.push(() => {
+			lastLangSeen = "";
+			lastCamUiSig = "";
+			refreshGvNameplates();
+			if (activeInteractable && promptEl && promptEl.style.display !== "none") {
+				promptEl.textContent = tGv(activeInteractable.promptKey);
+			}
+		});
+	}
 
 	// Camera state
 	let camActiveArea = null;
@@ -107383,6 +107479,8 @@ const spkmodGhostVillage = (() => {
 		wispPuffs = [];
 		riverLanterns = [];
 		plazaWisps = [];
+		gvNameplates = [];
+		lastGvNameplateLang = "";
 		if (gvGroup) {
 			try {
 				gvGroup.removeFromParent();
@@ -107424,6 +107522,16 @@ const spkmodGhostVillage = (() => {
 		buildCafeArea(THREE, gvGroup);
 		buildPlazaArea(THREE, gvGroup);
 
+		// Floating live-mutating spectral nameplates for all 7 main Ghost Village interactables
+		createGvNameplate(THREE, gvGroup, 678.0, 2.15, -807.5, "gvPromptDiscoDj", 0.0);
+		createGvNameplate(THREE, gvGroup, 678.0, 1.65, -810.6, "gvPromptDiscoFloor", 0.6);
+		createGvNameplate(THREE, gvGroup, 675.4, 1.85, -807.6, "gvPromptDiscoGlowstick", 1.2);
+		createGvNameplate(THREE, gvGroup, 681.0, 1.85, -829.5, "gvPromptPierBonfire", 1.8);
+		createGvNameplate(THREE, gvGroup, 681.0, 1.85, -833.7, "gvPromptPierLantern", 2.4);
+		createGvNameplate(THREE, gvGroup, 626.5, 1.95, -809.6, "gvPromptCafeBoba", 3.0);
+		createGvNameplate(THREE, gvGroup, 626.5, 1.95, -811.8, "gvPromptCafeLantern", 3.6);
+		lastGvNameplateLang = getActiveLang();
+
 		// Batch static procedural geometry per area while preserving all animated / vibe-recolored objects
 		const exclude = new Set();
 		for (const tl of discoTiles) exclude.add(tl.mesh);
@@ -107438,6 +107546,7 @@ const spkmodGhostVillage = (() => {
 		for (const item of discoTrimMats) exclude.add(item.mat);
 		for (const item of discoSofaMats) exclude.add(item.mat);
 		for (const m of discoRopeMats) exclude.add(m);
+		for (const np of gvNameplates) exclude.add(np.sprite);
 		for (const child of gvGroup.children) {
 			optimizeStaticArea(THREE, child, exclude);
 		}
@@ -107490,6 +107599,9 @@ const spkmodGhostVillage = (() => {
 		if (discoBallGrp) {
 			discoBallGrp.rotation.y = t * 0.55;
 			discoBallGrp.rotation.z = Math.sin(t * 0.45) * 0.14;
+		}
+		for (const np of gvNameplates) {
+			if (np.sprite) np.sprite.position.y = np.baseY + Math.sin(t * 2.0 + np.phase) * 0.045;
 		}
 		if (discoBallRayMat && discoBallHaloMat && v.beams.length > 0) {
 			const cPos = (t * 0.22) % v.beams.length;
@@ -107593,6 +107705,9 @@ const spkmodGhostVillage = (() => {
 			}
 
 			const curLang = getActiveLang();
+			if (gvNameplates.length && curLang !== lastGvNameplateLang) {
+				refreshGvNameplates();
+			}
 			updateCamUi(p, curLang);
 			let best = null, bestD = Infinity;
 			for (const def of INTERACTABLES) {

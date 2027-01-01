@@ -837,7 +837,7 @@ const spkmodWerebeastVillage = (() => {
 		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
-		const text = `${icon} ${tWb(labelKey)} [F]`;
+		const text = icon ? `${icon} ${tWb(labelKey)} [F]` : tWb(labelKey);
 		ctx.font = "800 34px Pretendard, system-ui, sans-serif";
 		const metrics = ctx.measureText(text);
 		const pillW = Math.min(492, Math.max(180, Math.ceil(metrics.width) + 56));
@@ -3737,6 +3737,17 @@ const spkmodWerebeastVillage = (() => {
 		buildMarketArea(THREE, villageGroup);
 		buildShrineArea(THREE, villageGroup);
 		buildPlazaArea(THREE, villageGroup);
+
+		// Floating live-mutating nameplates for the remaining main interactables across Beastfolk Village
+		createShrineNameplate(THREE, villageGroup, 772.25, 1.65, -64.5, "", "wbPromptOnsenTea", 0.4);
+		createShrineNameplate(THREE, villageGroup, 769.95, 1.95, -41.5, "", "wbPromptTavernCounter", 0.9);
+		createShrineNameplate(THREE, villageGroup, 766.2, 1.65, -45.4, "", "wbPromptTavernHearth", 1.3);
+		createShrineNameplate(THREE, villageGroup, 727.2, 2.15, -45.5, "", "wbPromptMarketHotteok", 1.9);
+		createShrineNameplate(THREE, villageGroup, 733.3, 2.15, -40.2, "", "wbPromptMarketCake", 2.4);
+		createShrineNameplate(THREE, villageGroup, 737.0, 1.75, -39.9, "", "wbPromptMarketGifts", 2.9);
+		createShrineNameplate(THREE, villageGroup, 732.2, 1.65, -43.8, "", "wbPromptMarketSparkler", 3.4);
+		createShrineNameplate(THREE, villageGroup, 729.5, 2.35, -56.5, "", "wbPromptShrineBell", 3.9);
+		lastNameplateLang = getActiveLang();
 
 		// Batch static procedural geometry per area to slash draw calls
 		const exclude = new Set();
