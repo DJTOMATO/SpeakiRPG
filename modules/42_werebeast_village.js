@@ -3818,25 +3818,43 @@ const spkmodWerebeastVillage = (() => {
 			try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
 		}
 		if (def.bellGong) {
-			playBellGongSound();
-			shrineBellSwingAge = 0;
+			triggerShrineBellRingFx(THREE, def.x, def.z);
+			try { window.spkmodSocialHub?.broadcastVillageFx?.("shrine_bell", { x: def.x, z: def.z }); } catch (_) {}
 		}
-		if (def.ringBurst && villageGroup) {
+
+		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
+		if (def.toastKey) showToast(tWb(def.toastKey));
+	}
+
+	function triggerShrineBellRingFx(THREE, x = 729.5, z = -56.5) {
+		playBellGongSound();
+		shrineBellSwingAge = 0;
+		if (villageGroup && THREE) {
 			for (const ry of [1.1, 1.65]) {
 				const ring = new THREE.Mesh(
 					new THREE.TorusGeometry(0.5, 0.08, 8, 28),
 					new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
 				);
 				ring.rotation.x = Math.PI / 2;
-				ring.position.set(def.x, ry, def.z);
+				ring.position.set(x, ry, z);
 				villageGroup.add(ring);
 				bellRingBursts.push({ mesh: ring, age: 0 });
 			}
 		}
-
-		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
-		if (def.toastKey) showToast(tWb(def.toastKey));
 	}
+
+	window.addEventListener("spkmod-social-event", (e) => {
+		const d = e?.detail;
+		if (!d || d.social?.kind !== "villagefx" || d.social?.value !== "shrine_bell") return;
+		const gs = getGs();
+		const myName = String(gs?.myPlayerName || "").trim().toLowerCase();
+		const sender = String(d.username || "").trim().toLowerCase();
+		if (myName && sender && sender === myName) return;
+		if (!isInWerebeastVillage() || !ensureBuilt()) return;
+		const THREE = getThree();
+		if (!THREE) return;
+		triggerShrineBellRingFx(THREE, Number(d.social.x) || 729.5, Number(d.social.z) || -56.5);
+	});
 
 	function disposeVillage() {
 		if (!wishModalAnchor || wishModalAnchor.zoneId === WEREBEAST_ZONE_ID) closeWishBoardModal();

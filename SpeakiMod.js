@@ -93110,8 +93110,8 @@ const spkmodProfileHub = (() => {
 					const pcH = gsH?.playerContainer?.position;
 					if (!avH) return;
 					const hy = g.rotation?.y || 0;
-					const tx = g.position.x + Math.cos(hy) * 0.52;
-					const tz = g.position.z - Math.sin(hy) * 0.52;
+					const tx = g.position.x + Math.cos(hy) * 0.62;
+					const tz = g.position.z - Math.sin(hy) * 0.62;
 					if (pcH) {
 						pcH.x = tx;
 						pcH.z = tz;
@@ -93131,7 +93131,7 @@ const spkmodProfileHub = (() => {
 					};
 					avH.rotation.order = "YXZ";
 					avH.position.y = hammockNap.baseY + 0.98;
-					avH.rotation.y = (hy - Math.PI / 2) - (gsH?.playerContainer?.rotation?.y || 0);
+					avH.rotation.y = (hy + Math.PI / 2) - (gsH?.playerContainer?.rotation?.y || 0);
 					avH.rotation.x = -Math.PI / 2;
 					avH.rotation.z = 0;
 					setHammockFace(gsH?.localAvatar, "closed_lash_smile");
@@ -93154,7 +93154,7 @@ const spkmodProfileHub = (() => {
 				const hy = hammockNap.group.rotation?.y || 0;
 				avRoot.rotation.order = "YXZ";
 				avRoot.position.y = hammockNap.baseY + 0.98 + Math.sin(t * 1.4) * 0.02;
-				avRoot.rotation.y = (hy - Math.PI / 2) - (gs?.playerContainer?.rotation?.y || 0);
+				avRoot.rotation.y = (hy + Math.PI / 2) - (gs?.playerContainer?.rotation?.y || 0);
 				avRoot.rotation.x = -Math.PI / 2;
 				avRoot.rotation.z = Math.sin(t * 1.4) * 0.06;
 				setHammockFace(gs?.localAvatar, "closed_lash_smile");
@@ -105872,25 +105872,43 @@ const spkmodWerebeastVillage = (() => {
 			try { window.spkmodPlayUiTone?.(def.tones, 0.1, 0.06); } catch (_) {}
 		}
 		if (def.bellGong) {
-			playBellGongSound();
-			shrineBellSwingAge = 0;
+			triggerShrineBellRingFx(THREE, def.x, def.z);
+			try { window.spkmodSocialHub?.broadcastVillageFx?.("shrine_bell", { x: def.x, z: def.z }); } catch (_) {}
 		}
-		if (def.ringBurst && villageGroup) {
+
+		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
+		if (def.toastKey) showToast(tWb(def.toastKey));
+	}
+
+	function triggerShrineBellRingFx(THREE, x = 729.5, z = -56.5) {
+		playBellGongSound();
+		shrineBellSwingAge = 0;
+		if (villageGroup && THREE) {
 			for (const ry of [1.1, 1.65]) {
 				const ring = new THREE.Mesh(
 					new THREE.TorusGeometry(0.5, 0.08, 8, 28),
 					new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
 				);
 				ring.rotation.x = Math.PI / 2;
-				ring.position.set(def.x, ry, def.z);
+				ring.position.set(x, ry, z);
 				villageGroup.add(ring);
 				bellRingBursts.push({ mesh: ring, age: 0 });
 			}
 		}
-
-		attachBuildingAura(gs, THREE, def.areaId, def.toy || "");
-		if (def.toastKey) showToast(tWb(def.toastKey));
 	}
+
+	window.addEventListener("spkmod-social-event", (e) => {
+		const d = e?.detail;
+		if (!d || d.social?.kind !== "villagefx" || d.social?.value !== "shrine_bell") return;
+		const gs = getGs();
+		const myName = String(gs?.myPlayerName || "").trim().toLowerCase();
+		const sender = String(d.username || "").trim().toLowerCase();
+		if (myName && sender && sender === myName) return;
+		if (!isInWerebeastVillage() || !ensureBuilt()) return;
+		const THREE = getThree();
+		if (!THREE) return;
+		triggerShrineBellRingFx(THREE, Number(d.social.x) || 729.5, Number(d.social.z) || -56.5);
+	});
 
 	function disposeVillage() {
 		if (!wishModalAnchor || wishModalAnchor.zoneId === WEREBEAST_ZONE_ID) closeWishBoardModal();
