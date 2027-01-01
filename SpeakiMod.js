@@ -92830,6 +92830,24 @@ const spkmodProfileHub = (() => {
 	let trampBounceT0 = 0;
 	let trampBaseY = null;
 	let hammockNap = null;
+	function setHammockFace(av, key) {
+		if (!av) return;
+		try {
+			if (typeof setAvatarFacialExpression === "function") {
+				setAvatarFacialExpression(av, key);
+				return;
+			}
+			const fe = av.faceExpression;
+			if (!fe) return;
+			if (key) {
+				if (typeof fe.beginOverride === "function") fe.beginOverride();
+				if (typeof fe.setOverrideExpression === "function") fe.setOverrideExpression(key);
+			} else if (typeof fe.endOverride === "function") {
+				fe.endOverride();
+			}
+		} catch (_) {}
+	}
+
 	function exitHammockNap() {
 		if (!hammockNap) return;
 		const gsH = typeof gameState !== "undefined" ? gameState : window.gameState;
@@ -92841,6 +92859,7 @@ const spkmodProfileHub = (() => {
 				av.rotation.set(hammockNap.baseRx, hammockNap.baseRy, hammockNap.baseRz);
 			} catch (_) {}
 		}
+		setHammockFace(gsH?.localAvatar, hammockNap.restoreFace || null);
 		if (Array.isArray(hammockNap.zSprites)) {
 			for (const zs of hammockNap.zSprites) {
 				try {
@@ -92870,7 +92889,7 @@ const spkmodProfileHub = (() => {
 		const mat = new THREE.SpriteMaterial({ map: window.__spkmodHammockZTex, transparent: true, opacity: 0.95, depthWrite: false });
 		const sp = new THREE.Sprite(mat);
 		sp.scale.set(0.32, 0.32, 1);
-		sp.position.set(pos.x + (Math.random() - 0.5) * 0.25, pos.y + 0.95, pos.z + (Math.random() - 0.5) * 0.2);
+		sp.position.set(pos.x + (Math.random() - 0.5) * 0.25, pos.y + 1.25, pos.z + (Math.random() - 0.5) * 0.2);
 		scene.add(sp);
 		return { sprite: sp, born: performance.now(), baseY: sp.position.y, baseX: sp.position.x };
 	}
@@ -93097,6 +93116,7 @@ const spkmodProfileHub = (() => {
 						pcH.x = tx;
 						pcH.z = tz;
 					}
+					const lockedFace = (typeof lunLockedFacialExpression !== "undefined" && lunLockedFacialExpression && lunLockedFacialExpression !== "none") ? lunLockedFacialExpression : null;
 					hammockNap = {
 						group: g,
 						baseY: avH.position.y,
@@ -93104,15 +93124,17 @@ const spkmodProfileHub = (() => {
 						baseRy: avH.rotation.y,
 						baseRz: avH.rotation.z,
 						baseOrder: avH.rotation.order,
+						restoreFace: lockedFace,
 						startPos: { x: tx, z: tz },
 						zSprites: [],
 						nextZ: performance.now() + 250
 					};
 					avH.rotation.order = "YXZ";
-					avH.position.y = hammockNap.baseY + 0.64;
+					avH.position.y = hammockNap.baseY + 0.98;
 					avH.rotation.y = (hy - Math.PI / 2) - (gsH?.playerContainer?.rotation?.y || 0);
-					avH.rotation.x = Math.PI / 2;
+					avH.rotation.x = -Math.PI / 2;
 					avH.rotation.z = 0;
+					setHammockFace(gsH?.localAvatar, "closed_lash_smile");
 					ensurePropAnimLoop();
 				};
 			} else if (ap.propKind && PROP_INTERACT_DEFS[ap.propKind]) {
@@ -93131,10 +93153,11 @@ const spkmodProfileHub = (() => {
 			} else {
 				const hy = hammockNap.group.rotation?.y || 0;
 				avRoot.rotation.order = "YXZ";
-				avRoot.position.y = hammockNap.baseY + 0.64 + Math.sin(t * 1.4) * 0.02;
+				avRoot.position.y = hammockNap.baseY + 0.98 + Math.sin(t * 1.4) * 0.02;
 				avRoot.rotation.y = (hy - Math.PI / 2) - (gs?.playerContainer?.rotation?.y || 0);
-				avRoot.rotation.x = Math.PI / 2;
+				avRoot.rotation.x = -Math.PI / 2;
 				avRoot.rotation.z = Math.sin(t * 1.4) * 0.06;
+				setHammockFace(gs?.localAvatar, "closed_lash_smile");
 				if (now >= hammockNap.nextZ) {
 					hammockNap.nextZ = now + 1400;
 					const T3 = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
