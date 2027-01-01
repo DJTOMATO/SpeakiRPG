@@ -613,6 +613,129 @@ function hookGameStateOnce() {
 						}).catch(() => chatLog("Failed to send announcement."));
 						break;
 					}
+					case "titlemgr":
+					case "titles": {
+						const myNameTm = String(
+							(typeof gameState !== "undefined" && (gameState.myPlayerName || gameState.myStat?.name))
+							|| document.querySelector(".sr-player-card__name")?.innerText?.trim()
+							|| (typeof localStorage !== "undefined" ? localStorage.getItem("spkmod-last-player-name") : "")
+							|| ""
+						).trim();
+						if (myNameTm.toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						if (typeof window.spkmodOpenTitleManager === "function") {
+							window.spkmodOpenTitleManager(cmd[1] || "");
+						} else {
+							chatLog("Title Manager not loaded.");
+						}
+						break;
+					}
+					case "granttitle": {
+						const myNameGt = String(
+							(typeof gameState !== "undefined" && (gameState.myPlayerName || gameState.myStat?.name))
+							|| document.querySelector(".sr-player-card__name")?.innerText?.trim()
+							|| (typeof localStorage !== "undefined" ? localStorage.getItem("spkmod-last-player-name") : "")
+							|| ""
+						).trim();
+						if (myNameGt.toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const targetPlayer = String(cmd[1] || "").trim();
+						const rest = trimmedMsg.slice(cmd[0].length + 1).trim().slice(targetPlayer.length).trim();
+						if (!targetPlayer || !rest) {
+							chatLog("Usage: /granttitle <player> <presetId | custom:<icon> <Title>>");
+							return;
+						}
+						const fn = window.spkmodGrantSpecialTitle;
+						if (typeof fn !== "function") {
+							chatLog("Title system not loaded.");
+							return;
+						}
+						let payload;
+						if (rest.toLowerCase().startsWith("custom:")) {
+							const body = rest.slice(7).trim();
+							const sp = body.indexOf(" ");
+							const icon = sp > 0 ? body.slice(0, sp).trim() : "";
+							const label = sp > 0 ? body.slice(sp + 1).trim() : body;
+							payload = { id: "", icon, label };
+						} else {
+							payload = rest.split(/\s+/)[0];
+						}
+						Promise.resolve(fn(targetPlayer, payload, { announce: true })).then((res) => {
+							if (res && res.ok) {
+								chatLog(`👑 Granted title to ${res.data?.targetUsername || targetPlayer}!`);
+							} else {
+								chatLog(`Failed to grant title${res?.error ? ": " + res.error : "."}`);
+							}
+						}).catch(() => chatLog("Failed to grant title."));
+						break;
+					}
+					case "revoketitle": {
+						const myNameRt = String(
+							(typeof gameState !== "undefined" && (gameState.myPlayerName || gameState.myStat?.name))
+							|| document.querySelector(".sr-player-card__name")?.innerText?.trim()
+							|| (typeof localStorage !== "undefined" ? localStorage.getItem("spkmod-last-player-name") : "")
+							|| ""
+						).trim();
+						if (myNameRt.toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const targetPlayer = String(cmd[1] || "").trim();
+						const titleRef = trimmedMsg.slice(cmd[0].length + 1).trim().slice(targetPlayer.length).trim();
+						if (!targetPlayer || !titleRef) {
+							chatLog("Usage: /revoketitle <player> <presetId | Title>");
+							return;
+						}
+						const fn = window.spkmodRevokeSpecialTitle;
+						if (typeof fn !== "function") {
+							chatLog("Title system not loaded.");
+							return;
+						}
+						Promise.resolve(fn(targetPlayer, titleRef)).then((res) => {
+							if (res && res.ok) {
+								chatLog(`🗑️ Revoked "${titleRef}" from ${res.data?.targetUsername || targetPlayer}.`);
+							} else {
+								chatLog(`Failed to revoke title${res?.error ? ": " + res.error : "."}`);
+							}
+						}).catch(() => chatLog("Failed to revoke title."));
+						break;
+					}
+					case "listtitles": {
+						const myNameLt = String(
+							(typeof gameState !== "undefined" && (gameState.myPlayerName || gameState.myStat?.name))
+							|| document.querySelector(".sr-player-card__name")?.innerText?.trim()
+							|| (typeof localStorage !== "undefined" ? localStorage.getItem("spkmod-last-player-name") : "")
+							|| ""
+						).trim();
+						if (myNameLt.toLowerCase() !== "glas") {
+							chatLog("Permission denied.");
+							return;
+						}
+						const targetPlayer = String(cmd[1] || "").trim();
+						if (!targetPlayer) {
+							const presets = window.spkmodSpecialTitlePresets || [];
+							chatLog("Presets: " + presets.map(p => `${p.id} (${p.icon} ${p.label})`).join(", "));
+							return;
+						}
+						const fn = window.spkmodListSpecialTitles;
+						if (typeof fn !== "function") {
+							chatLog("Title system not loaded.");
+							return;
+						}
+						Promise.resolve(fn(targetPlayer)).then((res) => {
+							if (res && res.ok) {
+								const list = res.data?.grantedTitles || [];
+								chatLog(`${res.data?.targetUsername || targetPlayer}: ` + (list.length ? list.map(t => `${t.icon || ""} ${t.label} [${t.id}]`).join(", ") : "none"));
+							} else {
+								chatLog(`Failed to list titles${res?.error ? ": " + res.error : "."}`);
+							}
+						}).catch(() => chatLog("Failed to list titles."));
+						break;
+					}
 					case "clearstage":
 						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
 							chatLog("Permission denied.");

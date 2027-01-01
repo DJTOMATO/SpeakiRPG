@@ -709,7 +709,7 @@ const spkmodSyncedSocialFx = (function () {
 						lb.bone.rotation.x = lb.rx + Math.sin(sw * 2.2 + (lb.side > 0 ? Math.PI : 0)) * 0.55;
 					}
 					if (sp) sp.bone.rotation.set(sp.rx + 0.55, sp.ry + Math.sin(sw) * 0.32, sp.rz + Math.cos(sw) * 0.15);
-					if (hd) hd.bone.rotation.set(hd.rx - 0.38 + Math.sin(sw * 2) * 0.1, hd.ry + Math.sin(sw) * 0.28, hd.rz);
+					if (hd) hd.bone.rotation.set(hd.rx - 0.54 + Math.sin(sw * 2) * 0.1, hd.ry + Math.sin(sw) * 0.28, hd.rz);
 					try { st.container.updateMatrixWorld(true); } catch (_) {}
 					for (const s of [-1, 1]) {
 						const ph = sw + (s > 0 ? Math.PI : 0);
@@ -3673,13 +3673,14 @@ const spkmodSyncedSocialFx = (function () {
 					st.fx.position.y = stageLift + Math.abs(Math.sin(t * 12)) * 0.1;
 				}
 			} else if (st.id === "swim") {
-				v.position.y = b.py + 0.12 + Math.sin(t * 5.6) * 0.1;
-				v.rotation.x = b.rx + 0.35;
+				v.position.y = b.py - 0.32 + Math.sin(t * 5.6) * 0.06;
+				v.rotation.x = b.rx + 0.62;
+				v.rotation.z = b.rz + Math.sin(t * 5.6) * 0.14;
 				if (st.fx) {
 					st.fx.position.y = stageLift;
 					st.fx.children.forEach(sp => {
 						const ph = (t * 1.1 + (sp.userData.phase || 0)) % 1;
-						sp.position.set(Math.sin(ph * 6 + (sp.userData.phase || 0) * 6) * 0.48, 0.55 + ph * 0.9, -0.2);
+						sp.position.set(Math.sin(ph * 6 + (sp.userData.phase || 0) * 6) * 0.48, 0.32 + ph * 0.72, -0.2);
 						sp.material.opacity = 1 - ph;
 					});
 				}

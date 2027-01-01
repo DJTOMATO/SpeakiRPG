@@ -394,6 +394,10 @@ MODULE_SPECS = [
     {
         "name": "43_ghost_village.js",
         "anchors": ["const spkmodGhostVillage = (() => {"]
+    },
+    {
+        "name": "44_easter_eggs.js",
+        "anchors": ["const spkmodEasterEggs = (() => {"]
     }
 ]
 

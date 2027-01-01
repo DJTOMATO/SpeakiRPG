@@ -644,10 +644,16 @@ const spkmodSocialHub = (() => {
 		return emojiTokens.length ? `${translated} ${emojiTokens.join(" ")}` : translated;
 	}
 
-	async function getAdminSecretForSocial() {
+	function clearAdminSecretCache() {
+		try { localStorage.removeItem("spkmod-admin-secret"); } catch (_) {}
+	}
+
+	async function getAdminSecretForSocial(forcePrompt = false) {
 		let adminSecret = "";
-		try { adminSecret = localStorage.getItem("spkmod-admin-secret") || ""; } catch (_) {}
-		if (adminSecret) return adminSecret;
+		if (!forcePrompt) {
+			try { adminSecret = localStorage.getItem("spkmod-admin-secret") || ""; } catch (_) {}
+			if (adminSecret) return adminSecret;
+		}
 		if (typeof spkmodPrompt === "function") {
 			const entered = await spkmodPrompt({
 				title: "🔑 Staff Admin Secret Required",
@@ -2758,6 +2764,25 @@ const spkmodSocialHub = (() => {
 			pushEvent("shrine", "🎋", () => formatOmikujiEventText(name, parseInt(value, 10) || 1, evt.social?.tier || "kichi", parseInt(evt.social?.collected, 10) || 1));
 			return;
 		}
+		if (kind === "easter_egg") {
+			const fc = parseInt(evt.social?.foundCount, 10) || 1;
+			const tc = parseInt(evt.social?.totalCount, 10) || 100;
+			pushEvent("egg", fc >= tc ? "🏆" : "🥚", () => formatEasterEggEventText(name, fc, tc));
+			return;
+		}
+		if (kind === "title_grant") {
+			if (evt.social?.announce !== false) {
+				const target = String(evt.social?.targetUsername || "").trim();
+				const icon = String(evt.social?.icon || "").trim();
+				const label = String(evt.social?.label || value || "").trim();
+				const disp = icon ? `${icon} ${label}` : label;
+				if (target && label) {
+					pushEvent("titleGrant", "👑", () => formatTitleGrantEventText(name || "Glas", disp, target));
+				}
+			}
+			return;
+		}
+		if (kind === "title_revoke") return;
 		if (kind === "announce") {
 			const state = { text: value };
 			const txtFn = () => tSoc("socialEventAnnounce", state.text);
@@ -3836,7 +3861,9 @@ const spkmodSocialHub = (() => {
 		games: { bg: "rgba(56,189,248,0.12)", bd: "#38bdf8" },
 		concert: { bg: "rgba(236,72,153,0.22)", bd: "#f472b6" },
 		announce: { bg: "rgba(250,204,21,0.22)", bd: "#fde047" },
-		shrine: { bg: "rgba(251,146,60,0.16)", bd: "#fb923c" }
+		shrine: { bg: "rgba(251,146,60,0.16)", bd: "#fb923c" },
+		egg: { bg: "rgba(251,191,36,0.18)", bd: "#fbbf24" },
+		titleGrant: { bg: "rgba(192,132,252,0.20)", bd: "#c084fc" }
 	};
 
 	let lastConcertBroadcastAt = 0;
@@ -3894,6 +3921,33 @@ const spkmodSocialHub = (() => {
 		const mode = isEdit ? "edit" : "new";
 		broadcastSocial("wish", mode, cleanEmoji ? { emoji: cleanEmoji } : null);
 		pushEvent("shrine", "🙏", () => formatWishEventText(me.username || "Player", !!isEdit, cleanEmoji));
+	}
+
+	function formatEasterEggEventText(username, foundCount, totalCount) {
+		const who = String(username || "Player").trim();
+		const fc = Math.max(1, parseInt(foundCount, 10) || 1);
+		const tc = Math.max(1, parseInt(totalCount, 10) || 100);
+		if (fc >= tc) {
+			const tpl = (typeof tCustom === "function") ? tCustom("socialEventEggAll", "🏆 {0} found ALL {1} hidden Easter Eggs!") : "🏆 {0} found ALL {1} hidden Easter Eggs!";
+			return tpl.replace("{0}", who).replace("{1}", String(tc));
+		}
+		const tpl = (typeof tCustom === "function") ? tCustom("socialEventEggFound", "🥚 {0} found a hidden Easter Egg! ({1}/{2})") : "🥚 {0} found a hidden Easter Egg! ({1}/{2})";
+		return tpl.replace("{0}", who).replace("{1}", String(fc)).replace("{2}", String(tc));
+	}
+
+	function formatTitleGrantEventText(granter, titleDisp, targetUsername) {
+		const tpl = (typeof tCustom === "function") ? tCustom("socialEventTitleGrant", "✨ {0} bestowed « {1} » upon {2}!") : "✨ {0} bestowed « {1} » upon {2}!";
+		return tpl.replace("{0}", String(granter || "Glas")).replace("{1}", String(titleDisp || "")).replace("{2}", String(targetUsername || ""));
+	}
+
+	function broadcastEasterEggEvent({ eggId, foundCount, totalCount = 100, zoneId = 0 } = {}) {
+		const me = getMyInfo();
+		const eid = String(eggId || "").trim().toLowerCase();
+		if (!eid) return;
+		const fc = Math.max(1, Math.min(100, parseInt(foundCount, 10) || 1));
+		const tc = Math.max(1, Math.min(100, parseInt(totalCount, 10) || 100));
+		broadcastSocial("easter_egg", eid, { eggId: eid, foundCount: fc, totalCount: tc, zoneId: parseInt(zoneId, 10) || 0 });
+		pushEvent("egg", fc >= tc ? "🏆" : "🥚", () => formatEasterEggEventText(me.username || "Player", fc, tc));
 	}
 
 	function broadcastOmikujiEvent(fortuneId, tier, collected) {
@@ -4783,6 +4837,6 @@ const spkmodSocialHub = (() => {
 	window.spkmodToggleEventsModal = toggleEventsModal;
 	const broadcastStageFx = (fx, extra = null) => { if (fx) broadcastSocial("stagefx", fx, extra); };
 	const broadcastVillageFx = (fx, extra = null) => { if (fx) broadcastSocial("villagefx", fx, extra); };
-	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx, broadcastLightstickWave, broadcastWishEvent, broadcastOmikujiEvent };
+	return { toggleModal, toggleWheel, toggleChatHistory, toggleEventsModal, pushEvent, playMinigame, spawnFireworkBurst, setMyStatus, broadcastConcertPlaying, broadcastGlasAnnouncement, broadcastGlasStageClear, broadcastStageFx, broadcastVillageFx, broadcastLightstickWave, broadcastWishEvent, broadcastOmikujiEvent, broadcastEasterEggEvent, getAdminSecret: getAdminSecretForSocial, clearAdminSecretCache };
 })();
 window.spkmodSocialHub = spkmodSocialHub;

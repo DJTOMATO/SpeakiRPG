@@ -117,19 +117,101 @@ const spkmodProfileHub = (() => {
 		{ id: "omikuji_25", icon: "🏮", name: "Shrine Regular", desc: "Collect 25 unique Omikuji fortunes", title: "Shrine Regular" },
 		{ id: "omikuji_50", icon: "⛩️", name: "Oracle of Beastfolk", desc: "Collect all 50 Omikuji fortunes", title: "Shrine Oracle" },
 		{ id: "omikuji_daikichi", icon: "🌟", name: "Blessed by Spirits", desc: "Draw a Great Blessing (Daikichi) Omikuji", title: "Spirit Blessed" },
-		{ id: "omikuji_daikyo", icon: "💀", name: "Cursed Luck", desc: "Draw a Great Curse (Daikyo) Omikuji", title: "Cursed Luck" }
+		{ id: "omikuji_daikyo", icon: "💀", name: "Cursed Luck", desc: "Draw a Great Curse (Daikyo) Omikuji", title: "Cursed Luck" },
+		{ id: "egg_1", icon: "🥚", name: "Egg Seeker", desc: "Find your first hidden Easter Egg", title: "Egg Seeker" },
+		{ id: "egg_5", icon: "🔍", name: "Keen Eye", desc: "Find 5 hidden Easter Eggs", title: "Keen Eye" },
+		{ id: "egg_15", icon: "🧭", name: "Secret Hunter", desc: "Find 15 hidden Easter Eggs", title: "Secret Hunter" },
+		{ id: "egg_30", icon: "🕵️", name: "Relic Detective", desc: "Find 30 hidden Easter Eggs", title: "Relic Detective" },
+		{ id: "egg_50", icon: "🗺️", name: "Halfway Hoarder", desc: "Find 50 hidden Easter Eggs", title: "Halfway Hoarder" },
+		{ id: "egg_75", icon: "✨", name: "Mythic Seeker", desc: "Find 75 hidden Easter Eggs", title: "Mythic Seeker" },
+		{ id: "egg_100", icon: "👑", name: "Master of Secrets", desc: "Find all 100 hidden Easter Eggs", title: "Master of Secrets" },
+		{ id: "egg_wt_all", icon: "🌳", name: "World Tree Sleuth", desc: "Find all 25 World Tree Easter Eggs", title: "World Tree Sleuth" },
+		{ id: "egg_mt_all", icon: "🏙️", name: "Monatium Sleuth", desc: "Find all 25 Monatium Easter Eggs", title: "Monatium Sleuth" },
+		{ id: "egg_wb_all", icon: "🦊", name: "Beastfolk Sleuth", desc: "Find all 25 Beastfolk Village Easter Eggs", title: "Beastfolk Sleuth" },
+		{ id: "egg_gv_all", icon: "👻", name: "Ghostfolk Sleuth", desc: "Find all 25 Ghostfolk Village Easter Eggs", title: "Ghostfolk Sleuth" }
 	];
+
+	const SPECIAL_TITLE_PRESETS = [
+		{ id: "muse", icon: "💡", label: "Muse of Ideas" },
+		{ id: "bug_hunter", icon: "🐛", label: "Bug Squasher" },
+		{ id: "beta_tester", icon: "🧪", label: "Beta Tester" },
+		{ id: "translator", icon: "📜", label: "Lore Scribe" },
+		{ id: "pillar", icon: "🤝", label: "Community Pillar" },
+		{ id: "champion", icon: "🏆", label: "Event Champion" },
+		{ id: "stage_legend", icon: "🎤", label: "Stage Legend" },
+		{ id: "shutterbug", icon: "📸", label: "Master Shutterbug" },
+		{ id: "first_hunter", icon: "🥇", label: "First Egg Hunter" },
+		{ id: "hobagi_royalty", icon: "🎃", label: "Hobagi Royalty" },
+		{ id: "night_watch", icon: "🌙", label: "Night Watch" },
+		{ id: "certified_legend", icon: "💎", label: "Certified Legend" }
+	];
+
+	let myGrantedTitles = [];
+	try {
+		const rawGt = localStorage.getItem("spkmod-granted-titles");
+		const parsedGt = rawGt ? JSON.parse(rawGt) : [];
+		if (Array.isArray(parsedGt)) myGrantedTitles = parsedGt;
+	} catch (_) {}
+
+	function saveMyGrantedTitles() {
+		try { localStorage.setItem("spkmod-granted-titles", JSON.stringify(myGrantedTitles)); } catch (_) {}
+	}
+
+	function getPlayerName() {
+		try {
+			const gs = (typeof gameState !== "undefined" ? gameState : window.gameState);
+			if (gs && gs.myPlayerName) return String(gs.myPlayerName).trim();
+			if (gs && gs.myStat && gs.myStat.name) return String(gs.myStat.name).trim();
+			const card = document.querySelector(".sr-player-card__name")?.innerText?.trim();
+			if (card) return card;
+			return String(lsGet("spkmod-last-player-name", "") || "").trim();
+		} catch (_) {
+			return "";
+		}
+	}
 
 	function getSpecialTitles(playerName) {
 		const out = [];
+		const seen = new Set();
+		const pushUnique = (icon, title, valueOverride) => {
+			const val = String(valueOverride !== undefined ? valueOverride : title).trim();
+			if (!val || seen.has(val.toLowerCase())) return;
+			seen.add(val.toLowerCase());
+			out.push({ icon: icon || "", title: String(title || "").trim(), value: val });
+		};
 		const lower = String(playerName || "").trim().toLowerCase();
 		if (lower === "glas") {
-			out.push({ icon: "🛠️", title: "Mod Dev" });
+			pushUnique("🛠️", "Mod Dev", "Mod Dev");
 		}
 		if (typeof window.spkmodIsVipUser === "function" && window.spkmodIsVipUser(playerName)) {
-			out.push({ icon: "👑", title: "VIP" });
+			pushUnique("👑", "VIP", "VIP");
+		}
+		for (const gt of myGrantedTitles) {
+			if (!gt || !gt.label) continue;
+			const ic = gt.icon ? String(gt.icon).trim() : "";
+			const lbl = String(gt.label).trim();
+			const val = (ic ? `${ic} ${lbl}` : lbl).slice(0, 42);
+			pushUnique(ic, lbl, val);
 		}
 		return out;
+	}
+
+	function renderTitleRichHtml(rawTitle) {
+		const clean = rawTitle ? String(rawTitle).trim() : "";
+		if (!clean) return "";
+		const esc = (s) => String(s || "")
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;")
+			.replace(/'/g, "&#39;");
+		if (typeof window.parseCustomEmojisToHtml === "function") {
+			return window.parseCustomEmojisToHtml(esc(clean)).replace(/<img /g, '<img style="height:14px;width:14px;vertical-align:-2px;object-fit:contain;display:inline-block;" ');
+		}
+		if (typeof renderSpkmodInlineEmojis === "function") {
+			return renderSpkmodInlineEmojis(clean, "height:14px;width:14px;vertical-align:-2px;object-fit:contain;display:inline-block;");
+		}
+		return esc(clean);
 	}
 
 	const STATUS_BADGES = {
@@ -298,6 +380,7 @@ const spkmodProfileHub = (() => {
 			wardrobeLoadouts: readJsonObj("spkmod-wardrobe-loadouts"),
 			propPresets: readJsonObj("spkmod-prop-presets"),
 			omikuji: readJsonObj("spkmod-wb-omikuji"),
+			easterEggs: window.spkmodEasterEggs?.getFoundIds?.() || [],
 			forceCardSave: !!forceCardSave
 		};
 	}
@@ -469,6 +552,13 @@ const spkmodProfileHub = (() => {
 							lastDrawId: mergedLastId,
 							totalDraws: mergedTotal
 						}));
+					}
+					if (Array.isArray(prof.easterEggs) && prof.easterEggs.length > 0) {
+						try { window.spkmodEasterEggs?.mergeFromProfile?.(prof.easterEggs); } catch (_) {}
+					}
+					if (Array.isArray(prof.grantedTitles)) {
+						myGrantedTitles = prof.grantedTitles.filter(t => t && typeof t.label === "string" && t.label.trim());
+						saveMyGrantedTitles();
 					}
 					if (cardRestored) {
 						syncOverheadTitles();
@@ -803,95 +893,196 @@ const spkmodProfileHub = (() => {
 		} catch (_) {}
 	}
 
+	const titleEmoteImgCache = new Map();
+	function resolveTitleEmoteUrl(code) {
+		try {
+			if (typeof window.spkmodResolveBubbleEmoteUrl === "function") {
+				const u = window.spkmodResolveBubbleEmoteUrl(code);
+				if (u) return u;
+			}
+			if (typeof spkmodResolveBubbleEmoteUrl === "function") {
+				const u = spkmodResolveBubbleEmoteUrl(code);
+				if (u) return u;
+			}
+			const catalogs = [
+				window.lunCustomEmojis,
+				window.lunTrickcalEmojis,
+				window.lunTrickcal2Emojis,
+				window.lunTrickcal3Emojis,
+				window.lunTrickcal4Emojis,
+				window.lunTrickcal5Emojis
+			];
+			for (const cat of catalogs) {
+				if (cat && typeof cat[code] === "string" && cat[code]) return cat[code];
+			}
+		} catch (_) {}
+		return "";
+	}
+
+	function tokenizeTitleText(text) {
+		const segs = [];
+		const re = /:([a-zA-Z0-9_+-]+):/g;
+		let last = 0;
+		let m;
+		while ((m = re.exec(text)) !== null) {
+			if (m.index > last) segs.push({ type: "text", val: text.slice(last, m.index) });
+			const code = m[1];
+			const url = resolveTitleEmoteUrl(code);
+			if (url) segs.push({ type: "emote", code, url });
+			else segs.push({ type: "text", val: m[0] });
+			last = m.index + m[0].length;
+		}
+		if (last < text.length) segs.push({ type: "text", val: text.slice(last) });
+		return segs;
+	}
+
 	function createTitleSprite(THREE, title, colorKey, statusKey = "", yOffset = 2.55) {
 		const style = TITLE_COLORS[colorKey] || TITLE_COLORS.pink;
 		const canvas = document.createElement("canvas");
 		canvas.width = 512;
 		canvas.height = 96;
 		const ctx = canvas.getContext("2d");
-		ctx.clearRect(0, 0, 512, 96);
 
 		const sBadge = statusKey ? localizeStatus(statusKey) : "";
 		const locTitle = title ? localizeTitle(title) : "";
-		const tText = locTitle ? `« ${String(locTitle).slice(0, 22)} »` : "";
+		const tText = locTitle ? `« ${String(locTitle).slice(0, 42)} »` : "";
 		const text = (sBadge && tText) ? `${sBadge} · ${tText}` : (tText || sBadge);
-		ctx.font = "900 30px sans-serif";
-		const metrics = ctx.measureText(text);
-		const padX = 28;
-		const pillW = Math.min(496, Math.max(160, Math.ceil(metrics.width + padX * 2)));
-		const pillH = 60;
-		const px = Math.round((512 - pillW) / 2);
-		const py = Math.round((96 - pillH) / 2);
-		const r = pillH / 2;
-
-		ctx.beginPath();
-		ctx.moveTo(px + r, py);
-		ctx.lineTo(px + pillW - r, py);
-		ctx.quadraticCurveTo(px + pillW, py, px + pillW, py + r);
-		ctx.lineTo(px + pillW, py + pillH - r);
-		ctx.quadraticCurveTo(px + pillW, py + pillH, px + pillW - r, py + pillH);
-		ctx.lineTo(px + r, py + pillH);
-		ctx.quadraticCurveTo(px, py + pillH, px, py + pillH - r);
-		ctx.lineTo(px, py + r);
-		ctx.quadraticCurveTo(px, py, px + r, py);
-		ctx.closePath();
-
-		ctx.fillStyle = "rgba(18, 12, 24, 0.84)";
-		ctx.fill();
-
-		if (style.rainbow) {
-			const grad = ctx.createLinearGradient(px, 0, px + pillW, 0);
-			grad.addColorStop(0, "#fb7185");
-			grad.addColorStop(0.25, "#fbbf24");
-			grad.addColorStop(0.5, "#34d399");
-			grad.addColorStop(0.75, "#38bdf8");
-			grad.addColorStop(1, "#c084fc");
-			ctx.strokeStyle = grad;
-		} else if (Array.isArray(style.grad) && style.grad.length >= 2) {
-			const grad = ctx.createLinearGradient(px, 0, px + pillW, 0);
-			style.grad.forEach((c, i) => grad.addColorStop(i / (style.grad.length - 1), c));
-			ctx.strokeStyle = grad;
-		} else {
-			ctx.strokeStyle = (!tText && sBadge) ? "#fde047" : style.border;
-		}
-		ctx.lineWidth = 4;
-		ctx.stroke();
-
-		ctx.textAlign = "center";
-		ctx.textBaseline = "middle";
-		if (style.glitch && tText) {
-			ctx.fillStyle = "#ec4899";
-			ctx.fillText(text, 256 - 2, 48);
-			ctx.fillStyle = "#22d3ee";
-			ctx.fillText(text, 256 + 2, 48);
-			ctx.fillStyle = "#ffffff";
-			ctx.fillText(text, 256, 48);
-		} else if (style.rainbow && tText) {
-			const grad = ctx.createLinearGradient(px + 20, 0, px + pillW - 20, 0);
-			grad.addColorStop(0, "#fda4af");
-			grad.addColorStop(0.25, "#fde68a");
-			grad.addColorStop(0.5, "#6ee7b7");
-			grad.addColorStop(0.75, "#7dd3fc");
-			grad.addColorStop(1, "#d8b4fe");
-			ctx.fillStyle = grad;
-			ctx.fillText(text, 256, 48);
-		} else if (Array.isArray(style.grad) && style.grad.length >= 2 && tText) {
-			if (style.glow) {
-				ctx.shadowColor = style.glow;
-				ctx.shadowBlur = 12;
-			}
-			const grad = ctx.createLinearGradient(px + 20, 0, px + pillW - 20, 0);
-			style.grad.forEach((c, i) => grad.addColorStop(i / (style.grad.length - 1), c));
-			ctx.fillStyle = grad;
-			ctx.fillText(text, 256, 48);
-		} else {
-			ctx.shadowColor = style.glow || "rgba(0,0,0,0.9)";
-			ctx.shadowBlur = style.glow ? 12 : 6;
-			ctx.fillStyle = (!tText && sBadge) ? "#fef08a" : style.fg;
-			ctx.fillText(text, 256, 48);
-		}
+		const segs = tokenizeTitleText(text);
+		const hasEmote = segs.some(s => s.type === "emote");
+		const emoteSz = 32;
+		const emotePad = 4;
 
 		const tex = new THREE.CanvasTexture(canvas);
+
+		const redraw = () => {
+			ctx.clearRect(0, 0, 512, 96);
+			ctx.font = "900 28px sans-serif";
+			let totalW = 0;
+			for (const s of segs) {
+				if (s.type === "text") totalW += ctx.measureText(s.val).width;
+				else totalW += emoteSz + emotePad;
+			}
+			const padX = 28;
+			const pillW = Math.min(500, Math.max(160, Math.ceil(totalW + padX * 2)));
+			const pillH = 60;
+			const px = Math.round((512 - pillW) / 2);
+			const py = Math.round((96 - pillH) / 2);
+			const r = pillH / 2;
+
+			ctx.beginPath();
+			ctx.moveTo(px + r, py);
+			ctx.lineTo(px + pillW - r, py);
+			ctx.quadraticCurveTo(px + pillW, py, px + pillW, py + r);
+			ctx.lineTo(px + pillW, py + pillH - r);
+			ctx.quadraticCurveTo(px + pillW, py + pillH, px + pillW - r, py + pillH);
+			ctx.lineTo(px + r, py + pillH);
+			ctx.quadraticCurveTo(px, py + pillH, px, py + pillH - r);
+			ctx.lineTo(px, py + r);
+			ctx.quadraticCurveTo(px, py, px + r, py);
+			ctx.closePath();
+
+			ctx.fillStyle = "rgba(18, 12, 24, 0.84)";
+			ctx.fill();
+
+			if (style.rainbow) {
+				const grad = ctx.createLinearGradient(px, 0, px + pillW, 0);
+				grad.addColorStop(0, "#fb7185");
+				grad.addColorStop(0.25, "#fbbf24");
+				grad.addColorStop(0.5, "#34d399");
+				grad.addColorStop(0.75, "#38bdf8");
+				grad.addColorStop(1, "#c084fc");
+				ctx.strokeStyle = grad;
+			} else if (Array.isArray(style.grad) && style.grad.length >= 2) {
+				const grad = ctx.createLinearGradient(px, 0, px + pillW, 0);
+				style.grad.forEach((c, i) => grad.addColorStop(i / (style.grad.length - 1), c));
+				ctx.strokeStyle = grad;
+			} else {
+				ctx.strokeStyle = (!tText && sBadge) ? "#fde047" : style.border;
+			}
+			ctx.lineWidth = 4;
+			ctx.stroke();
+
+			let gradText = null;
+			if (style.rainbow && tText) {
+				gradText = ctx.createLinearGradient(px + 20, 0, px + pillW - 20, 0);
+				gradText.addColorStop(0, "#fda4af");
+				gradText.addColorStop(0.25, "#fde68a");
+				gradText.addColorStop(0.5, "#6ee7b7");
+				gradText.addColorStop(0.75, "#7dd3fc");
+				gradText.addColorStop(1, "#d8b4fe");
+			} else if (Array.isArray(style.grad) && style.grad.length >= 2 && tText) {
+				gradText = ctx.createLinearGradient(px + 20, 0, px + pillW - 20, 0);
+				style.grad.forEach((c, i) => gradText.addColorStop(i / (style.grad.length - 1), c));
+			}
+
+			ctx.textBaseline = "middle";
+			if (!hasEmote) {
+				ctx.textAlign = "center";
+				if (style.glitch && tText) {
+					ctx.fillStyle = "#ec4899"; ctx.fillText(text, 256 - 2, 48);
+					ctx.fillStyle = "#22d3ee"; ctx.fillText(text, 256 + 2, 48);
+					ctx.fillStyle = "#ffffff"; ctx.fillText(text, 256, 48);
+				} else if (gradText) {
+					if (style.glow) { ctx.shadowColor = style.glow; ctx.shadowBlur = 12; }
+					ctx.fillStyle = gradText;
+					ctx.fillText(text, 256, 48);
+				} else {
+					ctx.shadowColor = style.glow || "rgba(0,0,0,0.9)";
+					ctx.shadowBlur = style.glow ? 12 : 6;
+					ctx.fillStyle = (!tText && sBadge) ? "#fef08a" : style.fg;
+					ctx.fillText(text, 256, 48);
+				}
+			} else {
+				ctx.textAlign = "left";
+				const drawW = Math.min(totalW, pillW - 28);
+				let curX = Math.round(256 - drawW / 2);
+				for (const s of segs) {
+					if (s.type === "text") {
+						const w = ctx.measureText(s.val).width;
+						if (style.glitch && tText) {
+							ctx.shadowBlur = 0;
+							ctx.fillStyle = "#ec4899"; ctx.fillText(s.val, curX - 2, 48);
+							ctx.fillStyle = "#22d3ee"; ctx.fillText(s.val, curX + 2, 48);
+							ctx.fillStyle = "#ffffff"; ctx.fillText(s.val, curX, 48);
+						} else if (gradText) {
+							if (style.glow) { ctx.shadowColor = style.glow; ctx.shadowBlur = 12; }
+							ctx.fillStyle = gradText;
+							ctx.fillText(s.val, curX, 48);
+						} else {
+							ctx.shadowColor = style.glow || "rgba(0,0,0,0.9)";
+							ctx.shadowBlur = style.glow ? 12 : 6;
+							ctx.fillStyle = (!tText && sBadge) ? "#fef08a" : style.fg;
+							ctx.fillText(s.val, curX, 48);
+						}
+						curX += w;
+					} else {
+						ctx.shadowBlur = 0;
+						let entry = titleEmoteImgCache.get(s.code);
+						if (!entry) {
+							const img = new Image();
+							img.crossOrigin = "anonymous";
+							entry = { img, loaded: false, waiters: [] };
+							titleEmoteImgCache.set(s.code, entry);
+							img.onload = () => {
+								entry.loaded = true;
+								const ws = entry.waiters.splice(0);
+								for (const fn of ws) { try { fn(); } catch (_) {} }
+							};
+							img.src = s.url;
+						}
+						if (entry.loaded) {
+							try { ctx.drawImage(entry.img, curX + emotePad / 2, 48 - emoteSz / 2, emoteSz, emoteSz); } catch (_) {}
+						} else {
+							entry.waiters.push(() => { redraw(); tex.needsUpdate = true; });
+						}
+						curX += emoteSz + emotePad;
+					}
+				}
+			}
+			tex.needsUpdate = true;
+		};
+
+		redraw();
 		const mat = new THREE.SpriteMaterial({
 			map: tex,
 			transparent: true,
@@ -910,7 +1101,7 @@ const spkmodProfileHub = (() => {
 	function applyTitleToContainer(THREE, container, title, colorKey, statusKey = "", yOffset = 2.55) {
 		if (!container || typeof container.add !== "function") return;
 		const existing = attachedSprites.get(container);
-		const clean = title ? String(title).trim().slice(0, 28) : "";
+		const clean = title ? String(title).trim().slice(0, 42) : "";
 		const cleanStatus = (statusKey && STATUS_BADGES[statusKey]) ? statusKey : "";
 		if (!clean && !cleanStatus) {
 			if (existing) {
@@ -1230,7 +1421,7 @@ const spkmodProfileHub = (() => {
 		info.style.cssText = "flex:1;min-width:0;";
 		const stBadge = prof.status && STATUS_BADGES[prof.status] ? `<span style="font-size:10px;background:rgba(0,0,0,0.45);padding:1px 6px;border-radius:999px;color:#fef08a;margin-left:4px;">${localizeStatus(prof.status)}</span>` : "";
 		const dispTitle = prof.title ? localizeTitle(prof.title) : "";
-		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${dispTitle ? `« ${esc(dispTitle)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
+		info.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${esc(prof.username)} <span style="font-size:11px;color:#fde68a;">Lv.${prof.level || "?"}</span></div><div style="font-size:11px;${titleStyle}">${dispTitle ? `« ${renderTitleRichHtml(dispTitle)} »` : (prof.isVanilla ? "Vanilla Player" : "SpeakiMod+ Player")}${stBadge}</div>`;
 		const xBtn = document.createElement("button");
 		xBtn.type = "button"; xBtn.textContent = "✕";
 		xBtn.style.cssText = "background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;align-self:flex-start;";
@@ -1601,7 +1792,7 @@ const spkmodProfileHub = (() => {
 				playerId: evt.playerId || prev.playerId,
 				username: evt.username || prev.username,
 				level: evt.social.level || prev.level,
-				title: (kind === "title" ? String(evt.social.value || "") : String(evt.social.title ?? evt.social.value ?? prev.title)).trim().slice(0, 28),
+				title: (kind === "title" ? String(evt.social.value || "") : String(evt.social.title ?? evt.social.value ?? prev.title)).trim().slice(0, 42),
 				color: evt.social.color || prev.color,
 				status: kind === "profile" && evt.social.status !== undefined ? String(evt.social.status) : prev.status,
 				theme: evt.social.theme || prev.theme,
@@ -1618,6 +1809,43 @@ const spkmodProfileHub = (() => {
 			syncOverheadTitles();
 		} else if (kind === "props") {
 			applyRemoteProps(k, evt.social.props || []);
+		} else if (kind === "title_grant") {
+			const targetL = String(evt.social.targetUsername || "").trim().toLowerCase();
+			const myNameL = String(getPlayerName() || "").trim().toLowerCase();
+			if (targetL && myNameL && targetL === myNameL) {
+				const id = String(evt.social.id || "").trim();
+				const label = String(evt.social.label || "").trim();
+				const icon = String(evt.social.icon || "").trim();
+				if (label) {
+					myGrantedTitles = myGrantedTitles.filter(t => t && t.id !== id && String(t.label || "").toLowerCase() !== label.toLowerCase());
+					myGrantedTitles.push({ id, label, icon, grantedBy: evt.username || "Glas", grantedAt: evt.ts || Date.now() });
+					saveMyGrantedTitles();
+					try {
+						const disp = icon ? `${icon} ${label}` : label;
+						const msg = (typeof tCustom === "function")
+							? tCustom("titleGrantedToast", `✨ You received the special title: « ${disp} »!`).replace("{title}", disp)
+							: `✨ You received the special title: « ${disp} »!`;
+						window.spkmodShowToast?.(msg, 5000);
+						window.spkmodPlayUiTone?.([587, 784, 988, 1175], 0.08, 0.09);
+					} catch (_) {}
+					if (modal && !modal.classList.contains("hidden") && activeTab === "card") renderActiveTab();
+				}
+			}
+		} else if (kind === "title_revoke") {
+			const targetL = String(evt.social.targetUsername || "").trim().toLowerCase();
+			const myNameL = String(getPlayerName() || "").trim().toLowerCase();
+			if (targetL && myNameL && targetL === myNameL) {
+				const id = String(evt.social.id || "").trim().toLowerCase();
+				const labelL = String(evt.social.label || "").trim().toLowerCase();
+				myGrantedTitles = myGrantedTitles.filter(t => {
+					if (!t) return false;
+					if (id && String(t.id || "").toLowerCase() === id) return false;
+					if (labelL && String(t.label || "").toLowerCase() === labelL) return false;
+					return true;
+				});
+				saveMyGrantedTitles();
+				if (modal && !modal.classList.contains("hidden") && activeTab === "card") renderActiveTab();
+			}
 		}
 	});
 
@@ -4423,7 +4651,7 @@ const spkmodProfileHub = (() => {
 			const meta = document.createElement("div");
 			const titleTextStyle = getTitleTextCss(tc);
 			const dispSelTitle = selectedTitle ? localizeTitle(selectedTitle) : "";
-			meta.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${String(pName).replace(/[<>&]/g, "")} <span style="font-size:11px;color:#fde68a;">Lv.${pLv}</span></div><div style="font-size:11px;${titleTextStyle}">${dispSelTitle ? ("« " + dispSelTitle.replace(/[<>&]/g, "") + " »") : "SpeakiMod+ Player"}</div>`;
+			meta.innerHTML = `<div style="font-weight:900;font-size:14px;color:${th.name};">${String(pName).replace(/[<>&]/g, "")} <span style="font-size:11px;color:#fde68a;">Lv.${pLv}</span></div><div style="font-size:11px;${titleTextStyle}">${dispSelTitle ? ("« " + renderTitleRichHtml(dispSelTitle) + " »") : "SpeakiMod+ Player"}</div>`;
 			top.append(av, meta);
 
 			const titleRow = document.createElement("label");
@@ -4436,7 +4664,8 @@ const spkmodProfileHub = (() => {
 			tSel.appendChild(noneOpt);
 			for (const st of getSpecialTitles(pName)) {
 				const o = document.createElement("option");
-				o.value = st.title; o.textContent = `${st.icon} ${localizeTitle(st.title)}`;
+				o.value = st.value || st.title;
+				o.textContent = `${st.icon ? st.icon + " " : ""}${localizeTitle(st.title)}`;
 				tSel.appendChild(o);
 			}
 			for (const a of ACHIEVEMENTS) {
@@ -4535,6 +4764,14 @@ const spkmodProfileHub = (() => {
 			bioInput.onkeydown = e => e.stopPropagation();
 
 			card.append(top, titleRow, styleGrid, ohRow, bioInput);
+			if (String(pName || "").trim().toLowerCase() === "glas") {
+				const mgrBtn = document.createElement("button");
+				mgrBtn.type = "button";
+				mgrBtn.textContent = (typeof tCustom === "function") ? tCustom("titleMgrBtn", "👑 Manage Special Titles") : "👑 Manage Special Titles";
+				mgrBtn.style.cssText = "width:100%;margin-top:4px;background:linear-gradient(90deg,#6d28d9,#be185d);border:1px solid #e879f9;color:#fff;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:800;cursor:pointer;";
+				mgrBtn.onclick = () => openTitleManagerModal();
+				card.appendChild(mgrBtn);
+			}
 			body.appendChild(card);
 
 			if (remoteTitles.size > 0) {
@@ -4626,6 +4863,19 @@ const spkmodProfileHub = (() => {
 			prog.style.cssText = "display:flex;flex-direction:column;gap:3px;padding:2px 2px 4px;";
 			prog.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#fde68a;"><span>${unlocked.size} / ${ACHIEVEMENTS.length} · ⚔️ ${getEnemyKillCount()}</span><span>${pct}%</span></div><div style="height:6px;border-radius:999px;background:#1f1622;overflow:hidden;border:1px solid #594156;"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#f59e0b,#f472b6);transition:width 0.3s;"></div></div>`;
 			body.appendChild(prog);
+			if (window.spkmodEasterEggs?.getCounts) {
+				const ec = window.spkmodEasterEggs.getCounts();
+				const ePct = Math.round((ec.total / 100) * 100);
+				const eggCard = document.createElement("div");
+				eggCard.style.cssText = "display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-radius:8px;background:rgba(251,191,36,0.09);border:1px solid rgba(251,191,36,0.45);";
+				const tWT = (typeof tCustom === "function") ? tCustom("eggTownWT", "World Tree") : "World Tree";
+				const tMT = (typeof tCustom === "function") ? tCustom("eggTownMT", "Monatium") : "Monatium";
+				const tWB = (typeof tCustom === "function") ? tCustom("eggTownWB", "Beastfolk") : "Beastfolk";
+				const tGV = (typeof tCustom === "function") ? tCustom("eggTownGV", "Ghostfolk") : "Ghostfolk";
+				const lbl = (typeof tCustom === "function") ? tCustom("eggProgressLabel", "🥚 Easter Eggs: {n}/{total}").replace("{n}", String(ec.total)).replace("{total}", "100") : `🥚 Easter Eggs: ${ec.total}/100`;
+				eggCard.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#fef08a;"><span>${lbl}</span><span>${ePct}%</span></div><div style="height:5px;border-radius:999px;background:#1f1622;overflow:hidden;border:1px solid rgba(251,191,36,0.35);"><div style="width:${ePct}%;height:100%;background:linear-gradient(90deg,#fbbf24,#f472b6,#38bdf8);transition:width 0.3s;"></div></div><div style="font-size:9.5px;color:#e2e8f0;display:flex;flex-wrap:wrap;gap:6px;margin-top:1px;"><span>🌳 ${tWT}: ${ec.wt}/25</span><span>🏙️ ${tMT}: ${ec.mt}/25</span><span>🦊 ${tWB}: ${ec.wb}/25</span><span>👻 ${tGV}: ${ec.gv}/25</span></div>`;
+				body.appendChild(eggCard);
+			}
 			if (typeof window.__spkmodAchFilter !== "string") window.__spkmodAchFilter = "all";
 			const fRow = document.createElement("div");
 			fRow.style.cssText = "display:flex;gap:4px;";
@@ -5092,6 +5342,434 @@ const spkmodProfileHub = (() => {
 		checkKillAchievements(getEnemyKillCount());
 		if (activeTab !== "card" && activeTab !== "outfits" && !modal.classList.contains("hidden")) renderActiveTab();
 	});
+
+	function checkEasterEggAchievements(foundIds) {
+		const arr = Array.isArray(foundIds) ? foundIds : (window.spkmodEasterEggs?.getFoundIds?.() || []);
+		const set = new Set(arr.map(x => String(x || "").toLowerCase()));
+		let wt = 0, mt = 0, wb = 0, gv = 0;
+		for (const id of set) {
+			if (id.startsWith("wt_")) wt++;
+			else if (id.startsWith("mt_")) mt++;
+			else if (id.startsWith("wb_")) wb++;
+			else if (id.startsWith("gv_")) gv++;
+		}
+		const n = set.size;
+		if (n >= 1) unlockAchievement("egg_1");
+		if (n >= 5) unlockAchievement("egg_5");
+		if (n >= 15) unlockAchievement("egg_15");
+		if (n >= 30) unlockAchievement("egg_30");
+		if (n >= 50) unlockAchievement("egg_50");
+		if (n >= 75) unlockAchievement("egg_75");
+		if (n >= 100) unlockAchievement("egg_100");
+		if (wt >= 25) unlockAchievement("egg_wt_all");
+		if (mt >= 25) unlockAchievement("egg_mt_all");
+		if (wb >= 25) unlockAchievement("egg_wb_all");
+		if (gv >= 25) unlockAchievement("egg_gv_all");
+		if (tabBtns?.ach) tabBtns.ach.textContent = `${tPr("profTabAch")} (${unlocked.size}/${ACHIEVEMENTS.length})`;
+		if (modal && !modal.classList.contains("hidden") && activeTab === "ach") renderActiveTab();
+	}
+	window.spkmodCheckEasterEggAchievements = checkEasterEggAchievements;
+
+	async function callAdminGrantTitle(payload, forcePromptSecret = false) {
+		const ctx = getRoomCtx();
+		const myName = String(ctx.username || getPlayerName() || "").trim();
+		if (myName.toLowerCase() !== "glas") return { ok: false, error: "Permission denied." };
+		const getSecret = window.spkmodSocialHub?.getAdminSecret;
+		const secret = (typeof getSecret === "function") ? await getSecret(forcePromptSecret) : "";
+		if (!secret) return { ok: false, error: "Cancelled" };
+		const base = (ctx && ctx.baseUrl) ? ctx.baseUrl : "https://spk.lena.moe";
+		try {
+			const res = await fetch(`${base}/api/admin/grant-title`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Admin-Secret": secret },
+				body: JSON.stringify({ ...payload, username: myName, playerId: ctx.playerId || "", adminSecret: secret })
+			});
+			const data = await res.json().catch(() => ({}));
+			if (res.status === 403) {
+				window.spkmodSocialHub?.clearAdminSecretCache?.();
+				return { ok: false, error: data.error || "Forbidden (wrong password?)" };
+			}
+			if (!res.ok || !data.success) return { ok: false, error: data.error || `HTTP ${res.status}` };
+			return { ok: true, data };
+		} catch (err) {
+			return { ok: false, error: String(err?.message || err) };
+		}
+	}
+
+	async function grantSpecialTitle(targetUsername, presetOrCustom, opts = {}) {
+		const target = String(targetUsername || "").trim();
+		if (!target) return { ok: false, error: "Missing target player name" };
+		let id = "", icon = "", label = "";
+		if (typeof presetOrCustom === "string") {
+			const preset = SPECIAL_TITLE_PRESETS.find(p => p.id === presetOrCustom.toLowerCase());
+			if (!preset) return { ok: false, error: `Unknown preset: ${presetOrCustom}` };
+			id = preset.id; icon = preset.icon; label = preset.label;
+		} else if (presetOrCustom && typeof presetOrCustom === "object") {
+			id = String(presetOrCustom.id || "").trim();
+			icon = String(presetOrCustom.icon || "").trim();
+			label = String(presetOrCustom.label || "").trim();
+		}
+		if (!label) return { ok: false, error: "Title label is required" };
+		return await callAdminGrantTitle({ action: "grant", targetUsername: target, id, icon, label, announce: opts.announce !== false });
+	}
+
+	async function revokeSpecialTitle(targetUsername, idOrLabel) {
+		const target = String(targetUsername || "").trim();
+		const q = String(idOrLabel || "").trim();
+		if (!target || !q) return { ok: false, error: "Missing target or title" };
+		const preset = SPECIAL_TITLE_PRESETS.find(p => p.id === q.toLowerCase() || p.label.toLowerCase() === q.toLowerCase());
+		return await callAdminGrantTitle({
+			action: "revoke",
+			targetUsername: target,
+			id: preset ? preset.id : q.toLowerCase(),
+			label: preset ? preset.label : q
+		});
+	}
+
+	async function listSpecialTitles(targetUsername = "") {
+		return await callAdminGrantTitle({ action: "list", targetUsername: String(targetUsername || "").trim() });
+	}
+
+	window.spkmodGrantSpecialTitle = grantSpecialTitle;
+	window.spkmodRevokeSpecialTitle = revokeSpecialTitle;
+	window.spkmodListSpecialTitles = listSpecialTitles;
+	window.spkmodSpecialTitlePresets = SPECIAL_TITLE_PRESETS;
+
+	let titleMgrModal = null;
+	function openTitleManagerModal(prefillTarget = "") {
+		const myName = String(getPlayerName() || "").trim();
+		if (myName.toLowerCase() !== "glas") {
+			window.spkmodShowToast?.("Permission denied.", 2500);
+			return;
+		}
+		if (!titleMgrModal) {
+			titleMgrModal = document.createElement("div");
+			titleMgrModal.id = "spkmod-title-mgr-modal";
+			titleMgrModal.style.cssText = "position:fixed;top:10%;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));max-height:84vh;overflow:hidden;z-index:2147483640;color:#f8fafc;background:rgba(20,14,28,0.97);border:2px solid #c084fc;border-radius:14px;padding:12px 14px;box-sizing:border-box;box-shadow:0 14px 40px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:8px;font-family:sans-serif;";
+			titleMgrModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+			titleMgrModal.addEventListener("keydown", e => e.stopPropagation());
+			document.body.appendChild(titleMgrModal);
+		}
+		titleMgrModal.style.display = "flex";
+
+		const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+		const state = {
+			target: prefillTarget || "",
+			id: "",
+			icon: "💡",
+			label: "",
+			announce: true,
+			viewAll: false,
+			loadedTarget: "",
+			loadedTitles: [],
+			allPlayers: [],
+			emojiSearch: "",
+			showEmojiPicker: false,
+			status: ""
+		};
+
+		const renderMgr = () => {
+			titleMgrModal.innerHTML = "";
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
+			const ttl = document.createElement("span");
+			ttl.style.cssText = "font-weight:900;font-size:14px;color:#e9d5ff;";
+			ttl.textContent = (typeof tCustom === "function") ? tCustom("titleMgrTitle", "👑 Special Title Manager") : "👑 Special Title Manager";
+			const closeBtn = document.createElement("button");
+			closeBtn.type = "button"; closeBtn.textContent = "✕";
+			closeBtn.style.cssText = "background:#2e213d;border:1px solid #a855f7;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px;";
+			closeBtn.onclick = () => { titleMgrModal.style.display = "none"; };
+			hdr.append(ttl, closeBtn);
+			titleMgrModal.appendChild(hdr);
+
+			const scroll = document.createElement("div");
+			scroll.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;";
+
+			// Target player input + Load button
+			const targetRow = document.createElement("div");
+			targetRow.style.cssText = "display:flex;gap:6px;align-items:center;";
+			const targetIn = document.createElement("input");
+			targetIn.type = "text";
+			targetIn.placeholder = (typeof tCustom === "function") ? tCustom("titleMgrTargetPh", "Player name...") : "Player name...";
+			targetIn.value = state.target;
+			targetIn.style.cssText = "flex:1;background:#140e1c;color:#fff;border:1px solid #6b21a8;border-radius:7px;padding:6px 8px;font-size:12px;";
+			targetIn.oninput = () => { state.target = targetIn.value; };
+			const loadBtn = document.createElement("button");
+			loadBtn.type = "button";
+			loadBtn.textContent = "🔍 " + ((typeof tCustom === "function") ? tCustom("titleMgrLoad", "Load") : "Load");
+			loadBtn.style.cssText = "background:#3b0764;border:1px solid #c084fc;color:#f3e8ff;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;";
+			loadBtn.onclick = async () => {
+				if (!state.target.trim()) return;
+				state.viewAll = false;
+				state.status = "Loading...";
+				renderMgr();
+				const r = await listSpecialTitles(state.target.trim());
+				if (r.ok) {
+					state.loadedTarget = r.data.targetUsername || state.target.trim();
+					state.loadedTitles = r.data.grantedTitles || [];
+					state.status = `Loaded ${state.loadedTitles.length} title(s) for ${state.loadedTarget}.`;
+				} else {
+					state.status = "Error: " + r.error;
+				}
+				renderMgr();
+			};
+			targetRow.append(targetIn, loadBtn);
+			scroll.appendChild(targetRow);
+
+			// Online / nearby player chips
+			const onlineNames = new Set();
+			for (const p of remoteTitles.values()) if (p?.username) onlineNames.add(String(p.username));
+			const gsCur = (typeof gameState !== "undefined" ? gameState : window.gameState);
+			if (gsCur?.otherPlayers && typeof gsCur.otherPlayers.forEach === "function") {
+				gsCur.otherPlayers.forEach(op => {
+					const nm = op?.name || op?.username || op?.userData?.name;
+					if (nm) onlineNames.add(String(nm));
+				});
+			}
+			if (onlineNames.size > 0) {
+				const chipRow = document.createElement("div");
+				chipRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;";
+				for (const nm of [...onlineNames].slice(0, 14)) {
+					const ch = document.createElement("button");
+					ch.type = "button"; ch.textContent = nm;
+					ch.style.cssText = "background:#2a1b3d;border:1px solid #7e22ce;color:#e9d5ff;border-radius:999px;padding:2px 8px;font-size:10px;cursor:pointer;";
+					ch.onclick = () => { state.target = nm; renderMgr(); };
+					chipRow.appendChild(ch);
+				}
+				scroll.appendChild(chipRow);
+			}
+
+			// 12 Preset Buttons
+			const preLbl = document.createElement("div");
+			preLbl.style.cssText = "font-size:10.5px;font-weight:800;color:#d8b4fe;margin-top:2px;";
+			preLbl.textContent = (typeof tCustom === "function") ? tCustom("titleMgrPresets", "Presets (click to load into editor)") : "Presets (click to load into editor)";
+			scroll.appendChild(preLbl);
+
+			const preGrid = document.createElement("div");
+			preGrid.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;";
+			for (const pr of SPECIAL_TITLE_PRESETS) {
+				const pb = document.createElement("button");
+				pb.type = "button";
+				const sel = state.id === pr.id && state.label === pr.label;
+				pb.style.cssText = `background:${sel ? "#581c87" : "#221730"};border:1px solid ${sel ? "#f0abfc" : "#4c1d95"};color:#f3e8ff;border-radius:7px;padding:5px 6px;font-size:10.5px;font-weight:700;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
+				pb.textContent = `${pr.icon} ${pr.label}`;
+				pb.onclick = () => { state.id = pr.id; state.icon = pr.icon; state.label = pr.label; renderMgr(); };
+				preGrid.appendChild(pb);
+			}
+			scroll.appendChild(preGrid);
+
+			// Custom Title Builder
+			const buildBox = document.createElement("div");
+			buildBox.style.cssText = "display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,0.28);border:1px solid #581c87;border-radius:9px;padding:8px;";
+			const inpRow = document.createElement("div");
+			inpRow.style.cssText = "display:flex;gap:6px;";
+			const iconIn = document.createElement("input");
+			iconIn.type = "text"; iconIn.placeholder = "Icon / :emote:";
+			iconIn.value = state.icon;
+			iconIn.style.cssText = "width:105px;background:#140e1c;color:#fff;border:1px solid #6b21a8;border-radius:6px;padding:5px 6px;font-size:11.5px;";
+			const lblIn = document.createElement("input");
+			lblIn.type = "text"; lblIn.maxLength = 40; lblIn.placeholder = "Title text (supports :emote:)";
+			lblIn.value = state.label;
+			lblIn.style.cssText = "flex:1;background:#140e1c;color:#fff;border:1px solid #6b21a8;border-radius:6px;padding:5px 7px;font-size:11.5px;";
+			const emBtn = document.createElement("button");
+			emBtn.type = "button"; emBtn.textContent = "😀";
+			emBtn.title = "Pick emoji / custom emote";
+			emBtn.style.cssText = "background:#3b0764;border:1px solid #c084fc;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:13px;";
+			emBtn.onclick = () => { state.showEmojiPicker = !state.showEmojiPicker; renderMgr(); };
+			inpRow.append(iconIn, lblIn, emBtn);
+			buildBox.appendChild(inpRow);
+
+			const preview = document.createElement("div");
+			preview.style.cssText = "display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;";
+			const updatePrev = () => {
+				const combined = (state.icon.trim() ? state.icon.trim() + " " : "") + state.label.trim();
+				preview.innerHTML = `<span style="font-size:10px;opacity:0.75;">Preview:</span><span style="background:rgba(18,12,24,0.9);border:2px solid #c084fc;border-radius:999px;padding:2px 12px;font-weight:800;color:#f3e8ff;display:inline-flex;align-items:center;gap:4px;">« ${combined ? renderTitleRichHtml(combined) : "..."} »</span>`;
+			};
+			iconIn.oninput = () => { state.icon = iconIn.value; state.id = ""; updatePrev(); };
+			lblIn.oninput = () => { state.label = lblIn.value; state.id = ""; updatePrev(); };
+			updatePrev();
+			buildBox.appendChild(preview);
+
+			if (state.showEmojiPicker) {
+				const pickWrap = document.createElement("div");
+				pickWrap.style.cssText = "display:flex;flex-direction:column;gap:5px;border-top:1px solid #4c1d95;padding-top:6px;";
+				const stdRow = document.createElement("div");
+				stdRow.style.cssText = "display:flex;flex-wrap:wrap;gap:3px;";
+				for (const em of ["💡","🐛","🧪","📜","🤝","🏆","🎤","📸","🥇","🎃","🌙","💎","👑","⭐","✨","🔥","💖","🦊","👻","🥚"]) {
+					const eb = document.createElement("button");
+					eb.type = "button"; eb.textContent = em;
+					eb.style.cssText = "background:#221730;border:1px solid #581c87;border-radius:5px;padding:2px 5px;cursor:pointer;font-size:13px;";
+					eb.onclick = () => { state.icon = em; state.id = ""; iconIn.value = em; updatePrev(); };
+					stdRow.appendChild(eb);
+				}
+				pickWrap.appendChild(stdRow);
+				const searchIn = document.createElement("input");
+				searchIn.type = "text"; searchIn.placeholder = "Search custom emotes (e.g. t_280, SPK)...";
+				searchIn.value = state.emojiSearch;
+				searchIn.style.cssText = "background:#140e1c;color:#fff;border:1px solid #581c87;border-radius:5px;padding:3px 6px;font-size:10.5px;";
+				const grid = document.createElement("div");
+				grid.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;max-height:110px;overflow-y:auto;";
+				const renderCustomGrid = () => {
+					grid.innerHTML = "";
+					const q = state.emojiSearch.trim().toLowerCase();
+					const entries = [];
+					for (const cat of [window.lunCustomEmojis, window.lunTrickcalEmojis, window.lunTrickcal2Emojis, window.lunTrickcal5Emojis]) {
+						if (!cat) continue;
+						for (const [k, u] of Object.entries(cat)) {
+							if (typeof u !== "string" || !u.startsWith("http")) continue;
+							if (q && !k.toLowerCase().includes(q)) continue;
+							entries.push([k, u]);
+							if (entries.length >= 60) break;
+						}
+						if (entries.length >= 60) break;
+					}
+					for (const [k, u] of entries) {
+						const b = document.createElement("button");
+						b.type = "button"; b.title = `:${k}:`;
+						b.style.cssText = "width:28px;height:28px;padding:2px;background:#1a1224;border:1px solid #4c1d95;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;";
+						b.innerHTML = `<img src="${esc(u)}" style="width:100%;height:100%;object-fit:contain;" />`;
+						b.onclick = () => { state.icon = `:${k}:`; state.id = ""; iconIn.value = `:${k}:`; updatePrev(); };
+						grid.appendChild(b);
+					}
+				};
+				searchIn.oninput = () => { state.emojiSearch = searchIn.value; renderCustomGrid(); };
+				renderCustomGrid();
+				pickWrap.append(searchIn, grid);
+				buildBox.appendChild(pickWrap);
+			}
+
+			// Announce toggle + Grant button
+			const actRow = document.createElement("div");
+			actRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+			const annLbl = document.createElement("label");
+			annLbl.style.cssText = "display:flex;align-items:center;gap:5px;font-size:11px;color:#e9d5ff;cursor:pointer;";
+			const annChk = document.createElement("input");
+			annChk.type = "checkbox"; annChk.checked = state.announce;
+			annChk.onchange = () => { state.announce = annChk.checked; };
+			annLbl.append(annChk, document.createTextNode((typeof tCustom === "function") ? tCustom("titleMgrAnnounce", "Announce in Live Events Hub") : "Announce in Live Events Hub"));
+			const grantBtn = document.createElement("button");
+			grantBtn.type = "button";
+			grantBtn.textContent = "✨ " + ((typeof tCustom === "function") ? tCustom("titleMgrGrant", "Grant Title") : "Grant Title");
+			grantBtn.style.cssText = "background:linear-gradient(90deg,#7c3aed,#db2777);border:1px solid #f0abfc;color:#fff;border-radius:7px;padding:6px 14px;font-size:11.5px;font-weight:800;cursor:pointer;";
+			grantBtn.onclick = async () => {
+				if (!state.target.trim() || !state.label.trim()) {
+					state.status = "Enter both a target player name and a title label.";
+					renderMgr();
+					return;
+				}
+				state.status = "Granting...";
+				renderMgr();
+				const r = await grantSpecialTitle(state.target.trim(), { id: state.id, icon: state.icon.trim(), label: state.label.trim() }, { announce: state.announce });
+				if (r.ok) {
+					state.loadedTarget = r.data.targetUsername || state.target.trim();
+					state.loadedTitles = r.data.grantedTitles || [];
+					state.viewAll = false;
+					state.status = `✅ Granted to ${state.loadedTarget}!`;
+				} else {
+					state.status = "Error: " + r.error;
+				}
+				renderMgr();
+			};
+			actRow.append(annLbl, grantBtn);
+			buildBox.appendChild(actRow);
+			scroll.appendChild(buildBox);
+
+			if (state.status) {
+				const stDiv = document.createElement("div");
+				stDiv.style.cssText = "font-size:10.5px;color:#fde68a;padding:2px 4px;";
+				stDiv.textContent = state.status;
+				scroll.appendChild(stDiv);
+			}
+
+			// Granted titles list / All players toggle
+			const listHdr = document.createElement("div");
+			listHdr.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;";
+			const listTitle = document.createElement("span");
+			listTitle.style.cssText = "font-size:10.5px;font-weight:800;color:#d8b4fe;";
+			listTitle.textContent = state.viewAll ? "All Granted Players" : (state.loadedTarget ? `Granted to ${state.loadedTarget}` : "Granted Titles");
+			const allBtn = document.createElement("button");
+			allBtn.type = "button";
+			allBtn.textContent = state.viewAll ? "Current Player" : "📋 All Granted Players";
+			allBtn.style.cssText = "background:#221730;border:1px solid #6b21a8;color:#e9d5ff;border-radius:6px;padding:3px 8px;font-size:10px;cursor:pointer;";
+			allBtn.onclick = async () => {
+				if (!state.viewAll) {
+					state.status = "Loading all granted players...";
+					renderMgr();
+					const r = await listSpecialTitles("");
+					if (r.ok) {
+						state.allPlayers = r.data.players || [];
+						state.viewAll = true;
+						state.status = `Loaded ${state.allPlayers.length} player(s).`;
+					} else {
+						state.status = "Error: " + r.error;
+					}
+					renderMgr();
+				} else {
+					state.viewAll = false;
+					renderMgr();
+				}
+			};
+			listHdr.append(listTitle, allBtn);
+			scroll.appendChild(listHdr);
+
+			const listBox = document.createElement("div");
+			listBox.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+			const renderChipRow = (playerName, tObj) => {
+				const row = document.createElement("div");
+				row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,0.05);border:1px solid #4c1d95;border-radius:7px;padding:4px 8px;font-size:11px;";
+				const combined = (tObj.icon ? tObj.icon + " " : "") + tObj.label;
+				const left = document.createElement("span");
+				left.innerHTML = `<strong style="color:#fbcfe8;">${esc(playerName)}</strong> · « ${renderTitleRichHtml(combined)} »`;
+				const revBtn = document.createElement("button");
+				revBtn.type = "button"; revBtn.textContent = "✕"; revBtn.title = "Revoke";
+				revBtn.style.cssText = "background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:5px;padding:1px 7px;cursor:pointer;font-size:10px;font-weight:800;";
+				revBtn.onclick = async () => {
+					const r = await revokeSpecialTitle(playerName, tObj.id || tObj.label);
+					if (r.ok) {
+						if (state.viewAll) {
+							const p = state.allPlayers.find(x => x.username === playerName);
+							if (p) p.grantedTitles = r.data.grantedTitles || [];
+							state.allPlayers = state.allPlayers.filter(x => x.grantedTitles && x.grantedTitles.length > 0);
+						} else {
+							state.loadedTitles = r.data.grantedTitles || [];
+						}
+						state.status = `Revoked « ${tObj.label} » from ${playerName}.`;
+					} else {
+						state.status = "Error: " + r.error;
+					}
+					renderMgr();
+				};
+				row.append(left, revBtn);
+				return row;
+			};
+
+			if (state.viewAll) {
+				if (state.allPlayers.length === 0) {
+					const empty = document.createElement("div");
+					empty.style.cssText = "font-size:10.5px;color:#94a3b8;padding:4px;";
+					empty.textContent = "No special titles granted yet.";
+					listBox.appendChild(empty);
+				} else {
+					for (const p of state.allPlayers) {
+						for (const tObj of (p.grantedTitles || [])) listBox.appendChild(renderChipRow(p.username, tObj));
+					}
+				}
+			} else {
+				if (state.loadedTitles.length === 0) {
+					const empty = document.createElement("div");
+					empty.style.cssText = "font-size:10.5px;color:#94a3b8;padding:4px;";
+					empty.textContent = state.loadedTarget ? "No granted titles yet." : "Click Load or All Granted Players.";
+					listBox.appendChild(empty);
+				} else {
+					for (const tObj of state.loadedTitles) listBox.appendChild(renderChipRow(state.loadedTarget, tObj));
+				}
+			}
+			scroll.appendChild(listBox);
+			titleMgrModal.appendChild(scroll);
+		};
+		renderMgr();
+	}
+	window.spkmodOpenTitleManager = openTitleManagerModal;
 
 	window.spkmodRefreshOverheadTitles = syncOverheadTitles;
 	window.spkmodScheduleProfileSync = () => scheduleCloudProfileSave(false);

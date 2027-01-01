@@ -3107,12 +3107,14 @@ const spkmodWerebeastVillage = (() => {
 		t342Art.position.set(768.2, 1.45, -67.35);
 		t342Art.rotation.y = Math.PI;
 		g.add(t342Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_01", t342Art, WEREBEAST_ZONE_ID);
 
 		// Hidden :t_339: easter egg tucked behind the bamboo water spout
 		const t339Art = createEmoteArtworkPlane(THREE, "t_339", "https://i.imgur.com/xcNcPMy.jpeg", 0.42, 0.42);
 		t339Art.position.set(774.68, 0.58, -56.2);
 		t339Art.rotation.y = -Math.PI / 2;
 		g.add(t339Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_02", t339Art, WEREBEAST_ZONE_ID);
 	}
 
 	function decorateIzakayaBar(THREE, parent) {
@@ -3300,6 +3302,7 @@ const spkmodWerebeastVillage = (() => {
 		t95Art.position.set(771.24, 0.44, -43.5);
 		t95Art.rotation.y = Math.PI / 2;
 		g.add(t95Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_03", t95Art, WEREBEAST_ZONE_ID);
 
 		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
 		attachGlb(THREE, g, "/models/hide-seek/city/chimney.glb", 773.85, 0.14, -46.75, 0, 0.95);
@@ -3353,6 +3356,7 @@ const spkmodWerebeastVillage = (() => {
 		t325Art.position.set(774.52, 0.72, -43.5);
 		t325Art.rotation.y = Math.PI / 2;
 		g.add(t325Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_04", t325Art, WEREBEAST_ZONE_ID);
 	}
 
 	function buildSparklerBucket(THREE, parent, x, y, z) {
@@ -3417,6 +3421,7 @@ const spkmodWerebeastVillage = (() => {
 		t282Art.position.set(729.0, 0.36, -41.22);
 		t282Art.rotation.y = 0;
 		g.add(t282Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_05", t282Art, WEREBEAST_ZONE_ID);
 	}
 
 	function buildTotemPole(THREE, parent, x, z, eyeColor = 0xfbbf24) {
@@ -3567,12 +3572,14 @@ const spkmodWerebeastVillage = (() => {
 		spk153Art.position.set(731.0, 1.55, -70.05);
 		spk153Art.rotation.y = Math.PI;
 		g.add(spk153Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_06", spk153Art, WEREBEAST_ZONE_ID);
 
 		// Hidden :t_329: easter egg on the back (north) side of the wishing board
 		const t329Art = createEmoteArtworkPlane(THREE, "t_329", "https://i.imgur.com/wW4QSsx.jpeg", 0.42, 0.42);
 		t329Art.position.set(726.31, 0.92, -52.86);
 		t329Art.rotation.y = 0.35 + Math.PI;
 		g.add(t329Art);
+		window.spkmodEasterEggs?.registerMesh?.("wb_07", t329Art, WEREBEAST_ZONE_ID);
 
 		// Double-sided Omikuji Stand (back-to-back wooden fortune drawer cabinets, cleared below string lights) at X:735.8, Z:-52.75
 		const hinokiMat = new THREE.MeshStandardMaterial({ color: 0xebd3a7, roughness: 0.78 });
@@ -3857,6 +3864,7 @@ const spkmodWerebeastVillage = (() => {
 	});
 
 	function disposeVillage() {
+		window.spkmodEasterEggs?.unregisterZone?.(WEREBEAST_ZONE_ID);
 		if (!wishModalAnchor || wishModalAnchor.zoneId === WEREBEAST_ZONE_ID) closeWishBoardModal();
 		closeOmikujiModal();
 		clearBuildingBuff(true);

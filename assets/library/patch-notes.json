@@ -1,6 +1,16 @@
 {
   "releases": [
       {
+        "id": "3.7.6",
+        "version": "SpeakiMod+ 3.7.6",
+        "notes": [
+          "Added 100-egg Easter Egg Hunt across all 4 towns with 11 achievements & titles",
+          "Added Wishing Boards & floating Wish Scrolls in Monatium & Ghostfolk Village",
+          "Added custom emote support in player titles & special recognition titles",
+          "Fixed Monatium Wishing Board collision & moved Ghostfolk Wishing Board clear of Café"
+        ]
+      },
+      {
         "id": "3.7.4",
         "version": "SpeakiMod+ 3.7.4",
         "notes": [
