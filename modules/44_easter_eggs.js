@@ -310,19 +310,31 @@ const spkmodEasterEggs = (() => {
 			if (cur.userData && (cur.userData.spkmodEasterEggId || cur.userData.spkmodSkipNametagClear || cur.userData.spkmodIsProp)) return true;
 			cur = cur.parent;
 		}
-		if (gs?.otherPlayers && typeof gs.otherPlayers.forEach === "function") {
-			let hitOther = false;
-			gs.otherPlayers.forEach((op) => {
-				if (hitOther) return;
-				const root = op?.container || op?.mesh || op;
+		const checkRootList = (roots) => {
+			for (const root of roots) {
 				let c = obj;
 				while (c) {
-					if (c === root) { hitOther = true; break; }
+					if (c === root) return true;
 					c = c.parent;
 				}
+			}
+			return false;
+		};
+		const otherRoots = [];
+		if (gs?.otherPlayers && typeof gs.otherPlayers.forEach === "function") {
+			gs.otherPlayers.forEach((op) => {
+				const root = op?.container || op?.mesh || op;
+				if (root) otherRoots.push(root);
 			});
-			if (hitOther) return true;
 		}
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (rpMap && typeof rpMap.values === "function") {
+			for (const rp of rpMap.values()) {
+				const root = rp?.container || rp?.mesh || rp?.avatar?.root;
+				if (root) otherRoots.push(root);
+			}
+		}
+		if (otherRoots.length > 0 && checkRootList(otherRoots)) return true;
 		return false;
 	}
 
@@ -330,6 +342,7 @@ const spkmodEasterEggs = (() => {
 		const list = [];
 		const THREE = getThree();
 		const defaultRaycast = THREE?.Mesh?.prototype?.raycast;
+		const instancedRaycast = THREE?.InstancedMesh?.prototype?.raycast;
 		if (!scene || typeof scene.traverse !== "function") return list;
 		const otherRoots = [];
 		if (gs?.otherPlayers && typeof gs.otherPlayers.forEach === "function") {
@@ -338,10 +351,21 @@ const spkmodEasterEggs = (() => {
 				if (root) otherRoots.push(root);
 			});
 		}
+		const rpMap = gs?.remotePlayers?.remotePlayers;
+		if (rpMap && typeof rpMap.values === "function") {
+			for (const rp of rpMap.values()) {
+				const root = rp?.container || rp?.mesh || rp?.avatar?.root;
+				if (root) otherRoots.push(root);
+			}
+		}
 		scene.traverse((o) => {
-			if (!o || !o.isMesh || !o.visible || o === excludeMesh) return;
+			if (!o || !o.isMesh || o.isSkinnedMesh || !o.visible || o === excludeMesh) return;
 			if (o.userData && o.userData.spkmodEasterEggId) return;
-			if (defaultRaycast && o.raycast !== defaultRaycast) return;
+			if (o.isInstancedMesh) {
+				if (instancedRaycast && o.raycast !== instancedRaycast) return;
+			} else {
+				if (defaultRaycast && o.raycast !== defaultRaycast) return;
+			}
 			if (o.material) {
 				const mats = Array.isArray(o.material) ? o.material : [o.material];
 				const skipMat = mats.every(m => !m || m.visible === false || m.opacity === 0 || (m.transparent && (m.opacity == null || m.opacity < 0.85)));
@@ -397,26 +421,82 @@ const spkmodEasterEggs = (() => {
 		return fallbackY;
 	}
 
-	function spawnHiddenFallbackProp(THREE, group, x, groundY, z, egg) {
-		const isStone = (parseInt(egg.id.slice(-2), 10) % 2) === 0;
-		const propGrp = new THREE.Group();
-		propGrp.name = "spkmod_ee_prop_" + egg.id;
-		propGrp.position.set(x, groundY, z);
-		if (isStone) {
-			const mat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
-			const rock = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.62), mat);
-			rock.position.y = 0.28;
-			propGrp.add(rock);
-		} else {
-			const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
-			const trimMat = new THREE.MeshStandardMaterial({ color: 0x452815, roughness: 0.9 });
-			const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.62), woodMat);
-			box.position.y = 0.28;
-			const lid = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.68), trimMat);
-			lid.position.y = 0.58;
-			propGrp.add(box, lid);
+	function findNearestVerticalSurface(THREE, raycaster, snapList, def, groundY, placedPositions, bounds) {
+		if (!snapList || snapList.length === 0) return null;
+		const prefDir = new THREE.Vector3(def.dirX || 0, 0, def.dirZ || -1);
+		if (prefDir.lengthSq() < 1e-6) prefDir.set(0, 0, -1);
+		else prefDir.normalize();
+
+		const dirs = [prefDir];
+		const stepCount = 16;
+		for (let i = 0; i < stepCount; i++) {
+			const ang = (i / stepCount) * Math.PI * 2;
+			dirs.push(new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)));
 		}
-		group.add(propGrp);
+
+		const heights = [groundY + 0.65, groundY + 1.15];
+		const ranges = [18.0, 36.0];
+		const tmpM4 = new THREE.Matrix4();
+		const tmpInstM4 = new THREE.Matrix4();
+		const tmpNormM3 = new THREE.Matrix3();
+		const origin = new THREE.Vector3();
+
+		for (const far of ranges) {
+			let best = null;
+			for (let dIdx = 0; dIdx < dirs.length; dIdx++) {
+				const dir = dirs[dIdx];
+				const isPref = dIdx === 0;
+				for (const oy of heights) {
+					origin.set(def.x, oy, def.z);
+					raycaster.set(origin, dir);
+					raycaster.near = 0.05;
+					raycaster.far = far;
+					const hits = raycaster.intersectObjects(snapList, false);
+					for (const hit of hits) {
+						if (!hit || !hit.face || !hit.object) continue;
+						const px = hit.point.x;
+						const pz = hit.point.z;
+						if (bounds && (px < bounds.minX || px > bounds.maxX || pz < bounds.minZ || pz > bounds.maxZ)) continue;
+						const n = hit.face.normal.clone();
+						if (hit.object.isInstancedMesh && hit.instanceId != null && typeof hit.object.getMatrixAt === "function") {
+							hit.object.getMatrixAt(hit.instanceId, tmpInstM4);
+							tmpM4.multiplyMatrices(hit.object.matrixWorld, tmpInstM4);
+							tmpNormM3.getNormalMatrix(tmpM4);
+						} else {
+							tmpNormM3.getNormalMatrix(hit.object.matrixWorld);
+						}
+						n.applyMatrix3(tmpNormM3).normalize();
+						if (Math.abs(n.y) >= 0.45) continue;
+						if (n.dot(dir) > 0) n.negate();
+						n.y = 0;
+						if (n.lengthSq() < 0.01) n.copy(dir).negate();
+						else n.normalize();
+						const finalX = px + n.x * 0.035;
+						const finalY = Math.max(groundY + 0.28, Math.min(groundY + 1.45, hit.point.y));
+						const finalZ = pz + n.z * 0.035;
+						let tooClose = false;
+						for (const pos of placedPositions) {
+							const dx = finalX - pos.x;
+							const dz = finalZ - pos.z;
+							if (dx * dx + dz * dz < 2.2 * 2.2) {
+								tooClose = true;
+								break;
+							}
+						}
+						if (tooClose) continue;
+						if (isPref && hit.distance <= 6.0) {
+							return { x: finalX, y: finalY, z: finalZ, rotY: Math.atan2(n.x, n.z), dist: hit.distance };
+						}
+						if (!best || hit.distance < best.dist) {
+							best = { x: finalX, y: finalY, z: finalZ, rotY: Math.atan2(n.x, n.z), dist: hit.distance };
+						}
+						break;
+					}
+				}
+			}
+			if (best) return best;
+		}
+		return null;
 	}
 
 	function disposeGroupResources(group) {
@@ -446,17 +526,18 @@ const spkmodEasterEggs = (() => {
 		spawnedZoneGroups.delete(zoneId);
 	}
 
-	function buildSpawnedZone(zoneId, gs, THREE, isRetry = false) {
+	function buildSpawnedZone(zoneId, gs, THREE, retryCount = 0) {
 		const scene = gs?.scene;
 		if (!scene || !THREE) return;
 		disposeSpawnedZone(zoneId);
 
 		let defs = null;
 		let useSnap = false;
+		let bounds = null;
 		if (zoneId === ZONE_WB) defs = WB_EXTRA_EGGS;
 		else if (zoneId === ZONE_GV) defs = GV_EXTRA_EGGS;
-		else if (zoneId === ZONE_MT) { defs = MT_EGGS; useSnap = true; }
-		else if (zoneId === ZONE_WT) { defs = WT_EGGS; useSnap = true; }
+		else if (zoneId === ZONE_MT) { defs = MT_EGGS; useSnap = true; bounds = { minX: 713, maxX: 787, minZ: 213, maxZ: 287 }; }
+		else if (zoneId === ZONE_WT) { defs = WT_EGGS; useSnap = true; bounds = { minX: 2, maxX: 98, minZ: 2, maxZ: 98 }; }
 		if (!defs) return;
 
 		const group = new THREE.Group();
@@ -464,7 +545,9 @@ const spkmodEasterEggs = (() => {
 		scene.add(group);
 
 		const spawnedIds = [];
+		const placedPositions = [];
 		let snappedCount = 0;
+		let targetSnapCount = 0;
 		const raycaster = useSnap ? new THREE.Raycaster() : null;
 		const occluders = useSnap ? collectStaticOccluders(scene, gs, null) : null;
 		const snapList = useSnap ? occluders.filter(o => !isObjectUnderModOrPlayer(o, gs)) : null;
@@ -476,42 +559,20 @@ const spkmodEasterEggs = (() => {
 			if (!useSnap || def.fixed) {
 				mesh.position.set(def.x, def.y, def.z);
 				mesh.rotation.y = def.rotY || 0;
+				placedPositions.push({ x: def.x, z: def.z });
 			} else {
-				const dir = new THREE.Vector3(def.dirX || 0, 0, def.dirZ || -1).normalize();
+				targetSnapCount++;
 				const groundY = findGroundY(THREE, raycaster, snapList, def.x, def.z, 0);
-				const origin = new THREE.Vector3(def.x, groundY + (def.y || 0.55), def.z);
-				raycaster.set(origin, dir);
-				raycaster.near = 0.05;
-				raycaster.far = 4.5;
-				const hits = raycaster.intersectObjects(snapList, false);
-				if (hits.length > 0 && hits[0].face) {
-					const hit = hits[0];
-					const n = hit.face.normal.clone();
-					const normMat = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld);
-					n.applyMatrix3(normMat).normalize();
-					// Ensure normal points back toward ray origin
-					if (n.dot(dir) > 0) n.negate();
-					// Keep eggs mostly upright on walls
-					n.y = 0;
-					if (n.lengthSq() < 0.01) n.copy(dir).negate();
-					else n.normalize();
-					mesh.position.set(
-						hit.point.x + n.x * 0.045,
-						Math.max(groundY + 0.28, Math.min(groundY + 1.55, hit.point.y)),
-						hit.point.z + n.z * 0.045
-					);
-					mesh.rotation.y = Math.atan2(n.x, n.z);
+				const hit = findNearestVerticalSurface(THREE, raycaster, snapList, def, groundY, placedPositions, bounds);
+				if (hit) {
+					mesh.position.set(hit.x, hit.y, hit.z);
+					mesh.rotation.y = hit.rotY;
+					mesh.visible = true;
+					placedPositions.push({ x: hit.x, z: hit.z });
 					snappedCount++;
 				} else {
-					// Deterministic low-profile prop fallback tucked onto the outward-facing back side
-					spawnHiddenFallbackProp(THREE, group, def.x, groundY, def.z, def);
-					const backDir = dir.clone().normalize();
-					mesh.position.set(
-						def.x + backDir.x * 0.34,
-						groundY + 0.32,
-						def.z + backDir.z * 0.34
-					);
-					mesh.rotation.y = Math.atan2(backDir.x, backDir.z);
+					// Never spawn obvious boxes — keep hidden until a retry finds real town geometry
+					mesh.visible = false;
 				}
 			}
 
@@ -525,9 +586,10 @@ const spkmodEasterEggs = (() => {
 			scene,
 			spawnedIds,
 			builtAt: performance.now(),
-			retried: isRetry,
+			retryCount,
 			useSnap,
-			snappedCount
+			snappedCount,
+			targetSnapCount
 		});
 	}
 
@@ -797,10 +859,13 @@ const spkmodEasterEggs = (() => {
 
 		const existing = spawnedZoneGroups.get(z);
 		if (!existing || existing.scene !== gs.scene) {
-			buildSpawnedZone(z, gs, THREE, false);
-		} else if (existing.useSnap && !existing.retried && (performance.now() - existing.builtAt) > 1500) {
-			// Retry once after native town geometry finishes loading
-			buildSpawnedZone(z, gs, THREE, true);
+			buildSpawnedZone(z, gs, THREE, 0);
+		} else if (existing.useSnap && existing.snappedCount < existing.targetSnapCount) {
+			const retryDelays = [1500, 3500, 6500];
+			const rc = existing.retryCount || 0;
+			if (rc < retryDelays.length && (performance.now() - existing.builtAt) > retryDelays[rc]) {
+				buildSpawnedZone(z, gs, THREE, rc + 1);
+			}
 		}
 		const nowPerf = performance.now();
 		if ((registeredMeshes.get(z)?.size || 0) < PER_TOWN && (nowPerf - lastTaggedSyncTs) > 1000) {
