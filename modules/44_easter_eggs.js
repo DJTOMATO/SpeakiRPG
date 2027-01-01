@@ -94,34 +94,36 @@ const spkmodEasterEggs = (() => {
 	];
 
 	// Monatium eggs (mt_01 .. mt_25 = 25 eggs, Zone 104, bounds 712.5..787.5, 212.5..287.5)
-	// First 6 are fixed mod-structure spots; remaining 19 use deterministic surface-snap + prop fallback.
+	// Zero eggs on or near Monatium Cinema (770, 279).
+	// First 4 are fixed SpeakiMod prop spots; remaining 21 use tight local surface-snap (snapMaxDist)
+	// with verified scanned fallback orientation (rotY) so all 25 eggs always load reliably.
 	const MT_EGGS = [
 		{ id: "mt_01", emote: "t_380",   url: "https://i.imgur.com/kTYsYe2.png",  x: 718.20, y: 0.90, z: 245.18, rotY: -0.35 + Math.PI, size: 0.36, fixed: true }, // Back of Monatium Wishing Board
 		{ id: "mt_02", emote: "t_398",   url: "https://i.imgur.com/fW1qtsY.png",  x: 728.00, y: 0.58, z: 273.24, rotY: 0,               size: 0.38, fixed: true }, // Back of Concert Stage deck
 		{ id: "mt_03", emote: "t_412",   url: "https://i.imgur.com/uSy3qp5.png",  x: 723.46, y: 0.45, z: 272.70, rotY: -Math.PI / 2,    size: 0.36, fixed: true }, // Under West Concert Stage side
 		{ id: "mt_04", emote: "t_426",   url: "https://i.imgur.com/AZgy54z.png",  x: 732.54, y: 0.45, z: 272.70, rotY: Math.PI / 2,     size: 0.36, fixed: true }, // Under East Concert Stage side
-		{ id: "mt_05", emote: "t_439",   url: "https://i.imgur.com/Mmgw5by.jpeg", x: 725.55, y: 1.55, z: 269.18, rotY: Math.PI,         size: 0.34, fixed: true }, // Behind Concert Stage front-left riser edge
-		{ id: "mt_06", emote: "cart",    url: "https://i.imgur.com/3xf6FUm.png",  x: 770.00, y: 0.65, z: 281.50, rotY: 0,               size: 0.38, fixed: true }, // Back of Monatium Cinema area
-		// 19 deterministic surface-snap spots across Monatium perimeter, corners, alleys & plazas
-		{ id: "mt_07", emote: "hmf",     url: "https://i.imgur.com/dHVaQfU.png",  x: 716.0, y: 0.55, z: 222.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "mt_08", emote: "sp4",     url: "https://i.imgur.com/qF20Asi.png",  x: 716.0, y: 0.55, z: 236.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "mt_09", emote: "spk_143", url: "https://i.imgur.com/GE7loZQ.jpeg", x: 716.0, y: 0.55, z: 263.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "mt_10", emote: "SPK_23",  url: "https://i.imgur.com/y4npLel.png",  x: 716.0, y: 0.55, z: 280.0, dirX: -1, dirZ: 1,  size: 0.38 },
-		{ id: "mt_11", emote: "SPK_31",  url: "https://i.imgur.com/43ZFNTX.png",  x: 726.0, y: 0.55, z: 216.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "mt_12", emote: "SPK_43",  url: "https://i.imgur.com/UDtBR8Z.png",  x: 742.0, y: 0.55, z: 216.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "mt_13", emote: "SPK_54",  url: "https://i.imgur.com/zewUSsB.png",  x: 758.0, y: 0.55, z: 216.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "mt_14", emote: "SPK_8",   url: "https://i.imgur.com/gjQRkBQ.png",  x: 774.0, y: 0.55, z: 216.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "mt_15", emote: "t_125",   url: "https://i.imgur.com/fIWul54.png",  x: 784.0, y: 0.55, z: 224.0, dirX: 1,  dirZ: -1, size: 0.38 },
-		{ id: "mt_16", emote: "t_46",    url: "https://i.imgur.com/etWdzLn.png",  x: 784.0, y: 0.55, z: 238.0, dirX: 1,  dirZ: 0,  size: 0.38 },
-		{ id: "mt_17", emote: "spk_92",  url: "https://i.imgur.com/2GJVoOs.png",  x: 784.0, y: 0.55, z: 262.0, dirX: 1,  dirZ: 0,  size: 0.38 },
-		{ id: "mt_18", emote: "spk_149", url: "https://i.imgur.com/dcUy2Du.png",  x: 784.0, y: 0.55, z: 279.0, dirX: 1,  dirZ: 1,  size: 0.38 },
-		{ id: "mt_19", emote: "t_135",   url: "https://i.imgur.com/ll2O12j.png",  x: 745.0, y: 0.55, z: 284.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "mt_20", emote: "t_3",     url: "https://i.imgur.com/RASX2Hq.png",  x: 760.0, y: 0.55, z: 284.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "mt_21", emote: "t_196",   url: "https://i.imgur.com/YDKLK9n.jpeg", x: 736.0, y: 0.55, z: 232.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "mt_22", emote: "t_244",   url: "https://i.imgur.com/tLElgHo.png",  x: 752.0, y: 0.55, z: 230.0, dirX: 1,  dirZ: 0,  size: 0.38 },
-		{ id: "mt_23", emote: "t_256",   url: "https://i.imgur.com/n6qxZwj.png",  x: 766.0, y: 0.55, z: 238.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "mt_24", emote: "t_269",   url: "https://i.imgur.com/dctnhGm.png",  x: 744.0, y: 0.55, z: 262.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "mt_25", emote: "t_210",   url: "https://i.imgur.com/2xlyhsU.png",  x: 760.0, y: 0.55, z: 258.0, dirX: 1,  dirZ: 0,  size: 0.38 }
+		// 21 tight-snapped spots on real native Monatium structures (none near Cinema 770,279)
+		{ id: "mt_05", emote: "t_439",   url: "https://i.imgur.com/Mmgw5by.jpeg", x: 746.00, y: 0.62, z: 264.55, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.8, size: 0.36 }, // Central Tower north wall (west half)
+		{ id: "mt_06", emote: "cart",    url: "https://i.imgur.com/3xf6FUm.png",  x: 781.35, y: 0.62, z: 281.20, dirX: -0.707, dirZ: -0.707, rotY:  0.785,       snapMaxDist: 3.0, size: 0.36 }, // SE Tower outer east/SE wall (away from Cinema)
+		{ id: "mt_07", emote: "hmf",     url: "https://i.imgur.com/dHVaQfU.png",  x: 718.60, y: 0.62, z: 218.60, dirX:  0.707, dirZ:  0.707, rotY: -2.356,       snapMaxDist: 3.0, size: 0.36 }, // NW Tower outer NW wall
+		{ id: "mt_08", emote: "sp4",     url: "https://i.imgur.com/qF20Asi.png",  x: 714.60, y: 0.62, z: 232.30, dirX:  0.894, dirZ:  0.447, rotY: -2.034,       snapMaxDist: 3.0, size: 0.36 }, // W-N Building outer west wall
+		{ id: "mt_09", emote: "spk_143", url: "https://i.imgur.com/GE7loZQ.jpeg", x: 714.60, y: 0.62, z: 267.70, dirX:  0.894, dirZ: -0.447, rotY: -1.107,       snapMaxDist: 3.0, size: 0.36 }, // W-S Building outer west wall
+		{ id: "mt_10", emote: "SPK_23",  url: "https://i.imgur.com/y4npLel.png",  x: 718.60, y: 0.62, z: 281.40, dirX:  0.707, dirZ: -0.707, rotY: -0.785,       snapMaxDist: 3.0, size: 0.36 }, // SW Tower outer SW wall
+		{ id: "mt_11", emote: "SPK_31",  url: "https://i.imgur.com/43ZFNTX.png",  x: 736.84, y: 0.56, z: 275.40, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 3.0, size: 0.36 }, // Ring Tree 157.5° south side
+		{ id: "mt_12", emote: "SPK_43",  url: "https://i.imgur.com/UDtBR8Z.png",  x: 741.00, y: 0.42, z: 234.45, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.8, size: 0.34 }, // Fountain north rim
+		{ id: "mt_13", emote: "SPK_54",  url: "https://i.imgur.com/zewUSsB.png",  x: 746.15, y: 0.42, z: 231.35, dirX: -0.707, dirZ:  0.707, rotY:  2.356,       snapMaxDist: 2.6, size: 0.34 }, // Bench 315° back face
+		{ id: "mt_14", emote: "SPK_8",   url: "https://i.imgur.com/gjQRkBQ.png",  x: 781.40, y: 0.62, z: 218.60, dirX: -0.707, dirZ:  0.707, rotY:  2.356,       snapMaxDist: 3.0, size: 0.36 }, // NE Tower outer NE wall
+		{ id: "mt_15", emote: "t_125",   url: "https://i.imgur.com/fIWul54.png",  x: 764.05, y: 0.56, z: 262.45, dirX: -0.707, dirZ:  0.707, rotY:  2.356,       snapMaxDist: 3.0, size: 0.36 }, // Ring Prop 337.5° outer NE side
+		{ id: "mt_16", emote: "t_46",    url: "https://i.imgur.com/etWdzLn.png",  x: 785.40, y: 0.62, z: 232.30, dirX: -0.894, dirZ:  0.447, rotY:  2.034,       snapMaxDist: 3.0, size: 0.36 }, // E-N Building outer east wall
+		{ id: "mt_17", emote: "spk_92",  url: "https://i.imgur.com/2GJVoOs.png",  x: 785.40, y: 0.62, z: 267.70, dirX: -0.894, dirZ: -0.447, rotY:  1.107,       snapMaxDist: 3.0, size: 0.36 }, // E-S Building outer east wall
+		{ id: "mt_18", emote: "spk_149", url: "https://i.imgur.com/dcUy2Du.png",  x: 744.55, y: 0.56, z: 282.90, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 3.0, size: 0.36 }, // Ring Prop 112.5° south side
+		{ id: "mt_19", emote: "t_135",   url: "https://i.imgur.com/ll2O12j.png",  x: 750.00, y: 0.62, z: 272.95, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 2.8, size: 0.36 }, // Central Tower south wall
+		{ id: "mt_20", emote: "t_3",     url: "https://i.imgur.com/RASX2Hq.png",  x: 758.70, y: 0.62, z: 268.75, dirX: -1.000, dirZ:  0.000, rotY:  Math.PI / 2, snapMaxDist: 2.8, size: 0.36 }, // Central Tower east wall
+		{ id: "mt_21", emote: "t_196",   url: "https://i.imgur.com/YDKLK9n.jpeg", x: 735.85, y: 0.42, z: 231.35, dirX:  0.707, dirZ:  0.707, rotY: -2.356,       snapMaxDist: 2.6, size: 0.34 }, // Bench 225° back face
+		{ id: "mt_22", emote: "t_244",   url: "https://i.imgur.com/tLElgHo.png",  x: 735.85, y: 0.42, z: 241.65, dirX:  0.707, dirZ: -0.707, rotY: -0.785,       snapMaxDist: 2.6, size: 0.34 }, // Bench 135° back face
+		{ id: "mt_23", emote: "t_256",   url: "https://i.imgur.com/n6qxZwj.png",  x: 746.15, y: 0.42, z: 241.65, dirX: -0.707, dirZ: -0.707, rotY:  0.785,       snapMaxDist: 2.6, size: 0.34 }, // Bench 45° back face
+		{ id: "mt_24", emote: "t_269",   url: "https://i.imgur.com/dctnhGm.png",  x: 741.30, y: 0.62, z: 268.75, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 2.8, size: 0.36 }, // Central Tower west wall
+		{ id: "mt_25", emote: "t_210",   url: "https://i.imgur.com/2xlyhsU.png",  x: 755.45, y: 0.56, z: 282.90, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 3.0, size: 0.36 }  // Ring Prop 67.5° south side
 	];
 
 	// World Tree eggs (wt_01 .. wt_25 = 25 eggs, Zone 1, bounds 0..100, 0..100)
@@ -315,7 +317,7 @@ const spkmodEasterEggs = (() => {
 		while (cur) {
 			if (cur === gs?.playerContainer) return true;
 			const nm = String(cur.name || "");
-			if (nm.startsWith("spkmod_") || nm.startsWith("wb_area_") || nm.startsWith("gv_area_")) return true;
+			if (nm.startsWith("spkmod") || nm.startsWith("wb_area_") || nm.startsWith("gv_area_")) return true;
 			if (cur.userData && (cur.userData.spkmodEasterEggId || cur.userData.spkmodSkipNametagClear || cur.userData.spkmodIsProp)) return true;
 			cur = cur.parent;
 		}
@@ -900,7 +902,7 @@ const spkmodEasterEggs = (() => {
 		if (!existing || existing.scene !== gs.scene) {
 			buildSpawnedZone(z, gs, THREE, 0);
 		} else if (existing.useSnap && existing.snappedCount < existing.targetSnapCount) {
-			const retryDelays = [1500, 3500, 6500];
+			const retryDelays = [1000, 2200, 3500];
 			const rc = existing.retryCount || 0;
 			if (rc < retryDelays.length && (performance.now() - existing.builtAt) > retryDelays[rc]) {
 				buildSpawnedZone(z, gs, THREE, rc + 1);
