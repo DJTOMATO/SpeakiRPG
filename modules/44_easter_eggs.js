@@ -67,21 +67,30 @@ const spkmodEasterEggs = (() => {
 		{ id: "wb_25", emote: "t_94",    url: "https://i.imgur.com/fkmrcaL.png",  x: 732.70, y: 0.65, z: -60.03, rotY: Math.PI,      size: 0.34 }  // Back of Right Totem pole
 	];
 
-	// Ghostfolk new eggs (gv_13 .. gv_25 = 13 eggs) — exact procedural non-clipping placements
+	// Ghostfolk extra & redistributed eggs (19 eggs: 1 fixed Wishing Board + 18 snapped across native village/marsh)
+	// Combined with 6 embedded mod-area eggs in 43_ghost_village.js (Disco: 2, Pier: 2, Cafe: 2) = 25 unique eggs.
 	const GV_EXTRA_EGGS = [
-		{ id: "gv_13", emote: "t_340",   url: "https://i.imgur.com/lTBsgXb.jpeg", x: 678.00, y: 0.55, z: -805.17, rotY: 0,              size: 0.38 }, // Back of Disco DJ booth
-		{ id: "gv_14", emote: "t_148",   url: "https://i.imgur.com/KUSTBuV.png",  x: 674.20, y: 0.48, z: -805.37, rotY: 0,              size: 0.36 }, // Back of West Disco speaker tower
-		{ id: "gv_15", emote: "t_169",   url: "https://i.imgur.com/zRmTxkE.jpeg", x: 681.80, y: 0.48, z: -805.37, rotY: 0,              size: 0.36 }, // Back of East Disco speaker tower
-		{ id: "gv_16", emote: "t_10",    url: "https://i.imgur.com/PQLYDQT.png",  x: 671.57, y: 0.42, z: -814.20, rotY: -Math.PI / 2,   size: 0.34 }, // Outer SW Disco truss pillar
-		{ id: "gv_17", emote: "t_113",   url: "https://i.imgur.com/iPdw2TH.png",  x: 684.43, y: 0.42, z: -814.20, rotY: Math.PI / 2,    size: 0.34 }, // Outer SE Disco truss pillar
-		{ id: "gv_18", emote: "t_51",    url: "https://i.imgur.com/91pUQBR.png",  x: 684.40, y: 0.22, z: -829.50, rotY: Math.PI / 2,    size: 0.34 }, // Under East Pier bench
-		{ id: "gv_19", emote: "t_290",   url: "https://i.imgur.com/7IyPh7X.jpeg", x: 681.00, y: 0.22, z: -826.60, rotY: 0,              size: 0.34 }, // Under South Pier bench
-		{ id: "gv_20", emote: "t_235",   url: "https://i.imgur.com/i8IsIsC.png",  x: 676.80, y: 0.45, z: -834.03, rotY: Math.PI,        size: 0.36 }, // Outer West Pier river railing
-		{ id: "gv_21", emote: "t_341",   url: "https://i.imgur.com/goKDN44.png",  x: 628.50, y: 0.42, z: -814.93, rotY: Math.PI,        size: 0.36 }, // Outer North Café railing
-		{ id: "gv_22", emote: "t_310",   url: "https://i.imgur.com/cQRthWr.png",  x: 628.50, y: 0.42, z: -806.07, rotY: 0,              size: 0.36 }, // Outer South Café railing
-		{ id: "gv_23", emote: "t_330",   url: "https://i.imgur.com/OIOyVG1.jpeg", x: 629.50, y: 0.26, z: -812.50, rotY: Math.PI / 2,    size: 0.34 }, // Under North Café table
-		{ id: "gv_24", emote: "t_352",   url: "https://i.imgur.com/np2i80p.png",  x: 629.50, y: 0.26, z: -808.50, rotY: Math.PI / 2,    size: 0.34 }, // Under South Café table
-		{ id: "gv_25", emote: "t_366",   url: "https://i.imgur.com/HIjEbBW.png",  x: 643.50, y: 0.85, z: -821.85, rotY: 0.25 + Math.PI, size: 0.36 }  // Back of Shoreline Wishing Board
+		// Moved out of Disco & Cafe onto native Ghost Swamp buildings/props
+		{ id: "gv_02", emote: "t_141",   url: "https://i.imgur.com/oQBeDQk.png",  x: 627.70, y: 0.62, z: -848.30, dirX:  0.707, dirZ:  0.707, rotY: -2.356, snapMaxDist: 3.5, size: 0.36 }, // Back (NW) wall of 2F Ghost House
+		{ id: "gv_03", emote: "t_296",   url: "https://i.imgur.com/2dAe64S.jpeg", x: 641.20, y: 0.62, z: -853.60, dirX:  0.343, dirZ:  0.939, rotY: -2.792, snapMaxDist: 3.5, size: 0.36 }, // Back (N) wall of North Ghost House
+		{ id: "gv_05", emote: "t_224",   url: "https://i.imgur.com/Ld2NPXM.png",  x: 682.80, y: 0.62, z: -849.70, dirX: -0.813, dirZ:  0.582, rotY:  2.192, snapMaxDist: 3.5, size: 0.36 }, // Back (NE) wall of Mask Workshop
+		{ id: "gv_06", emote: "t_449",   url: "https://i.imgur.com/J9kOIqa.jpeg", x: 655.00, y: 0.68, z: -851.60, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI, snapMaxDist: 3.5, size: 0.36 }, // Back (N) base of Marsh Lantern Tower
+		{ id: "gv_09", emote: "t_388",   url: "https://i.imgur.com/8XNkG5A.png",  x: 623.60, y: 0.50, z: -845.00, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 2.5, size: 0.36 }, // Outer west side of NW wood fence
+		{ id: "gv_10", emote: "t_387",   url: "https://i.imgur.com/hfwvrbf.png",  x: 685.75, y: 0.48, z: -853.90, dirX: -0.781, dirZ:  0.625, rotY:  2.246, snapMaxDist: 3.0, size: 0.36 }, // Behind NE parcel pile
+		// Native Ghost Swamp landmarks, bridges, arches, stilt houses & trees
+		{ id: "gv_13", emote: "t_340",   url: "https://i.imgur.com/lTBsgXb.jpeg", x: 635.40, y: 0.55, z: -839.00, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 3.0, size: 0.36 }, // Outer west rail of West Mist Footbridge
+		{ id: "gv_14", emote: "t_148",   url: "https://i.imgur.com/KUSTBuV.png",  x: 673.40, y: 0.55, z: -839.00, dirX: -1.000, dirZ:  0.000, rotY:  Math.PI / 2, snapMaxDist: 3.0, size: 0.36 }, // Outer east rail of East Mist Footbridge
+		{ id: "gv_15", emote: "t_169",   url: "https://i.imgur.com/zRmTxkE.jpeg", x: 646.45, y: 0.72, z: -833.25, dirX:  0.479, dirZ:  0.878, rotY: -2.642, snapMaxDist: 2.5, size: 0.36 }, // Back of Village Notice Board
+		{ id: "gv_16", emote: "t_10",    url: "https://i.imgur.com/PQLYDQT.png",  x: 662.45, y: 0.46, z: -833.45, dirX: -0.565, dirZ:  0.825, rotY:  2.542, snapMaxDist: 2.5, size: 0.34 }, // Back of North bench row
+		{ id: "gv_17", emote: "t_113",   url: "https://i.imgur.com/iPdw2TH.png",  x: 640.00, y: 0.58, z: -816.20, dirX:  0.000, dirZ: -1.000, rotY:  0.000, snapMaxDist: 3.0, size: 0.36 }, // South outer base of Grand Arch
+		{ id: "gv_18", emote: "t_51",    url: "https://i.imgur.com/91pUQBR.png",  x: 655.00, y: 0.55, z: -825.60, dirX:  0.000, dirZ: -1.000, rotY:  0.000, snapMaxDist: 3.5, size: 0.36 }, // South rim of Marsh Spring Fountain
+		{ id: "gv_19", emote: "t_290",   url: "https://i.imgur.com/7IyPh7X.jpeg", x: 667.95, y: 0.58, z: -809.15, dirX: -0.985, dirZ:  0.170, rotY:  1.742, snapMaxDist: 2.8, size: 0.34 }, // Back/east side of Mail Stand
+		{ id: "gv_20", emote: "t_235",   url: "https://i.imgur.com/i8IsIsC.png",  x: 640.00, y: 0.52, z: -795.60, dirX:  0.000, dirZ: -1.000, rotY:  0.000, snapMaxDist: 3.5, size: 0.36 }, // Outer south rim of Marsh Pier
+		{ id: "gv_21", emote: "t_341",   url: "https://i.imgur.com/goKDN44.png",  x: 626.60, y: 0.62, z: -791.20, dirX:  0.793, dirZ: -0.609, rotY: -0.916, snapMaxDist: 3.8, size: 0.36 }, // Outer SW stilt/wall of West Stilt House
+		{ id: "gv_22", emote: "t_310",   url: "https://i.imgur.com/cQRthWr.png",  x: 662.00, y: 0.62, z: -789.30, dirX:  0.000, dirZ: -1.000, rotY:  0.000, snapMaxDist: 3.8, size: 0.36 }, // Outer south stilt/wall of East Stilt House
+		{ id: "gv_23", emote: "t_330",   url: "https://i.imgur.com/OIOyVG1.jpeg", x: 678.90, y: 0.62, z: -800.00, dirX: -1.000, dirZ:  0.000, rotY:  Math.PI / 2, snapMaxDist: 3.2, size: 0.36 }, // East back bark of Great Marsh Tree
+		{ id: "gv_24", emote: "t_352",   url: "https://i.imgur.com/np2i80p.png",  x: 621.40, y: 0.58, z: -804.60, dirX:  0.707, dirZ:  0.707, rotY: -2.356, snapMaxDist: 3.0, size: 0.36 }, // SW back bark of Crooked Marsh Tree
+		{ id: "gv_25", emote: "t_366",   url: "https://i.imgur.com/HIjEbBW.png",  x: 643.50, y: 0.85, z: -821.85, rotY: 0.25 + Math.PI, size: 0.36, fixed: true } // Back of Shoreline Wishing Board (mod prop)
 	];
 
 	// Monatium eggs (mt_01 .. mt_25 = 25 eggs, Zone 104, bounds 712.5..787.5, 212.5..287.5)
@@ -116,34 +125,34 @@ const spkmodEasterEggs = (() => {
 	];
 
 	// World Tree eggs (wt_01 .. wt_25 = 25 eggs, Zone 1, bounds 0..100, 0..100)
-	// First 3 are fixed mod-structure spots; remaining 22 use deterministic surface-snap + prop fallback.
+	// Every egg is anchored directly against a real native structure/wall/fence/pillar/bark surface
+	// using tight local surface-snapping (snapMaxDist) with verified fallback orientation (rotY).
 	const WT_EGGS = [
-		{ id: "wt_01", emote: "t_180",   url: "https://i.imgur.com/suVjb8G.jpeg", x: 75.00, y: 0.68, z: 33.15, rotY: 0,               size: 0.38, fixed: true }, // Behind World Tree Cinema screen center
-		{ id: "wt_02", emote: "t_6",     url: "https://i.imgur.com/b9DksAj.png",  x: 71.20, y: 0.52, z: 32.85, rotY: Math.PI,         size: 0.36, fixed: true }, // Base of Cinema left pole
-		{ id: "wt_03", emote: "t_22",    url: "https://i.imgur.com/FTstarS.png",  x: 78.80, y: 0.52, z: 32.85, rotY: Math.PI,         size: 0.36, fixed: true }, // Base of Cinema right pole
-		// 22 deterministic surface-snap spots distributed around World Tree trunk, perimeter, stalls & corners
-		{ id: "wt_04", emote: "t_149",   url: "https://i.imgur.com/sPai2dE.jpeg", x: 8.0,  y: 0.55, z: 10.0, dirX: -1, dirZ: -1, size: 0.38 },
-		{ id: "wt_05", emote: "t_107",   url: "https://i.imgur.com/0PbJDFz.png",  x: 24.0, y: 0.55, z: 8.0,  dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "wt_06", emote: "t_65",    url: "https://i.imgur.com/SCAHNR3.png",  x: 42.0, y: 0.55, z: 8.0,  dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "wt_07", emote: "spk_145", url: "https://i.imgur.com/EAIfmbW.jpeg", x: 60.0, y: 0.55, z: 8.0,  dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "wt_08", emote: "t_25",    url: "https://i.imgur.com/f6v0iRX.png",  x: 78.0, y: 0.55, z: 8.0,  dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "wt_09", emote: "t_127",   url: "https://i.imgur.com/IwtWMNE.png",  x: 92.0, y: 0.55, z: 12.0, dirX: 1,  dirZ: -1, size: 0.38 },
-		{ id: "wt_10", emote: "t_122",   url: "https://i.imgur.com/NJ1Skvi.jpeg", x: 92.0, y: 0.55, z: 28.0, dirX: 1,  dirZ: 0,  size: 0.38 },
-		{ id: "wt_11", emote: "t_93",    url: "https://i.imgur.com/jkCF4ub.png",  x: 92.0, y: 0.55, z: 66.0, dirX: 1,  dirZ: 0,  size: 0.38 },
-		{ id: "wt_12", emote: "t_226",   url: "https://i.imgur.com/RfK2wMy.png",  x: 90.0, y: 0.55, z: 88.0, dirX: 1,  dirZ: 1,  size: 0.38 },
-		{ id: "wt_13", emote: "t_238",   url: "https://i.imgur.com/HRO69u7.png",  x: 72.0, y: 0.55, z: 92.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "wt_14", emote: "t_288",   url: "https://i.imgur.com/ArAt7Ln.jpeg", x: 54.0, y: 0.55, z: 92.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "wt_15", emote: "t_307",   url: "https://i.imgur.com/fIaRekF.png",  x: 34.0, y: 0.55, z: 92.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "wt_16", emote: "t_318",   url: "https://i.imgur.com/6tkFOCX.png",  x: 12.0, y: 0.55, z: 90.0, dirX: -1, dirZ: 1,  size: 0.38 },
-		{ id: "wt_17", emote: "t_343",   url: "https://i.imgur.com/iWCpIIN.png",  x: 8.0,  y: 0.55, z: 72.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "wt_18", emote: "t_354",   url: "https://i.imgur.com/fErgMBH.png",  x: 8.0,  y: 0.55, z: 50.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "wt_19", emote: "t_364",   url: "https://i.imgur.com/sLohyvU.png",  x: 8.0,  y: 0.55, z: 28.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "wt_20", emote: "t_375",   url: "https://i.imgur.com/U16Dqm3.png",  x: 34.0, y: 0.55, z: 34.0, dirX: 0,  dirZ: -1, size: 0.38 },
-		{ id: "wt_21", emote: "t_390",   url: "https://i.imgur.com/HaumZcX.png",  x: 56.0, y: 0.55, z: 26.0, dirX: -1, dirZ: 0,  size: 0.38 },
-		{ id: "wt_22", emote: "t_401",   url: "https://i.imgur.com/xUa4CoC.png",  x: 30.0, y: 0.55, z: 62.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "wt_23", emote: "t_411",   url: "https://i.imgur.com/BXj6X17.png",  x: 50.0, y: 0.55, z: 74.0, dirX: 0,  dirZ: 1,  size: 0.38 },
-		{ id: "wt_24", emote: "t_422",   url: "https://i.imgur.com/GSf6RZB.png",  x: 70.0, y: 0.55, z: 64.0, dirX: 1,  dirZ: 0,  size: 0.38 },
-		{ id: "wt_25", emote: "t_433",   url: "https://i.imgur.com/t1PAcQp.png",  x: 22.0, y: 0.55, z: 44.0, dirX: -1, dirZ: 0,  size: 0.38 }
+		{ id: "wt_01", emote: "t_180",   url: "https://i.imgur.com/suVjb8G.jpeg", x: 40.40, y: 0.72, z: 50.00, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 3.5, size: 0.36 }, // World Tree trunk west bark
+		{ id: "wt_02", emote: "t_6",     url: "https://i.imgur.com/b9DksAj.png",  x: 44.00, y: 0.58, z: 85.30, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 2.6, size: 0.36 }, // Back (south) wall of Town Hall (YVe)
+		{ id: "wt_03", emote: "t_22",    url: "https://i.imgur.com/FTstarS.png",  x: 49.35, y: 0.52, z: 81.00, dirX: -1.000, dirZ:  0.000, rotY:  Math.PI / 2, snapMaxDist: 2.6, size: 0.36 }, // East side wall of Town Hall (YVe)
+		{ id: "wt_04", emote: "t_149",   url: "https://i.imgur.com/sPai2dE.jpeg", x: 32.90, y: 0.50, z: 12.50, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 2.5, size: 0.36 }, // Outer west Pumpkin Patch fence
+		{ id: "wt_05", emote: "t_107",   url: "https://i.imgur.com/0PbJDFz.png",  x: 44.00, y: 0.50, z:  5.90, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.5, size: 0.36 }, // Outer north Pumpkin Patch fence
+		{ id: "wt_06", emote: "t_65",    url: "https://i.imgur.com/SCAHNR3.png",  x: 55.10, y: 0.50, z: 15.00, dirX: -1.000, dirZ:  0.000, rotY:  Math.PI / 2, snapMaxDist: 2.5, size: 0.36 }, // Outer east Pumpkin Patch fence
+		{ id: "wt_07", emote: "spk_145", url: "https://i.imgur.com/EAIfmbW.jpeg", x: 72.00, y: 0.55, z:  3.35, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 3.0, size: 0.36 }, // North Town Wall behind Express Station
+		{ id: "wt_08", emote: "t_25",    url: "https://i.imgur.com/f6v0iRX.png",  x: 67.00, y: 0.65, z: 23.45, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.6, size: 0.36 }, // Outer north back of Side Podium N wall
+		{ id: "wt_09", emote: "t_127",   url: "https://i.imgur.com/IwtWMNE.png",  x: 81.00, y: 0.48, z: 23.45, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.6, size: 0.36 }, // Outer NE back of Side Podium N wall
+		{ id: "wt_10", emote: "t_122",   url: "https://i.imgur.com/NJ1Skvi.jpeg", x: 90.30, y: 0.68, z: 33.50, dirX: -1.000, dirZ:  0.000, rotY:  Math.PI / 2, snapMaxDist: 2.6, size: 0.36 }, // Outer east back of East Podium wall
+		{ id: "wt_11", emote: "t_93",    url: "https://i.imgur.com/jkCF4ub.png",  x: 74.00, y: 0.62, z: 43.55, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 2.6, size: 0.36 }, // Outer south back of Side Podium S wall
+		{ id: "wt_12", emote: "t_226",   url: "https://i.imgur.com/RfK2wMy.png",  x: 94.50, y: 0.56, z: 63.20, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 2.6, size: 0.36 }, // Raid Station N outer back pillar (94.5)
+		{ id: "wt_13", emote: "t_238",   url: "https://i.imgur.com/HRO69u7.png",  x: 80.50, y: 0.56, z: 64.80, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.6, size: 0.36 }, // Raid Station S outer back pillar (80.5)
+		{ id: "wt_14", emote: "t_288",   url: "https://i.imgur.com/ArAt7Ln.jpeg", x: 66.15, y: 0.52, z: 66.20, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 2.6, size: 0.36 }, // Raid Station S outer west pillar (66.5)
+		{ id: "wt_15", emote: "t_307",   url: "https://i.imgur.com/fIaRekF.png",  x: 58.25, y: 0.62, z: 74.65, dirX: -0.500, dirZ: -0.866, rotY:  0.524,       snapMaxDist: 2.8, size: 0.36 }, // Back (SE) of Hut 60°
+		{ id: "wt_16", emote: "t_318",   url: "https://i.imgur.com/6tkFOCX.png",  x: 29.75, y: 0.62, z: 74.65, dirX:  0.500, dirZ: -0.866, rotY: -0.524,       snapMaxDist: 2.8, size: 0.36 }, // Back (SW) of Hut 120°
+		{ id: "wt_17", emote: "t_343",   url: "https://i.imgur.com/iWCpIIN.png",  x: 18.30, y: 0.60, z: 82.10, dirX:  0.625, dirZ: -0.781, rotY: -0.675,       snapMaxDist: 3.0, size: 0.36 }, // Back (SW) of Stage/Train Spot (Zh)
+		{ id: "wt_18", emote: "t_354",   url: "https://i.imgur.com/fErgMBH.png",  x: 10.05, y: 0.65, z: 50.00, dirX:  1.000, dirZ:  0.000, rotY: -Math.PI / 2, snapMaxDist: 3.2, size: 0.36 }, // West back wall of Round Tower ($Ve)
+		{ id: "wt_19", emote: "t_364",   url: "https://i.imgur.com/sLohyvU.png",  x: 29.75, y: 0.62, z: 25.35, dirX:  0.500, dirZ:  0.866, rotY:  2.618,       snapMaxDist: 2.8, size: 0.36 }, // Back (NW) of Hut 240°
+		{ id: "wt_20", emote: "t_375",   url: "https://i.imgur.com/U16Dqm3.png",  x: 58.25, y: 0.62, z: 25.35, dirX: -0.500, dirZ:  0.866, rotY: -2.618,       snapMaxDist: 2.8, size: 0.36 }, // Back (NE) of Hut 300°
+		{ id: "wt_21", emote: "t_390",   url: "https://i.imgur.com/HaumZcX.png",  x: 44.00, y: 0.52, z: 36.05, dirX:  0.000, dirZ:  1.000, rotY:  Math.PI,     snapMaxDist: 2.5, size: 0.34 }, // Back (N) of Stall 270°
+		{ id: "wt_22", emote: "t_401",   url: "https://i.imgur.com/xUa4CoC.png",  x: 31.95, y: 0.52, z: 57.00, dirX:  0.866, dirZ: -0.500, rotY: -1.047,       snapMaxDist: 2.5, size: 0.34 }, // Back (SW) of Stall 150°
+		{ id: "wt_23", emote: "t_411",   url: "https://i.imgur.com/BXj6X17.png",  x: 56.05, y: 0.52, z: 57.00, dirX: -0.866, dirZ: -0.500, rotY:  1.047,       snapMaxDist: 2.5, size: 0.34 }, // Back (SE) of Stall 30°
+		{ id: "wt_24", emote: "t_422",   url: "https://i.imgur.com/GSf6RZB.png",  x: 87.00, y: 0.48, z: 52.80, dirX:  0.000, dirZ: -1.000, rotY:  0.000,       snapMaxDist: 2.5, size: 0.36 }, // Outer south face of East Walkway fence
+		{ id: "wt_25", emote: "t_433",   url: "https://i.imgur.com/t1PAcQp.png",  x: 31.95, y: 0.52, z: 43.00, dirX:  0.866, dirZ:  0.500, rotY: -2.094,       snapMaxDist: 2.5, size: 0.34 }  // Back (NW) of Stall 210°
 	];
 
 	function loadFoundSet() {
@@ -427,15 +436,34 @@ const spkmodEasterEggs = (() => {
 		if (prefDir.lengthSq() < 1e-6) prefDir.set(0, 0, -1);
 		else prefDir.normalize();
 
-		const dirs = [prefDir];
-		const stepCount = 16;
-		for (let i = 0; i < stepCount; i++) {
-			const ang = (i / stepCount) * Math.PI * 2;
-			dirs.push(new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)));
+		const dirs = [];
+		const isTightSnap = Number.isFinite(def.snapMaxDist) && def.snapMaxDist > 0;
+		const tmpDir = new THREE.Vector3();
+		if (isTightSnap) {
+			const baseAng = Math.atan2(prefDir.z, prefDir.x);
+			const offsets = [0, 0.21, -0.21, 0.44, -0.44, 0.78, -0.78];
+			for (const off of offsets) {
+				dirs.push(new THREE.Vector3(Math.cos(baseAng + off), 0, Math.sin(baseAng + off)));
+			}
+			for (let i = 0; i < 12; i++) {
+				const ang = (i / 12) * Math.PI * 2;
+				tmpDir.set(Math.cos(ang), 0, Math.sin(ang));
+				dirs.push(tmpDir.clone());
+			}
+		} else {
+			dirs.push(prefDir);
+			const stepCount = 16;
+			for (let i = 0; i < stepCount; i++) {
+				const ang = (i / stepCount) * Math.PI * 2;
+				dirs.push(new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)));
+			}
 		}
 
-		const heights = [groundY + 0.65, groundY + 1.15];
-		const ranges = [18.0, 36.0];
+		const heights = isTightSnap
+			? [Math.max(groundY + 0.38, def.y || (groundY + 0.60)), groundY + 0.58, groundY + 0.95, groundY + 1.32]
+			: [groundY + 0.65, groundY + 1.15];
+		const ranges = isTightSnap ? [def.snapMaxDist + 0.85] : [18.0, 36.0];
+		const pullBack = isTightSnap ? 0.75 : 0;
 		const tmpM4 = new THREE.Matrix4();
 		const tmpInstM4 = new THREE.Matrix4();
 		const tmpNormM3 = new THREE.Matrix3();
@@ -446,11 +474,16 @@ const spkmodEasterEggs = (() => {
 			for (let dIdx = 0; dIdx < dirs.length; dIdx++) {
 				const dir = dirs[dIdx];
 				const isPref = dIdx === 0;
+				const usePullBack = isTightSnap && dIdx < 7;
 				for (const oy of heights) {
-					origin.set(def.x, oy, def.z);
+					origin.set(
+						def.x - (usePullBack ? dir.x * pullBack : 0),
+						oy,
+						def.z - (usePullBack ? dir.z * pullBack : 0)
+					);
 					raycaster.set(origin, dir);
 					raycaster.near = 0.05;
-					raycaster.far = far;
+					raycaster.far = usePullBack ? far : (isTightSnap ? def.snapMaxDist : far);
 					const hits = raycaster.intersectObjects(snapList, false);
 					for (const hit of hits) {
 						if (!hit || !hit.face || !hit.object) continue;
@@ -472,7 +505,7 @@ const spkmodEasterEggs = (() => {
 						if (n.lengthSq() < 0.01) n.copy(dir).negate();
 						else n.normalize();
 						const finalX = px + n.x * 0.035;
-						const finalY = Math.max(groundY + 0.28, Math.min(groundY + 1.45, hit.point.y));
+						const finalY = Math.max(groundY + 0.28, Math.min(groundY + 1.35, hit.point.y));
 						const finalZ = pz + n.z * 0.035;
 						let tooClose = false;
 						for (const pos of placedPositions) {
@@ -484,7 +517,7 @@ const spkmodEasterEggs = (() => {
 							}
 						}
 						if (tooClose) continue;
-						if (isPref && hit.distance <= 6.0) {
+						if (isPref && hit.distance <= (isTightSnap ? far : 6.0)) {
 							return { x: finalX, y: finalY, z: finalZ, rotY: Math.atan2(n.x, n.z), dist: hit.distance };
 						}
 						if (!best || hit.distance < best.dist) {
@@ -535,7 +568,7 @@ const spkmodEasterEggs = (() => {
 		let useSnap = false;
 		let bounds = null;
 		if (zoneId === ZONE_WB) defs = WB_EXTRA_EGGS;
-		else if (zoneId === ZONE_GV) defs = GV_EXTRA_EGGS;
+		else if (zoneId === ZONE_GV) { defs = GV_EXTRA_EGGS; useSnap = true; bounds = { minX: 620, maxX: 690, minZ: -855, maxZ: -785 }; }
 		else if (zoneId === ZONE_MT) { defs = MT_EGGS; useSnap = true; bounds = { minX: 713, maxX: 787, minZ: 213, maxZ: 287 }; }
 		else if (zoneId === ZONE_WT) { defs = WT_EGGS; useSnap = true; bounds = { minX: 2, maxX: 98, minZ: 2, maxZ: 98 }; }
 		if (!defs) return;
@@ -570,8 +603,14 @@ const spkmodEasterEggs = (() => {
 					mesh.visible = true;
 					placedPositions.push({ x: hit.x, z: hit.z });
 					snappedCount++;
+				} else if (retryCount >= 3 && Number.isFinite(def.rotY)) {
+					// After GLB load retries, fall back to the verified scanned wall/prop anchor
+					mesh.position.set(def.x, def.y, def.z);
+					mesh.rotation.y = def.rotY;
+					mesh.visible = true;
+					placedPositions.push({ x: def.x, z: def.z });
 				} else {
-					// Never spawn obvious boxes — keep hidden until a retry finds real town geometry
+					// Keep hidden while waiting for town geometry to finish loading
 					mesh.visible = false;
 				}
 			}
