@@ -5445,12 +5445,42 @@ const spkmodProfileHub = (() => {
 		if (!titleMgrModal) {
 			titleMgrModal = document.createElement("div");
 			titleMgrModal.id = "spkmod-title-mgr-modal";
-			titleMgrModal.style.cssText = "position:fixed;top:10%;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));max-height:84vh;overflow:hidden;z-index:2147483640;color:#f8fafc;background:rgba(20,14,28,0.97);border:2px solid #c084fc;border-radius:14px;padding:12px 14px;box-sizing:border-box;box-shadow:0 14px 40px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:8px;font-family:sans-serif;";
+			titleMgrModal.style.cssText = "position:fixed;width:min(540px,calc(100vw - 24px));height:560px;min-width:340px;min-height:300px;max-width:94vw;max-height:88vh;resize:both;overflow:hidden;z-index:2147483640;color:#f8fafc;background:rgba(20,14,28,0.97);border:2px solid #c084fc;border-radius:14px;padding:12px 14px;box-sizing:border-box;box-shadow:0 14px 40px rgba(0,0,0,0.8);display:flex;flex-direction:column;gap:8px;font-family:sans-serif;";
 			titleMgrModal.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
 			titleMgrModal.addEventListener("keydown", e => e.stopPropagation());
+			titleMgrModal.addEventListener("mousedown", () => {
+				if (typeof bringToFront === "function") bringToFront(titleMgrModal);
+			});
+
+			const hdr = document.createElement("div");
+			hdr.style.cssText = "cursor:move;user-select:none;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+			const ttl = document.createElement("span");
+			ttl.style.cssText = "font-weight:900;font-size:14px;color:#e9d5ff;cursor:move;user-select:none;";
+			const closeBtn = document.createElement("button");
+			closeBtn.type = "button"; closeBtn.textContent = "✕";
+			closeBtn.style.cssText = "background:#2e213d;border:1px solid #a855f7;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px;";
+			closeBtn.onclick = () => { titleMgrModal.style.display = "none"; };
+			hdr.append(ttl, closeBtn);
+
+			const bodyWrap = document.createElement("div");
+			bodyWrap.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;";
+
+			titleMgrModal.append(hdr, bodyWrap);
+			titleMgrModal._hdr = hdr;
+			titleMgrModal._ttl = ttl;
+			titleMgrModal._body = bodyWrap;
+			if (typeof makeDraggable === "function") {
+				makeDraggable(titleMgrModal, [hdr, ttl]);
+			}
 			document.body.appendChild(titleMgrModal);
 		}
 		titleMgrModal.style.display = "flex";
+		if (!titleMgrModal.dataset.userDragged) {
+			const w = Math.min(540, window.innerWidth - 24);
+			titleMgrModal.style.left = Math.max(12, Math.round((window.innerWidth - w) / 2)) + "px";
+			titleMgrModal.style.top = Math.max(48, Math.round(window.innerHeight * 0.1)) + "px";
+		}
+		if (typeof bringToFront === "function") bringToFront(titleMgrModal);
 
 		const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 		const state = {
@@ -5469,18 +5499,8 @@ const spkmodProfileHub = (() => {
 		};
 
 		const renderMgr = () => {
-			titleMgrModal.innerHTML = "";
-			const hdr = document.createElement("div");
-			hdr.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
-			const ttl = document.createElement("span");
-			ttl.style.cssText = "font-weight:900;font-size:14px;color:#e9d5ff;";
-			ttl.textContent = (typeof tCustom === "function") ? tCustom("titleMgrTitle", "👑 Special Title Manager") : "👑 Special Title Manager";
-			const closeBtn = document.createElement("button");
-			closeBtn.type = "button"; closeBtn.textContent = "✕";
-			closeBtn.style.cssText = "background:#2e213d;border:1px solid #a855f7;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px;";
-			closeBtn.onclick = () => { titleMgrModal.style.display = "none"; };
-			hdr.append(ttl, closeBtn);
-			titleMgrModal.appendChild(hdr);
+			titleMgrModal._ttl.textContent = (typeof tCustom === "function") ? tCustom("titleMgrTitle", "👑 Special Title Manager") : "👑 Special Title Manager";
+			titleMgrModal._body.innerHTML = "";
 
 			const scroll = document.createElement("div");
 			scroll.style.cssText = "flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;";
@@ -5765,7 +5785,7 @@ const spkmodProfileHub = (() => {
 				}
 			}
 			scroll.appendChild(listBox);
-			titleMgrModal.appendChild(scroll);
+			titleMgrModal._body.appendChild(scroll);
 		};
 		renderMgr();
 	}
