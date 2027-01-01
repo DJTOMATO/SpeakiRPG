@@ -462,11 +462,12 @@ const spkmodGhostVillage = (() => {
 			if (!node || !node.children) return;
 			for (let i = 0; i < node.children.length; i++) {
 				const c = node.children[i];
-				if (!c || excludeSet.has(c)) continue;
+				if (!c || excludeSet.has(c) || c.userData?.spkmodEasterEggId) continue;
 				if (c.isMesh) {
 					const m = c.material;
 					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
 						&& !c.userData?.spkmodSharedGlb
+						&& !c.userData?.spkmodEasterEggId
 						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
 						&& m && !Array.isArray(m) && !m.map
 						&& !excludeSet.has(m);
@@ -906,35 +907,47 @@ const spkmodGhostVillage = (() => {
 		t143.position.set(673.32, 0.72, -806.2);
 		t143.rotation.y = -Math.PI / 2;
 		g.add(t143);
+		t143.userData.spkmodEasterEggId = "gv_01";
+		t143.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_01", t143, GHOST_ZONE_ID);
 
 		const t141 = createEmoteArtworkPlane(THREE, "t_141", "https://i.imgur.com/oQBeDQk.png", 0.52, 0.52);
 		t141.position.set(682.68, 0.72, -806.2);
 		t141.rotation.y = Math.PI / 2;
 		g.add(t141);
+		t141.userData.spkmodEasterEggId = "gv_02";
+		t141.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_02", t141, GHOST_ZONE_ID);
 
 		const t296 = createEmoteArtworkPlane(THREE, "t_296", "https://i.imgur.com/2dAe64S.jpeg", 0.55, 0.55);
 		t296.position.set(678.0, 0.92, -805.55);
 		g.add(t296);
+		t296.userData.spkmodEasterEggId = "gv_03";
+		t296.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_03", t296, GHOST_ZONE_ID);
 
 		const t191 = createEmoteArtworkPlane(THREE, "t_191", "https://i.imgur.com/1otLSCf.gif", 0.42, 0.42);
 		t191.position.set(673.65, 0.42, -810.5);
 		t191.rotation.y = Math.PI / 2;
 		g.add(t191);
+		t191.userData.spkmodEasterEggId = "gv_04";
+		t191.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_04", t191, GHOST_ZONE_ID);
 
 		const t224 = createEmoteArtworkPlane(THREE, "t_224", "https://i.imgur.com/Ld2NPXM.png", 0.42, 0.42);
 		t224.position.set(682.35, 0.42, -810.5);
 		t224.rotation.y = -Math.PI / 2;
 		g.add(t224);
+		t224.userData.spkmodEasterEggId = "gv_05";
+		t224.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_05", t224, GHOST_ZONE_ID);
 
 		const t449 = createEmoteArtworkPlane(THREE, "t_449", "https://i.imgur.com/J9kOIqa.jpeg", 0.52, 0.52);
 		t449.position.set(684.22, 0.72, -805.8);
 		t449.rotation.y = Math.PI / 2;
 		g.add(t449);
+		t449.userData.spkmodEasterEggId = "gv_06";
+		t449.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_06", t449, GHOST_ZONE_ID);
 	}
 
@@ -1097,12 +1110,16 @@ const spkmodGhostVillage = (() => {
 		t230.position.set(677.6, 0.22, -829.5);
 		t230.rotation.y = -Math.PI / 2;
 		g.add(t230);
+		t230.userData.spkmodEasterEggId = "gv_07";
+		t230.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_07", t230, GHOST_ZONE_ID);
 
 		const t332 = createEmoteArtworkPlane(THREE, "t_332", "https://i.imgur.com/QHDPDwe.png", 0.34, 0.34);
 		t332.position.set(687.45, 0.30, -834.02);
 		t332.rotation.y = Math.PI;
 		g.add(t332);
+		t332.userData.spkmodEasterEggId = "gv_08";
+		t332.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_08", t332, GHOST_ZONE_ID);
 	}
 
@@ -1276,24 +1293,32 @@ const spkmodGhostVillage = (() => {
 		t388.position.set(622.84, 1.45, -812.8);
 		t388.rotation.y = Math.PI / 2;
 		g.add(t388);
+		t388.userData.spkmodEasterEggId = "gv_09";
+		t388.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_09", t388, GHOST_ZONE_ID);
 
 		const t387 = createEmoteArtworkPlane(THREE, "t_387", "https://i.imgur.com/hfwvrbf.png", 0.92, 0.92);
 		t387.position.set(622.84, 1.45, -808.2);
 		t387.rotation.y = Math.PI / 2;
 		g.add(t387);
+		t387.userData.spkmodEasterEggId = "gv_10";
+		t387.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_10", t387, GHOST_ZONE_ID);
 
 		const t389 = createEmoteArtworkPlane(THREE, "t_389", "https://i.imgur.com/pEayUXm.png", 0.38, 0.38);
 		t389.position.set(624.87, 0.44, -810.5);
 		t389.rotation.y = -Math.PI / 2;
 		g.add(t389);
+		t389.userData.spkmodEasterEggId = "gv_11";
+		t389.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_11", t389, GHOST_ZONE_ID);
 
 		const t386 = createEmoteArtworkPlane(THREE, "t_386", "https://i.imgur.com/JLHaGEg.png", 0.78, 0.78);
 		t386.position.set(622.46, 0.85, -810.5);
 		t386.rotation.y = -Math.PI / 2;
 		g.add(t386);
+		t386.userData.spkmodEasterEggId = "gv_12";
+		t386.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_12", t386, GHOST_ZONE_ID);
 	}
 

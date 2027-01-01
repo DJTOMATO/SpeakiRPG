@@ -2809,11 +2809,12 @@ const spkmodWerebeastVillage = (() => {
 			if (!node || !node.children) return;
 			for (let i = 0; i < node.children.length; i++) {
 				const c = node.children[i];
-				if (!c || excludeSet.has(c)) continue;
+				if (!c || excludeSet.has(c) || c.userData?.spkmodEasterEggId) continue;
 				if (c.isMesh) {
 					const m = c.material;
 					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
 						&& !c.userData?.spkmodSharedGlb
+						&& !c.userData?.spkmodEasterEggId
 						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
 						&& m && !Array.isArray(m) && !m.map
 						&& !excludeSet.has(m);
@@ -3107,6 +3108,8 @@ const spkmodWerebeastVillage = (() => {
 		t342Art.position.set(768.2, 1.45, -67.35);
 		t342Art.rotation.y = Math.PI;
 		g.add(t342Art);
+		t342Art.userData.spkmodEasterEggId = "wb_01";
+		t342Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_01", t342Art, WEREBEAST_ZONE_ID);
 
 		// Hidden :t_339: easter egg tucked behind the bamboo water spout
@@ -3114,6 +3117,8 @@ const spkmodWerebeastVillage = (() => {
 		t339Art.position.set(774.68, 0.58, -56.2);
 		t339Art.rotation.y = -Math.PI / 2;
 		g.add(t339Art);
+		t339Art.userData.spkmodEasterEggId = "wb_02";
+		t339Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_02", t339Art, WEREBEAST_ZONE_ID);
 	}
 
@@ -3302,6 +3307,8 @@ const spkmodWerebeastVillage = (() => {
 		t95Art.position.set(771.24, 0.44, -43.5);
 		t95Art.rotation.y = Math.PI / 2;
 		g.add(t95Art);
+		t95Art.userData.spkmodEasterEggId = "wb_03";
+		t95Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_03", t95Art, WEREBEAST_ZONE_ID);
 
 		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
@@ -3356,6 +3363,8 @@ const spkmodWerebeastVillage = (() => {
 		t325Art.position.set(774.52, 0.72, -43.5);
 		t325Art.rotation.y = Math.PI / 2;
 		g.add(t325Art);
+		t325Art.userData.spkmodEasterEggId = "wb_04";
+		t325Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_04", t325Art, WEREBEAST_ZONE_ID);
 	}
 
@@ -3421,6 +3430,8 @@ const spkmodWerebeastVillage = (() => {
 		t282Art.position.set(729.0, 0.36, -41.22);
 		t282Art.rotation.y = 0;
 		g.add(t282Art);
+		t282Art.userData.spkmodEasterEggId = "wb_05";
+		t282Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_05", t282Art, WEREBEAST_ZONE_ID);
 	}
 
@@ -3572,6 +3583,8 @@ const spkmodWerebeastVillage = (() => {
 		spk153Art.position.set(731.0, 1.55, -70.05);
 		spk153Art.rotation.y = Math.PI;
 		g.add(spk153Art);
+		spk153Art.userData.spkmodEasterEggId = "wb_06";
+		spk153Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_06", spk153Art, WEREBEAST_ZONE_ID);
 
 		// Hidden :t_329: easter egg on the back (north) side of the wishing board
@@ -3579,6 +3592,8 @@ const spkmodWerebeastVillage = (() => {
 		t329Art.position.set(726.31, 0.92, -52.86);
 		t329Art.rotation.y = 0.35 + Math.PI;
 		g.add(t329Art);
+		t329Art.userData.spkmodEasterEggId = "wb_07";
+		t329Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_07", t329Art, WEREBEAST_ZONE_ID);
 
 		// Double-sided Omikuji Stand (back-to-back wooden fortune drawer cabinets, cleared below string lights) at X:735.8, Z:-52.75

@@ -105719,11 +105719,12 @@ const spkmodWerebeastVillage = (() => {
 			if (!node || !node.children) return;
 			for (let i = 0; i < node.children.length; i++) {
 				const c = node.children[i];
-				if (!c || excludeSet.has(c)) continue;
+				if (!c || excludeSet.has(c) || c.userData?.spkmodEasterEggId) continue;
 				if (c.isMesh) {
 					const m = c.material;
 					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
 						&& !c.userData?.spkmodSharedGlb
+						&& !c.userData?.spkmodEasterEggId
 						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
 						&& m && !Array.isArray(m) && !m.map
 						&& !excludeSet.has(m);
@@ -106017,6 +106018,8 @@ const spkmodWerebeastVillage = (() => {
 		t342Art.position.set(768.2, 1.45, -67.35);
 		t342Art.rotation.y = Math.PI;
 		g.add(t342Art);
+		t342Art.userData.spkmodEasterEggId = "wb_01";
+		t342Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_01", t342Art, WEREBEAST_ZONE_ID);
 
 		// Hidden :t_339: easter egg tucked behind the bamboo water spout
@@ -106024,6 +106027,8 @@ const spkmodWerebeastVillage = (() => {
 		t339Art.position.set(774.68, 0.58, -56.2);
 		t339Art.rotation.y = -Math.PI / 2;
 		g.add(t339Art);
+		t339Art.userData.spkmodEasterEggId = "wb_02";
+		t339Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_02", t339Art, WEREBEAST_ZONE_ID);
 	}
 
@@ -106212,6 +106217,8 @@ const spkmodWerebeastVillage = (() => {
 		t95Art.position.set(771.24, 0.44, -43.5);
 		t95Art.rotation.y = Math.PI / 2;
 		g.add(t95Art);
+		t95Art.userData.spkmodEasterEggId = "wb_03";
+		t95Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_03", t95Art, WEREBEAST_ZONE_ID);
 
 		// Kitchen appliances lined tightly flush against the east back wall with tucked barrels!
@@ -106266,6 +106273,8 @@ const spkmodWerebeastVillage = (() => {
 		t325Art.position.set(774.52, 0.72, -43.5);
 		t325Art.rotation.y = Math.PI / 2;
 		g.add(t325Art);
+		t325Art.userData.spkmodEasterEggId = "wb_04";
+		t325Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_04", t325Art, WEREBEAST_ZONE_ID);
 	}
 
@@ -106331,6 +106340,8 @@ const spkmodWerebeastVillage = (() => {
 		t282Art.position.set(729.0, 0.36, -41.22);
 		t282Art.rotation.y = 0;
 		g.add(t282Art);
+		t282Art.userData.spkmodEasterEggId = "wb_05";
+		t282Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_05", t282Art, WEREBEAST_ZONE_ID);
 	}
 
@@ -106482,6 +106493,8 @@ const spkmodWerebeastVillage = (() => {
 		spk153Art.position.set(731.0, 1.55, -70.05);
 		spk153Art.rotation.y = Math.PI;
 		g.add(spk153Art);
+		spk153Art.userData.spkmodEasterEggId = "wb_06";
+		spk153Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_06", spk153Art, WEREBEAST_ZONE_ID);
 
 		// Hidden :t_329: easter egg on the back (north) side of the wishing board
@@ -106489,6 +106502,8 @@ const spkmodWerebeastVillage = (() => {
 		t329Art.position.set(726.31, 0.92, -52.86);
 		t329Art.rotation.y = 0.35 + Math.PI;
 		g.add(t329Art);
+		t329Art.userData.spkmodEasterEggId = "wb_07";
+		t329Art.userData.spkmodEasterEggZone = WEREBEAST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("wb_07", t329Art, WEREBEAST_ZONE_ID);
 
 		// Double-sided Omikuji Stand (back-to-back wooden fortune drawer cabinets, cleared below string lights) at X:735.8, Z:-52.75
@@ -107706,11 +107721,12 @@ const spkmodGhostVillage = (() => {
 			if (!node || !node.children) return;
 			for (let i = 0; i < node.children.length; i++) {
 				const c = node.children[i];
-				if (!c || excludeSet.has(c)) continue;
+				if (!c || excludeSet.has(c) || c.userData?.spkmodEasterEggId) continue;
 				if (c.isMesh) {
 					const m = c.material;
 					const canMerge = !c.isSkinnedMesh && !c.isInstancedMesh
 						&& !c.userData?.spkmodSharedGlb
+						&& !c.userData?.spkmodEasterEggId
 						&& c.geometry?.attributes?.position && c.geometry?.attributes?.normal
 						&& m && !Array.isArray(m) && !m.map
 						&& !excludeSet.has(m);
@@ -108150,35 +108166,47 @@ const spkmodGhostVillage = (() => {
 		t143.position.set(673.32, 0.72, -806.2);
 		t143.rotation.y = -Math.PI / 2;
 		g.add(t143);
+		t143.userData.spkmodEasterEggId = "gv_01";
+		t143.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_01", t143, GHOST_ZONE_ID);
 
 		const t141 = createEmoteArtworkPlane(THREE, "t_141", "https://i.imgur.com/oQBeDQk.png", 0.52, 0.52);
 		t141.position.set(682.68, 0.72, -806.2);
 		t141.rotation.y = Math.PI / 2;
 		g.add(t141);
+		t141.userData.spkmodEasterEggId = "gv_02";
+		t141.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_02", t141, GHOST_ZONE_ID);
 
 		const t296 = createEmoteArtworkPlane(THREE, "t_296", "https://i.imgur.com/2dAe64S.jpeg", 0.55, 0.55);
 		t296.position.set(678.0, 0.92, -805.55);
 		g.add(t296);
+		t296.userData.spkmodEasterEggId = "gv_03";
+		t296.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_03", t296, GHOST_ZONE_ID);
 
 		const t191 = createEmoteArtworkPlane(THREE, "t_191", "https://i.imgur.com/1otLSCf.gif", 0.42, 0.42);
 		t191.position.set(673.65, 0.42, -810.5);
 		t191.rotation.y = Math.PI / 2;
 		g.add(t191);
+		t191.userData.spkmodEasterEggId = "gv_04";
+		t191.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_04", t191, GHOST_ZONE_ID);
 
 		const t224 = createEmoteArtworkPlane(THREE, "t_224", "https://i.imgur.com/Ld2NPXM.png", 0.42, 0.42);
 		t224.position.set(682.35, 0.42, -810.5);
 		t224.rotation.y = -Math.PI / 2;
 		g.add(t224);
+		t224.userData.spkmodEasterEggId = "gv_05";
+		t224.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_05", t224, GHOST_ZONE_ID);
 
 		const t449 = createEmoteArtworkPlane(THREE, "t_449", "https://i.imgur.com/J9kOIqa.jpeg", 0.52, 0.52);
 		t449.position.set(684.22, 0.72, -805.8);
 		t449.rotation.y = Math.PI / 2;
 		g.add(t449);
+		t449.userData.spkmodEasterEggId = "gv_06";
+		t449.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_06", t449, GHOST_ZONE_ID);
 	}
 
@@ -108341,12 +108369,16 @@ const spkmodGhostVillage = (() => {
 		t230.position.set(677.6, 0.22, -829.5);
 		t230.rotation.y = -Math.PI / 2;
 		g.add(t230);
+		t230.userData.spkmodEasterEggId = "gv_07";
+		t230.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_07", t230, GHOST_ZONE_ID);
 
 		const t332 = createEmoteArtworkPlane(THREE, "t_332", "https://i.imgur.com/QHDPDwe.png", 0.34, 0.34);
 		t332.position.set(687.45, 0.30, -834.02);
 		t332.rotation.y = Math.PI;
 		g.add(t332);
+		t332.userData.spkmodEasterEggId = "gv_08";
+		t332.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_08", t332, GHOST_ZONE_ID);
 	}
 
@@ -108520,24 +108552,32 @@ const spkmodGhostVillage = (() => {
 		t388.position.set(622.84, 1.45, -812.8);
 		t388.rotation.y = Math.PI / 2;
 		g.add(t388);
+		t388.userData.spkmodEasterEggId = "gv_09";
+		t388.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_09", t388, GHOST_ZONE_ID);
 
 		const t387 = createEmoteArtworkPlane(THREE, "t_387", "https://i.imgur.com/hfwvrbf.png", 0.92, 0.92);
 		t387.position.set(622.84, 1.45, -808.2);
 		t387.rotation.y = Math.PI / 2;
 		g.add(t387);
+		t387.userData.spkmodEasterEggId = "gv_10";
+		t387.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_10", t387, GHOST_ZONE_ID);
 
 		const t389 = createEmoteArtworkPlane(THREE, "t_389", "https://i.imgur.com/pEayUXm.png", 0.38, 0.38);
 		t389.position.set(624.87, 0.44, -810.5);
 		t389.rotation.y = -Math.PI / 2;
 		g.add(t389);
+		t389.userData.spkmodEasterEggId = "gv_11";
+		t389.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_11", t389, GHOST_ZONE_ID);
 
 		const t386 = createEmoteArtworkPlane(THREE, "t_386", "https://i.imgur.com/JLHaGEg.png", 0.78, 0.78);
 		t386.position.set(622.46, 0.85, -810.5);
 		t386.rotation.y = -Math.PI / 2;
 		g.add(t386);
+		t386.userData.spkmodEasterEggId = "gv_12";
+		t386.userData.spkmodEasterEggZone = GHOST_ZONE_ID;
 		window.spkmodEasterEggs?.registerMesh?.("gv_12", t386, GHOST_ZONE_ID);
 	}
 
@@ -109322,7 +109362,7 @@ const spkmodEasterEggs = (() => {
 		{ id: "wb_13", emote: "SPK_49",  url: "https://i.imgur.com/5aO3YMg.png",  x: 769.80, y: 0.45, z: -48.08, rotY: Math.PI,      size: 0.36 }, // Outer north Izakaya fence
 		{ id: "wb_14", emote: "SPK_61",  url: "https://i.imgur.com/IHVX34k.png",  x: 770.00, y: 0.45, z: -38.92, rotY: 0,            size: 0.36 }, // Outer south Izakaya fence
 		{ id: "wb_15", emote: "t_118",   url: "https://i.imgur.com/bUYyxDa.png",  x: 766.20, y: 0.28, z: -46.18, rotY: Math.PI,      size: 0.34 }, // Under Izakaya hearth rim
-		{ id: "wb_16", emote: "t_164",   url: "https://i.imgur.com/wCcFk8N.png",  x: 765.22, y: 0.62, z: -40.30, rotY: -Math.PI / 2, size: 0.34 }, // Back of Izakaya outdoor sign
+		{ id: "wb_16", emote: "t_164",   url: "https://i.imgur.com/wCcFk8N.png",  x: 768.60, y: 0.32, z: -40.28, rotY: 0,            size: 0.34 }, // Tucked low on south face of Izakaya L-counter wing
 		{ id: "wb_17", emote: "spk_98",  url: "https://i.imgur.com/30qxVIm.png",  x: 763.00, y: 0.26, z: -43.50, rotY: -Math.PI / 2, size: 0.34 }, // Under Izakaya porch table
 		{ id: "wb_18", emote: "t_213",   url: "https://i.imgur.com/EWHw2hp.png",  x: 726.07, y: 0.55, z: -45.50, rotY: -Math.PI / 2, size: 0.38 }, // Back of Hotteok stall
 		{ id: "wb_19", emote: "t_105",   url: "https://i.imgur.com/377Sq4f.jpeg", x: 733.30, y: 0.52, z: -39.17, rotY: 0,            size: 0.38 }, // Back of Cake stall
@@ -109444,13 +109484,17 @@ const spkmodEasterEggs = (() => {
 	let listenersBound = false;
 	let lastActiveZone = NaN;
 	let cachedCanvas = null;
+	let lastTaggedSyncTs = 0;
 
 	function getGs() {
 		return (typeof gameState !== "undefined" && gameState) ? gameState : (window.gameState || null);
 	}
 
 	function getThree() {
-		return (typeof THREE !== "undefined" && THREE) ? THREE : (window.THREE || null);
+		return (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null)
+			|| (typeof THREE !== "undefined" && THREE)
+			|| window.THREE
+			|| null;
 	}
 
 	function getCurZoneId() {
@@ -109591,20 +109635,31 @@ const spkmodEasterEggs = (() => {
 
 	function collectStaticOccluders(scene, gs, excludeMesh) {
 		const list = [];
+		const THREE = getThree();
+		const defaultRaycast = THREE?.Mesh?.prototype?.raycast;
 		if (!scene || typeof scene.traverse !== "function") return list;
+		const otherRoots = [];
+		if (gs?.otherPlayers && typeof gs.otherPlayers.forEach === "function") {
+			gs.otherPlayers.forEach((op) => {
+				const root = op?.container || op?.mesh || op;
+				if (root) otherRoots.push(root);
+			});
+		}
 		scene.traverse((o) => {
 			if (!o || !o.isMesh || !o.visible || o === excludeMesh) return;
 			if (o.userData && o.userData.spkmodEasterEggId) return;
+			if (defaultRaycast && o.raycast !== defaultRaycast) return;
 			if (o.material) {
 				const mats = Array.isArray(o.material) ? o.material : [o.material];
-				const allTrans = mats.every(m => !m || (m.transparent && (m.opacity == null || m.opacity < 0.85)));
-				if (allTrans) return;
+				const skipMat = mats.every(m => !m || m.visible === false || m.opacity === 0 || (m.transparent && (m.opacity == null || m.opacity < 0.85)));
+				if (skipMat) return;
 			}
-			// Skip local player container & sprites/particles
+			// Skip local player container, other players & sprites/particles
 			let cur = o;
 			let skip = false;
 			while (cur) {
 				if (cur === gs?.playerContainer) { skip = true; break; }
+				if (otherRoots.length > 0 && otherRoots.includes(cur)) { skip = true; break; }
 				if (cur.userData && cur.userData.spkmodSkipNametagClear) { skip = true; break; }
 				const nm = String(cur.name || "");
 				if (nm === "spkmod_easter_egg_sparkles" || nm.startsWith("spkmod_ee_")) { skip = true; break; }
@@ -109614,6 +109669,27 @@ const spkmodEasterEggs = (() => {
 			list.push(o);
 		});
 		return list;
+	}
+
+	function syncSceneTaggedEggs(zoneId, gs, THREE) {
+		const prefix = TOWN_PREFIX_BY_ZONE[zoneId];
+		if (!prefix || !gs?.scene || typeof gs.scene.traverse !== "function") return;
+		const defaultRaycast = THREE?.Mesh?.prototype?.raycast;
+		const map = registeredMeshes.get(zoneId) || new Map();
+		registeredMeshes.set(zoneId, map);
+		gs.scene.traverse((o) => {
+			if (!o || !o.isMesh) return;
+			const rawId = o.userData?.spkmodEasterEggId;
+			if (!rawId) return;
+			const id = String(rawId).trim().toLowerCase();
+			if (!id.startsWith(prefix + "_") || !VALID_EGG_RE.test(id)) return;
+			if (defaultRaycast && o.raycast !== defaultRaycast) {
+				o.raycast = defaultRaycast;
+			}
+			if (map.get(id) !== o) {
+				map.set(id, o);
+			}
+		});
 	}
 
 	function findGroundY(THREE, raycaster, occluders, x, z, fallbackY = 0) {
@@ -109799,6 +109875,19 @@ const spkmodEasterEggs = (() => {
 		}
 	}
 
+	function getCamera(gs) {
+		return gs?.camera || gs?.cameraController?.camera || window.spkSnowmanScene?.camera || null;
+	}
+
+	function getGameCanvas(gs) {
+		if (gs?.renderer?.domElement) return gs.renderer.domElement;
+		if (window.spkSnowmanScene?.canvas) return window.spkSnowmanScene.canvas;
+		const canvases = Array.from(document.querySelectorAll("canvas"));
+		if (canvases.length === 0) return null;
+		canvases.sort((a, b) => (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight));
+		return canvases[0];
+	}
+
 	function isFreecamOrPhotoActive() {
 		return !!(window.spkmodFreecamActive === true || window.spkmodPhotoModeActive === true);
 	}
@@ -109807,19 +109896,20 @@ const spkmodEasterEggs = (() => {
 		if (isFreecamOrPhotoActive()) return null;
 		const gs = getGs();
 		const THREE = getThree();
-		if (!gs?.scene || !gs?.camera || !gs?.playerContainer || !THREE) return null;
+		const camera = getCamera(gs);
+		if (!gs?.scene || !camera || !gs?.playerContainer || !THREE) return null;
 		const zoneId = getCurZoneId();
 		const eggMap = registeredMeshes.get(zoneId);
 		if (!eggMap || eggMap.size === 0) return null;
 
-		const canvas = gs.renderer?.domElement || document.querySelector("canvas");
+		const canvas = getGameCanvas(gs);
 		if (!canvas) return null;
 		const rect = canvas.getBoundingClientRect();
 		if (rect.width <= 0 || rect.height <= 0) return null;
 
 		const pPos = gs.playerContainer.position;
 		const camPos = new THREE.Vector3();
-		gs.camera.getWorldPosition(camPos);
+		camera.getWorldPosition(camPos);
 
 		const candidates = [];
 		const tmpPos = new THREE.Vector3();
@@ -109838,7 +109928,7 @@ const spkmodEasterEggs = (() => {
 			-((clientY - rect.top) / rect.height) * 2 + 1
 		);
 		const raycaster = new THREE.Raycaster();
-		raycaster.setFromCamera(ndc, gs.camera);
+		raycaster.setFromCamera(ndc, camera);
 		raycaster.near = 0.05;
 		raycaster.far = 80;
 
@@ -109853,7 +109943,7 @@ const spkmodEasterEggs = (() => {
 		const occluders = collectStaticOccluders(gs.scene, gs, eggMesh);
 		if (occluders.length > 0) {
 			const occHits = raycaster.intersectObjects(occluders, false);
-			if (occHits.length > 0 && occHits[0].distance < eggDist - 0.14) {
+			if (occHits.length > 0 && occHits[0].distance < eggDist - 0.28) {
 				return null;
 			}
 		}
@@ -109907,7 +109997,7 @@ const spkmodEasterEggs = (() => {
 	}
 
 	function setCursorHover(active, canvas) {
-		const el = canvas || cachedCanvas || document.querySelector("canvas");
+		const el = canvas || cachedCanvas || getGameCanvas(getGs());
 		if (!el) return;
 		cachedCanvas = el;
 		if (active && !hoveredCursorActive) {
@@ -109920,8 +110010,7 @@ const spkmodEasterEggs = (() => {
 	}
 
 	function isCanvasTarget(e) {
-		const gs = getGs();
-		const canvas = gs?.renderer?.domElement || document.querySelector("canvas");
+		const canvas = getGameCanvas(getGs());
 		return !!(canvas && e.target === canvas);
 	}
 
@@ -109944,7 +110033,7 @@ const spkmodEasterEggs = (() => {
 			}
 			const hit = pickVisibleEggAtPointer(e.clientX, e.clientY);
 			setCursorHover(!!hit, e.target);
-		}, { passive: true });
+		}, true);
 
 		window.addEventListener("pointerdown", (e) => {
 			if (e.button !== 0 || !isCanvasTarget(e)) {
@@ -109952,7 +110041,7 @@ const spkmodEasterEggs = (() => {
 				return;
 			}
 			pointerDownPos = { x: e.clientX, y: e.clientY };
-		}, { passive: true });
+		}, true);
 
 		window.addEventListener("pointerup", (e) => {
 			if (!pointerDownPos || e.button !== 0) {
@@ -109970,7 +110059,7 @@ const spkmodEasterEggs = (() => {
 			if (hit) {
 				collectEasterEgg(hit.id, hit.point, hit.zoneId);
 			}
-		}, { passive: true });
+		}, true);
 	}
 
 	function tick(ts) {
@@ -110019,6 +110108,11 @@ const spkmodEasterEggs = (() => {
 		} else if (existing.useSnap && !existing.retried && (performance.now() - existing.builtAt) > 1500) {
 			// Retry once after native town geometry finishes loading
 			buildSpawnedZone(z, gs, THREE, true);
+		}
+		const nowPerf = performance.now();
+		if ((registeredMeshes.get(z)?.size || 0) < PER_TOWN && (nowPerf - lastTaggedSyncTs) > 1000) {
+			lastTaggedSyncTs = nowPerf;
+			syncSceneTaggedEggs(z, gs, THREE);
 		}
 	}
 

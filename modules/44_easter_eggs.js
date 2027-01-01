@@ -55,7 +55,7 @@ const spkmodEasterEggs = (() => {
 		{ id: "wb_13", emote: "SPK_49",  url: "https://i.imgur.com/5aO3YMg.png",  x: 769.80, y: 0.45, z: -48.08, rotY: Math.PI,      size: 0.36 }, // Outer north Izakaya fence
 		{ id: "wb_14", emote: "SPK_61",  url: "https://i.imgur.com/IHVX34k.png",  x: 770.00, y: 0.45, z: -38.92, rotY: 0,            size: 0.36 }, // Outer south Izakaya fence
 		{ id: "wb_15", emote: "t_118",   url: "https://i.imgur.com/bUYyxDa.png",  x: 766.20, y: 0.28, z: -46.18, rotY: Math.PI,      size: 0.34 }, // Under Izakaya hearth rim
-		{ id: "wb_16", emote: "t_164",   url: "https://i.imgur.com/wCcFk8N.png",  x: 765.22, y: 0.62, z: -40.30, rotY: -Math.PI / 2, size: 0.34 }, // Back of Izakaya outdoor sign
+		{ id: "wb_16", emote: "t_164",   url: "https://i.imgur.com/wCcFk8N.png",  x: 768.60, y: 0.32, z: -40.28, rotY: 0,            size: 0.34 }, // Tucked low on south face of Izakaya L-counter wing
 		{ id: "wb_17", emote: "spk_98",  url: "https://i.imgur.com/30qxVIm.png",  x: 763.00, y: 0.26, z: -43.50, rotY: -Math.PI / 2, size: 0.34 }, // Under Izakaya porch table
 		{ id: "wb_18", emote: "t_213",   url: "https://i.imgur.com/EWHw2hp.png",  x: 726.07, y: 0.55, z: -45.50, rotY: -Math.PI / 2, size: 0.38 }, // Back of Hotteok stall
 		{ id: "wb_19", emote: "t_105",   url: "https://i.imgur.com/377Sq4f.jpeg", x: 733.30, y: 0.52, z: -39.17, rotY: 0,            size: 0.38 }, // Back of Cake stall
@@ -177,13 +177,17 @@ const spkmodEasterEggs = (() => {
 	let listenersBound = false;
 	let lastActiveZone = NaN;
 	let cachedCanvas = null;
+	let lastTaggedSyncTs = 0;
 
 	function getGs() {
 		return (typeof gameState !== "undefined" && gameState) ? gameState : (window.gameState || null);
 	}
 
 	function getThree() {
-		return (typeof THREE !== "undefined" && THREE) ? THREE : (window.THREE || null);
+		return (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null)
+			|| (typeof THREE !== "undefined" && THREE)
+			|| window.THREE
+			|| null;
 	}
 
 	function getCurZoneId() {
@@ -324,20 +328,31 @@ const spkmodEasterEggs = (() => {
 
 	function collectStaticOccluders(scene, gs, excludeMesh) {
 		const list = [];
+		const THREE = getThree();
+		const defaultRaycast = THREE?.Mesh?.prototype?.raycast;
 		if (!scene || typeof scene.traverse !== "function") return list;
+		const otherRoots = [];
+		if (gs?.otherPlayers && typeof gs.otherPlayers.forEach === "function") {
+			gs.otherPlayers.forEach((op) => {
+				const root = op?.container || op?.mesh || op;
+				if (root) otherRoots.push(root);
+			});
+		}
 		scene.traverse((o) => {
 			if (!o || !o.isMesh || !o.visible || o === excludeMesh) return;
 			if (o.userData && o.userData.spkmodEasterEggId) return;
+			if (defaultRaycast && o.raycast !== defaultRaycast) return;
 			if (o.material) {
 				const mats = Array.isArray(o.material) ? o.material : [o.material];
-				const allTrans = mats.every(m => !m || (m.transparent && (m.opacity == null || m.opacity < 0.85)));
-				if (allTrans) return;
+				const skipMat = mats.every(m => !m || m.visible === false || m.opacity === 0 || (m.transparent && (m.opacity == null || m.opacity < 0.85)));
+				if (skipMat) return;
 			}
-			// Skip local player container & sprites/particles
+			// Skip local player container, other players & sprites/particles
 			let cur = o;
 			let skip = false;
 			while (cur) {
 				if (cur === gs?.playerContainer) { skip = true; break; }
+				if (otherRoots.length > 0 && otherRoots.includes(cur)) { skip = true; break; }
 				if (cur.userData && cur.userData.spkmodSkipNametagClear) { skip = true; break; }
 				const nm = String(cur.name || "");
 				if (nm === "spkmod_easter_egg_sparkles" || nm.startsWith("spkmod_ee_")) { skip = true; break; }
@@ -347,6 +362,27 @@ const spkmodEasterEggs = (() => {
 			list.push(o);
 		});
 		return list;
+	}
+
+	function syncSceneTaggedEggs(zoneId, gs, THREE) {
+		const prefix = TOWN_PREFIX_BY_ZONE[zoneId];
+		if (!prefix || !gs?.scene || typeof gs.scene.traverse !== "function") return;
+		const defaultRaycast = THREE?.Mesh?.prototype?.raycast;
+		const map = registeredMeshes.get(zoneId) || new Map();
+		registeredMeshes.set(zoneId, map);
+		gs.scene.traverse((o) => {
+			if (!o || !o.isMesh) return;
+			const rawId = o.userData?.spkmodEasterEggId;
+			if (!rawId) return;
+			const id = String(rawId).trim().toLowerCase();
+			if (!id.startsWith(prefix + "_") || !VALID_EGG_RE.test(id)) return;
+			if (defaultRaycast && o.raycast !== defaultRaycast) {
+				o.raycast = defaultRaycast;
+			}
+			if (map.get(id) !== o) {
+				map.set(id, o);
+			}
+		});
 	}
 
 	function findGroundY(THREE, raycaster, occluders, x, z, fallbackY = 0) {
@@ -532,6 +568,19 @@ const spkmodEasterEggs = (() => {
 		}
 	}
 
+	function getCamera(gs) {
+		return gs?.camera || gs?.cameraController?.camera || window.spkSnowmanScene?.camera || null;
+	}
+
+	function getGameCanvas(gs) {
+		if (gs?.renderer?.domElement) return gs.renderer.domElement;
+		if (window.spkSnowmanScene?.canvas) return window.spkSnowmanScene.canvas;
+		const canvases = Array.from(document.querySelectorAll("canvas"));
+		if (canvases.length === 0) return null;
+		canvases.sort((a, b) => (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight));
+		return canvases[0];
+	}
+
 	function isFreecamOrPhotoActive() {
 		return !!(window.spkmodFreecamActive === true || window.spkmodPhotoModeActive === true);
 	}
@@ -540,19 +589,20 @@ const spkmodEasterEggs = (() => {
 		if (isFreecamOrPhotoActive()) return null;
 		const gs = getGs();
 		const THREE = getThree();
-		if (!gs?.scene || !gs?.camera || !gs?.playerContainer || !THREE) return null;
+		const camera = getCamera(gs);
+		if (!gs?.scene || !camera || !gs?.playerContainer || !THREE) return null;
 		const zoneId = getCurZoneId();
 		const eggMap = registeredMeshes.get(zoneId);
 		if (!eggMap || eggMap.size === 0) return null;
 
-		const canvas = gs.renderer?.domElement || document.querySelector("canvas");
+		const canvas = getGameCanvas(gs);
 		if (!canvas) return null;
 		const rect = canvas.getBoundingClientRect();
 		if (rect.width <= 0 || rect.height <= 0) return null;
 
 		const pPos = gs.playerContainer.position;
 		const camPos = new THREE.Vector3();
-		gs.camera.getWorldPosition(camPos);
+		camera.getWorldPosition(camPos);
 
 		const candidates = [];
 		const tmpPos = new THREE.Vector3();
@@ -571,7 +621,7 @@ const spkmodEasterEggs = (() => {
 			-((clientY - rect.top) / rect.height) * 2 + 1
 		);
 		const raycaster = new THREE.Raycaster();
-		raycaster.setFromCamera(ndc, gs.camera);
+		raycaster.setFromCamera(ndc, camera);
 		raycaster.near = 0.05;
 		raycaster.far = 80;
 
@@ -586,7 +636,7 @@ const spkmodEasterEggs = (() => {
 		const occluders = collectStaticOccluders(gs.scene, gs, eggMesh);
 		if (occluders.length > 0) {
 			const occHits = raycaster.intersectObjects(occluders, false);
-			if (occHits.length > 0 && occHits[0].distance < eggDist - 0.14) {
+			if (occHits.length > 0 && occHits[0].distance < eggDist - 0.28) {
 				return null;
 			}
 		}
@@ -640,7 +690,7 @@ const spkmodEasterEggs = (() => {
 	}
 
 	function setCursorHover(active, canvas) {
-		const el = canvas || cachedCanvas || document.querySelector("canvas");
+		const el = canvas || cachedCanvas || getGameCanvas(getGs());
 		if (!el) return;
 		cachedCanvas = el;
 		if (active && !hoveredCursorActive) {
@@ -653,8 +703,7 @@ const spkmodEasterEggs = (() => {
 	}
 
 	function isCanvasTarget(e) {
-		const gs = getGs();
-		const canvas = gs?.renderer?.domElement || document.querySelector("canvas");
+		const canvas = getGameCanvas(getGs());
 		return !!(canvas && e.target === canvas);
 	}
 
@@ -677,7 +726,7 @@ const spkmodEasterEggs = (() => {
 			}
 			const hit = pickVisibleEggAtPointer(e.clientX, e.clientY);
 			setCursorHover(!!hit, e.target);
-		}, { passive: true });
+		}, true);
 
 		window.addEventListener("pointerdown", (e) => {
 			if (e.button !== 0 || !isCanvasTarget(e)) {
@@ -685,7 +734,7 @@ const spkmodEasterEggs = (() => {
 				return;
 			}
 			pointerDownPos = { x: e.clientX, y: e.clientY };
-		}, { passive: true });
+		}, true);
 
 		window.addEventListener("pointerup", (e) => {
 			if (!pointerDownPos || e.button !== 0) {
@@ -703,7 +752,7 @@ const spkmodEasterEggs = (() => {
 			if (hit) {
 				collectEasterEgg(hit.id, hit.point, hit.zoneId);
 			}
-		}, { passive: true });
+		}, true);
 	}
 
 	function tick(ts) {
@@ -752,6 +801,11 @@ const spkmodEasterEggs = (() => {
 		} else if (existing.useSnap && !existing.retried && (performance.now() - existing.builtAt) > 1500) {
 			// Retry once after native town geometry finishes loading
 			buildSpawnedZone(z, gs, THREE, true);
+		}
+		const nowPerf = performance.now();
+		if ((registeredMeshes.get(z)?.size || 0) < PER_TOWN && (nowPerf - lastTaggedSyncTs) > 1000) {
+			lastTaggedSyncTs = nowPerf;
+			syncSceneTaggedEggs(z, gs, THREE);
 		}
 	}
 
