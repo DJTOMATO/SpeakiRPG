@@ -599,11 +599,78 @@ const spkmodSocialHub = (() => {
 		return { username, playerId, level, channel, zone };
 	}
 
-	function broadcastSocial(kind, value, extra = null) {
+	function escapeSocHtml(str) {
+		return String(str || "")
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;")
+			.replace(/'/g, "&#39;");
+	}
+
+	function formatSocRichHtml(str) {
+		const esc = escapeSocHtml(str);
+		if (typeof parseCustomEmojisToHtml === "function") {
+			return parseCustomEmojisToHtml(esc);
+		}
+		return esc;
+	}
+
+	async function translateAnnouncementPreserveEmojis(rawText) {
+		if (typeof lunTranslateEnabled === "undefined" || !lunTranslateEnabled) return null;
+		if (typeof lunTranslateTarget !== "string" || !lunTranslateTarget) return null;
+		const srcText = String(rawText || "").trim();
+		if (!srcText) return null;
+		const emojiTokens = srcText.match(/:[a-zA-Z0-9_+-]{1,32}:/g) || [];
+		const plainText = srcText.replace(/:[a-zA-Z0-9_+-]{1,32}:/g, " ").replace(/\s{2,}/g, " ").trim();
+		if (!plainText || plainText.length < 2) return null;
+		const guess = (typeof guessSourceLang === "function") ? guessSourceLang(plainText) : "auto";
+		if (guess && guess !== "auto" && guess.toLowerCase() === lunTranslateTarget.toLowerCase()) return null;
+		let translated = null;
+		try {
+			if (typeof translateChatText === "function") {
+				translated = await translateChatText(plainText, guess, lunTranslateTarget);
+			}
+		} catch (_) {}
+		if (!translated) {
+			try {
+				if (typeof translateTextToLang === "function") {
+					const alt = await translateTextToLang(plainText, lunTranslateTarget);
+					if (alt && alt.trim() && alt.trim() !== plainText) translated = alt.trim();
+				}
+			} catch (_) {}
+		}
+		if (!translated) return null;
+		return emojiTokens.length ? `${translated} ${emojiTokens.join(" ")}` : translated;
+	}
+
+	async function getAdminSecretForSocial() {
+		let adminSecret = "";
+		try { adminSecret = localStorage.getItem("spkmod-admin-secret") || ""; } catch (_) {}
+		if (adminSecret) return adminSecret;
+		if (typeof spkmodPrompt === "function") {
+			const entered = await spkmodPrompt({
+				title: "🔑 Staff Admin Secret Required",
+				label: "Enter the Staff Admin Secret Key:",
+				placeholder: "Admin secret...",
+				isPassword: true
+			});
+			if (!entered || !entered.trim()) return "";
+			adminSecret = entered.trim();
+			try { localStorage.setItem("spkmod-admin-secret", adminSecret); } catch (_) {}
+			return adminSecret;
+		}
+		return "";
+	}
+
+	async function broadcastSocial(kind, value, extra = null) {
+		const isAdminAction = kind === "announce" || kind === "stage_clear";
 		const info = getMyInfo();
-		if (!info.username || info.username === "Anonymous" || info.level < 3) return;
+		if (!info.username || info.username === "Anonymous" || (!isAdminAction && info.level < 3)) {
+			return { ok: false, error: "Level 3+ or login required." };
+		}
 		const baseUrl = typeof SPKMOD_SERVER_URL === "string" ? SPKMOD_SERVER_URL : "";
-		if (!baseUrl) return;
+		if (!baseUrl) return { ok: false, error: "Server unavailable." };
 		const safeFetch = window.spkmodSafeFetch || window.fetch;
 		const maxLen = kind === "announce" ? 180 : 32;
 		const socialPayload = { kind, value: String(value ?? "").slice(0, maxLen) };
@@ -618,29 +685,35 @@ const spkmodSocialHub = (() => {
 			zone: info.zone,
 			social: socialPayload
 		};
-		const isAdminAction = kind === "announce" || kind === "stage_clear";
 		if (isAdminAction) {
-			let adminSecret = "";
-			try { adminSecret = localStorage.getItem("spkmod-admin-secret") || ""; } catch (_) {}
-			if (!adminSecret) {
-				const entered = window.prompt("Enter SpeakiMod Admin Secret:");
-				if (!entered || !entered.trim()) return;
-				adminSecret = entered.trim();
-				try { localStorage.setItem("spkmod-admin-secret", adminSecret); } catch (_) {}
-			}
+			const adminSecret = await getAdminSecretForSocial();
+			if (!adminSecret) return { ok: false, error: "Admin secret cancelled." };
 			headers["Authorization"] = `Bearer ${adminSecret}`;
 			bodyPayload.adminSecret = adminSecret;
 		}
-		safeFetch(`${baseUrl}/api/jam/play`, {
-			method: "POST",
-			headers,
-			body: JSON.stringify(bodyPayload)
-		}).then((res) => {
+		try {
+			const res = await safeFetch(`${baseUrl}/api/jam/play`, {
+				method: "POST",
+				headers,
+				body: JSON.stringify(bodyPayload)
+			});
 			if (isAdminAction && res && res.status === 403) {
 				try { localStorage.removeItem("spkmod-admin-secret"); } catch (_) {}
 				console.warn("[SpeakiMod Social] Admin action rejected (403); cleared saved admin secret.");
+				return { ok: false, status: 403, error: "Invalid admin secret (key cleared)." };
 			}
-		}).catch(() => {});
+			if (!res || !res.ok) {
+				let errMsg = `HTTP ${res?.status || 0}`;
+				try {
+					const data = await res.json();
+					if (data?.error) errMsg = data.error;
+				} catch (_) {}
+				return { ok: false, status: res?.status || 0, error: errMsg };
+			}
+			return { ok: true, status: res.status };
+		} catch (e) {
+			return { ok: false, error: e?.message || "Network error." };
+		}
 	}
 
 	const STATUS_OPTS = [
@@ -2686,9 +2759,18 @@ const spkmodSocialHub = (() => {
 			return;
 		}
 		if (kind === "announce") {
-			const txtFn = () => tSoc("socialEventAnnounce", value);
+			const state = { text: value };
+			const txtFn = () => tSoc("socialEventAnnounce", state.text);
 			pushEvent("announce", "📣", txtFn);
-			showAnnouncementBanner(txtFn());
+			const bannerEl = showAnnouncementBanner(txtFn());
+			translateAnnouncementPreserveEmojis(value).then((translated) => {
+				if (!translated) return;
+				state.text = translated;
+				if (bannerEl && bannerEl.isConnected) {
+					bannerEl.innerHTML = "📣 " + formatSocRichHtml(txtFn());
+				}
+				if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
+			});
 			return;
 		}
 		if (kind === "stage_clear") {
@@ -3759,16 +3841,17 @@ const spkmodSocialHub = (() => {
 
 	let lastConcertBroadcastAt = 0;
 	function showAnnouncementBanner(text) {
-		if (!text) return;
+		if (!text) return null;
 		const old = document.getElementById("spkmod-announce-banner");
 		if (old) old.remove();
 		const el = document.createElement("div");
 		el.id = "spkmod-announce-banner";
-		el.textContent = "📣 " + text;
+		el.innerHTML = "📣 " + formatSocRichHtml(text);
 		el.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:2147483645;max-width:90vw;padding:8px 18px;border-radius:14px;background:rgba(30,22,12,0.96);border:2px solid #fde047;color:#fef08a;font-size:13px;font-weight:900;line-height:1.35;white-space:normal;word-break:break-word;box-shadow:0 8px 26px rgba(0,0,0,0.72);cursor:pointer;text-align:center;";
 		el.onclick = () => el.remove();
 		document.body.appendChild(el);
 		setTimeout(() => { if (el.isConnected) el.remove(); }, 7000);
+		return el;
 	}
 
 	function formatConcertEventText(members) {
@@ -3837,16 +3920,29 @@ const spkmodSocialHub = (() => {
 		pushEvent("concert", "🎸", () => formatConcertEventText(members));
 	}
 
-	function broadcastGlasAnnouncement(msg) {
-		const me = getMyInfo();
-		if (!me.username || me.username.toLowerCase() !== "glas") return false;
+	async function broadcastGlasAnnouncement(msg) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const fallbackName = String(
+			getMyInfo().username
+			|| gs?.myPlayerName
+			|| gs?.myStat?.name
+			|| document.querySelector(".sr-player-card__name")?.innerText
+			|| (typeof localStorage !== "undefined" ? localStorage.getItem("spkmod-last-player-name") : "")
+			|| ""
+		).trim();
+		if (!fallbackName || fallbackName.toLowerCase() !== "glas") {
+			return { ok: false, error: "Permission denied." };
+		}
 		const clean = String(msg || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 180);
-		if (!clean) return false;
-		broadcastSocial("announce", clean);
+		if (!clean) return { ok: false, error: "Empty message." };
+		const result = await broadcastSocial("announce", clean);
+		if (!result || !result.ok) {
+			return { ok: false, error: result?.error || "Request failed." };
+		}
 		const txtFn = () => tSoc("socialEventAnnounce", clean);
 		pushEvent("announce", "📣", txtFn);
 		showAnnouncementBanner(txtFn());
-		return true;
+		return { ok: true };
 	}
 
 	function broadcastGlasStageClear(target = "*") {
@@ -3899,7 +3995,7 @@ const spkmodSocialHub = (() => {
 			tSpan.textContent = ev.time;
 			const msgSpan = document.createElement("span");
 			const displayText = typeof ev.render === "function" ? ev.render() : ev.text;
-			msgSpan.textContent = `${ev.icon} ${displayText}${ev.count > 1 ? ` (×${ev.count})` : ""}`;
+			msgSpan.innerHTML = formatSocRichHtml(`${ev.icon} ${displayText}${ev.count > 1 ? ` (×${ev.count})` : ""}`);
 			row.append(tSpan, msgSpan);
 			evList.appendChild(row);
 		}

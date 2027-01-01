@@ -583,8 +583,14 @@ function hookGameStateOnce() {
 					case "gather":
 						if (window.spkmodPlayGather) window.spkmodPlayGather();
 						break;
-					case "announce":
-						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
+					case "announce": {
+						const myNameAnn = String(
+							(typeof gameState !== "undefined" && (gameState.myPlayerName || gameState.myStat?.name))
+							|| document.querySelector(".sr-player-card__name")?.innerText?.trim()
+							|| (typeof localStorage !== "undefined" ? localStorage.getItem("spkmod-last-player-name") : "")
+							|| ""
+						).trim();
+						if (myNameAnn.toLowerCase() !== "glas") {
 							chatLog("Permission denied.");
 							return;
 						}
@@ -593,12 +599,20 @@ function hookGameStateOnce() {
 							chatLog("Usage: /announce <message>");
 							return;
 						}
-						if (window.spkmodSocialHub?.broadcastGlasAnnouncement?.(announceMsg)) {
-							chatLog("📣 Announcement sent!");
-						} else {
+						const sendFn = window.spkmodSocialHub?.broadcastGlasAnnouncement;
+						if (typeof sendFn !== "function") {
 							chatLog("Failed to send announcement.");
+							return;
 						}
+						Promise.resolve(sendFn(announceMsg)).then((res) => {
+							if (res === true || (res && res.ok)) {
+								chatLog("📣 Announcement sent!");
+							} else {
+								chatLog(`Failed to send announcement${res?.error ? ": " + res.error : "."}`);
+							}
+						}).catch(() => chatLog("Failed to send announcement."));
 						break;
+					}
 					case "clearstage":
 						if (String(gameState.myPlayerName || "").toLowerCase() !== "glas") {
 							chatLog("Permission denied.");
