@@ -914,6 +914,7 @@ const spkmodSyncedSocialFx = (function () {
 	let jamSmoothBoost = 1.0;
 	function applyJamBonePoses(now) {
 		if (jamRockedVisuals.size === 0) return;
+		const THREE = getThree();
 		const t = now * 0.001;
 		const dt = jamAnimLastAt ? Math.min(0.05, Math.max(0, (now - jamAnimLastAt) * 0.001)) : 0.016;
 		jamAnimLastAt = now;
@@ -938,127 +939,114 @@ const spkmodSyncedSocialFx = (function () {
 			const ph = info.phase || 0;
 			const inst = info.inst || "";
 			let posed = false;
+			const aimRole = (sideMatch, role, out, up, fwd) => {
+				if (!THREE) return;
+				for (const ab of arms) {
+					if (ab.role === role && (sideMatch === 0 || ab.side === sideMatch)) {
+						aimArmBone(info.container, ab, out, up, fwd, THREE);
+					}
+				}
+			};
+			const aimPair = (side, uOut, uUp, uFwd, fOut, fUp, fFwd) => {
+				aimRole(side, "upper", uOut, uUp, uFwd);
+				aimRole(side, "forearm", fOut, fUp, fFwd);
+			};
+			const aimBoth = (uOut, uUp, uFwd, fOut, fUp, fFwd) => {
+				aimRole(0, "upper", uOut, uUp, uFwd);
+				aimRole(0, "forearm", fOut, fUp, fFwd);
+			};
 			if (info.isStageSecondary && !info.inst) {
-				// Dynamic stage bandmate choreography (chibi-safe arm axes)
+				// Dynamic stage bandmate choreography (character-space aimArmBone)
 				const cyc = ((t + ph) % 9.0);
 				if (cyc < 3.0) {
 					const w = Math.sin(p * 7.5 + ph);
-					for (const ab of arms) {
-						if (ab.side === 1) {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz + ab.side * 0.52);
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + w * 0.14), ab.rz + ab.side * 0.36);
-						} else {
-							if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.92, ab.rz + ab.side * (0.45 + w * 0.25));
-							else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.35, ab.rz + ab.side * (0.24 + w * 0.2));
-						}
-					}
 					if (hd) hd.bone.rotation.set(hd.rx - 0.06 + Math.sin(p * 5 + ph) * 0.1, hd.ry + Math.sin(p * 2.5 + ph) * 0.12, hd.rz);
 					if (sp) sp.bone.rotation.set(sp.rx + Math.sin(p * 5 + ph) * 0.08, sp.ry + Math.sin(p * 2.5 + ph) * 0.16, sp.rz);
+					try { info.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(1, 0.56, 0.62 + w * 0.12, 0.48, 0.42 + w * 0.24, 0.78, 0.44);
+					aimPair(-1, 0.52, -0.10 + w * 0.18, 0.78, 0.42, 0.12 + w * 0.22, 0.84);
 				} else if (cyc < 6.0) {
 					const sw = Math.sin(p * 5.2 + ph);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.85 + sw * 0.22), ab.rz + ab.side * (0.58 + sw * 0.22));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 0.32, ab.rz + ab.side * (0.28 + sw * 0.2));
-						else ab.bone.rotation.set(ab.rx, ab.ry, ab.rz + ab.side * (sw * 0.25));
-					}
 					if (hd) hd.bone.rotation.set(hd.rx, hd.ry + sw * 0.12, hd.rz + sw * 0.09);
 					if (sp) sp.bone.rotation.set(sp.rx, sp.ry, sp.rz + sw * 0.14);
+					try { info.container.updateMatrixWorld(true); } catch (_) {}
+					aimPair(1, 0.62, 0.48 + sw * 0.22, 0.52, 0.46, 0.66 + sw * 0.24, 0.52);
+					aimPair(-1, 0.62, 0.48 - sw * 0.22, 0.52, 0.46, 0.66 - sw * 0.24, 0.52);
 				} else {
 					const pump = Math.sin(p * 10.5 + ph);
-					for (const ab of arms) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.0 + pump * 0.38), ab.rz + ab.side * (0.48 + pump * 0.28));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + pump * 0.2), ab.rz + ab.side * (0.28 + pump * 0.18));
-					}
 					if (hd) hd.bone.rotation.set(hd.rx + pump * 0.12, hd.ry, hd.rz);
 					if (sp) sp.bone.rotation.set(sp.rx + 0.1 + pump * 0.12, sp.ry, sp.rz);
+					try { info.container.updateMatrixWorld(true); } catch (_) {}
+					aimBoth(0.58, 0.42 + pump * 0.34, 0.56, 0.46, 0.62 + pump * 0.30, 0.54);
 				}
 				posed = true;
 			} else if (inst === "piano" || inst === "synth" || inst === "organ" || inst === "chiptune") {
 				const lTap = Math.sin(p * 12 + ph);
 				const rTap = Math.sin(p * 14 + ph + 1.7);
-				for (const ab of arms) {
-					const tap = ab.side < 0 ? lTap : rTap;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.18 + Math.sin(p * 2.4 + ph) * 0.14), ab.rz + ab.side * 0.16);
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + tap * 0.18), ab.rz + ab.side * (0.14 + Math.cos(p * 3 + ph) * 0.08));
-					else ab.bone.rotation.set(ab.rx + tap * 0.22, ab.ry, ab.rz);
-				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 5.2 + ph) * 0.11, hd.ry + Math.sin(p * 2.2 + ph) * 0.12, hd.rz + Math.sin(p * 2.6 + ph) * 0.06);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.12, sp.ry + Math.sin(p * 2.2 + ph) * 0.1, sp.rz + Math.sin(p * 2.6 + ph) * 0.08);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				aimPair(-1, 0.46, -0.10 + lTap * 0.08, 0.86, 0.32, -0.22 + lTap * 0.14, 0.90);
+				aimPair(1, 0.46, -0.10 + rTap * 0.08, 0.86, 0.32, -0.22 + rTap * 0.14, 0.90);
 				posed = true;
 			} else if (inst === "guitar" || inst === "eguitar" || inst === "bass" || inst === "banjo") {
 				const strum = Math.sin(p * 15 + ph);
 				const fret = Math.sin(p * 4.5 + ph);
-				for (const ab of arms) {
-					if (ab.side === -1) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (1.08 + fret * 0.16), ab.rz + ab.side * 0.22);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fret * 0.18), ab.rz + ab.side * 0.16);
-						else ab.bone.rotation.set(ab.rx + Math.sin(p * 9 + ph) * 0.14, ab.ry, ab.rz);
-					} else {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + strum * 0.2), ab.rz + ab.side * (0.24 + strum * 0.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.42 + strum * 0.26), ab.rz + ab.side * (0.18 + strum * 0.2));
-						else ab.bone.rotation.set(ab.rx + strum * 0.25, ab.ry, ab.rz);
-					}
-				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 6.5 + ph) * 0.13, hd.ry + Math.sin(p * 3 + ph) * 0.12, hd.rz);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.14 + Math.sin(p * 3.8 + ph) * 0.08, sp.ry + Math.sin(p * 3 + ph) * 0.14, sp.rz + Math.sin(p * 2.5 + ph) * 0.08);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				aimPair(-1, 0.52, -0.05 + fret * 0.08, 0.84, 0.38, 0.02 + fret * 0.10, 0.90);
+				aimPair(1, 0.44, -0.14 + strum * 0.14, 0.86, 0.22, -0.18 + strum * 0.22, 0.92);
 				posed = true;
 			} else if (inst === "violin") {
 				const bow = Math.sin(p * 9 + ph);
-				for (const ab of arms) {
-					if (ab.side === -1) {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.15, ab.rz + ab.side * 0.36);
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + Math.sin(p * 6 + ph) * 0.08), ab.rz + ab.side * 0.22);
-					} else {
-						if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.88 + bow * 0.28), ab.rz + ab.side * (0.38 + bow * 0.18));
-						else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 + bow * 0.24), ab.rz + ab.side * (0.24 + bow * 0.18));
-					}
-				}
 				if (hd) hd.bone.rotation.set(hd.rx + 0.08 + Math.sin(p * 3.2 + ph) * 0.07, hd.ry + 0.12, hd.rz - 0.14 + Math.sin(p * 2.5 + ph) * 0.07);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.06, sp.ry + Math.sin(p * 2.5 + ph) * 0.16, sp.rz - 0.08);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				aimPair(-1, 0.46, 0.14, 0.86, 0.32, 0.24 + Math.sin(p * 6 + ph) * 0.05, 0.90);
+				aimPair(1, 0.58 + bow * 0.20, 0.12 + bow * 0.10, 0.78, 0.36 + bow * 0.26, 0.10 + bow * 0.12, 0.86);
 				posed = true;
 			} else if (inst === "sax" || inst === "trumpet" || inst === "flute" || inst === "ocarina") {
 				const fing = Math.sin(p * 11 + ph);
 				const sway = Math.sin(p * 3.4 + ph);
-				for (const ab of arms) {
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * 1.12, ab.rz + ab.side * (inst === "flute" ? 0.36 : 0.28));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + fing * 0.12), ab.rz + ab.side * 0.24);
-					else ab.bone.rotation.set(ab.rx + fing * ab.side * 0.16, ab.ry, ab.rz);
-				}
 				if (hd) hd.bone.rotation.set(hd.rx - 0.08 + Math.abs(sway) * 0.08, hd.ry + sway * 0.12, hd.rz + sway * 0.1);
 				if (sp) sp.bone.rotation.set(sp.rx - 0.08 + Math.abs(sway) * 0.08, sp.ry + sway * 0.18, sp.rz + sway * 0.12);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				if (inst === "flute") {
+					aimPair(-1, 0.38, 0.22, 0.88, 0.24, 0.28 + fing * 0.06, 0.92);
+					aimPair(1, 0.56, 0.22, 0.78, 0.42, 0.28 - fing * 0.06, 0.86);
+				} else {
+					aimBoth(0.42, 0.10 + fing * 0.05, 0.88, 0.24, 0.16 + fing * 0.06, 0.94);
+				}
 				posed = true;
 			} else if (inst === "taiko" || inst === "marimba") {
 				const sL = Math.max(0, Math.sin(p * 10 + ph));
 				const sR = Math.max(0, Math.sin(p * 10 + ph + Math.PI));
-				for (const ab of arms) {
-					const hit = ab.side < 0 ? sL : sR;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.95 + hit * 0.35), ab.rz + ab.side * (0.38 - hit * 0.24));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.32 + hit * 0.22), ab.rz + ab.side * (0.28 - hit * 0.18));
-					else ab.bone.rotation.set(ab.rx + hit * 0.28, ab.ry, ab.rz);
-				}
 				const twist = Math.sin(p * 5 + ph);
 				if (hd) hd.bone.rotation.set(hd.rx + Math.abs(twist) * 0.12, hd.ry + twist * 0.1, hd.rz);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.18 + Math.abs(twist) * 0.1, sp.ry + twist * 0.22, sp.rz);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				for (const s of [-1, 1]) {
+					const hit = s < 0 ? sL : sR;
+					aimPair(s, 0.50, 0.05 + hit * 0.34, 0.82, 0.38, -0.08 + hit * 0.42, 0.86);
+				}
 				posed = true;
 			} else if (inst === "accordion") {
 				const pump = Math.sin(p * 7 + ph);
-				for (const ab of arms) {
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.92 + pump * 0.22), ab.rz + ab.side * (0.22 + pump * 0.12));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.38 - pump * 0.18), ab.rz + ab.side * 0.18);
-				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 3.5 + ph) * 0.08, hd.ry + pump * 0.12, hd.rz + pump * 0.08);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.08, sp.ry + pump * 0.16, sp.rz + pump * 0.12);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				aimBoth(0.48 + pump * 0.16, 0.0, 0.84, 0.34 + pump * 0.16, 0.04, 0.90);
 				posed = true;
 			} else if (inst === "harp" || inst === "bell" || inst === "musicbox") {
 				const pl = Math.sin(p * 6.5 + ph);
-				for (const ab of arms) {
-					const alt = ab.side < 0 ? pl : -pl;
-					if (ab.role === "upper") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.98 + alt * 0.2), ab.rz + ab.side * (0.24 + alt * 0.16));
-					else if (ab.role === "forearm") ab.bone.rotation.set(ab.rx, ab.ry - ab.side * (0.36 + alt * 0.2), ab.rz + ab.side * (0.18 + (inst === "bell" ? pl * 0.25 : 0)));
-					else ab.bone.rotation.set(ab.rx + alt * 0.22, ab.ry, ab.rz);
-				}
 				if (hd) hd.bone.rotation.set(hd.rx + Math.sin(p * 3.2 + ph) * 0.08, hd.ry + pl * 0.1, hd.rz + Math.sin(p * 2.5 + ph) * 0.06);
 				if (sp) sp.bone.rotation.set(sp.rx + 0.05, sp.ry + pl * 0.1, sp.rz + Math.sin(p * 2.5 + ph) * 0.06);
+				try { info.container.updateMatrixWorld(true); } catch (_) {}
+				for (const s of [-1, 1]) {
+					const alt = s < 0 ? pl : -pl;
+					aimPair(s, 0.44, -0.04 + alt * 0.12, 0.86, 0.30, -0.06 + alt * 0.16 + (inst === "bell" ? pl * 0.14 : 0), 0.92);
+				}
 				posed = true;
 			}
 			if (posed) {
