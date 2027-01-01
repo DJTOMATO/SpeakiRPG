@@ -90109,6 +90109,55 @@ const spkmodProfileHub = (() => {
 		}
 	}
 
+	window.spkmodGetSitPropHeightAt = function (pos) {
+		if (!pos) return 0;
+		const px = Number(pos.x) || 0, py = Number(pos.y) || 0, pz = Number(pos.z) || 0;
+		const SIT_HEIGHT_BY_KIND = {
+			plush_sofa: 0.49,
+			chair: 0.42,
+			bench: 0.44,
+			moon_chair: 0.45,
+			kotatsu: 0.14,
+			picnic_blanket: 0.08,
+			plush_pile: 0.34,
+			swing: 0.42,
+			picnic: 0.42
+		};
+		const GLB_SIT_KINDS = new Set(["hs_sofa_red", "hs_bench_winter", "hs_snow_bench_double"]);
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		let bestH = 0;
+		const checkGroup = (kind, grp) => {
+			if (!grp || !kind) return;
+			const fixed = Object.prototype.hasOwnProperty.call(SIT_HEIGHT_BY_KIND, kind) ? SIT_HEIGHT_BY_KIND[kind] : 0;
+			if (!fixed && !GLB_SIT_KINDS.has(kind)) return;
+			if (!THREE || typeof THREE.Box3 !== "function") {
+				const dx = Math.abs(px - (grp.position?.x || 0));
+				const dz = Math.abs(pz - (grp.position?.z || 0));
+				if (dx <= 1.2 && dz <= 0.7 && fixed > bestH) bestH = fixed;
+				return;
+			}
+			try {
+				const box = new THREE.Box3().setFromObject(grp);
+				if (box.isEmpty()) return;
+				const margin = 0.25;
+				if (px >= box.min.x - margin && px <= box.max.x + margin && pz >= box.min.z - margin && pz <= box.max.z + margin) {
+					const h = fixed || Math.max(0, Math.min(0.65, box.max.y - py));
+					if (h > bestH) bestH = h;
+				}
+			} catch (_) {}
+		};
+		for (const p of activeProps) {
+			if (p && p.group) checkGroup(p.kind, p.group);
+		}
+		for (const list of remoteProps.values()) {
+			if (!Array.isArray(list)) continue;
+			for (const g of list) {
+				if (g && g.userData && g.userData.propKind) checkGroup(g.userData.propKind, g);
+			}
+		}
+		return bestH;
+	};
+
 	window.spkmodGetStagePositions = function () {
 		const out = [];
 		for (const p of activeProps) {
@@ -92593,15 +92642,15 @@ const spkmodProfileHub = (() => {
 			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.66, propKind: "jacuzzi_tub" };
 		} else if (kind === "plush_sofa") {
 			const pool = window.spkmod3dPool;
-			const seat = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.42, 0.78) : new THREE.BoxGeometry(1.75, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+			const seat = new THREE.Mesh(pool ? pool.box(THREE, 2.40, 0.42, 0.78) : new THREE.BoxGeometry(2.40, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
 			seat.position.y = 0.28;
-			const back = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.62, 0.24) : new THREE.BoxGeometry(1.75, 0.62, 0.24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			const back = new THREE.Mesh(pool ? pool.box(THREE, 2.40, 0.62, 0.24) : new THREE.BoxGeometry(2.40, 0.62, 0.24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
 			back.position.set(0, 0.62, -0.28);
 			const armGeo = pool ? pool.box(THREE, 0.22, 0.56, 0.8) : new THREE.BoxGeometry(0.22, 0.56, 0.8);
 			const armMat = pool ? pool.lambertMat(THREE, 0xf9a8d4) : new THREE.MeshLambertMaterial({ color: 0xf9a8d4 });
 			const armL = new THREE.Mesh(armGeo, armMat);
-			armL.position.set(-0.82, 0.42, 0);
-			const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(0.82, 0.42, 0);
+			armL.position.set(-1.14, 0.42, 0);
+			const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(1.14, 0.42, 0);
 			group.add(seat, back, armL, armR);
 			group.userData.animProp = { kind: "interactive", propKind: "plush_sofa" };
 		} else if (kind === "star_projector") {
@@ -94474,12 +94523,83 @@ const spkmodSyncedSocialFx = (function () {
 	}
 	window.spkmodGetStageLiftForPos = getStageLiftForPos;
 
-	function getSeatLiftForPos(pos) {
+	let _seatRaycaster = null;
+	let _seatRayOrigin = null;
+	let _seatRayDown = null;
+	const _seatHeightCache = new WeakMap(); // container -> { x, y, z, at, h }
+
+	function isDescendantOf(obj, root) {
+		let cur = obj;
+		while (cur) {
+			if (cur === root) return true;
+			cur = cur.parent;
+		}
+		return false;
+	}
+
+	function detectSceneSeatSurfaceHeight(pos, ignoreContainer) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = getThree();
+		if (!gs?.scene || !THREE || typeof THREE.Raycaster !== "function" || typeof THREE.Vector3 !== "function") return 0;
+		const now = performance.now();
+		if (ignoreContainer) {
+			const cached = _seatHeightCache.get(ignoreContainer);
+			if (cached && now - cached.at < 500
+				&& Math.abs(cached.x - pos.x) < 0.08
+				&& Math.abs(cached.y - pos.y) < 0.08
+				&& Math.abs(cached.z - pos.z) < 0.08) {
+				return cached.h;
+			}
+		}
+		let detected = 0;
+		try {
+			if (!_seatRaycaster) {
+				_seatRaycaster = new THREE.Raycaster();
+				_seatRayOrigin = new THREE.Vector3();
+				_seatRayDown = new THREE.Vector3(0, -1, 0);
+			}
+			_seatRayOrigin.set(pos.x, pos.y + 0.95, pos.z);
+			_seatRaycaster.set(_seatRayOrigin, _seatRayDown);
+			_seatRaycaster.near = 0.02;
+			_seatRaycaster.far = 0.92;
+			const hits = _seatRaycaster.intersectObjects(gs.scene.children, true);
+			const remoteSet = new Set();
+			if (gs.remotePlayers && gs.remotePlayers.remotePlayers) {
+				for (const rp of gs.remotePlayers.remotePlayers.values()) {
+					if (rp && rp.container) remoteSet.add(rp.container);
+				}
+			}
+			for (const hit of hits) {
+				const obj = hit && hit.object;
+				if (!obj || !obj.visible || obj.isSprite || obj.userData?.__spkmodFx || obj.userData?.spkmodSkipNametagClear) continue;
+				if (ignoreContainer && isDescendantOf(obj, ignoreContainer)) continue;
+				let isRemote = false;
+				for (const rc of remoteSet) {
+					if (isDescendantOf(obj, rc)) { isRemote = true; break; }
+				}
+				if (isRemote) continue;
+				const surfH = hit.point.y - pos.y;
+				if (surfH >= 0.08 && surfH <= 0.85) {
+					detected = surfH;
+					break;
+				}
+			}
+		} catch (_) {}
+		if (ignoreContainer) {
+			_seatHeightCache.set(ignoreContainer, { x: pos.x, y: pos.y, z: pos.z, at: now, h: detected });
+		}
+		return detected;
+	}
+
+	function getSeatLiftForPos(pos, ignoreContainer = null) {
 		if (!pos) return 0;
 		const wb = (typeof spkmodWerebeastVillage !== "undefined" ? spkmodWerebeastVillage : window.spkmodWerebeastVillage)?.getSeatLiftForPos?.(pos) || 0;
 		if (wb > 0) return wb;
 		const gv = (typeof spkmodGhostVillage !== "undefined" ? spkmodGhostVillage : window.spkmodGhostVillage)?.getSeatLiftForPos?.(pos) || 0;
-		return gv > 0 ? gv : 0;
+		if (gv > 0) return gv;
+		const propH = (typeof window.spkmodGetSitPropHeightAt === "function") ? window.spkmodGetSitPropHeightAt(pos) : 0;
+		if (propH > 0) return propH;
+		return detectSceneSeatSurfaceHeight(pos, ignoreContainer);
 	}
 
 	function hasAnyStages() {
@@ -97502,22 +97622,25 @@ const spkmodSyncedSocialFx = (function () {
 					sp.material.opacity = 1 - ph;
 				});
 			} else if (st.id === "sit") {
-				const seatLift = getSeatLiftForPos(st.container.position);
+				const surfH = getSeatLiftForPos(st.container.position, st.container);
+				const seatOffset = st.usedMountSit
+					? (surfH > 0 ? Math.max(0.02, surfH - 0.24) : 0.04)
+					: (surfH > 0 ? Math.max(-0.08, surfH - 0.18) : -0.12);
 				if (st.usedMountSit) {
 					if (st.ctrl && !st.ctrl.mountSitPlaying && typeof st.ctrl.enterMountPose === "function") {
 						try { st.ctrl.enterMountPose("sit"); } catch (_) {}
 					}
-					v.position.y = b.py + (seatLift > 0 ? seatLift : 0.04);
+					v.position.y = b.py + seatOffset;
 					v.scale.set(b.sx, b.sy, b.sz);
 					v.rotation.x = b.rx;
 					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.02;
 				} else {
-					v.position.y = b.py + (seatLift > 0 ? seatLift : -0.12);
+					v.position.y = b.py + seatOffset;
 					v.scale.set(b.sx, b.sy, b.sz);
 					v.rotation.x = b.rx - 0.08;
 					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
 				}
-				if (st.fx) st.fx.position.y = stageLift + seatLift;
+				if (st.fx) st.fx.position.y = stageLift + Math.max(0, seatOffset);
 			} else if (st.id === "squash") {
 				v.position.y = b.py - 0.24;
 				const wob = Math.sin(t * 4) * 0.03;
@@ -102054,8 +102177,8 @@ const spkmodWerebeastVillage = (() => {
 		{ minX: 731.4, maxX: 732.0, minZ: -59.0, maxZ: -58.4 },   // Spread belfry post NE
 		{ minX: 727.0, maxX: 727.6, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SW
 		{ minX: 731.4, maxX: 732.0, minZ: -54.6, maxZ: -54.0 },   // Spread belfry post SE
-		{ minX: 738.1, maxX: 738.9, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
-		{ minX: 738.1, maxX: 738.9, minZ: -55.1, maxZ: -54.3 }   // East torii pillar S
+		{ minX: 739.6, maxX: 740.4, minZ: -58.7, maxZ: -57.9 },  // East torii pillar N
+		{ minX: 739.6, maxX: 740.4, minZ: -55.1, maxZ: -54.3 }   // East torii pillar S
 	];
 
 
@@ -102466,6 +102589,52 @@ const spkmodWerebeastVillage = (() => {
 	let shrineNameplates = [];
 	let lastNameplateLang = "";
 	let wishBoard3d = null;
+	let wishModalAnchor = null; // { x, z, zoneId }
+	const activeWishScrollBoards = new Set();
+	let wishesLastFetchTs = 0;
+	let wishesFetchingBg = false;
+
+	// Monatium (Zone 104, Option M1 — West Portal Entrance) Wishing Board state
+	const MONATIUM_ZONE_ID = 104;
+	const MONATIUM_WISH_POS = { x: 718.2, z: 246.3 };
+	let monatiumWishGroup = null;
+	let monatiumWishScene = null;
+	let monatiumWishScroll = null;
+	let monatiumWishNameplate = null;
+	let monatiumWishActive = false;
+
+	const WISH_SCROLL_THEMES = {
+		beastfolk: {
+			bg: "#24150d",
+			glow: "rgba(251, 191, 36, 0.14)",
+			border: "rgba(251, 191, 36, 0.45)",
+			hdrA: "#4a1d1f", hdrB: "#7c2d12",
+			accent: "#fbbf24",
+			frameHex: 0x3f2314,
+			trimHex: 0xfbbf24,
+			orbHex: 0xfde68a
+		},
+		monatium: {
+			bg: "#161b33",
+			glow: "rgba(56, 189, 248, 0.16)",
+			border: "rgba(56, 189, 248, 0.55)",
+			hdrA: "#1e3a5f", hdrB: "#1e40af",
+			accent: "#38bdf8",
+			frameHex: 0x1e293b,
+			trimHex: 0x38bdf8,
+			orbHex: 0xbae6fd
+		},
+		ghost: {
+			bg: "#181028",
+			glow: "rgba(167, 139, 250, 0.16)",
+			border: "rgba(167, 139, 250, 0.55)",
+			hdrA: "#2e1065", hdrB: "#4c1d95",
+			accent: "#a78bfa",
+			frameHex: 0x2a1b3d,
+			trimHex: 0xa78bfa,
+			orbHex: 0xe9d5ff
+		}
+	};
 
 	function roundRectPath(ctx, x, y, w, h, r) {
 		ctx.beginPath();
@@ -102513,23 +102682,25 @@ const spkmodWerebeastVillage = (() => {
 		return lines.length ? lines : [""];
 	}
 
-	function drawWishScrollCanvas(dtSec = 0) {
-		if (!wishBoard3d || !wishBoard3d.ctx) return;
-		const { canvas, ctx, tex } = wishBoard3d;
+	function drawWishScrollCanvas(dtSec = 0, target = null) {
+		const board = target || wishBoard3d;
+		if (!board || !board.ctx) return;
+		const { canvas, ctx, tex } = board;
+		const theme = WISH_SCROLL_THEMES[board.theme] || WISH_SCROLL_THEMES.beastfolk;
 		const W = canvas.width;
 		const H = canvas.height;
 
-		// Rich dark-wood background with subtle warm golden shrine glow
-		ctx.fillStyle = "#24150d";
+		// Rich themed background with subtle warm/spectral glow
+		ctx.fillStyle = theme.bg;
 		ctx.fillRect(0, 0, W, H);
 		const bgGlow = ctx.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, W * 0.62);
-		bgGlow.addColorStop(0, "rgba(251, 191, 36, 0.14)");
-		bgGlow.addColorStop(1, "rgba(26, 14, 8, 0)");
+		bgGlow.addColorStop(0, theme.glow);
+		bgGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
 		ctx.fillStyle = bgGlow;
 		ctx.fillRect(0, 0, W, H);
 
 		// Subtle inner border
-		ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+		ctx.strokeStyle = theme.border;
 		ctx.lineWidth = 3;
 		ctx.strokeRect(8, 8, W - 16, H - 16);
 
@@ -102564,9 +102735,9 @@ const spkmodWerebeastVillage = (() => {
 			const totalH = layouts.reduce((s, it) => s + it.cardH + gap, 0);
 
 			if (dtSec > 0 && totalH > 0) {
-				wishBoard3d.scrollY = (wishBoard3d.scrollY + dtSec * 30) % totalH;
+				board.scrollY = (board.scrollY + dtSec * 30) % totalH;
 			}
-			const offset = totalH > 0 ? wishBoard3d.scrollY : 0;
+			const offset = totalH > 0 ? board.scrollY : 0;
 
 			// Draw each card scrolling smoothly DOWNWARD (wrapped seamlessly)
 			const drawPass = (startY) => {
@@ -102631,14 +102802,14 @@ const spkmodWerebeastVillage = (() => {
 
 		// Soft top & bottom fade masks so cards glide in/out smoothly
 		const topFade = ctx.createLinearGradient(0, vpTop, 0, vpTop + 26);
-		topFade.addColorStop(0, "#24150d");
-		topFade.addColorStop(1, "rgba(36, 21, 13, 0)");
+		topFade.addColorStop(0, theme.bg);
+		topFade.addColorStop(1, "rgba(0, 0, 0, 0)");
 		ctx.fillStyle = topFade;
 		ctx.fillRect(0, vpTop, W, 26);
 
 		const botFade = ctx.createLinearGradient(0, vpBottom - 30, 0, vpBottom);
-		botFade.addColorStop(0, "rgba(36, 21, 13, 0)");
-		botFade.addColorStop(1, "#24150d");
+		botFade.addColorStop(0, "rgba(0, 0, 0, 0)");
+		botFade.addColorStop(1, theme.bg);
 		ctx.fillStyle = botFade;
 		ctx.fillRect(0, vpBottom - 30, W, 30);
 
@@ -102646,12 +102817,12 @@ const spkmodWerebeastVillage = (() => {
 
 		// Fixed Header Bar
 		const hdrGrad = ctx.createLinearGradient(0, 0, W, 0);
-		hdrGrad.addColorStop(0, "#4a1d1f");
-		hdrGrad.addColorStop(0.5, "#7c2d12");
-		hdrGrad.addColorStop(1, "#4a1d1f");
+		hdrGrad.addColorStop(0, theme.hdrA);
+		hdrGrad.addColorStop(0.5, theme.hdrB);
+		hdrGrad.addColorStop(1, theme.hdrA);
 		ctx.fillStyle = hdrGrad;
 		ctx.fillRect(10, 10, W - 20, 52);
-		ctx.fillStyle = "#fbbf24";
+		ctx.fillStyle = theme.accent;
 		ctx.fillRect(10, 62, W - 20, 3);
 
 		ctx.textAlign = "center";
@@ -102666,36 +102837,71 @@ const spkmodWerebeastVillage = (() => {
 		if (tex) tex.needsUpdate = true;
 	}
 
-	function buildWishScrollPanel(THREE, parent) {
+	function redrawAllWishScrollBoards(resetScroll = false) {
+		for (const b of activeWishScrollBoards) {
+			if (resetScroll) b.scrollY = 0;
+			drawWishScrollCanvas(0, b);
+		}
+	}
+
+	function buildWishBoardProp(THREE, parent, { x = 0, z = 0, yaw = 0, woodHex = 0x452815 } = {}) {
+		const grp = new THREE.Group();
+		grp.position.set(x, 0, z);
+		grp.rotation.y = yaw;
+		parent.add(grp);
+		const darkWood = new THREE.MeshStandardMaterial({ color: woodHex, roughness: 0.88 });
+		const boardMesh = addMesh(THREE, grp, new THREE.BoxGeometry(2.2, 1.6, 0.16), darkWood, 0, 1.25, 0);
+		boardMesh.raycast = NOOP_RAYCAST;
+		const emaColors = [0xfef08a, 0xfda4af, 0x7dd3fc, 0x86efac, 0xfdba74];
+		for (let i = 0; i < 10; i++) {
+			const row = Math.floor(i / 5);
+			const col = i % 5;
+			const lx = (col - 2) * 0.36;
+			const ly = 1.5 - row * 0.45;
+			const ema = new THREE.Mesh(
+				new THREE.BoxGeometry(0.24, 0.3, 0.04),
+				new THREE.MeshBasicMaterial({ color: emaColors[i % emaColors.length] })
+			);
+			ema.position.set(lx, ly, 0.1);
+			ema.raycast = NOOP_RAYCAST;
+			grp.add(ema);
+		}
+		return grp;
+	}
+
+	function createWishScrollBoard(THREE, parent, opts = {}) {
+		const {
+			x = 721.8, y = 3.85, z = -50.2,
+			rotY = Math.PI / 2, rotX = 0.08,
+			theme = "beastfolk"
+		} = opts;
+		const tCfg = WISH_SCROLL_THEMES[theme] || WISH_SCROLL_THEMES.beastfolk;
 		const group = new THREE.Group();
-		group.name = "spkmod_wb_wish_scroll";
-		group.position.set(721.8, 3.85, -50.2);
+		group.name = `spkmod_wb_wish_scroll_${theme}`;
+		group.position.set(x, y, z);
 		group.rotation.order = "YXZ";
-		group.rotation.y = Math.PI / 2;
-		group.rotation.x = 0.08;
+		group.rotation.y = rotY;
+		group.rotation.x = rotX;
 		parent.add(group);
 
-		const cedarMat = new THREE.MeshStandardMaterial({ color: 0x3f2314, roughness: 0.85 });
-		const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.3 });
-		const orbMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+		const frameMat = new THREE.MeshStandardMaterial({ color: tCfg.frameHex, roughness: 0.85 });
+		const trimMat = new THREE.MeshStandardMaterial({ color: tCfg.trimHex, metalness: 0.65, roughness: 0.3 });
+		const orbMat = new THREE.MeshBasicMaterial({ color: tCfg.orbHex });
 
-		// Decorative backing & gold trim
-		const back = addMesh(THREE, group, new THREE.BoxGeometry(4.78, 2.86, 0.10), cedarMat, 0, 0, 0);
+		const back = addMesh(THREE, group, new THREE.BoxGeometry(4.78, 2.86, 0.10), frameMat, 0, 0, 0);
 		back.raycast = NOOP_RAYCAST;
-		const trim = addMesh(THREE, group, new THREE.BoxGeometry(4.62, 2.70, 0.11), goldMat, 0, 0, 0);
+		const trim = addMesh(THREE, group, new THREE.BoxGeometry(4.62, 2.70, 0.11), trimMat, 0, 0, 0);
 		trim.raycast = NOOP_RAYCAST;
 
-		// Top & bottom scroll rollers + shiny gold end-caps
 		for (const ry of [1.43, -1.43]) {
-			const roller = addMesh(THREE, group, new THREE.CylinderGeometry(0.11, 0.11, 5.15, 12), cedarMat, 0, ry, 0.04, 0, 0, Math.PI / 2);
+			const roller = addMesh(THREE, group, new THREE.CylinderGeometry(0.11, 0.11, 5.15, 12), frameMat, 0, ry, 0.04, 0, 0, Math.PI / 2);
 			roller.raycast = NOOP_RAYCAST;
 			for (const rx of [-2.62, 2.62]) {
-				const cap = addMesh(THREE, group, new THREE.CylinderGeometry(0.13, 0.13, 0.14, 12), goldMat, rx, ry, 0.04, 0, 0, Math.PI / 2);
+				const cap = addMesh(THREE, group, new THREE.CylinderGeometry(0.13, 0.13, 0.14, 12), trimMat, rx, ry, 0.04, 0, 0, Math.PI / 2);
 				cap.raycast = NOOP_RAYCAST;
 			}
 		}
 
-		// Subtle warm golden corner lantern orbs
 		for (const [ox, oy] of [[-2.38, 1.38], [2.38, 1.38], [-2.38, -1.38], [2.38, -1.38]]) {
 			const orb = addMesh(THREE, group, new THREE.SphereGeometry(0.08, 8, 8), orbMat, ox, oy, 0.12);
 			orb.raycast = NOOP_RAYCAST;
@@ -102714,17 +102920,47 @@ const spkmodWerebeastVillage = (() => {
 		plane.raycast = NOOP_RAYCAST;
 		group.add(plane);
 
-		wishBoard3d = { group, canvas, ctx, tex, scrollY: 0, lastDrawTs: 0, lastFetchTs: 0, fetching: false };
-		drawWishScrollCanvas(0);
-		return group;
+		const handle = {
+			group, canvas, ctx, tex, theme, baseY: y, scrollY: 0, lastDrawTs: 0,
+			update(ts, tSec, perfThrottled) {
+				group.position.y = handle.baseY + Math.sin(tSec * 1.1) * 0.08;
+				const drawInterval = perfThrottled ? 90 : 50;
+				if (!handle.lastDrawTs || ts - handle.lastDrawTs >= drawInterval) {
+					const dtSec = handle.lastDrawTs ? Math.min(0.25, (ts - handle.lastDrawTs) * 0.001) : 0;
+					handle.lastDrawTs = ts;
+					drawWishScrollCanvas(dtSec, handle);
+				}
+			},
+			redraw(resetScroll = false) {
+				if (resetScroll) handle.scrollY = 0;
+				drawWishScrollCanvas(0, handle);
+			},
+			dispose() {
+				activeWishScrollBoards.delete(handle);
+				try { tex.dispose(); } catch (_) {}
+				try { group.removeFromParent(); } catch (_) {}
+			}
+		};
+		activeWishScrollBoards.add(handle);
+		drawWishScrollCanvas(0, handle);
+		return handle;
+	}
+
+	function buildWishScrollPanel(THREE, parent) {
+		wishBoard3d = createWishScrollBoard(THREE, parent, {
+			x: 721.8, y: 3.85, z: -50.2,
+			rotY: Math.PI / 2, rotX: 0.08,
+			theme: "beastfolk"
+		});
+		return wishBoard3d.group;
 	}
 
 	async function fetchWishesForBoard3d(force = false) {
-		if (!wishBoard3d || wishBoard3d.fetching) return;
+		if (wishesFetchingBg) return;
 		const now = Date.now();
-		if (!force && wishBoard3d.lastFetchTs && now - wishBoard3d.lastFetchTs < 60000) return;
-		wishBoard3d.fetching = true;
-		wishBoard3d.lastFetchTs = now;
+		if (!force && wishesLastFetchTs && now - wishesLastFetchTs < 60000) return;
+		wishesFetchingBg = true;
+		wishesLastFetchTs = now;
 		try {
 			const safeFetch = window.spkmodSafeFetch || window.fetch;
 			const res = await safeFetch(`${getWishServerUrl()}/api/wishes`, { cache: "no-cache" }, 6000);
@@ -102732,12 +102968,12 @@ const spkmodWerebeastVillage = (() => {
 				const data = await res.json();
 				if (data && data.success && Array.isArray(data.wishes)) {
 					wishItems = data.wishes;
-					drawWishScrollCanvas(0);
+					redrawAllWishScrollBoards(false);
 				}
 			}
 		} catch (_) {
 		} finally {
-			if (wishBoard3d) wishBoard3d.fetching = false;
+			wishesFetchingBg = false;
 		}
 	}
 
@@ -103349,7 +103585,7 @@ const spkmodWerebeastVillage = (() => {
 			setWishStatus(data.updated ? tWb("wbWishSavedEdit") : tWb("wbWishSavedNew"), false);
 			refreshWishComposerHeader();
 			renderWishList();
-			if (wishBoard3d) { wishBoard3d.scrollY = 0; drawWishScrollCanvas(0); }
+			redrawAllWishScrollBoards(true);
 			try { window.spkmodUnlockAchievement?.("shrine_wish"); } catch (_) {}
 			try { window.spkmodSocialHub?.broadcastWishEvent?.(!!data.updated, wishSelectedEmoji || ""); } catch (_) {}
 			if (!data.updated) {
@@ -103411,7 +103647,7 @@ const spkmodWerebeastVillage = (() => {
 			setWishStatus(tWb("wbWishDeleted"), false);
 			refreshWishComposerHeader();
 			renderWishList();
-			if (wishBoard3d) { wishBoard3d.scrollY = 0; drawWishScrollCanvas(0); }
+			redrawAllWishScrollBoards(true);
 		} catch (_) {
 			setWishStatus(tWb("wbWishErrorSave"), true);
 		}
@@ -103643,10 +103879,13 @@ const spkmodWerebeastVillage = (() => {
 		return modal;
 	}
 
-	function openWishBoardModal() {
+	function openWishBoardModal(anchor = null) {
 		closeOmikujiModal();
 		const modal = ensureWishBoardModal();
 		if (!modal) return;
+		wishModalAnchor = anchor && typeof anchor.x === "number" && typeof anchor.z === "number"
+			? { x: anchor.x, z: anchor.z, zoneId: Number(anchor.zoneId) || WEREBEAST_ZONE_ID }
+			: { x: WISH_BOARD_POS.x, z: WISH_BOARD_POS.z, zoneId: WEREBEAST_ZONE_ID };
 		wishModalOpen = true;
 		wishEmojiPopOpen = false;
 		wishTranslateTarget = wishTranslateTarget || getDefaultWishTranslateLang();
@@ -103662,6 +103901,7 @@ const spkmodWerebeastVillage = (() => {
 
 	function closeWishBoardModal() {
 		wishModalOpen = false;
+		wishModalAnchor = null;
 		wishEmojiPopOpen = false;
 		if (wishUiRefs?.emojiPop) wishUiRefs.emojiPop.style.display = "none";
 		if (wishModalEl) wishModalEl.style.display = "none";
@@ -104109,7 +104349,8 @@ const spkmodWerebeastVillage = (() => {
 			lastLangSeen = "";
 			lastCamUiSig = "";
 			refreshShrineNameplates();
-			if (wishBoard3d) drawWishScrollCanvas(0);
+			if (monatiumWishNameplate) drawShrineNameplate(monatiumWishNameplate);
+			redrawAllWishScrollBoards(false);
 			if (activeInteractable && promptEl && promptEl.style.display !== "none") {
 				promptEl.textContent = tWb(activeInteractable.promptKey);
 			}
@@ -105179,12 +105420,12 @@ const spkmodWerebeastVillage = (() => {
 		// Tribal lamps at corners (matching Pic 4!)
 		const corners = [[725.5, -47.5], [737.5, -47.5], [725.5, -39.5], [737.5, -39.5]];
 		for (const [cx, cz] of corners) {
-			addTribalLamp(THREE, g, cx, cz, 3.3, 0xfef08a);
+			addTribalLamp(THREE, g, cx, cz, 4.7, 0xfef08a);
 		}
-		addStringLights(THREE, g, 725.5, 3.35, -47.5, 737.5, 3.35, -39.5, 11, 0xfef08a);
-		addStringLights(THREE, g, 725.5, 3.35, -39.5, 737.5, 3.35, -47.5, 11, 0xfef08a);
-		addStringLights(THREE, g, 725.5, 3.35, -47.5, 737.5, 3.35, -47.5, 10, 0xfdba74);
-		addStringLights(THREE, g, 725.5, 3.35, -39.5, 737.5, 3.35, -39.5, 10, 0xfef08a);
+		addStringLights(THREE, g, 725.5, 4.75, -47.5, 737.5, 4.75, -39.5, 11, 0xfef08a);
+		addStringLights(THREE, g, 725.5, 4.75, -39.5, 737.5, 4.75, -47.5, 11, 0xfef08a);
+		addStringLights(THREE, g, 725.5, 4.75, -47.5, 737.5, 4.75, -47.5, 10, 0xfdba74);
+		addStringLights(THREE, g, 725.5, 4.75, -39.5, 737.5, 4.75, -39.5, 10, 0xfef08a);
 
 		// Redesigned spacious layout matching Pic 13 arrows
 		attachGlb(THREE, g, "/models/hide-seek/hotteok-stall.glb", 727.2, 0.08, -45.5, Math.PI / 2, 1.0);
@@ -105338,12 +105579,12 @@ const spkmodWerebeastVillage = (() => {
 
 		// Expanded East Courtyard: Tribal Torii Gate (walk-through center Z:-57.9..-55.1 open!) + Meditation Bench
 		const toriiMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72 });
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 738.5, 2.09, -58.3);
-		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 738.5, 2.09, -54.7);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.26, 4.9), toriiMat, 738.5, 3.7, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.46, 0.26, 5.5), darkWood, 738.5, 4.15, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.12, 5.2), snowMat, 738.5, 4.32, -56.5);
-		addMesh(THREE, g, new THREE.BoxGeometry(0.14, 0.56, 0.44), goldMat, 738.5, 3.85, -56.5);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 740.0, 2.09, -58.3);
+		addMesh(THREE, g, new THREE.CylinderGeometry(0.22, 0.26, 4.1, 10), toriiMat, 740.0, 2.09, -54.7);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.32, 0.26, 4.9), toriiMat, 740.0, 3.7, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.46, 0.26, 5.5), darkWood, 740.0, 4.15, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.38, 0.12, 5.2), snowMat, 740.0, 4.32, -56.5);
+		addMesh(THREE, g, new THREE.BoxGeometry(0.14, 0.56, 0.44), goldMat, 740.0, 3.85, -56.5);
 
 		// Meditation bench along north edge (zero collider!)
 		addMesh(THREE, g, new THREE.BoxGeometry(2.6, 0.42, 0.65), darkWood, 736.5, 0.29, -59.4);
@@ -105629,7 +105870,7 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	function disposeVillage() {
-		closeWishBoardModal();
+		if (!wishModalAnchor || wishModalAnchor.zoneId === WEREBEAST_ZONE_ID) closeWishBoardModal();
 		closeOmikujiModal();
 		clearBuildingBuff(true);
 		setVillageCam(null);
@@ -105652,7 +105893,7 @@ const spkmodWerebeastVillage = (() => {
 		shrineNameplates = [];
 		lastNameplateLang = "";
 		if (wishBoard3d) {
-			try { wishBoard3d.tex?.dispose?.(); } catch (_) {}
+			try { wishBoard3d.dispose(); } catch (_) {}
 			wishBoard3d = null;
 		}
 		steamPuffs = [];
@@ -105746,8 +105987,113 @@ const spkmodWerebeastVillage = (() => {
 		list.push({ mesh: m, age: 0, maxLife, baseOpacity: opacity });
 	}
 
+	function disposeMonatiumWish() {
+		if (wishModalAnchor && wishModalAnchor.zoneId === MONATIUM_ZONE_ID) closeWishBoardModal();
+		if (monatiumWishActive) {
+			monatiumWishActive = false;
+			if (promptEl) promptEl.style.display = "none";
+		}
+		if (monatiumWishScroll) {
+			try { monatiumWishScroll.dispose(); } catch (_) {}
+			monatiumWishScroll = null;
+		}
+		if (monatiumWishNameplate) {
+			const idx = shrineNameplates.indexOf(monatiumWishNameplate);
+			if (idx >= 0) shrineNameplates.splice(idx, 1);
+			try { monatiumWishNameplate.tex?.dispose?.(); } catch (_) {}
+			monatiumWishNameplate = null;
+		}
+		if (monatiumWishGroup) {
+			try { monatiumWishGroup.removeFromParent(); } catch (_) {}
+			monatiumWishGroup = null;
+			monatiumWishScene = null;
+		}
+	}
+
+	function tickMonatiumWish(gs, ts, t, perfThrottled) {
+		const THREE = getThree();
+		if (!gs?.scene || !THREE) return;
+		if (!monatiumWishGroup || monatiumWishScene !== gs.scene) {
+			disposeMonatiumWish();
+			monatiumWishGroup = new THREE.Group();
+			monatiumWishGroup.name = "spkmod_monatium_wish_area";
+			monatiumWishScene = gs.scene;
+			gs.scene.add(monatiumWishGroup);
+
+			buildWishBoardProp(THREE, monatiumWishGroup, { x: 718.2, z: 245.5, yaw: -0.35, woodHex: 0x1e293b });
+			monatiumWishNameplate = {
+				canvas: null, tex: null, icon: "🙏", labelKey: "wbWishTitle", baseY: 2.38, phase: 0.7, sprite: null
+			};
+			const prevLen = shrineNameplates.length;
+			createShrineNameplate(THREE, monatiumWishGroup, 718.2, 2.38, 245.5, "🙏", "wbWishTitle", 0.7);
+			monatiumWishNameplate = shrineNameplates[prevLen] || null;
+			monatiumWishScroll = createWishScrollBoard(THREE, monatiumWishGroup, {
+				x: 714.5, y: 3.85, z: 250.0, rotY: Math.PI / 2, rotX: 0.08, theme: "monatium"
+			});
+		}
+		if (monatiumWishNameplate?.sprite) {
+			monatiumWishNameplate.sprite.position.y = monatiumWishNameplate.baseY + Math.sin(t * 2.0 + monatiumWishNameplate.phase) * 0.045;
+		}
+		if (monatiumWishScroll) monatiumWishScroll.update(ts, t, perfThrottled);
+		fetchWishesForBoard3d(false);
+
+		const curLang = getActiveLang();
+		if (monatiumWishNameplate && curLang !== lastNameplateLang) refreshShrineNameplates();
+
+		const p = gs.playerContainer?.position;
+		if (p && Math.hypot(p.x - MONATIUM_WISH_POS.x, p.z - MONATIUM_WISH_POS.z) <= 1.65) {
+			monatiumWishActive = true;
+			const el = ensurePromptEl();
+			if (el) {
+				el.textContent = tWb("wbPromptShrineWish");
+				el.style.display = "inline-flex";
+				el.onclick = (e) => {
+					e.stopPropagation();
+					openWishBoardModal({ x: MONATIUM_WISH_POS.x, z: MONATIUM_WISH_POS.z, zoneId: MONATIUM_ZONE_ID });
+				};
+			}
+		} else if (monatiumWishActive) {
+			monatiumWishActive = false;
+			if (promptEl) {
+				promptEl.style.display = "none";
+				promptEl.onclick = (e) => {
+					e.stopPropagation();
+					if (activeInteractable) triggerInteractable(activeInteractable);
+				};
+			}
+		}
+	}
+
+	window.spkmodWishBoard = {
+		openAt: openWishBoardModal,
+		close: closeWishBoardModal,
+		buildBoardProp: buildWishBoardProp,
+		createScrollBoard: createWishScrollBoard,
+		fetchWishes: fetchWishesForBoard3d,
+		redrawAll: redrawAllWishScrollBoards
+	};
+
 	function tick(ts) {
 		animRaf = requestAnimationFrame(tick);
+		const gsCur = getGs();
+		const zidMod = gsCur && gsCur.zoneId != null ? (Number(gsCur.zoneId) % 10000) : NaN;
+		if (wishModalOpen && wishModalAnchor) {
+			const pCheck = gsCur?.playerContainer?.position;
+			if (zidMod !== wishModalAnchor.zoneId || !pCheck || Math.hypot(pCheck.x - wishModalAnchor.x, pCheck.z - wishModalAnchor.z) > WISH_BOARD_MAX_DIST) {
+				closeWishBoardModal();
+			} else if (wishLastLang !== getActiveLang()) {
+				wishLastLang = getActiveLang();
+				refreshWishModalTexts();
+				renderWishList();
+			}
+		}
+		if (zidMod === MONATIUM_ZONE_ID) {
+			if (villageGroup || activeBuildingBuff || window.spkmodSuppressLocalAura) disposeVillage();
+			tickMonatiumWish(gsCur, ts, ts * 0.001, !!window.spkmodIsPerfThrottled?.());
+			return;
+		} else if (monatiumWishGroup) {
+			disposeMonatiumWish();
+		}
 		if (!isInWerebeastVillage()) {
 			if (villageGroup || activeBuildingBuff || window.spkmodSuppressLocalAura) disposeVillage();
 			return;
@@ -105775,13 +106121,7 @@ const spkmodWerebeastVillage = (() => {
 		}
 		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
 		if (wishBoard3d) {
-			wishBoard3d.group.position.y = 3.85 + Math.sin(t * 1.1) * 0.08;
-			const drawInterval = perfThrottled ? 90 : 50;
-			if (!wishBoard3d.lastDrawTs || ts - wishBoard3d.lastDrawTs >= drawInterval) {
-				const dtSec = wishBoard3d.lastDrawTs ? Math.min(0.25, (ts - wishBoard3d.lastDrawTs) * 0.001) : 0;
-				wishBoard3d.lastDrawTs = ts;
-				drawWishScrollCanvas(dtSec);
-			}
+			wishBoard3d.update(ts, t, perfThrottled);
 			fetchWishesForBoard3d(false);
 		}
 		if (shrineBellHolder && shrineBellSwingAge >= 0) {
@@ -105940,6 +106280,11 @@ const spkmodWerebeastVillage = (() => {
 		if (e.code !== "KeyF" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
 		const tag = document.activeElement?.tagName;
 		if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+		if (monatiumWishActive) {
+			e.preventDefault();
+			openWishBoardModal({ x: MONATIUM_WISH_POS.x, z: MONATIUM_WISH_POS.z, zoneId: MONATIUM_ZONE_ID });
+			return;
+		}
 		if (!isInWerebeastVillage() || !activeInteractable) return;
 		e.preventDefault();
 		triggerInteractable(activeInteractable);
@@ -106065,7 +106410,8 @@ const spkmodGhostVillage = (() => {
 		{ minX: 622.5, maxX: 634.5, minZ: -806.5, maxZ: -806.1 }, // South perimeter railing
 		{ minX: 624.85, maxX: 626.05, minZ: -812.88, maxZ: -808.12 }, // Potion/Boba bar counter (open ends for access behind bar)
 		{ minX: 628.8, maxX: 630.2, minZ: -813.2, maxZ: -811.8 }, // North cafe table
-		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }  // South cafe table
+		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }, // South cafe table
+		{ minX: 635.9, maxX: 637.1, minZ: -811.6, maxZ: -809.4 }  // Cafe courtyard wishing board (G2)
 	];
 
 	const VIBES = {
@@ -106229,6 +106575,10 @@ const spkmodGhostVillage = (() => {
 			id: "cafe_stool_4", areaId: "cafe", x: 630.75, z: -808.5, radius: 1.2,
 			promptKey: "gvPromptCafeStool", toastKey: "gvToastCafeStool", toy: "", emote: "sit",
 			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.16 }
+		},
+		{
+			id: "cafe_wishing_board", areaId: "cafe", x: 637.3, z: -810.5, radius: 1.65,
+			promptKey: "wbPromptShrineWish", toastKey: "", toy: "", wishBoard: true
 		}
 	];
 
@@ -106292,6 +106642,7 @@ const spkmodGhostVillage = (() => {
 	let lastLangSeen = "";
 	let gvNameplates = [];
 	let lastGvNameplateLang = "";
+	let gvWishScroll = null;
 
 	function drawGvNameplate(entry) {
 		const { canvas, labelKey, tex } = entry;
@@ -107441,6 +107792,11 @@ const spkmodGhostVillage = (() => {
 		const THREE = getThree();
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
 
+		if (def.wishBoard) {
+			window.spkmodWishBoard?.openAt?.({ x: 637.3, z: -810.5, zoneId: GHOST_ZONE_ID });
+			return;
+		}
+
 		if (def.cycleVibe) {
 			discoVibeIdx = (discoVibeIdx + 1) % VIBE_ORDER.length;
 			applyVibeColors();
@@ -107682,6 +108038,10 @@ const spkmodGhostVillage = (() => {
 		plazaWisps = [];
 		gvNameplates = [];
 		lastGvNameplateLang = "";
+		if (gvWishScroll) {
+			try { gvWishScroll.dispose(); } catch (_) {}
+			gvWishScroll = null;
+		}
 		if (gvGroup) {
 			try {
 				gvGroup.removeFromParent();
@@ -107731,6 +108091,15 @@ const spkmodGhostVillage = (() => {
 		createGvNameplate(THREE, gvGroup, 681.0, 1.85, -833.7, "gvPromptPierLantern", 2.4);
 		createGvNameplate(THREE, gvGroup, 626.5, 1.95, -809.6, "gvPromptCafeBoba", 3.0);
 		createGvNameplate(THREE, gvGroup, 626.5, 1.95, -811.8, "gvPromptCafeLantern", 3.6);
+
+		// Wishing Board & Floating Wish Scroll (G2 — Café Courtyard Edge)
+		if (window.spkmodWishBoard) {
+			window.spkmodWishBoard.buildBoardProp(THREE, gvGroup, { x: 636.5, z: -810.5, yaw: Math.PI / 2, woodHex: 0x2a1b3d });
+			createGvNameplate(THREE, gvGroup, 636.5, 2.38, -810.5, "wbPromptShrineWish", 4.1);
+			gvWishScroll = window.spkmodWishBoard.createScrollBoard(THREE, gvGroup, {
+				x: 635.5, y: 3.80, z: -810.5, rotY: Math.PI / 2, rotX: 0.08, theme: "ghost"
+			});
+		}
 		lastGvNameplateLang = getActiveLang();
 
 		// Batch static procedural geometry per area while preserving all animated / vibe-recolored objects
@@ -107748,6 +108117,7 @@ const spkmodGhostVillage = (() => {
 		for (const item of discoSofaMats) exclude.add(item.mat);
 		for (const m of discoRopeMats) exclude.add(m);
 		for (const np of gvNameplates) exclude.add(np.sprite);
+		if (gvWishScroll?.group) exclude.add(gvWishScroll.group);
 		for (const child of gvGroup.children) {
 			optimizeStaticArea(THREE, child, exclude);
 		}
@@ -107803,6 +108173,10 @@ const spkmodGhostVillage = (() => {
 		}
 		for (const np of gvNameplates) {
 			if (np.sprite) np.sprite.position.y = np.baseY + Math.sin(t * 2.0 + np.phase) * 0.045;
+		}
+		if (gvWishScroll) {
+			gvWishScroll.update(ts, t, perfThrottled);
+			window.spkmodWishBoard?.fetchWishes?.(false);
 		}
 		if (discoBallRayMat && discoBallHaloMat && v.beams.length > 0) {
 			const cPos = (t * 0.22) % v.beams.length;

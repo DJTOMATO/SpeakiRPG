@@ -1119,6 +1119,55 @@ const spkmodProfileHub = (() => {
 		}
 	}
 
+	window.spkmodGetSitPropHeightAt = function (pos) {
+		if (!pos) return 0;
+		const px = Number(pos.x) || 0, py = Number(pos.y) || 0, pz = Number(pos.z) || 0;
+		const SIT_HEIGHT_BY_KIND = {
+			plush_sofa: 0.49,
+			chair: 0.42,
+			bench: 0.44,
+			moon_chair: 0.45,
+			kotatsu: 0.14,
+			picnic_blanket: 0.08,
+			plush_pile: 0.34,
+			swing: 0.42,
+			picnic: 0.42
+		};
+		const GLB_SIT_KINDS = new Set(["hs_sofa_red", "hs_bench_winter", "hs_snow_bench_double"]);
+		const THREE = (typeof spkmodGetThreeIfReady === "function" ? spkmodGetThreeIfReady() : null) || window.THREE;
+		let bestH = 0;
+		const checkGroup = (kind, grp) => {
+			if (!grp || !kind) return;
+			const fixed = Object.prototype.hasOwnProperty.call(SIT_HEIGHT_BY_KIND, kind) ? SIT_HEIGHT_BY_KIND[kind] : 0;
+			if (!fixed && !GLB_SIT_KINDS.has(kind)) return;
+			if (!THREE || typeof THREE.Box3 !== "function") {
+				const dx = Math.abs(px - (grp.position?.x || 0));
+				const dz = Math.abs(pz - (grp.position?.z || 0));
+				if (dx <= 1.2 && dz <= 0.7 && fixed > bestH) bestH = fixed;
+				return;
+			}
+			try {
+				const box = new THREE.Box3().setFromObject(grp);
+				if (box.isEmpty()) return;
+				const margin = 0.25;
+				if (px >= box.min.x - margin && px <= box.max.x + margin && pz >= box.min.z - margin && pz <= box.max.z + margin) {
+					const h = fixed || Math.max(0, Math.min(0.65, box.max.y - py));
+					if (h > bestH) bestH = h;
+				}
+			} catch (_) {}
+		};
+		for (const p of activeProps) {
+			if (p && p.group) checkGroup(p.kind, p.group);
+		}
+		for (const list of remoteProps.values()) {
+			if (!Array.isArray(list)) continue;
+			for (const g of list) {
+				if (g && g.userData && g.userData.propKind) checkGroup(g.userData.propKind, g);
+			}
+		}
+		return bestH;
+	};
+
 	window.spkmodGetStagePositions = function () {
 		const out = [];
 		for (const p of activeProps) {
@@ -3603,15 +3652,15 @@ const spkmodProfileHub = (() => {
 			group.userData.animProp = { kind: "bubbles", bubbles, originY: 0.66, propKind: "jacuzzi_tub" };
 		} else if (kind === "plush_sofa") {
 			const pool = window.spkmod3dPool;
-			const seat = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.42, 0.78) : new THREE.BoxGeometry(1.75, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+			const seat = new THREE.Mesh(pool ? pool.box(THREE, 2.40, 0.42, 0.78) : new THREE.BoxGeometry(2.40, 0.42, 0.78), pool ? pool.lambertMat(THREE, 0xf472b6) : new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
 			seat.position.y = 0.28;
-			const back = new THREE.Mesh(pool ? pool.box(THREE, 1.75, 0.62, 0.24) : new THREE.BoxGeometry(1.75, 0.62, 0.24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
+			const back = new THREE.Mesh(pool ? pool.box(THREE, 2.40, 0.62, 0.24) : new THREE.BoxGeometry(2.40, 0.62, 0.24), pool ? pool.lambertMat(THREE, 0xec4899) : new THREE.MeshLambertMaterial({ color: 0xec4899 }));
 			back.position.set(0, 0.62, -0.28);
 			const armGeo = pool ? pool.box(THREE, 0.22, 0.56, 0.8) : new THREE.BoxGeometry(0.22, 0.56, 0.8);
 			const armMat = pool ? pool.lambertMat(THREE, 0xf9a8d4) : new THREE.MeshLambertMaterial({ color: 0xf9a8d4 });
 			const armL = new THREE.Mesh(armGeo, armMat);
-			armL.position.set(-0.82, 0.42, 0);
-			const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(0.82, 0.42, 0);
+			armL.position.set(-1.14, 0.42, 0);
+			const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(1.14, 0.42, 0);
 			group.add(seat, back, armL, armR);
 			group.userData.animProp = { kind: "interactive", propKind: "plush_sofa" };
 		} else if (kind === "star_projector") {

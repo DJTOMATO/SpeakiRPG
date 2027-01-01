@@ -444,12 +444,83 @@ const spkmodSyncedSocialFx = (function () {
 	}
 	window.spkmodGetStageLiftForPos = getStageLiftForPos;
 
-	function getSeatLiftForPos(pos) {
+	let _seatRaycaster = null;
+	let _seatRayOrigin = null;
+	let _seatRayDown = null;
+	const _seatHeightCache = new WeakMap(); // container -> { x, y, z, at, h }
+
+	function isDescendantOf(obj, root) {
+		let cur = obj;
+		while (cur) {
+			if (cur === root) return true;
+			cur = cur.parent;
+		}
+		return false;
+	}
+
+	function detectSceneSeatSurfaceHeight(pos, ignoreContainer) {
+		const gs = typeof gameState !== "undefined" ? gameState : window.gameState;
+		const THREE = getThree();
+		if (!gs?.scene || !THREE || typeof THREE.Raycaster !== "function" || typeof THREE.Vector3 !== "function") return 0;
+		const now = performance.now();
+		if (ignoreContainer) {
+			const cached = _seatHeightCache.get(ignoreContainer);
+			if (cached && now - cached.at < 500
+				&& Math.abs(cached.x - pos.x) < 0.08
+				&& Math.abs(cached.y - pos.y) < 0.08
+				&& Math.abs(cached.z - pos.z) < 0.08) {
+				return cached.h;
+			}
+		}
+		let detected = 0;
+		try {
+			if (!_seatRaycaster) {
+				_seatRaycaster = new THREE.Raycaster();
+				_seatRayOrigin = new THREE.Vector3();
+				_seatRayDown = new THREE.Vector3(0, -1, 0);
+			}
+			_seatRayOrigin.set(pos.x, pos.y + 0.95, pos.z);
+			_seatRaycaster.set(_seatRayOrigin, _seatRayDown);
+			_seatRaycaster.near = 0.02;
+			_seatRaycaster.far = 0.92;
+			const hits = _seatRaycaster.intersectObjects(gs.scene.children, true);
+			const remoteSet = new Set();
+			if (gs.remotePlayers && gs.remotePlayers.remotePlayers) {
+				for (const rp of gs.remotePlayers.remotePlayers.values()) {
+					if (rp && rp.container) remoteSet.add(rp.container);
+				}
+			}
+			for (const hit of hits) {
+				const obj = hit && hit.object;
+				if (!obj || !obj.visible || obj.isSprite || obj.userData?.__spkmodFx || obj.userData?.spkmodSkipNametagClear) continue;
+				if (ignoreContainer && isDescendantOf(obj, ignoreContainer)) continue;
+				let isRemote = false;
+				for (const rc of remoteSet) {
+					if (isDescendantOf(obj, rc)) { isRemote = true; break; }
+				}
+				if (isRemote) continue;
+				const surfH = hit.point.y - pos.y;
+				if (surfH >= 0.08 && surfH <= 0.85) {
+					detected = surfH;
+					break;
+				}
+			}
+		} catch (_) {}
+		if (ignoreContainer) {
+			_seatHeightCache.set(ignoreContainer, { x: pos.x, y: pos.y, z: pos.z, at: now, h: detected });
+		}
+		return detected;
+	}
+
+	function getSeatLiftForPos(pos, ignoreContainer = null) {
 		if (!pos) return 0;
 		const wb = (typeof spkmodWerebeastVillage !== "undefined" ? spkmodWerebeastVillage : window.spkmodWerebeastVillage)?.getSeatLiftForPos?.(pos) || 0;
 		if (wb > 0) return wb;
 		const gv = (typeof spkmodGhostVillage !== "undefined" ? spkmodGhostVillage : window.spkmodGhostVillage)?.getSeatLiftForPos?.(pos) || 0;
-		return gv > 0 ? gv : 0;
+		if (gv > 0) return gv;
+		const propH = (typeof window.spkmodGetSitPropHeightAt === "function") ? window.spkmodGetSitPropHeightAt(pos) : 0;
+		if (propH > 0) return propH;
+		return detectSceneSeatSurfaceHeight(pos, ignoreContainer);
 	}
 
 	function hasAnyStages() {
@@ -3472,22 +3543,25 @@ const spkmodSyncedSocialFx = (function () {
 					sp.material.opacity = 1 - ph;
 				});
 			} else if (st.id === "sit") {
-				const seatLift = getSeatLiftForPos(st.container.position);
+				const surfH = getSeatLiftForPos(st.container.position, st.container);
+				const seatOffset = st.usedMountSit
+					? (surfH > 0 ? Math.max(0.02, surfH - 0.24) : 0.04)
+					: (surfH > 0 ? Math.max(-0.08, surfH - 0.18) : -0.12);
 				if (st.usedMountSit) {
 					if (st.ctrl && !st.ctrl.mountSitPlaying && typeof st.ctrl.enterMountPose === "function") {
 						try { st.ctrl.enterMountPose("sit"); } catch (_) {}
 					}
-					v.position.y = b.py + (seatLift > 0 ? seatLift : 0.04);
+					v.position.y = b.py + seatOffset;
 					v.scale.set(b.sx, b.sy, b.sz);
 					v.rotation.x = b.rx;
 					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.02;
 				} else {
-					v.position.y = b.py + (seatLift > 0 ? seatLift : -0.12);
+					v.position.y = b.py + seatOffset;
 					v.scale.set(b.sx, b.sy, b.sz);
 					v.rotation.x = b.rx - 0.08;
 					v.rotation.z = b.rz + Math.sin(t * 1.6) * 0.03;
 				}
-				if (st.fx) st.fx.position.y = stageLift + seatLift;
+				if (st.fx) st.fx.position.y = stageLift + Math.max(0, seatOffset);
 			} else if (st.id === "squash") {
 				v.position.y = b.py - 0.24;
 				const wob = Math.sin(t * 4) * 0.03;
