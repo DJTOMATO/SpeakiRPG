@@ -48,9 +48,9 @@ const spkmodMusicJam = (() => {
 		{ id: "flute", label: "🎶 Flute" },
 		{ id: "harp", label: "🎼 Harp" },
 		{ id: "organ", label: "⛪ Organ" },
-		{ id: "accordion", label: "🪗 Accordion" },
+		{ id: "accordion", label: "🎛️ Accordion" },
 		{ id: "banjo", label: "🪕 Banjo" },
-		{ id: "marimba", label: "🪵 Marimba" },
+		{ id: "marimba", label: "🥢 Marimba" },
 		{ id: "taiko", label: "🥁 Taiko" },
 		{ id: "ocarina", label: "🏺 Ocarina" }
 	];
