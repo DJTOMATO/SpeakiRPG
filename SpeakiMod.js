@@ -87472,10 +87472,11 @@ const spkmodSocialHub = (() => {
 		["all", "socialEventsAll", ""],
 		["record", "socialEventsRecords", "🏆 "],
 		["ach", "socialEventsAch", "🏅 "],
-		["duel", "socialEventsDuels", "⚔️ "]
+		["duel", "socialEventsDuels", "⚔️ "],
+		["egg", "socialEventsEggs", "🥚 "]
 	]) {
 		const b = document.createElement("button");
-		b.type = "button"; b.textContent = ico + tSoc(key);
+		b.type = "button"; b.textContent = ico + (id === "egg" ? tSocFmt(key, "Eggs") : tSoc(key));
 		b.style.cssText = "flex:1 1 auto;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:3px 6px;font-size:10.5px;font-weight:700;cursor:pointer;";
 		b.onclick = () => { eventsFilter = id; renderEventsFeed(); };
 		evFilterBtns[id] = b;
@@ -87672,6 +87673,7 @@ const spkmodSocialHub = (() => {
 		let shown = 0;
 		for (let i = eventFeed.length - 1; i >= 0; i--) {
 			const ev = eventFeed[i];
+			if (eventsFilter === "all" && ev.cat === "egg") continue;
 			if (eventsFilter !== "all" && ev.cat !== eventsFilter) continue;
 			shown++;
 			const c = EV_COLORS[ev.cat] || { bg: "rgba(255,255,255,0.05)", bd: "#475569" };
@@ -87799,6 +87801,7 @@ const spkmodSocialHub = (() => {
 		evFilterBtns.record.textContent = "🏆 " + tSoc("socialEventsRecords");
 		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
 		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
+		if (evFilterBtns.egg) evFilterBtns.egg.textContent = "🥚 " + tSocFmt("socialEventsEggs", "Eggs");
 		if (evFilterBtns.games) evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
 		if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {
@@ -102198,13 +102201,18 @@ const spkmodConcertStage = (() => {
 			const p = age / fx.life;
 			const dt = 0.016;
 			if (fx.kind === "confetti") {
-				fx.vy -= 3.6 * dt;
-				fx.mesh.position.x += fx.vx * dt;
+				const drag = Math.pow(0.56, dt);
+				fx.vx *= drag;
+				fx.vz *= drag;
+				fx.vy = Math.max(-1.1, fx.vy - 2.9 * dt);
+				const sway = Math.sin(p * 10 + (fx.phase || 0)) * 0.75;
+				fx.mesh.position.x += (fx.vx + sway * 0.45) * dt;
 				fx.mesh.position.y += fx.vy * dt;
-				fx.mesh.position.z += fx.vz * dt;
-				fx.mesh.rotation.x += fx.rx;
-				fx.mesh.rotation.z += fx.rz;
-				fx.mesh.material.opacity = 1 - p * p;
+				fx.mesh.position.z += (fx.vz + Math.cos(p * 8 + (fx.phase || 0)) * 0.35) * dt;
+				fx.mesh.rotation.x += fx.rx * dt;
+				fx.mesh.rotation.y += (fx.ry || 0) * dt;
+				fx.mesh.rotation.z += fx.rz * dt;
+				fx.mesh.material.opacity = p > 0.7 ? Math.max(0, (1 - p) / 0.3) : 1;
 			} else if (fx.kind === "pyro") {
 				fx.vy -= 2.2 * dt;
 				fx.mesh.position.y += fx.vy * dt;
@@ -102853,14 +102861,15 @@ const spkmodConcertStage = (() => {
 			const per = throttled ? 5 : 9;
 			for (const cx of cannons) {
 				for (let i = 0; i < per; i++) {
-					const mat = noOutline(new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 }));
+					const mat = noOutline(new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1, depthWrite: false }));
 					const mesh = new THREE.Mesh(fxConfGeo, mat);
 					mesh.position.set(cx + (Math.random() - 0.5) * 0.4, STAGE_H + 0.35, -1.85);
 					stageGroup.add(mesh);
 					activeStageFx.push({
-						kind: "confetti", mesh, born: now, life: 2400 + Math.random() * 500,
-						vx: (Math.random() - 0.5) * 2.8, vy: 3.8 + Math.random() * 2.4, vz: -1.8 - Math.random() * 2.8,
-						rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
+						kind: "confetti", mesh, born: now, life: 3000 + Math.random() * 400,
+						vx: (Math.random() - 0.5) * 4.4, vy: 3.1 + Math.random() * 3.1, vz: -(4.6 + Math.random() * 6.0),
+						rx: (Math.random() - 0.5) * 9, ry: (Math.random() - 0.5) * 9, rz: (Math.random() - 0.5) * 9,
+						phase: Math.random() * Math.PI * 2
 					});
 				}
 			}

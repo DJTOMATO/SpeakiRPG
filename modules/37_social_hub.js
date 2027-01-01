@@ -3839,10 +3839,11 @@ const spkmodSocialHub = (() => {
 		["all", "socialEventsAll", ""],
 		["record", "socialEventsRecords", "🏆 "],
 		["ach", "socialEventsAch", "🏅 "],
-		["duel", "socialEventsDuels", "⚔️ "]
+		["duel", "socialEventsDuels", "⚔️ "],
+		["egg", "socialEventsEggs", "🥚 "]
 	]) {
 		const b = document.createElement("button");
-		b.type = "button"; b.textContent = ico + tSoc(key);
+		b.type = "button"; b.textContent = ico + (id === "egg" ? tSocFmt(key, "Eggs") : tSoc(key));
 		b.style.cssText = "flex:1 1 auto;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:3px 6px;font-size:10.5px;font-weight:700;cursor:pointer;";
 		b.onclick = () => { eventsFilter = id; renderEventsFeed(); };
 		evFilterBtns[id] = b;
@@ -4039,6 +4040,7 @@ const spkmodSocialHub = (() => {
 		let shown = 0;
 		for (let i = eventFeed.length - 1; i >= 0; i--) {
 			const ev = eventFeed[i];
+			if (eventsFilter === "all" && ev.cat === "egg") continue;
 			if (eventsFilter !== "all" && ev.cat !== eventsFilter) continue;
 			shown++;
 			const c = EV_COLORS[ev.cat] || { bg: "rgba(255,255,255,0.05)", bd: "#475569" };
@@ -4166,6 +4168,7 @@ const spkmodSocialHub = (() => {
 		evFilterBtns.record.textContent = "🏆 " + tSoc("socialEventsRecords");
 		evFilterBtns.ach.textContent = "🏅 " + tSoc("socialEventsAch");
 		evFilterBtns.duel.textContent = "⚔️ " + tSoc("socialEventsDuels");
+		if (evFilterBtns.egg) evFilterBtns.egg.textContent = "🥚 " + tSocFmt("socialEventsEggs", "Eggs");
 		if (evFilterBtns.games) evFilterBtns.games.textContent = "🎲 " + tSoc("socialEventsGames");
 		if (!eventsModal.classList.contains("hidden")) renderEventsFeed();
 		if (typeof lunPanelElements !== "undefined" && lunPanelElements.socialBtn) {

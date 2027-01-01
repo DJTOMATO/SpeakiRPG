@@ -2255,13 +2255,18 @@ const spkmodConcertStage = (() => {
 			const p = age / fx.life;
 			const dt = 0.016;
 			if (fx.kind === "confetti") {
-				fx.vy -= 3.6 * dt;
-				fx.mesh.position.x += fx.vx * dt;
+				const drag = Math.pow(0.56, dt);
+				fx.vx *= drag;
+				fx.vz *= drag;
+				fx.vy = Math.max(-1.1, fx.vy - 2.9 * dt);
+				const sway = Math.sin(p * 10 + (fx.phase || 0)) * 0.75;
+				fx.mesh.position.x += (fx.vx + sway * 0.45) * dt;
 				fx.mesh.position.y += fx.vy * dt;
-				fx.mesh.position.z += fx.vz * dt;
-				fx.mesh.rotation.x += fx.rx;
-				fx.mesh.rotation.z += fx.rz;
-				fx.mesh.material.opacity = 1 - p * p;
+				fx.mesh.position.z += (fx.vz + Math.cos(p * 8 + (fx.phase || 0)) * 0.35) * dt;
+				fx.mesh.rotation.x += fx.rx * dt;
+				fx.mesh.rotation.y += (fx.ry || 0) * dt;
+				fx.mesh.rotation.z += fx.rz * dt;
+				fx.mesh.material.opacity = p > 0.7 ? Math.max(0, (1 - p) / 0.3) : 1;
 			} else if (fx.kind === "pyro") {
 				fx.vy -= 2.2 * dt;
 				fx.mesh.position.y += fx.vy * dt;
@@ -2910,14 +2915,15 @@ const spkmodConcertStage = (() => {
 			const per = throttled ? 5 : 9;
 			for (const cx of cannons) {
 				for (let i = 0; i < per; i++) {
-					const mat = noOutline(new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1 }));
+					const mat = noOutline(new THREE.MeshBasicMaterial({ color: cols[(i + Math.abs(Math.round(cx))) % cols.length], side: THREE.DoubleSide, transparent: true, opacity: 1, depthWrite: false }));
 					const mesh = new THREE.Mesh(fxConfGeo, mat);
 					mesh.position.set(cx + (Math.random() - 0.5) * 0.4, STAGE_H + 0.35, -1.85);
 					stageGroup.add(mesh);
 					activeStageFx.push({
-						kind: "confetti", mesh, born: now, life: 2400 + Math.random() * 500,
-						vx: (Math.random() - 0.5) * 2.8, vy: 3.8 + Math.random() * 2.4, vz: -1.8 - Math.random() * 2.8,
-						rx: (Math.random() - 0.5) * 0.25, rz: (Math.random() - 0.5) * 0.25
+						kind: "confetti", mesh, born: now, life: 3000 + Math.random() * 400,
+						vx: (Math.random() - 0.5) * 4.4, vy: 3.1 + Math.random() * 3.1, vz: -(4.6 + Math.random() * 6.0),
+						rx: (Math.random() - 0.5) * 9, ry: (Math.random() - 0.5) * 9, rz: (Math.random() - 0.5) * 9,
+						phase: Math.random() * Math.PI * 2
 					});
 				}
 			}
