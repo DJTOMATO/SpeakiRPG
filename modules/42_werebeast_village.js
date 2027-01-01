@@ -4028,6 +4028,24 @@ const spkmodWerebeastVillage = (() => {
 		if (monatiumWishNameplate && curLang !== lastNameplateLang) refreshShrineNameplates();
 
 		const p = gs.playerContainer?.position;
+		if (p) {
+			const playerRadius = 0.48;
+			const minX = 717.05 - playerRadius;
+			const maxX = 719.35 + playerRadius;
+			const minZ = 244.95 - playerRadius;
+			const maxZ = 246.05 + playerRadius;
+			if (p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ) {
+				const dxLeft = p.x - minX;
+				const dxRight = maxX - p.x;
+				const dzTop = p.z - minZ;
+				const dzBottom = maxZ - p.z;
+				const m = Math.min(dxLeft, dxRight, dzTop, dzBottom);
+				if (m === dxLeft) p.x = minX;
+				else if (m === dxRight) p.x = maxX;
+				else if (m === dzTop) p.z = minZ;
+				else p.z = maxZ;
+			}
+		}
 		if (p && Math.hypot(p.x - MONATIUM_WISH_POS.x, p.z - MONATIUM_WISH_POS.z) <= 1.65) {
 			monatiumWishActive = true;
 			const el = ensurePromptEl();

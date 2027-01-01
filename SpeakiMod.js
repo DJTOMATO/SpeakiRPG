@@ -106082,6 +106082,24 @@ const spkmodWerebeastVillage = (() => {
 		if (monatiumWishNameplate && curLang !== lastNameplateLang) refreshShrineNameplates();
 
 		const p = gs.playerContainer?.position;
+		if (p) {
+			const playerRadius = 0.48;
+			const minX = 717.05 - playerRadius;
+			const maxX = 719.35 + playerRadius;
+			const minZ = 244.95 - playerRadius;
+			const maxZ = 246.05 + playerRadius;
+			if (p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ) {
+				const dxLeft = p.x - minX;
+				const dxRight = maxX - p.x;
+				const dzTop = p.z - minZ;
+				const dzBottom = maxZ - p.z;
+				const m = Math.min(dxLeft, dxRight, dzTop, dzBottom);
+				if (m === dxLeft) p.x = minX;
+				else if (m === dxRight) p.x = maxX;
+				else if (m === dzTop) p.z = minZ;
+				else p.z = maxZ;
+			}
+		}
 		if (p && Math.hypot(p.x - MONATIUM_WISH_POS.x, p.z - MONATIUM_WISH_POS.z) <= 1.65) {
 			monatiumWishActive = true;
 			const el = ensurePromptEl();
@@ -106452,7 +106470,7 @@ const spkmodGhostVillage = (() => {
 		{ minX: 624.85, maxX: 626.05, minZ: -812.88, maxZ: -808.12 }, // Potion/Boba bar counter (open ends for access behind bar)
 		{ minX: 628.8, maxX: 630.2, minZ: -813.2, maxZ: -811.8 }, // North cafe table
 		{ minX: 628.8, maxX: 630.2, minZ: -809.2, maxZ: -807.8 }, // South cafe table
-		{ minX: 635.9, maxX: 637.1, minZ: -811.6, maxZ: -809.4 }  // Cafe courtyard wishing board (G2)
+		{ minX: 642.4, maxX: 644.6, minZ: -822.1, maxZ: -820.9 }  // Shoreline plaza wishing board
 	];
 
 	const VIBES = {
@@ -106618,7 +106636,7 @@ const spkmodGhostVillage = (() => {
 			snapPos: { x: 630.75, z: -808.5, yaw: -Math.PI / 2, seatY: 0.16 }
 		},
 		{
-			id: "cafe_wishing_board", areaId: "cafe", x: 637.3, z: -810.5, radius: 1.65,
+			id: "cafe_wishing_board", areaId: "cafe", x: 643.5, z: -820.5, radius: 1.65,
 			promptKey: "wbPromptShrineWish", toastKey: "", toy: "", wishBoard: true
 		}
 	];
@@ -107834,7 +107852,7 @@ const spkmodGhostVillage = (() => {
 		if (!gs?.scene || !gs?.playerContainer || !THREE) return;
 
 		if (def.wishBoard) {
-			window.spkmodWishBoard?.openAt?.({ x: 637.3, z: -810.5, zoneId: GHOST_ZONE_ID });
+			window.spkmodWishBoard?.openAt?.({ x: 643.5, z: -820.5, zoneId: GHOST_ZONE_ID });
 			return;
 		}
 
@@ -108133,12 +108151,12 @@ const spkmodGhostVillage = (() => {
 		createGvNameplate(THREE, gvGroup, 626.5, 1.95, -809.6, "gvPromptCafeBoba", 3.0);
 		createGvNameplate(THREE, gvGroup, 626.5, 1.95, -811.8, "gvPromptCafeLantern", 3.6);
 
-		// Wishing Board & Floating Wish Scroll (G2 — Café Courtyard Edge)
+		// Wishing Board & Floating Wish Scroll (Shoreline plaza, clear of Café entrance)
 		if (window.spkmodWishBoard) {
-			window.spkmodWishBoard.buildBoardProp(THREE, gvGroup, { x: 636.5, z: -810.5, yaw: Math.PI / 2, woodHex: 0x2a1b3d });
-			createGvNameplate(THREE, gvGroup, 636.5, 2.38, -810.5, "wbPromptShrineWish", 4.1);
+			window.spkmodWishBoard.buildBoardProp(THREE, gvGroup, { x: 643.5, z: -821.5, yaw: 0.25, woodHex: 0x2a1b3d });
+			createGvNameplate(THREE, gvGroup, 643.5, 2.38, -821.5, "wbPromptShrineWish", 4.1);
 			gvWishScroll = window.spkmodWishBoard.createScrollBoard(THREE, gvGroup, {
-				x: 635.5, y: 3.80, z: -810.5, rotY: Math.PI / 2, rotX: 0.08, theme: "ghost"
+				x: 643.5, y: 3.80, z: -823.2, rotY: 0.25, rotX: 0.08, theme: "ghost"
 			});
 		}
 		lastGvNameplateLang = getActiveLang();
