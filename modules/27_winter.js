@@ -837,6 +837,13 @@ const spkmodWinter = (function () {
 	const f2 = v => v.toFixed(2);
 	const norm = a => { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; };
 
+	const WINTER_EMOTE_TOWN_ZONES = new Set([1, 104, 204, 304]); // World Tree Temple, Monatium, Beastfolk Village, Ghostfolk Village
+	function isWinterEmoteZone() {
+		const g = gs();
+		const zid = g && g.zoneId != null ? Number(g.zoneId) : NaN;
+		return Number.isFinite(zid) && WINTER_EMOTE_TOWN_ZONES.has(zid % 10000);
+	}
+
 	// emote allowed: player exists and not in a vehicle (winter snow imprint still checks snow plane separately)
 	function emoteAllowed() {
 		const g = gs(), pc = g && g.playerContainer;
@@ -972,12 +979,37 @@ const spkmodWinter = (function () {
 			return { ring: ring, slots: slots, step: step, start: start, dead: ri / 50, fresh: true };
 		}
 
-		// Page 0: Native game wedges + Snow Angel & Hot Cocoa
+		// Page 0: Native game wedges + Snow Angel & Hot Cocoa (town zones only)
 		for (const i of info) {
 			restoreDisplayKeep(i.w);
 			if (i.lb) restoreDisplayKeep(i.lb);
 		}
 		for (const el of box.querySelectorAll('[data-spkmod^="emote-mod-"]')) el.style.display = "none";
+
+		if (!isWinterEmoteZone()) {
+			// Restore native wedge geometry and hide Snow Angel / Hot Cocoa outside town zones
+			for (const i of info) {
+				for (const [el, prop] of [[i.w, "clipPath"], [i.lb, "left"], [i.lb, "top"]]) {
+					if (!el) continue;
+					const P = prop[0].toUpperCase() + prop.slice(1), k = "spkmodOrig" + P;
+					if (k in el.dataset) {
+						el.style[prop] = el.dataset[k];
+						delete el.dataset[k];
+						delete el.dataset["spkmodNew" + P];
+					}
+				}
+			}
+			for (const e of EMOTES) {
+				const w = box.querySelector("." + WEDGE + '[data-spkmod="emote-' + e.id + '"]');
+				const lb = box.querySelector('[data-spkmod="emote-' + e.id + '-label"]');
+				if (w) w.style.display = "none";
+				if (lb) lb.style.display = "none";
+			}
+			const n = info.length, step = Math.PI * 2 / n;
+			const start = info[0].p.c - step / 2;
+			const slots = info.map(i => ({ w: i.w, emote: null, modEmote: null, orig: i.p.c, name: i.lb ? i.lb.textContent : "?" }));
+			return { ring: ring, slots: slots, step: step, start: start, dead: ri / 50, fresh: true };
+		}
 
 		let at = info.findIndex(i => i.w.classList.contains(WEDGE + "--reserved"));
 		if (at < 0) at = info.length - 1;
@@ -1063,7 +1095,7 @@ const spkmodWinter = (function () {
 		const open = isOpen();
 		if (open && !wasOpen) {
 			allowed = emoteAllowed();
-			if (allowed) for (const e of EMOTES) if (e.prop) loadProp(e.prop.url);   // preload props while the radial is open
+			if (allowed && isWinterEmoteZone()) for (const e of EMOTES) if (e.prop) loadProp(e.prop.url);   // preload props while the radial is open
 		}
 		if (open && !allowed) {                 // outside the zone or in a vehicle: leave the game's radial untouched
 			if (modded) { restoreRadial(); unwatchRing(); }

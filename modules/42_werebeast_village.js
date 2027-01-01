@@ -761,8 +761,9 @@ const spkmodWerebeastVillage = (() => {
 	function buildWishScrollPanel(THREE, parent) {
 		const group = new THREE.Group();
 		group.name = "spkmod_wb_wish_scroll";
-		group.position.set(726.8, 3.95, -60.6);
-		group.rotation.y = 0.14;
+		group.position.set(721.8, 3.85, -50.2);
+		group.rotation.order = "YXZ";
+		group.rotation.y = Math.PI / 2;
 		group.rotation.x = 0.08;
 		parent.add(group);
 
@@ -3342,9 +3343,66 @@ const spkmodWerebeastVillage = (() => {
 		addMesh(THREE, g, new THREE.SphereGeometry(0.24, 10, 10), goldMat, 729.5, 5.5, -56.5);
 
 		shrineBellHolder = new THREE.Group();
-		shrineBellHolder.position.set(729.5, 3.6, -56.5);
+		shrineBellHolder.position.set(729.5, 3.70, -56.5);
 		g.add(shrineBellHolder);
-		attachGlb(THREE, shrineBellHolder, "/models/hide-seek/great-bell.glb", 0, -3.15, 0, 0, 1.05);
+
+		// Frameless oversized golden shrine bell suspended by an iron chain from the belfry roof
+		const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.42 });
+		const bellGoldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.65, roughness: 0.28, side: THREE.DoubleSide });
+		const bellTrimMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.6, roughness: 0.35 });
+		const bellRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
+
+		// Ceiling mount plate + 8 alternating interlocking chain links
+		const mount = addMesh(THREE, shrineBellHolder, new THREE.CylinderGeometry(0.18, 0.22, 0.08, 12), ironMat, 0, -0.02, 0);
+		mount.raycast = NOOP_RAYCAST;
+		for (let i = 0; i < 8; i++) {
+			const link = addMesh(
+				THREE,
+				shrineBellHolder,
+				new THREE.TorusGeometry(0.085, 0.024, 6, 12),
+				ironMat,
+				0,
+				-0.10 - i * 0.145,
+				0,
+				0,
+				i % 2 === 0 ? 0 : Math.PI / 2,
+				0
+			);
+			link.raycast = NOOP_RAYCAST;
+		}
+		// Top golden hanging loop
+		const bellLoop = addMesh(THREE, shrineBellHolder, new THREE.TorusGeometry(0.15, 0.045, 8, 16), bellTrimMat, 0, -1.26, 0);
+		bellLoop.raycast = NOOP_RAYCAST;
+
+		// Large flared golden bell profile (LatheGeometry from crown at y=-1.30 down to mouth at y=-2.74)
+		const bellPts = [
+			new THREE.Vector2(0.0, -1.30),
+			new THREE.Vector2(0.24, -1.32),
+			new THREE.Vector2(0.42, -1.42),
+			new THREE.Vector2(0.50, -1.62),
+			new THREE.Vector2(0.56, -2.02),
+			new THREE.Vector2(0.68, -2.38),
+			new THREE.Vector2(0.86, -2.62),
+			new THREE.Vector2(0.92, -2.74)
+		];
+		const bellGeo = new THREE.LatheGeometry(bellPts, 18);
+		const bellBody = new THREE.Mesh(bellGeo, bellGoldMat);
+		bellBody.raycast = NOOP_RAYCAST;
+		shrineBellHolder.add(bellBody);
+
+		// Decorative relief bands (shoulder, waist, crimson rim)
+		const bandTop = addMesh(THREE, shrineBellHolder, new THREE.TorusGeometry(0.51, 0.032, 8, 22), bellTrimMat, 0, -1.62, 0, Math.PI / 2, 0, 0);
+		bandTop.raycast = NOOP_RAYCAST;
+		const bandMid = addMesh(THREE, shrineBellHolder, new THREE.TorusGeometry(0.61, 0.028, 8, 22), bellRedMat, 0, -2.18, 0, Math.PI / 2, 0, 0);
+		bandMid.raycast = NOOP_RAYCAST;
+		const bandRim = addMesh(THREE, shrineBellHolder, new THREE.TorusGeometry(0.90, 0.042, 8, 24), bellTrimMat, 0, -2.72, 0, Math.PI / 2, 0, 0);
+		bandRim.raycast = NOOP_RAYCAST;
+
+		// Golden clapper hanging inside & peeking out beneath the mouth
+		const clapperRod = addMesh(THREE, shrineBellHolder, new THREE.CylinderGeometry(0.03, 0.03, 0.52, 8), bellTrimMat, 0, -2.52, 0);
+		clapperRod.raycast = NOOP_RAYCAST;
+		const clapperBall = addMesh(THREE, shrineBellHolder, new THREE.SphereGeometry(0.14, 10, 10), bellTrimMat, 0, -2.82, 0);
+		clapperBall.raycast = NOOP_RAYCAST;
 
 		buildTotemPole(THREE, g, 726.3, -59.5, 0xfbbf24);
 		buildTotemPole(THREE, g, 732.7, -59.5, 0x38bdf8);
@@ -3746,7 +3804,7 @@ const spkmodWerebeastVillage = (() => {
 		createShrineNameplate(THREE, villageGroup, 733.3, 2.15, -40.2, "", "wbPromptMarketCake", 2.4);
 		createShrineNameplate(THREE, villageGroup, 737.0, 1.75, -39.9, "", "wbPromptMarketGifts", 2.9);
 		createShrineNameplate(THREE, villageGroup, 732.2, 1.65, -43.8, "", "wbPromptMarketSparkler", 3.4);
-		createShrineNameplate(THREE, villageGroup, 729.5, 2.35, -56.5, "", "wbPromptShrineBell", 3.9);
+		createShrineNameplate(THREE, villageGroup, 729.5, 2.85, -56.5, "", "wbPromptShrineBell", 3.9);
 		lastNameplateLang = getActiveLang();
 
 		// Batch static procedural geometry per area to slash draw calls
@@ -3809,7 +3867,7 @@ const spkmodWerebeastVillage = (() => {
 		}
 		const perfThrottled = !!window.spkmodIsPerfThrottled?.();
 		if (wishBoard3d) {
-			wishBoard3d.group.position.y = 3.95 + Math.sin(t * 1.1) * 0.08;
+			wishBoard3d.group.position.y = 3.85 + Math.sin(t * 1.1) * 0.08;
 			const drawInterval = perfThrottled ? 90 : 50;
 			if (!wishBoard3d.lastDrawTs || ts - wishBoard3d.lastDrawTs >= drawInterval) {
 				const dtSec = wishBoard3d.lastDrawTs ? Math.min(0.25, (ts - wishBoard3d.lastDrawTs) * 0.001) : 0;
@@ -3820,11 +3878,12 @@ const spkmodWerebeastVillage = (() => {
 		}
 		if (shrineBellHolder && shrineBellSwingAge >= 0) {
 			shrineBellSwingAge += 0.016;
-			const damp = Math.exp(-shrineBellSwingAge * 2.2);
-			const vib = Math.sin(shrineBellSwingAge * 26) * 0.045 * damp;
-			shrineBellHolder.rotation.set(0, 0, 0);
-			shrineBellHolder.scale.set(1 + vib, 1 - vib * 0.5, 1 + vib);
-			if (shrineBellSwingAge > 2.4) {
+			const damp = Math.exp(-shrineBellSwingAge * 1.4);
+			const swing = Math.sin(shrineBellSwingAge * 9.5) * 0.22 * damp;
+			shrineBellHolder.rotation.set(0, 0, swing);
+			shrineBellHolder.scale.set(1, 1, 1);
+			if (shrineBellSwingAge > 3.2) {
+				shrineBellHolder.rotation.z = 0;
 				shrineBellHolder.scale.set(1, 1, 1);
 				shrineBellSwingAge = -1;
 			}
