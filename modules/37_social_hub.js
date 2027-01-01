@@ -2753,6 +2753,10 @@ const spkmodSocialHub = (() => {
 			const members = Array.isArray(evt.social?.members)
 				? evt.social.members.map(m => String(m || "").trim()).filter(Boolean).slice(0, 4)
 				: (name ? [name] : []);
+			const bandKey = String(name || members[0] || "").trim().toLowerCase();
+			const nowTs = Date.now();
+			if (bandKey && nowTs - (lastRemoteConcertAt.get(bandKey) || 0) < 600000) return;
+			if (bandKey) lastRemoteConcertAt.set(bandKey, nowTs);
 			pushEvent("concert", "🎸", () => formatConcertEventText(members));
 			return;
 		}
@@ -3868,6 +3872,7 @@ const spkmodSocialHub = (() => {
 	};
 
 	let lastConcertBroadcastAt = 0;
+	const lastRemoteConcertAt = new Map();
 	function showAnnouncementBanner(text) {
 		if (!text) return null;
 		const old = document.getElementById("spkmod-announce-banner");
@@ -3962,7 +3967,7 @@ const spkmodSocialHub = (() => {
 
 	function broadcastConcertPlaying(membersOverride) {
 		const now = Date.now();
-		if (now - lastConcertBroadcastAt < 60000) return;
+		if (now - lastConcertBroadcastAt < 600000) return;
 		lastConcertBroadcastAt = now;
 		const rawMembers = Array.isArray(membersOverride)
 			? membersOverride

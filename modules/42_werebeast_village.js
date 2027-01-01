@@ -2681,10 +2681,11 @@ const spkmodWerebeastVillage = (() => {
 	}
 
 	function todayStr() {
-		const d = new Date();
-		const m = String(d.getMonth() + 1).padStart(2, "0");
-		const day = String(d.getDate()).padStart(2, "0");
-		return `${d.getFullYear()}-${m}-${day}`;
+		const kstOffsetMs = 9 * 60 * 60 * 1000;
+		const d = new Date(Date.now() + kstOffsetMs);
+		const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+		const day = String(d.getUTCDate()).padStart(2, "0");
+		return `${d.getUTCFullYear()}-${m}-${day}`;
 	}
 
 	function rollDailyWish() {
