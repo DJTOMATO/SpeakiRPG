@@ -781,7 +781,7 @@ window.spkmodShowSyncBlockedBanner = function(info = {}) {
 
 	const body = document.createElement("div");
 	body.style.cssText = "color:#fde68a;font-size:11px;";
-	body.textContent = tr("syncBlockedBody", "Your network or VPN may be blocked by Cloudflare, so Music Jam, titles, and synced effects cannot load. Try disabling your VPN or report this in our Support Discord with the info below.");
+	body.textContent = tr("syncBlockedBody", "Your network or VPN may be blocked by Cloudflare, so Music Jam, titles, and synced effects cannot load. Try disabling your VPN or report this in our Support Discord with the info below. Server may have been restarted to apply an update, so if it's not a constant or recurrent error do not worry about it!");
 
 	const meta = document.createElement("div");
 	meta.style.cssText = "font-family:monospace;font-size:10px;background:rgba(0,0,0,0.35);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:4px 6px;color:#fed7aa;word-break:break-all;";
